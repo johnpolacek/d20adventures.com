@@ -43,7 +43,7 @@ $=P left back face             # each takes about a minute
 $=P right                      # only if the two sides differ
 $=P head-left head-back        # needs "crop" in person.json, see below
 $=P left-again                 # a picture painted again with only what prompts/left-again.txt names changed
-$=P gear-sword                 # one belonging alone, for someone with cards, see "gear" below
+$=P gear-sword                 # one belonging alone, see "gear" below
 ```
 
 Before going on, look for:
@@ -98,6 +98,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `leg.ahead` | The front edge of the leg from the side, where something hides it |
 | `leg.from` | The picture row the leg is measured from, where a ragged hem hangs lower in some places than `body.hem`. Above it the leg keeps that width. Without it the trousers stick out under the hem as wide as the shirt |
 | `leg.melt` | How far trousers melt into the tunic over them, in mm, with nothing dark painted under the hem |
+| `foot.under` | For a hem that hangs down to the shoes: the row in the side picture where it ends. Without it the hem is taken for the top of the shoe, which comes out square and ragged |
 | `skirt.lap` | Which part of a tunic slides out over the thighs of someone who sits, with `pose.seat.lap` |
 | `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |
 | `arm.cut`, `arm.hidden` | Where the sleeve starts, and how much of it a mantle covers |
@@ -310,6 +311,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A ragged line where the sleeve is sewn on | The paint changes at the crease | `body.ridge.arms` with `body.ridge.soft` |
 | The colour of a waistcoat on top of a shirt sleeve | The sleeve took its paint from the picture's edge, where the waistcoat is | `arm.fold` with `from` past the waistcoat, and `body.shoulder` |
 | Ground on top of a shoulder or a collar | The shape is a little taller there than the painting | More `body.ridge.under`, and `from` clear of the collar |
+| A flat grey-blue pad on top of both shoulders of a dress | The arm starts too high, and its round top stands over the painted shoulder | `arm.shoulder` some 18 rows lower, `arm.dome` 18 to 30, and `body.ridge.under` 24 |
 | Pale spots on an earring | Its rim is seen edge on | A smaller second `turn`, and less `deep` |
 | A ring round an open neck | The neck and the body end in the air beside each other | `head.tuck` with `head.under`, and `body.ahead` along the painted neck. Start `body.top` about 48 rows above `head.neck`, because its first 22 mm are drawn in |
 | A dent or a swirl in smooth hair behind | Its shine was taken for skin | `head.cover` |
@@ -346,9 +348,10 @@ Then have judges who have not seen the build score it beside a figure already in
 
 1. Card pictures: `front.webp` and `back.webp`, 768 by 1024, the painting widened with its own ground and never squeezed. `pnpm assets:thumbs <id>` takes the thumbnail.
 2. Write `characters/<id>/build/README.md`: who it is, sizes, hashes, what the judges said, known faults.
-3. Add it to a set's `crowdFigures` in `asset-library/looks.ts`, with the kinds of passer-by it can stand for.
-4. Run `pnpm typecheck` and `pnpm exec tsx --test asset-library/environments.test.ts`.
-5. Commit the small files. Then John runs `pnpm assets:sync <id> && pnpm assets:archive <id>`, and deploys the site. Players on the desktop app get it with the next release.
+3. Add it to a set's `crowdFigures` in `asset-library/looks.ts`, with the kinds of passer-by it can stand for. `"own": true` lets every other one wear the clothes it was painted in.
+4. For the far crowd, add it to `asset-library/crowds/<library>.json` and run `STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=<port> node asset-library/pipeline/crowd-cards.mjs <library>`. It takes a flat picture of each figure, so a passer-by far off is the same person as near by. The look names the library in `crowdLibrary`. `pnpm stage:sync` puts it on the asset host.
+5. Run `pnpm typecheck` and `pnpm exec tsx --test asset-library/environments.test.ts`.
+6. Commit the small files. Then John runs `pnpm assets:sync <id> && pnpm assets:archive <id>`, and deploys the site. Players on the desktop app get it with the next release.
 
 ## Known limits
 

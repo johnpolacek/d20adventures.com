@@ -13,11 +13,12 @@ import { contactTexture } from "./standees"
 
 // `mirrored: false` on every body keeps them out of still water's reflection, for a crowd that stands back from the edge.
 // `walk` is the pace of the body's own walk in metres a second, so it can walk among them. Without it, it only stands.
-export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false }[]
+// `own`: every other one of this body wears the clothes it was made in, and the rest a dye. Without it all are dyed.
+export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true }[]
 type Point = { x: number; z: number }
 // `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
 type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number }
-type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number }
+type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null }
 export const crowdLimits = { mobile: 6, balanced: 12, high: 22, ultra: 28 }
 // How many of one body may stand near at once, and how far apart. More bodies to choose from means fewer of each.
 export const copiesOf = (bodies: number) => (bodies >= 9 ? 2 : 3)
@@ -28,6 +29,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 // Assign once, independent of shot, party movement and load order. Spread repeated faces apart.
 export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
   const extras: Extra[] = []
+  const worn = new Map<string, number>()
   people.forEach((person, seed) => {
     const choices = figures.filter(f => f.kinds.includes(person.kind))
     if (!choices.length) return
@@ -41,7 +43,10 @@ export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
         best = score
       }
     }
-    extras.push({ person, id: pick.id, height: pick.height, seed, distance: Infinity })
+    const n = worn.get(pick.id) ?? 0
+    worn.set(pick.id, n + 1)
+    const dye = pick.own && n % 2 === 0 ? null : cloth[Math.floor(hash01(seed + 101) * cloth.length)]
+    extras.push({ person, id: pick.id, height: pick.height, seed, distance: Infinity, dye })
   })
   return extras
 }
@@ -104,6 +109,7 @@ class Slot {
   private stepped = 0
   private from = new THREE.Vector2()
   private dye = new THREE.Color()
+  private dyed = { value: 0 }
   private fit = new THREE.Vector3()
   private materials: THREE.Material[] = []
   private seed = -1
@@ -116,17 +122,18 @@ class Slot {
     const dress = (src: THREE.Material) => {
       const m = stageMaterial(src.clone(), shared, "crowd-cloth", shader => {
         shader.uniforms.uDye = { value: this.dye }
+        shader.uniforms.uDyed = this.dyed
         shader.uniforms.uFit = { value: this.fit }
         shader.vertexShader = "varying float vCrowdY;\n" + shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
           vCrowdY = (modelMatrix * vec4(transformed, 1.)).y;`)
-        shader.fragmentShader = "varying float vCrowdY; uniform vec3 uDye, uFit;\n" + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+        shader.fragmentShader = "varying float vCrowdY; uniform vec3 uDye, uFit; uniform float uDyed;\n" + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
           if (uFit.z > 0. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584)))) < uFit.z) discard;
           float h = (vCrowdY - uFit.x) / uFit.y;
           vec3 c = diffuseColor.rgb;
           float fabric = smoothstep(.14,.32,h) * (1. - smoothstep(.72,.82,h));
           float skin = step(c.b,c.g) * step(c.g,c.r) * smoothstep(.13,.32,c.r);
           float luma = dot(c,vec3(.213,.715,.072));
-          diffuseColor.rgb = mix(c, uDye * (luma / dot(uDye,vec3(.213,.715,.072))), .73 * fabric * (1. - skin));`)
+          diffuseColor.rgb = mix(c, uDye * (luma / dot(uDye,vec3(.213,.715,.072))), .73 * uDyed * fabric * (1. - skin));`)
       })
       this.materials.push(m)
       return m
@@ -148,7 +155,8 @@ class Slot {
     this.root.scale.setScalar(scale)
     if (this.seed !== e.seed) {
       this.seed = e.seed
-      this.dye.setHex(cloth[Math.floor(hash01(e.seed + 101) * cloth.length)])
+      if (e.dye !== null) this.dye.setHex(e.dye)
+      this.dyed.value = e.dye === null ? 0 : 1
       const timing = idleTiming(String(e.seed), { duration: this.body.idle.duration })
       this.action.timeScale = timing.pace
       this.phase = timing.time
@@ -185,6 +193,8 @@ export class CrowdModels {
   private bodies = new Map<string, Body>()
   private slots = new Map<Body, Slot[]>()
   private extras: Extra[]
+  // Who each person is, and what they wear, for the card that stands for them further off.
+  readonly bodyOf = new Map<CrowdPerson, { id: string; height: number; dye: number | null }>()
   private disposed = false
   private elapsed = 0
   private cast: Point[] = []
@@ -201,6 +211,7 @@ export class CrowdModels {
     this.shadows.frustumCulled = false
     this.group.add(this.shadows)
     this.extras = assignExtras(people, figures)
+    for (const e of this.extras) this.bodyOf.set(e.person, e)
   }
   async load() {
     const ids = new Set(this.extras.map(e => e.id))

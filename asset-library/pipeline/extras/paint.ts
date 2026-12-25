@@ -4,7 +4,7 @@
 // "card" in person.json names someone who already has cards, such as "welcome-to-kordavos/larya": the front is then painted from those.
 // <view>-again is that picture itself painted again, with only what prompts/<view>-again.txt names changed. It takes the old one's place.
 // "clothes": "card" there keeps what the card wears, even where it looks a little modern.
-// gear-<name> is one belonging painted alone, from the same cards, for gear.py.
+// gear-<name> is one belonging painted alone, from the same cards, for gear.py, or from candidate.png, the picture that was picked, for someone with no card.
 // touch-<name> is what touch.py wrote as touch-<name>-asked.png painted again with the smears mended. prompts/touch-<name>.txt may say what belongs there.
 // right is the left side painted again with what differs on the other side, still facing left. Leave it out if nothing does.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -44,7 +44,7 @@ async function paint(id: string, view: string) {
     const side = view.slice(5)
     const [left, top, size] = person.crop![side]
     images = [await sharp(join(refs, `${side}.png`)).extract({ left, top, width: size, height: size }).resize(1254, 1254, { kernel: "cubic" }).jpeg({ quality: 96 }).toBuffer()]
-  } else if (view.startsWith("gear-")) images = await Promise.all(mine.map(flat))
+  } else if (view.startsWith("gear-")) images = await Promise.all((mine.length ? mine : [join(refs, existsSync(join(refs, "candidate.png")) ? "candidate.png" : "front.png")]).map(flat))
   else {
     images = [await flat(join(refs, view === "right" ? "left.png" : "front.png"))]
     if (mine.length && (view === "back" || view === "face")) images.push(await flat(mine[view === "back" ? 1 : 0]))

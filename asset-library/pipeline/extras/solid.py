@@ -228,7 +228,7 @@ for s, n in ((1, "legL"), (-1, "legR")):
     t = np.arange(0, L, S)
     Zt = a[2] + t * T[2]
     col = np.round(l.cx - Zt / MM).astype(int)
-    low = l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > l.rows[-1] - 110)
+    low = l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > q.get("under", l.rows[-1] - 110))  # `under`: the row in the side picture where a low hem ends, or the hem is taken for the shoe
     top = np.array([(l.rows[-1] - low[:, c].argmax() + 0.5) * MM if low[:, c].any() else np.nan for c in col])
     i = np.isfinite(top)
     top = g1(np.minimum(np.interp(t, t[i], top[i]), q["high"]), 2, mode="nearest")

@@ -54,3 +54,13 @@ test("leave space for the party, avoid overlapping bodies and limit repeated fac
   const selected = nearbyExtras(extras, [{ x: 0, z: 0 }], null, () => true, 12)
   assert.deepEqual(selected.map(e => e.person.x), [1, 5, 9])
 })
+
+test("every other one of a body that has its own clothes wears them, and the rest are dyed", () => {
+  const crowd = Array.from({ length: 8 }, (_, i) => shopper(i * 3))
+  const own = assignExtras(crowd, figures.map(f => ({ ...f, own: true as const })))
+  for (const { id } of figures) {
+    const dyes = own.filter(e => e.id === id).map(e => e.dye !== null)
+    assert.deepEqual(dyes, dyes.map((_, i) => i % 2 === 1))
+  }
+  assert.ok(assignExtras(crowd, figures).every(e => e.dye !== null))
+})

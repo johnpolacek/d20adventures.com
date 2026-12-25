@@ -1,0 +1,13 @@
+{
+  "id": "festival-grandmother",
+  "name": "Grandmother in a shawl",
+  "role": "Elder at the Harvest Festival",
+  "cast": [],
+  "party": false,
+  "height": 1.56,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/festival-grandmother/front.webp",
+    "back": "/asset-library/characters/festival-grandmother/back.webp"
+  }
+}

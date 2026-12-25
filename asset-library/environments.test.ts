@@ -586,8 +586,11 @@ test("the festival and the standoff share their street without moving the crowd 
     const after = parseSet(await playedSet(base, look))
     const layout = (set: typeof after) => {
       const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-      return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: set.crowd }
+      return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: { ...set.crowd, library: undefined } }
     }
+    // The same people in the same places. Only the pictures the far ones are drawn with differ.
+    assert.equal(after.crowd?.library, "harvest-fair")
+    assert.equal(before.crowd?.library, "realm-of-myr")
     assert.deepEqual(layout(after), layout(before))
     assert.deepEqual(base, saved)
     assert.deepEqual(earlierLook(key, "2026-12-15"), original)
@@ -604,10 +607,10 @@ test("the festival and the standoff share their street without moving the crowd 
     if (key === square) {
       const staging = await STAGINGS["welcome-to-kordavos/the-harvest-festival"]()
       const played = await builtPlay(base, staging, look, { tier: "balanced" })
-      assert.equal(played.flags.crowdFigures?.length, 11)
+      assert.equal(played.flags.crowdFigures?.length, 14)
       assert.equal((await builtPlay(base, {}, look)).flags.crowdFigures, undefined)
     } else if (key.endsWith("-conflict")) {
-      assert.equal(look.crowdFigures?.length, 11)
+      assert.equal(look.crowdFigures?.length, 14)
     } else {
       assert.equal(look.crowdFigures, undefined)
     }

@@ -71,6 +71,8 @@ export interface Look {
   // there. One whose figure is not built yet stays a card.
   figures?: Record<string, string>
   crowdFigures?: CrowdFigures
+  // The flat cards the far crowd is drawn with, in place of the set's own (public/stage/crowd/<id>, made by pipeline/crowd-cards.mjs).
+  crowdLibrary?: string
   // How much of the rim light (`figrim`) each cast member takes, 1 if not named.
   rim?: Record<string, number>
   // A colour a cast member's figure is multiplied by, to darken a pale model for the place.
@@ -175,17 +177,20 @@ export const ORIGINAL_SQUARE_DRESS = {
 // Who fills the Harvest Festival, in both its scenes. The fur merchant, the old farmer and the dockhand in the scarf
 // are on the cast there, with purses to lift, so their bodies stay out of the crowd. `walk` is the pace of each one's own walk, from its figure.json.
 const FAIR_CROWD: Look["crowdFigures"] = [
-  { id: "townsman", height: 1.74, walk: 0.76, kinds: ["traveler", "porter", "merchant"] },
-  { id: "teamster-tunic", height: 1.76, walk: 0.8, kinds: ["packer", "porter", "traveler"] },
-  { id: "merchant", height: 1.74, walk: 0.73, kinds: ["merchant", "packer"] },
-  { id: "townswoman", height: 1.64, walk: 0.79, kinds: ["woman", "merchant", "pilgrim"] },
-  { id: "hooded-local", height: 1.64, walk: 0.79, kinds: ["woman", "pilgrim"] },
-  { id: "oak-warden", height: 1.78, walk: 0.96, kinds: ["pilgrim", "traveler"] },
-  { id: "patron-traveller", height: 1.69, walk: 0.83, kinds: ["woman", "pilgrim"] },
-  { id: "patron-sailor", height: 1.8, walk: 0.92, kinds: ["porter", "traveler"] },
-  { id: "dockworker-b", height: 1.72, walk: 0.78, kinds: ["porter", "packer"] },
-  { id: "reader-scholar", height: 1.72, walk: 0.88, kinds: ["pilgrim", "merchant"] },
-  { id: "halfling-wayfarer", height: 1.06, walk: 0.39, kinds: ["child"] },
+  { id: "townsman", height: 1.74, walk: 0.76, kinds: ["traveler", "porter", "merchant"], own: true },
+  { id: "teamster-tunic", height: 1.76, walk: 0.8, kinds: ["packer", "porter", "traveler"], own: true },
+  { id: "merchant", height: 1.74, walk: 0.73, kinds: ["merchant", "packer"], own: true },
+  { id: "townswoman", height: 1.64, walk: 0.79, kinds: ["woman", "merchant", "pilgrim"], own: true },
+  { id: "hooded-local", height: 1.64, walk: 0.79, kinds: ["woman", "pilgrim"], own: true },
+  { id: "oak-warden", height: 1.78, walk: 0.96, kinds: ["pilgrim", "traveler"], own: true },
+  { id: "patron-traveller", height: 1.69, walk: 0.83, kinds: ["woman", "pilgrim"], own: true },
+  { id: "patron-sailor", height: 1.8, walk: 0.92, kinds: ["porter", "traveler"], own: true },
+  { id: "dockworker-b", height: 1.72, walk: 0.78, kinds: ["porter", "packer"], own: true },
+  { id: "reader-scholar", height: 1.72, walk: 0.88, kinds: ["pilgrim", "merchant"], own: true },
+  { id: "festival-dyer", height: 1.7, walk: 0.83, kinds: ["woman", "merchant"], own: true },
+  { id: "festival-dancer", height: 1.66, walk: 0.79, kinds: ["woman"], own: true },
+  { id: "festival-grandmother", height: 1.56, walk: 0.77, kinds: ["woman", "pilgrim"], own: true },
+  { id: "festival-girl", height: 1.29, walk: 0.55, kinds: ["child"], own: true },
 ]
 
 const SQUARE_DRESS = harvestSquare(ORIGINAL_SQUARE_DRESS)
@@ -607,6 +612,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
     // Travellers from the gate mingle with shoppers and visiting halflings in the square. Borina, Elaraen and Sister
     // Mira are on its cast, so their figures stay out of the crowd.
     crowdFigures: FAIR_CROWD,
+    crowdLibrary: "harvest-fair",
     params: {
       paint: "0",
       isobox: "-30,-30,30,36",
@@ -673,6 +679,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
       bloom: "on",
     },
     crowdFigures: FAIR_CROWD,
+    crowdLibrary: "harvest-fair",
     ...SQUARE_DRESS,
     // Nobody walks the street that is gone, nor across the square in front of the party, nor down through the
     // ground where the two sides stand: the set's own crowd there is cleared, and the look's stands in its place.

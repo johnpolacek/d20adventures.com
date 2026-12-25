@@ -57,7 +57,7 @@ export interface LookSet {
   materials?: Record<string, { type?: string }>
   atmosphere?: Record<string, unknown>
   painted?: unknown
-  crowd?: { groups?: People[] }
+  crowd?: { library?: string; groups?: People[] }
 }
 
 // The look's own switches, under its wide view: the view the light's direction is taken from.
@@ -182,6 +182,7 @@ function emptyCrowd(set: LookSet, boxes: Box[] | undefined) {
 // game (builtPlay) and the library's place (scene.ts) both join here.
 export async function joinLook(set: LookSet, look: Look | undefined, sets: Record<string, () => Promise<unknown>> = SETS) {
   emptyCrowd(set, look?.empty)
+  if (look?.crowdLibrary && set.crowd) set.crowd.library = look.crowdLibrary
   if (look?.people) set.crowd?.groups?.push(...(look.people as unknown as People[]))
   for (const [i, j] of (look?.join ?? []).entries()) {
     const other = structuredClone(await sets[j.set]()) as LookSet

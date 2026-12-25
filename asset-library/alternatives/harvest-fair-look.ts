@@ -125,6 +125,7 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     // The people are the game's own, whichever build they stand in.
     figures: was[SQUARE].figures,
     crowdFigures: was[SQUARE].crowdFigures,
+    crowdLibrary: was[SQUARE].crowdLibrary,
     // The gate, its people and the walkers through its doors are the set's own, so a change to the gate shows here too.
     join: was[SQUARE].join,
     empty: was[SQUARE].empty,
@@ -166,6 +167,7 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     atmosphere: { ...square.atmosphere, hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 1.9 } },
     figures: was[CONFLICT].figures,
     crowdFigures: was[CONFLICT].crowdFigures,
+    crowdLibrary: was[CONFLICT].crowdLibrary,
     empty: was[CONFLICT].empty,
     people: was[CONFLICT].people,
     open: was[CONFLICT].open,

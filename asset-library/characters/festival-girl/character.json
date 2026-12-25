@@ -1,0 +1,13 @@
+{
+  "id": "festival-girl",
+  "name": "Girl with looped plaits",
+  "role": "Child at the Harvest Festival",
+  "cast": [],
+  "party": false,
+  "height": 1.29,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/festival-girl/front.webp",
+    "back": "/asset-library/characters/festival-girl/back.webp"
+  }
+}

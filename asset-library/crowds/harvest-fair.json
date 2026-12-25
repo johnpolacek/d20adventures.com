@@ -1,0 +1,19 @@
+{
+  "bodies": [
+    { "id": "townsman", "height": 1.74, "kinds": ["traveler", "porter", "merchant"] },
+    { "id": "teamster-tunic", "height": 1.76, "kinds": ["packer", "porter", "traveler"] },
+    { "id": "merchant", "height": 1.74, "kinds": ["merchant", "packer"] },
+    { "id": "townswoman", "height": 1.64, "kinds": ["woman", "merchant", "pilgrim"] },
+    { "id": "hooded-local", "height": 1.64, "kinds": ["woman", "pilgrim"] },
+    { "id": "oak-warden", "height": 1.78, "kinds": ["pilgrim", "traveler"] },
+    { "id": "patron-traveller", "height": 1.69, "kinds": ["woman", "pilgrim"] },
+    { "id": "patron-sailor", "height": 1.8, "kinds": ["porter", "traveler"] },
+    { "id": "dockworker-b", "height": 1.72, "kinds": ["porter", "packer"] },
+    { "id": "reader-scholar", "height": 1.72, "kinds": ["pilgrim", "merchant"] },
+    { "id": "festival-dyer", "height": 1.7, "kinds": ["woman", "merchant"] },
+    { "id": "festival-dancer", "height": 1.66, "kinds": ["woman"] },
+    { "id": "festival-grandmother", "height": 1.56, "kinds": ["woman", "pilgrim"] },
+    { "id": "festival-girl", "height": 1.29, "kinds": ["child"] }
+  ],
+  "from": { "library": "realm-of-myr", "cards": ["guardA", "guardB"], "kinds": { "soldier": ["guardA", "guardB"] } }
+}

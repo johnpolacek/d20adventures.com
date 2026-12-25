@@ -1,0 +1,13 @@
+{
+  "id": "festival-dancer",
+  "name": "Festival dancer",
+  "role": "Dancer at the Harvest Festival",
+  "cast": [],
+  "party": false,
+  "height": 1.66,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/festival-dancer/front.webp",
+    "back": "/asset-library/characters/festival-dancer/back.webp"
+  }
+}

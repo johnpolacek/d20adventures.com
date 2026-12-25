@@ -219,6 +219,15 @@ export class Crowd {
         p.cflip = hash01(n * 4) < 0.5 ? 1 : -1
         p.cphase = hash01(n * 4 + 7)
         p.ctint = [b * (1 + hj), b, b * (1 - hj)]
+        // A library made from the figures themselves has a card of the very body this person is near by.
+        const body = this.models?.bodyOf.get(p)
+        const same = body && byId.get(body.id)
+        if (body && same !== undefined) {
+          p.cv = same
+          p.cflip = 1
+          p.ctint = [1, 1, 1]
+          if (body.dye !== null) p.cdye = col.setHex(body.dye).toArray() as [number, number, number]
+        }
       })
       this.group.add(this.cards.mesh)
       if (this.mode !== "procedural") this.ensureAtlas()
