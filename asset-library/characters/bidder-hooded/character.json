@@ -1,0 +1,16 @@
+{
+  "id": "bidder-hooded",
+  "name": "Hooded bidder",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-hooded",
+    "bidder-hooded-b"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-hooded/front.webp",
+    "back": "/asset-library/characters/bidder-hooded/back.webp"
+  }
+}
