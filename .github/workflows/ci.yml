@@ -64,6 +64,7 @@ jobs:
           pnpm --filter @d20/gm-core check
           pnpm --filter @d20/gm-core test
 
+      # The tests include the eval suites' structural check (eval-harness.test.ts), the same one as eval:check.
       - name: Desktop runtime tests and check
         run: |
           pnpm --filter @d20/desktop check
@@ -84,6 +85,3 @@ jobs:
           pnpm stage:plans:check
           pnpm stage:director
           pnpm packages:check
-
-      - name: GM eval structural check (zero model calls)
-        run: pnpm --dir apps/desktop eval:check
