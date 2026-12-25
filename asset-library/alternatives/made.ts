@@ -16,6 +16,7 @@ export interface Made {
 }
 export const MADE: Record<string, () => Promise<Made>> = {
   quayside: async () => (await import("./quayside")).QUAYSIDE,
+  docks: async () => (await import("./docks")).DOCKS,
   "serpent-tavern": async () => (await import("./serpent-tavern")).SERPENT_TAVERN,
   "blackthorn-ballroom": async () => (await import("./blackthorn-ballroom")).BALLROOM,
 }
@@ -23,6 +24,8 @@ export const MADE: Record<string, () => Promise<Made>> = {
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
 const CHOICES: Record<string, Built> = {
   "kordavos-riverfront": { currentLabel: "Codex 6", previousId: "codex-6", description: "The eastern quay in low gold light", look: async () => (await import("./quayside")).QUAY_LOOK },
+  "kordavos-docks": { currentLabel: "Codex 6", previousId: "codex-6", description: "The Star of Faelendar at her berth in late sun", look: async () => (await import("./docks")).DOCKS_LOOK },
+  "kordavos-docks-wrecked": { currentLabel: "Codex 6", previousId: "codex-6", description: "The same quay after the drake", look: async () => (await import("./docks")).WRECK_LOOK },
   "silver-serpent-tavern": { currentLabel: "Codex 6", previousId: "codex-6", description: "A full house in a broken-up ship, late at night", look: async () => (await import("./serpent-tavern")).SERPENT_LOOK },
   "blackthorn-ballroom": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball by candlelight, under a gilded arcade", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
   "blackthorn-ballroom-drake": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball, with the drake on the stage", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },

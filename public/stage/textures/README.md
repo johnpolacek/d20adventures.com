@@ -190,3 +190,13 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `serpent-scales*.webp`, `serpent-clay*.webp`, `serpent-wax.webp` | Drawn | D20 Adventures |
 | `serpent-hide.webp`, `serpent-hide-sailors.webp` | `amber-panel-serpent.jpg` and `amber-panel-sailors.jpg` in this folder, inked on hide | D20 Adventures |
 | `serpent-map.webp`, `serpent-map-normal.webp` | `sea-map-carved.jpg` in this folder | D20 Adventures |
+
+## Opus 5.6's Kordavos docks
+
+`scripts/stage-textures-dock.mjs` makes these. The photograph is from Poly Haven, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `dock-deck.webp`, `dock-deck-normal.webp` | [`blue_painted_planks`](https://polyhaven.com/a/blue_painted_planks), its paint turned green and worn through | Rob Tuytel |
+
+The ship’s carving, `dock-carving.webp` and `dock-carving-normal.webp`, is drawn from nothing by `scripts/stage-textures-carving.mjs`.

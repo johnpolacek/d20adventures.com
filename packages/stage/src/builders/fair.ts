@@ -269,7 +269,7 @@ interface Face {
 }
 const on = (f: Face, u: number, v: number, q = 0): P3 => add(add(add(f.o, f.right, u), UP, v), f.out, q)
 
-function plasterPanel(s: Soup, f: Face, u0: number, v0: number, u1: number, v1: number, seed: number, hole?: [number, number, number, number]) {
+export function plasterPanel(s: Soup, f: Face, u0: number, v0: number, u1: number, v1: number, seed: number, hole?: [number, number, number, number]) {
   const part = (a: number, b: number, c: number, d: number) => {
     const colour = (u: number, v: number): P3 => [seed, (u - u0) / (u1 - u0), (v - v0) / (v1 - v0)]
     s.quad(on(f, a, b), on(f, c, b), on(f, c, d), on(f, a, d), [a, b], [c, b], [c, d], [a, d], colour(a, b), colour(c, b), colour(c, d), colour(a, d))
@@ -1388,7 +1388,7 @@ export const fairTower = defineBuilder(z.object({ r: size(30), h: size(120), cap
   const s = y.of("fairAshlar")
   turned(s, [0, 0, 0], [[p.r * 1.05, 0], [p.r, 6], [p.r, p.h - 1.3], [p.r * 1.04, p.h - 1], [p.r * 1.04, p.h]], (f) => grey(0.8 + 0.25 * f), { sides: 28 })
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; block(y.of("fairVoid"), Math.cos(a) * p.r * 1.0, p.h - 1.9, Math.sin(a) * p.r * 1.0, 0.42, 0.7, 0.16, WHITE, ctx.rand, Math.PI / 2 - a) }
-  turned(y.of(p.slate ? "fairSlate" : "fairFarTiles"), [0, p.h, 0], [[p.r * 0.98, -0.1], [p.r * 1.24, -0.42], [p.r * 1.3, -0.34], [p.r * 0.92, p.cap * 0.3], [p.r * 0.45, p.cap * 0.67], [0.04, p.cap]], (f) => grey(f < 0.3 ? 0.55 : 0.8 + 0.25 * f), { sides: 28 })
+  turned(y.of(p.slate ? "fairSlate" : "fairFarTiles"), [0, p.h, 0], [[p.r * 0.98, -0.43], [p.r * 1.24, -0.42], [p.r * 1.3, -0.34], [p.r * 0.92, p.cap * 0.3], [p.r * 0.45, p.cap * 0.67], [0.04, p.cap]], (f) => grey(f < 0.3 ? 0.55 : 0.8 + 0.25 * f), { sides: 28 })
   turned(y.of("fairIron"), [0, p.h + p.cap - 0.2, 0], [[0.09, 0], [0.03, 1.8], [0, 1.9]], WHITE, { sides: 6 })
   y.pour()
 })

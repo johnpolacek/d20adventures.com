@@ -13,13 +13,13 @@ import { cross, curve, lump, lumps, type Soup, step, tube, Yard } from "./wyrmha
 const TAU = Math.PI * 2
 const X: P3 = [1, 0, 0]
 const WHITE: P3 = [1, 1, 1]
-type Face = { o: P3; right: P3; out: P3 }
-const on = (f: Face, u: number, v: number, q = 0): P3 => add(add(add(f.o, f.right, u), UP, v), f.out, q)
+export type Face = { o: P3; right: P3; out: P3 }
+export const on = (f: Face, u: number, v: number, q = 0): P3 => add(add(add(f.o, f.right, u), UP, v), f.out, q)
 
 // ── Cut stone ────────────────────────────────────────────────────────────────
 const STONES = ["#c9b795", "#bba583", "#d3c4a4", "#a99778", "#c4ad86", "#b6a88e", "#d9c8a2"].map((c) => dye(c, 1.5))
 // One dressed block in a wall, its arrises taken off. `uv` is laid in metres from a place of its own in the picture.
-function block(s: Soup, f: Face, u0: number, v0: number, u1: number, v1: number, q: number, tone: P3, r: Rand, chip = 0.022) {
+export function block(s: Soup, f: Face, u0: number, v0: number, u1: number, v1: number, q: number, tone: P3, r: Rand, chip = 0.022) {
   const [w, h] = [u1 - u0, v1 - v0]
   if (w < 0.05 || h < 0.05) return
   const c = Math.min(chip, w * 0.2, h * 0.2)
@@ -31,7 +31,7 @@ function block(s: Soup, f: Face, u0: number, v0: number, u1: number, v1: number,
   for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; s.quad(outer[i].p, outer[k].p, inner[k].p, inner[i].p, outer[i].t, outer[k].t, inner[k].t, inner[i].t, mul(tone, [0.5, 0.8, 1.1, 0.8][i])) }
 }
 // Courses of them across a wall, broken round its openings: `gap` gives the stretch missing at a height, if any.
-function ashlar(s: Soup, f: Face, u0: number, u1: number, v0: number, v1: number, r: Rand, gaps: ((v: number) => P2 | null)[] = [], { high = [0.34, 0.5] as P2, long = [0.6, 1.25] as P2, q = 0, shade = 1, weed = -99, stops = [] as number[] } = {}) {
+export function ashlar(s: Soup, f: Face, u0: number, u1: number, v0: number, v1: number, r: Rand, gaps: ((v: number) => P2 | null)[] = [], { high = [0.34, 0.5] as P2, long = [0.6, 1.25] as P2, q = 0, shade = 1, weed = -99, stops = [] as number[] } = {}) {
   let v = v0
   while (v < v1 - 0.05) {
     let top = v + r(high[0], high[1])
@@ -63,7 +63,7 @@ function ashlar(s: Soup, f: Face, u0: number, u1: number, v0: number, v1: number
   }
 }
 // A moulded string course or cornice along a face, returned a little round each end.
-function moulding(s: Soup, f: Face, u0: number, u1: number, v: number, tall: number, out: number, tone: P3) {
+export function moulding(s: Soup, f: Face, u0: number, u1: number, v: number, tall: number, out: number, tone: P3) {
   const profile: P2[] = [[0, 0], [out * 0.35, tall * 0.12], [out * 0.45, tall * 0.45], [out, tall * 0.62], [out, tall * 0.95], [0, tall]]
   let g = 0
   const L = u1 - u0
@@ -79,15 +79,15 @@ function moulding(s: Soup, f: Face, u0: number, u1: number, v: number, tall: num
     g += w
   }
 }
-interface Arch { u: number; w: number; foot: number; spring: number }
+export interface Arch { u: number; w: number; foot: number; spring: number }
 const archTop = (a: Arch) => a.spring + a.w / 2
-const gapOf = (a: Arch) => (v: number): P2 | null => {
+export const gapOf = (a: Arch) => (v: number): P2 | null => {
   if (v < a.foot - 0.01 || v >= archTop(a) - 0.06) return null
   const half = v <= a.spring ? a.w / 2 : Math.sqrt(Math.max(0, (a.w / 2) ** 2 - (v - a.spring) ** 2))
   return [a.u - half, a.u + half]
 }
 // The ring of wedge stones, the jambs' capitals and feet, and the reveal behind it, `deep` into the wall.
-function archway(s: Soup, f: Face, a: Arch, r: Rand, { deep = 1, ring = 0.36, stones = 11, proud = 0.07, tone = 1, back = 0.42 } = {}) {
+export function archway(s: Soup, f: Face, a: Arch, r: Rand, { deep = 1, ring = 0.36, stones = 11, proud = 0.07, tone = 1, back = 0.42 } = {}) {
   const R = a.w / 2
   const p = (k: number, q: number, R1 = R): P3 => on(f, a.u - Math.cos((k / stones) * Math.PI) * R1, a.spring + Math.sin((k / stones) * Math.PI) * R1, q)
   for (let k = 0; k < stones; k++) {
@@ -130,7 +130,12 @@ export function barrel(y: Yard, o: P3, R: number, tall: number, r: Rand) {
   const hue = dye(r.pick(WOODS), r(0.95, 1.2))
   const belly: P2[] = Array.from({ length: 9 }, (_, i) => { const f = i / 8; return [R * (0.8 + 0.2 * Math.sin(f * Math.PI) ** 0.8), f * tall] })
   const lot = r(0, 90)
-  turned(y.of("quayPlank"), o, [...belly, [R * 0.72, tall], [R * 0.72, tall - 0.045], [0.001, tall - 0.045]], (f, a) => mul(hue, (0.78 + 0.34 * (Math.sin(Math.floor(a * 18) * 12.9 + lot) * 0.5 + 0.5)) * (f > 0.85 ? 0.8 : 1) * (0.75 + 0.25 * Math.min(1, f * 6))), { sides: 36 })
+  turned(y.of("quayPlank"), o, [...belly, [R * 0.72, tall], [R * 0.72, tall - 0.05]], (f, a) => mul(hue, (0.78 + 0.34 * (Math.sin(Math.floor(a * 18) * 12.9 + lot) * 0.5 + 0.5)) * (f > 0.85 ? 0.8 : 1) * (0.75 + 0.25 * Math.min(1, f * 6))), { sides: 36 })
+  // Its head: five boards let in under the rim.
+  const q = r.fork("head")
+  const turn = q(0, Math.PI)
+  const [X1, Z1]: P3[] = [[Math.cos(turn), 0, -Math.sin(turn)], [Math.sin(turn), 0, Math.cos(turn)]]
+  for (let i = -2; i <= 2; i++) { const reach = Math.sqrt(0.578 - (Math.abs(i) * 0.288 + 0.09) ** 2) * R; const c = add(add(o, UP, tall - 0.05), X1, i * 0.288 * R); timber(y.of("quayPlank"), add(c, Z1, -reach), add(c, Z1, reach), 0.288 * R - 0.005, 0.02, UP, mul(hue, q(0.62, 0.95)), q, { ends: false }) }
   for (const f of [0.06, 0.24, 0.76, 0.94]) { const q = R * (0.8 + 0.2 * Math.sin(f * Math.PI) ** 0.8); turned(y.of("quayIron"), add(o, UP, f * tall - 0.022), [[q - 0.004, 0], [q + 0.008, 0.002], [q + 0.008, 0.042], [q - 0.004, 0.044]], grey(1), { sides: 24 }) }
 }
 export function crate(y: Yard, o: P3, [w, h, d]: P3, yaw: number, r: Rand) {
@@ -171,7 +176,13 @@ export function bale(y: Yard, o: P3, [w, h, d]: P3, yaw: number, r: Rand, tone: 
   // Rows close together at the cords, wide apart between them.
   const ROWS = [0, 0.07, 0.15, 0.22, 0.29, 0.39, 0.5, 0.61, 0.71, 0.78, 0.85, 0.93, 1]
   s.sheet(20, 12, (u, k) => { const v = ROWS[Math.round(k * 12)]; const [a, b] = box(1 - 0.12 * Math.abs(2 * v - 1) ** 6 - 0.075 * Math.max(0, ...[0.22, 0.5, 0.78].map((m) => 1 - Math.abs(v - m) / 0.09)) ** 1.5 - 0.05 * lumps(u * 9 + lot, v * 5))[Math.round(u * 20)]; return add(add(add(o, X1, a), UP, Math.max(0.005, b)), Z1, (v - 0.5) * d) }, (u, k) => [u * 2 * (w + h), ROWS[Math.round(k * 12)] * d], (u, k) => { const v = ROWS[Math.round(k * 12)]; return dye(tone, (0.72 + 0.42 * lumps(u * 7 + lot, v * 4)) * (0.7 + 0.3 * Math.min(1, ...[0.22, 0.5, 0.78].map((m) => Math.abs(v - m) / 0.05)))) })
-  for (const e of [0, 1]) { const ring = box(0.86); const c: P3 = add(add(o, UP, h / 2), Z1, (e - 0.5) * d); for (let i = 0; i < 20; i++) { const [p, q] = [ring[i], ring[i + 1]].map(([a, b]) => add(add(add(o, X1, a), UP, b), Z1, (e - 0.5) * d)); const t = (m: P3): P2 => [m[0] * X1[0] + m[2] * X1[2], m[1]]; if (e) s.tri(c, p, q, t(c), t(p), t(q), dye(tone, 0.85)); else s.tri(c, q, p, t(c), t(q), t(p), dye(tone, 0.85)) } }
+  // The cloth is gathered over each end and creases toward the middle of it.
+  for (const e of [0, 1]) s.sheet(20, 7, (u, k) => {
+    const w1 = e ? u : 1 - u
+    const [a, b] = box(0.872 * Math.cos((k * Math.PI) / 2) ** 0.75)[Math.round(w1 * 20)]
+    const fold = 0.022 * Math.sin(w1 * TAU * 7 + lot) * Math.sin(k * Math.PI) + 0.03 * (lumps(w1 * 6 + lot, k * 3) - 0.5) * Math.sin(k * Math.PI)
+    return add(add(add(o, X1, a), UP, Math.max(0.006, b)), Z1, (e - 0.5) * (d + 0.24 * d * Math.sin((k * Math.PI) / 2) * 0.55) + (e ? fold : -fold))
+  }, (u, k) => { const a = u * TAU; return [0.5 * w + (1 - k) * Math.cos(a) * w * 0.5, 0.5 * h + (1 - k) * Math.sin(a) * h * 0.5] }, (u, k) => { const w1 = e ? u : 1 - u; return dye(tone, (0.62 + 0.36 * k ** 0.6 + 0.2 * Math.sin(w1 * TAU * 7 + lot) * Math.sin(k * Math.PI)) * (0.85 + 0.3 * lumps(w1 * 5 + lot, k * 4))) })
   for (const v of [0.22, 0.5, 0.78]) tube(y.of("quayRope"), box(1.0).filter((_, i) => i % 2 === 0).map(([a, b]) => add(add(add(o, X1, a), UP, Math.max(0.01, b)), Z1, (v - 0.5) * d)), 0.014, grey(0.95), { sides: 4, caps: false })
   if (seal) {
     const at = add(add(o, UP, h * 0.55), Z1, d / 2 + 0.005)
@@ -713,7 +724,7 @@ export const quayCargo = defineBuilder(z.object({ as: held, kind: z.enum(["cask"
   if (p.kind === "straw") for (let i = 0; i < 130; i++) { const [a, q, t, L] = [r(0, TAU), r(0, 1) ** 0.7 * k, r(0, TAU), r(0.09, 0.24)]; const o: P3 = [Math.cos(a) * q, 0.008 + r(0, 0.03), Math.sin(a) * q * 0.7]; const d: P3 = [Math.cos(t) * L, r(0, 0.02), Math.sin(t) * L]; const w: P3 = [-Math.sin(t) * 0.005, 0, Math.cos(t) * 0.005]; const c = dye("#c9a55c", r(0.65, 1.15)); y.of("fairStraw").quad(add(o, w, -1), add(o, w), add(add(o, d), w), add(add(o, d), w, -1), [0, 0], [0.02, 0], [0.02, L], [0, L], c) }
   if (p.kind === "planks") for (let i = 0; i < 5; i++) { const t = r(-0.08, 0.08); timber(y.of("quayPlank"), [-1.2 * k + r(-0.2, 0.2), 0.03 + Math.floor(i / 3) * 0.07, ((i % 3) - 1) * 0.24 + t], [1.2 * k + r(-0.2, 0.2), 0.03 + Math.floor(i / 3) * 0.07, ((i % 3) - 1) * 0.24 - t], 0.2, 0.06, UP, grey(r(0.7, 1.05)), r) }
   if (p.kind === "coil") coilOf(y, [0, 0, 0], k * 0.5, 0.032)
-  if (p.kind === "nets") for (let i = 0; i < 3; i++) turned(y.of("quayNet"), [r(-0.2, 0.2) * k, i * 0.12 * k, r(-0.2, 0.2) * k], [[0.55 * k, 0], [0.5 * k, 0.12 * k], [0.32 * k, 0.24 * k], [0.02, 0.29 * k]], grey(r(0.75, 1)), { sides: 19, lobes: 6, depth: 0.2 })
+  if (p.kind === "nets") for (let i = 0; i < 3; i++) turned(y.of("quayNet"), [r(-0.2, 0.2) * k, i * 0.12 * k, r(-0.2, 0.2) * k], [[0.55 * k, 0], [0.5 * k, 0.12 * k], [0.32 * k, 0.24 * k], [0.02, 0.29 * k]], mul([1.75, 1.6, 1.3], r(0.8, 1.05)), { sides: 19, lobes: 6, depth: 0.2 })
   if (p.kind === "sacks") for (let i = 0; i < 6; i++) sack(y, [((i % 3) - 1) * 0.46 * k, i > 2 ? 0.34 * k : 0, r(-0.14, 0.14)], 0.28 * k, r)
   if (p.kind === "fish") for (let i = 0; i < 3; i++) basket(y, [(i - 1) * 0.5 * k, 0, (i % 2) * 0.24 * k], 0.25 * k, r, FRUIT[2])
   if (p.kind === "pots") for (let i = 0; i < 4; i++) amphora(y, [(i - 1.5) * 0.34 * k, 0, (i % 2) * 0.2], k, r)

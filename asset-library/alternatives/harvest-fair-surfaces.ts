@@ -252,7 +252,7 @@ const wood = (scale: [number, number], deep: number, silver = 0.18, board = "vec
 
 // Canvas in two-metre widths, sewn, patched and stained. Light comes through what hangs between the sun and the eye.
 // `settled` names the picture of folds a hanging sheet carries, its size in metres and how strongly it is drawn.
-const canvas = (o: { sewn?: boolean; through: number; crease: number; dirt?: number; settled?: [string, number, number, number] }): Edit[] => [
+const canvas = (o: { sewn?: boolean; through: number; crease: number; dirt?: number; settled?: [string, number, number, number]; bold?: boolean }): Edit[] => [
   [COMMON, PARS + `uniform sampler2D tValance, tCurtain, tLinen; vec2 fairFold = vec2(0.0);
 float crease1(vec2 m){ return texture2D(tCloth, m / 1.3).g * .45 + texture2D(tCloth, m.yx / .52 + .3).g * .35 + texture2D(tCloth, m / .21 + .7).g * .20; }`],
   [MAP, WORLD],
@@ -277,13 +277,13 @@ float crease1(vec2 m){ return texture2D(tCloth, m / 1.3).g * .45 + texture2D(tCl
  vec3 big = texture2D(tCrumple, m / 2.7).rgb, less = texture2D(tCrumple, m.yx / 1.1 + .37).rgb;
  c *= .93 + .14 * smoothstep(.34, .52, rub);
  c *= 1.0 + (big.b - .5) * .16 + (less.b - .5) * .16;
- c *= clamp(1.0 + (weave - .5) * 4.2, .5, 1.5);
+ c *= clamp(1.0 + (weave - .5) * ${o.bold ? "1.9" : "4.2"}, .5, 1.5);
 ${o.settled ? ` float hang = -m.y;
  c = mix(c, c * vec3(.60, .47, .33), smoothstep(.35, 1.0, hang) * smoothstep(.35, .62, a.g + (b.r - .4) * .3) * .55);` : ""}
 ${o.sewn ? /* glsl */ `
  // Two widths lapped and sewn, with the cloth puckered along the seam.
  float side = (fract(m.x * .5 + .5) - .5) * 2.0, near1 = abs(side);
- c *= 1.0 - .10 * smoothstep(.034, .030, near1);
+ c *= 1.0 - ${o.bold ? ".30 * smoothstep(.055, .045, near1)" : ".10 * smoothstep(.034, .030, near1)"};
  c *= 1.0 - .42 * smoothstep(.006, .001, abs(near1 - .032));
  c = mix(c, c * .45, smoothstep(.0040, .0018, abs(side - .016)) * step(.42, fract(m.y * 34.0)) * close1);
  fairFold.x += -sign(side) * smoothstep(.045, .034, near1) * smoothstep(.022, .034, near1) * .9;
@@ -508,7 +508,7 @@ const field: Edit[] = [
 ]
 // The Mordava in low sun: short chop that lies down with distance, wind lanes across it, and the sun's own path laid in
 // glints from the west. It stands on the stage's water, whose swell and mirror it keeps.
-const river = (way: string): Edit => [GLOW, /* glsl */ `#include <emissivemap_fragment>
+const river = (way: string, gold = 1): Edit => [GLOW, /* glsl */ `#include <emissivemap_fragment>
 #define CHOP(q) (sNoise((q) * vec2(.34, .52) + vec2(uTime * .02, -uTime * .05)).r * .9 + sNoise((q) * vec2(1.25, 1.9) + vec2(-uTime * .05, -uTime * .11)).r * .30 * small)
 { vec2 p = vNWorld.xz; vec3 ray = vNWorld - cameraPosition; float away = length(ray); ray /= away;
  float e = .04 + away * .0025, calm = 1.0 - .85 * smoothstep(18.0, 110.0, away), small = 1.0 - smoothstep(14.0, 40.0, away), lane = sNoise(p * vec2(.021, .009)).r;
@@ -523,7 +523,7 @@ const river = (way: string): Edit => [GLOW, /* glsl */ `#include <emissivemap_fr
  vec2 bent = p + 1.4 * (sNoise(p * .045).rg - .5);
  float mess = sNoise(bent * vec2(.17, .62) + vec2(0.0, -uTime * .07)).r * .46 + sNoise(vec2(bent.x + bent.y * .35, bent.y - bent.x * .22) * vec2(.41, 1.5) + vec2(uTime * .03, -uTime * .12)).g * .34 + sNoise(vec2(bent.x - bent.y * .5, bent.y + bent.x * .3) * vec2(1.1, 3.1)).r * .20;
  float bar = smoothstep(.50, .66, mess) * smoothstep(.30, .62, sNoise(p * vec2(.028, .05) + .3).g); bar = mix(bar, .22, smoothstep(40.0, 95.0, away));
- totalEmissiveRadiance += vec3(1.15, .60, .16) * step(0.0, dot(flat2, way)) * exp(-side * side * 26.0) * exp(-rise * rise * 10.0) * (.05 + .95 * bar) * smoothstep(3.0, 14.0, away); }`]
+ totalEmissiveRadiance += vec3(1.15, .60, .16) * ${gold.toFixed(2)} * step(0.0, dot(flat2, way)) * exp(-side * side * 26.0) * exp(-rise * rise * 10.0) * (.05 + .95 * bar) * smoothstep(3.0, 14.0, away); }`]
 // Gold leaf by day. It throws back the low sun and the open sky, and what faces down or into a hollow goes brown.
 const leaf = (sun: string): Edit[] => [
   [COMMON, PARS],
@@ -534,11 +534,211 @@ const leaf = (sun: string): Edit[] => [
  totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * vec3(1.0, .82, .55) * gold * (.42 * open + 2.2 * sun);
  diffuseColor.rgb *= mix(.62, 1.0, smoothstep(-.5, .45, up.y + .35)); }`],
 ]
+// ── The lanes ────────────────────────────────────────────────────────────────
+const swap = (code: string, pairs: [string, string][]) => pairs.reduce((c, [a, b]) => { if (!c.includes(a)) throw new Error(`Nothing to swap: ${a}`); return c.replace(a, () => b) }, code)
+// The square's setts after a night of rain, in greys and slates: no straw and no fields, dark where wet, and standing water
+// in the low places, flat and black, that shows the sky and the lamps.
+const laneSetts: Edit[] = setts.map(([token, code]): Edit => (token === COMMON ? [token, `${code}\nfloat laneWater = 0.0, laneDamp = 0.0;`] : token === AFTER ? [token, `${code}
+// A lamp in a puddle glows. It does not flash. On the wet crowns of the stones it does.
+reflectedLight.directSpecular = min(reflectedLight.directSpecular * mix(1.7, 1.0, laneWater), mix(vec3(.95, .66, .36), vec3(.40, .29, .17), laneWater));
+#ifdef USE_FOG
+{ // Rain on every stone, and the sky lying in it wherever the eye comes in low.
+ float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5);
+ reflectedLight.indirectSpecular += fogColor * graze * mix(.30, .92, laneDamp) * mix(1.0, .55, laneWater) * (.55 + .45 * smoothstep(12.0, 3.0, fairFar)); }
+#endif`] : token !== MAP ? [token, code] : [token, swap(code, [
+  ["stone *= mix(.66, 1.24, k3) * vec3(1.08, 1.14, 1.24);", "stone = mix(vec3(fluma(stone)), stone, .34) * mix(.62, 1.22, k3) * vec3(.98, 1.06, 1.10);"],
+  ["float bed = mix(.02 + .10 * drift, .72, soil);", "float bed = .10 * drift * soil;"],
+  ["mix(.55, 1.0, drift) * smoothstep(6.0, 13.0, fairFar);", "0.0;"],
+  ["* smoothstep(4.0, 9.0, fairFar) * .85;", "* 0.0;"],
+  ["float field = smoothstep(68.0, 73.0, fairAt.z - uFairZ);", `float field = 0.0;
+ float lie1 = wide.r * .55 + broad.r * .25 + texture2D(tCloth, ground / 3.1).r * .20;
+ float pool = smoothstep(.580, .640, lie1 + (.62 - h) * .10), damp = smoothstep(.28, .52, lie1); laneWater = pool; laneDamp = damp;
+ col *= mix(.92, .56, damp); col = mix(col, vec3(fluma(col)), .25);`],
+  ["fairN = vec3(rel.xy, sqrt(max(.05, 1.0 - dot(rel.xy, rel.xy))));", "rel.xy = mix(rel.xy, (texture2D(tCloth, ground / 1.7).rg - .5) * .05 + (texture2D(tCloth, ground.yx / .9).rg - .5) * .02, pool); col = mix(col, col * .30 + vec3(.004, .006, .006), pool);\n fairN = vec3(rel.xy, sqrt(max(.05, 1.0 - dot(rel.xy, rel.xy))));"],
+  ["fairAo = mix(1.0, smoothstep(.05, .62, h), .5);", "fairAo = mix(1.0, smoothstep(.05, .62, h), .5 * (1.0 - pool));"],
+  ["fairRough = mix(mix(.62, .82, k1), .97, max(soil, max(a1, a2)));", "fairRough = mix(mix(mix(.62, .80, k1), mix(.30, .46, k1), damp), .9, soil * .7); fairRough = mix(fairRough, .10, pool); fairLit = mix(fairLit, 1.0, pool);"],
+])]))
+// A window with a lamp behind it: old uneven panes, brighter low down where the candle stands, a few gone dim.
+const litGlass: Edit[] = glass.map(([token, code]): Edit => (token !== GLOW ? [token, code] : [token, /* glsl */ `#include <emissivemap_fragment>
+{ vec2 m = vMapUv, cell = floor(vec2(m.x / .115 + m.y / .165, m.x / .115 - m.y / .165)); float a = fhash(cell + vColor.rg * 91.0), b = fhash(vColor.rg * 17.0 + .3);
+ float low = exp(-max(m.y - .15, 0.0) * 1.1), flick = .9 + .1 * texture2D(tCloth, m * .7 + vColor.gb).g;
+ vec3 warm = mix(vec3(1.0, .40, .10), vec3(1.0, .62, .26), low);
+ totalEmissiveRadiance += warm * (1.0 - fairLead) * (.30 + 1.10 * low) * mix(.25, 1.20, a * a) * mix(.35, 1.15, b) * mix(.22, 1.0, smoothstep(.34, .58, texture2D(tCloth, m * vec2(.42, .23) + vColor.rg * 3.0).r)) * flick * .72; }`]))
+// Old street stone in the wet: the scan's own yellow taken down to grey, one block nearer the next in tone, and then what
+// years do to a wall, which is dark runs under every ledge, soot in broad patches and moss at the foot.
+const weathered = (flat: boolean, lime = false): Edit[] => [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ float l = fluma(diffuseColor.rgb); vec3 c = mix(l * vec3(.94, 1.0, 1.02), diffuseColor.rgb, .24) * pow(max(l, .004) / .16, -.34);
+ vec2 q = ${flat ? "fairAt.xz" : "vec2(fairAt.x + fairAt.z * .83, fairAt.y)"};
+ float run = texture2D(tCloth, q * ${flat ? "vec2(.23, .19)" : "vec2(.31, .034)"}).r * .6 + texture2D(tCloth, q * ${flat ? "vec2(.71, .83)" : "vec2(1.27, .10)"} + .4).r * .4;
+ float soot = texture2D(tCloth, q.yx * .083 + .2).r, worn = texture2D(tStain, q * .53).r;
+ float dark = smoothstep(.60, .36, run * .55 + soot * .45);
+ c *= mix(1.14, .40, dark) * mix(.72, 1.16, smoothstep(.62, .92, worn));
+ ${flat ? "" : "float moss = smoothstep(2.0, .1, fairAt.y) * smoothstep(.47, .62, texture2D(tCloth, q * .37).r); c = mix(c, vec3(.040, .056, .022) * (.5 + l * 3.0), moss * .6);"}
+ ${lime ? `// Render clings to it in places, stained brown, and has let go of the rest.
+ float skin = smoothstep(.485, .515, texture2D(tCloth, q * .17 + .2).r * .55 + texture2D(tCloth, q * .61).g * .20 + texture2D(tCloth, q * 1.9).r * .30 - .015), old = texture2D(tStain, q * .29 + .4).g;
+ vec3 coat = mix(vec3(.060, .056, .050), vec3(.215, .205, .185), smoothstep(.52, .90, old)) * mix(1.0, .45, dark);
+ c = mix(c * .82, coat, skin * .85) * mix(1.0, .55, skin * (1.0 - skin) * 4.0);` : ""}
+ diffuseColor.rgb = c; roughnessFactor = mix(roughnessFactor, ${flat ? ".26" : ".44"}, dark * .7); }`],
+]
+// A harbour by day: blue-green under the sky, with the gilded ship thrown back in it in broken gold bars, wherever the eye
+// stands.
+const harbour: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [GLOW, /* glsl */ `#include <emissivemap_fragment>
+#define CHOP(q) (sNoise((q) * vec2(.42, .55) + vec2(uTime * .02, -uTime * .05)).r * .8 + sNoise((q) * vec2(1.9, 2.3) + vec2(-uTime * .06, -uTime * .12)).r * .34 * small)
+float shipGold = 0.0;
+{ vec2 p = vNWorld.xz; vec3 ray = vNWorld - cameraPosition; float away = length(ray);
+ float e = .03 + away * .0022, calm = 1.0 - .8 * smoothstep(18.0, 110.0, away), small = 1.0 - smoothstep(16.0, 50.0, away), lane = sNoise(p * vec2(.021, .009)).r;
+ float h0 = CHOP(p); vec2 g = vec2(CHOP(p + vec2(e, 0.0)) - h0, CHOP(p + vec2(0.0, e)) - h0) / e * .042 * calm * mix(.45, 1.3, lane);
+ vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz); up = normalize(vec3(up.x * .4 - g.x, 1.0, up.z * .4 - g.y));
+ normal = normalize((viewMatrix * vec4(up, 0.0)).xyz);
+ diffuseColor.rgb *= mix(.6, 1.25, lane);
+ vec2 off = p - cameraPosition.xz, ship = vec2(16.0, -15.6) - cameraPosition.xz; float reach = max(1.0, length(ship)); vec2 way = ship / reach;
+ float on = dot(off, way), side = off.x * way.y - off.y * way.x, wide = 2.4 + max(0.0, on) * .055;
+ vec2 bent = vec2(side, on) + 1.6 * (sNoise(p * .05).rg - .5);
+ // Bars where the chop tilts to the light, broken again by finer ones. They run together with distance.
+ float mess = sNoise(bent * vec2(.14, 1.15) + vec2(0.0, -uTime * .06)).r * .46 + sNoise(bent * vec2(.39, 3.1) + vec2(uTime * .03, -uTime * .1)).g * .32 + sNoise(bent * vec2(1.1, 6.6)).r * .22;
+ float bar = mix(smoothstep(.43, .58, mess), .40, smoothstep(35.0, 90.0, away));
+ shipGold = exp(-side * side / (2.0 * wide * wide)) * (.14 + .86 * bar) * smoothstep(2.0, 9.0, on) * (1.0 - smoothstep(reach - 6.0, reach + 14.0, on));
+ totalEmissiveRadiance += vec3(1.28, .64, .15) * shipGold; }`],
+  [AFTER, `#include <aomap_fragment>\nreflectedLight.indirectSpecular *= mix(vec3(.34, .52, .58), vec3(.85, .66, .40), shipGold);`],
+]
+// Carved timber whose leaf is wearing off: gold where hands and weather have spared it, brown wood in the hollows.
+const wornLeaf = (glow: number): Edit[] => [
+  [COMMON, PARS],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>
+float leafed = smoothstep(.07, .20, fluma(diffuseColor.rgb));
+{ vec2 q = vec2(fairAt.x * .8 + fairAt.z, fairAt.y);
+ float kept = smoothstep(.40, .62, texture2D(tCloth, q * .19).r * .55 + texture2D(tCloth, q.yx * .83).g * .30 + texture2D(tStain, q * .31).r * .15);
+ vec3 wood = vec3(.052, .029, .014) * (.6 + .8 * texture2D(tCloth, q * 1.7).r); float l = fluma(diffuseColor.rgb);
+ diffuseColor.rgb = mix(wood, l * mix(vec3(.62, .35, .14), vec3(2.35, 1.40, .36), kept), leafed) * ${glow < 1 ? ".42" : "1.0"}; }`],
+  [GLOW, /* glsl */ `#include <emissivemap_fragment>
+{ vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz), back = reflect(normalize(fairAt - cameraPosition), up);
+ float open = smoothstep(-.25, .85, back.y), sun = pow(max(0.0, dot(back, normalize(uFairSun))), 9.0);
+ totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * vec3(1.0, .86, .42) * leafed * (.62 * open + 1.1 * sun) * ${glow.toFixed(2)};
+ diffuseColor.rgb *= mix(.55, 1.0, smoothstep(-.5, .45, up.y + .35)); }`],
+  ...(glow < 1 ? [[AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.42, .27, .09));"] as Edit] : []),
+]
+// Boards washed by the river: water lies on them in pools and along the grain. The low sun runs down the wet in long gold
+// streaks, and what is out of the sun is nearly black, with a little of the sky in it.
+const dockWet: Edit[] = [
+  [COMMON, `${PARS}\nfloat wetted = 0.0, pooled = 0.0, lot = 0.0;`],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>
+{ vec2 g = fairAt.xz; float l = fluma(diffuseColor.rgb);
+ // Each run of boards has weathered its own way, and rain stands in the low places across them.
+ lot = fhash(vec2(floor((g.y - .86) / .305), 3.0));
+ wetted = smoothstep(.40, .56, texture2D(tCloth, vec2(g.x * .13 + lot * 7.0, g.y * .9)).r * .6 + texture2D(tCloth, g * vec2(.52, 3.3)).r * .4 + (lot - .5) * .12);
+ pooled = .82 * smoothstep(.560, .680, texture2D(tCloth, g * vec2(.075, .62) + .7).r * .58 + texture2D(tCloth, g * vec2(.33, 2.6) + .2).r * .24 + texture2D(tCloth, g * vec2(1.1, 17.0)).r * .18);
+ float grain = texture2D(tCloth, g * vec2(1.1, 17.0)).r;
+ vec3 dry = l * mix(vec3(1.02, .62, .29), vec3(1.10, .80, .48), lot);
+ diffuseColor.rgb = mix(dry, l * vec3(.42, .31, .23), wetted) * (.62 + .78 * grain) * mix(1.0, .38, pooled); }`],
+  [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(.82, .44, wetted), .16, pooled);"],
+  [AFTER, /* glsl */ `#include <aomap_fragment>
+{ vec2 g = fairAt.xz; vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz); up = normalize(mix(up, vec3(0.0, 1.0, 0.0), max(.25 + .40 * wetted, .92 * pooled)));
+ vec3 back = reflect(normalize(fairAt - cameraPosition), up), sun = normalize(uFairSun);
+ float open = clamp(fluma(reflectedLight.directDiffuse) / max(fluma(diffuseColor.rgb) * .8, .001), 0.0, 1.0);
+ float toward = pow(max(0.0, dot(normalize(back.xz + 1e-4), normalize(sun.xz))), 3.0), low = smoothstep(.85, .06, back.y);
+ float run = texture2D(tCloth, g * vec2(.47, 9.7)).r * .42 + texture2D(tCloth, g * vec2(1.3, 27.0) + .4).r * .34 + texture2D(tCloth, vec2(g.x * .19 + lot * 5.0, g.y * 2.3)).r * .24;
+ float streak = mix(smoothstep(.43, .66, run) * mix(.30, 1.0, lot), .30, smoothstep(9.0, 26.0, fairFar)); streak = mix(streak, .85, pooled);
+ reflectedLight.directSpecular = min(reflectedLight.directSpecular * vec3(1.0, .60, .22), vec3(.30, .16, .05)) + vec3(.74, .315, .040) * open * toward * (.30 + .70 * low) * streak * mix(.40, 1.0, wetted);
+ reflectedLight.indirectSpecular += mix(vec3(.034, .056, .078), vec3(.13, .17, .20), pooled) * (1.0 - .9 * open) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * (.3 + .7 * wetted) * (.4 + .6 * run); }`],
+]
+const dockPaint = (cold: boolean): Edit[] => [
+  [COMMON, `${PARS}\nfloat bareWood = 0.0;`],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>
+{ vec2 g = fairAt.xz; vec3 m = diffuseColor.rgb; float l = clamp(fluma(m), 0.0, .5);
+ float raw = smoothstep(-.012, .045, m.r - m.b);
+ float patches = textureLod(tCloth, g * vec2(.13, .31) + .37, 3.0).r * .50 + textureLod(tCloth, g * vec2(.41, 1.35), 2.0).r * .32 + texture2D(tCloth, g * vec2(1.3, 5.1)).r * .18;
+ bareWood = max(raw, smoothstep(.505, .565, patches - (l - .15) * .22));
+ float scuff = texture2D(tStain, g / .83).g, chalk = smoothstep(.60, .86, scuff + (textureLod(tCloth, g / 2.7, 3.0).g - .43));
+ vec3 paint = mix(vec3(.135, .250, .232), vec3(.330, .455, .425), chalk) * (.34 + 4.1 * l);
+ vec3 wood = mix(vec3(.400, .168, .052), vec3(.235, .165, .110), smoothstep(.45, .62, texture2D(tCloth, g * vec2(.6, 2.9) + .2).r)) * (.30 + 4.3 * l);
+ vec3 col = mix(paint, wood, bareWood);
+ // Paint lifts at the edge of a worn place, and dirt lies under the lip.
+ float lip = bareWood * (1.0 - bareWood) * 4.0; col *= 1.0 - .42 * lip * (1.0 - raw);
+ diffuseColor.rgb = col${cold ? " * mix(1.12, .07, smoothstep(1.9, 4.3, distance(g, vec2(18.4, -6.7)))) * mix(.12, 1.0, smoothstep(1.37, 1.47, distance(g, vec2(18.5, -7.4)))) * mix(.34, 1.0, smoothstep(1.50, 2.25, distance(g, vec2(18.5, -7.4)) + (texture2D(tCloth, g * 1.3).r - .48) * 1.6))" : " * .62"}; }`],
+  [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(.42, .78, bareWood);"],
+  [GLOW, "#include <emissivemap_fragment>\ndiffuseColor.rgb *= mix(.16, 1.0, smoothstep(.45, .85, abs((vec4(normal, 0.0) * viewMatrix).y)));"],
+  ...(cold
+    ? [[AFTER, /* glsl */ `#include <aomap_fragment>
+{ vec2 g = fairAt.xz; vec3 up = normalize((vec4(normal, 0.0) * viewMatrix).xyz), back = reflect(normalize(fairAt - cameraPosition), up);
+ float pool = smoothstep(1.38, 1.6, distance(g, vec2(18.5, -7.4))) * (1.0 - smoothstep(1.2, 4.8, distance(g, vec2(18.7, -6.4)))), cloud = .82 + .36 * textureLod(tCloth, g / 3.7 + .3, 3.0).r;
+ reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.95, 1.42, 1.38) * pool * cloud;
+ float gleam = pow(max(0.0, dot(back, normalize(vec3(.12, .74, .60)))), 9.0);
+ reflectedLight.directDiffuse *= .30; reflectedLight.directSpecular *= .4;
+ reflectedLight.indirectSpecular += vec3(.70, 1.02, 1.0) * gleam * pool * (1.0 - .75 * bareWood) * smoothstep(.30, .62, texture2D(tCloth, g * vec2(.5, 2.1)).r); }`] as Edit]
+    : []),
+]
+// Plate iron painted once, long ago: grey-green, pitted black, and rusting through in scabs.
+// Flags on a working quay: worn pale where they are walked, dark and shining where the river and the buckets have wet them.
+const dockFlags: Edit[] = [
+  [COMMON, `${PARS}\nfloat damp = 0.0;`],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>
+{ vec2 q = fairAt.xz; float worn = texture2D(tStain, q * .43).r, soil = texture2D(tCloth, q * .11 + .3).r;
+ damp = smoothstep(.505, .60, texture2D(tCloth, q * .23).r * .6 + texture2D(tCloth, q.yx * .87 + .3).r * .4);
+ diffuseColor.rgb *= mix(.84, 1.16, smoothstep(.62, .92, worn)) * mix(1.10, .86, smoothstep(.40, .62, soil)) * mix(vec3(1.0), vec3(.60, .59, .60), damp); }`],
+  [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .24, damp * .85);"],
+]
+const dockPlate: Edit[] = [
+  [COMMON, `${PARS}\nfloat rusted = 0.0;`],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>
+{ vec2 q = fairAt.xz + fairAt.y * vec2(.73, .41); float a = texture2D(tStain, q / .71).g, b = texture2D(tStain, q.yx / .23 + .3).b, c = textureLod(tCloth, q / 1.3, 3.0).r, d = texture2D(tCloth, q / .12).r;
+ float worked = max(smoothstep(.07, .15, fairAt.y), smoothstep(.0, -.10, fairAt.y));
+ rusted = smoothstep(.02, .15, (.72 - a) * .8 + (.61 - b) * .7 + (c - .48) * .75 - .27 + .17 * worked);
+ float pit = smoothstep(.66, .80, d) * .8, scrape = smoothstep(.76, .84, texture2D(tCloth, q * vec2(1.9, 9.0)).r) * (1.0 - rusted);
+ vec3 old = mix(vec3(.190, .290, .275), vec3(.460, .600, .565), smoothstep(.45, .75, b)), rust = mix(vec3(.105, .040, .016), vec3(.250, .098, .032), smoothstep(.50, .80, b));
+ diffuseColor.rgb = mix(old, rust, rusted) * (1.0 - .8 * pit) + vec3(.16, .18, .175) * scrape; }`],
+  [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(.40, .88, rusted);"],
+]
+// The same stone in a square the sun gets into: warm and pale, stained under its ledges, never wet.
+const sunned = (flat: boolean): Edit[] => [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ float l = fluma(diffuseColor.rgb); vec3 c = mix(l * vec3(1.07, .99, .86), diffuseColor.rgb, ${flat ? ".60" : ".42"}) * pow(max(l, .004) / .30, ${flat ? "-.18" : "-.30"}) * ${flat ? "1.10" : "1.10"};
+ vec2 q = ${flat ? "fairAt.xz" : "vec2(fairAt.x + fairAt.z * .83, fairAt.y)"};
+ float run = texture2D(tCloth, q * ${flat ? "vec2(.23, .19)" : "vec2(.31, .034)"}).r * .6 + texture2D(tCloth, q * ${flat ? "vec2(.71, .83)" : "vec2(1.27, .10)"} + .4).r * .4;
+ float soot = texture2D(tCloth, q.yx * .083 + .2).r, worn = texture2D(tStain, q * .53).r;
+ c *= mix(1.10, .66, smoothstep(.58, .34, run * .55 + soot * .45)) * mix(.80, 1.10, smoothstep(.62, .92, worn));
+ diffuseColor.rgb = min(c, vec3(.86)); }`],
+]
+// Flags the rain has just left: each keeps its own grey, and the light behind them runs along their backs.
+const wetFlags: Edit[] = [...weathered(true), [AFTER, /* glsl */ `#include <aomap_fragment>
+reflectedLight.directSpecular = min(reflectedLight.directSpecular * 1.8, vec3(1.05, .74, .42));
+#ifdef USE_FOG
+{ float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); reflectedLight.indirectSpecular += fogColor * graze * .55; }
+#endif`]]
 const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }> = {
   quayWater: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], river("-.40, -.92")] },
   quayLeaf: { edits: leaf("-.80, .38, .28") },
-  dockWater: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], river("1.0, -.02")] },
-  dockLeaf: { edits: leaf(".35, .42, -.83") },
+  dockWater: { edits: harbour },
+  dockLeaf: { edits: wornLeaf(1) },
+  dockLeafDim: { edits: wornLeaf(0.2) },
+  dockWet: { edits: dockWet },
+  dockPaint: { edits: dockPaint(false) },
+  dockPaintCold: { edits: dockPaint(true) },
+  dockPlate: { edits: dockPlate },
+  dockFlags: { edits: dockFlags },
+  dockSail: { edits: canvas({ sewn: true, through: 1.4, crease: 0.5, dirt: 0.3, bold: true }) },
+  laneSetts: { edits: laneSetts, tone: 1 },
+  squareWall: { edits: sunned(false) },
+  squareFlags: { edits: sunned(true) },
+  squareCloth: { edits: canvas({ through: 0.4, crease: 0.35, dirt: 0.1, bold: true }) },
+  squareTimber: { edits: wood([1.9, 0.75], 1.05, 0.1), tone: 1 },
+  laneLit: { edits: litGlass },
+  laneWall: { edits: weathered(false) },
+  laneRender: { edits: weathered(false, true) },
+  laneFlags: { edits: weathered(true) },
+  laneWetFlags: { edits: wetFlags },
   ground: { edits: setts, tone: 1.12 },
   stone: { edits: castle("vec3(.400, .316, .222)", 1.02, 0.12) },
   dark: { edits: castle("vec3(.235, .186, .138)", 1.2, 0.1) },
@@ -610,15 +810,15 @@ function finish(material: THREE.Material, name: string, as: string, uniforms: Re
 
 const SKY_TOP = 45
 // The sky from the horizon to 45 degrees, its north over its south in the picture, running out to plain blue above.
-function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color, tint: string) {
+function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color, tint: string, turn: number, pale: number, white: number) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false,
-    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog }, uTint: { value: new THREE.Color(tint) } },
+    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog }, uTint: { value: new THREE.Color(tint) }, uPale: { value: pale }, uWhite: { value: white }, uTurn: { value: new THREE.Vector2(Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)) } },
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }",
     fragmentShader: /* glsl */ `
-varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze; uniform vec3 uTint;
+varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze; uniform vec3 uTint; uniform float uPale; uniform float uWhite; uniform vec2 uTurn;
 void main(){
- vec3 d = normalize(vDir);
+ vec3 d = normalize(vDir); d.xz = vec2(d.x * uTurn.x - d.z * uTurn.y, d.x * uTurn.y + d.z * uTurn.x);
  float up = degrees(asin(clamp(d.y, -1.0, 1.0)));
  // The picture is drawn closer toward the middle of each half.
  float round1 = atan(d.x, abs(d.z)) / 1.57079633; round1 = sign(round1) * abs(round1) * (1.5 - .5 * abs(round1));
@@ -627,7 +827,10 @@ void main(){
  // The clouds thin out below the picture's top edge. Any left at the edge would run up the sky from it as shafts of light.
  vec3 clear = textureLod(tSky, vec2(.97, fract(uv.y * 2.0) * .5 + .5), 0.0).rgb;
  c = mix(c, clear, smoothstep(25.0, 42.0, up));
- c = mix(c, vec3(.045, .115, .36), smoothstep(41.0, 66.0, up)) * uTint * uGain;
+ c = mix(c, vec3(.045, .115, .36), smoothstep(41.0, 66.0, up));
+ float lit = dot(c, vec3(.2126, .7152, .0722));
+ c = mix(c, mix(c, vec3(1.0, .985, .95), smoothstep(.12, .72, lit) * .85) , uWhite * (1.0 - smoothstep(.02, .20, c.b - c.r)));
+ c = mix(c, vec3(dot(c, vec3(.2126, .7152, .0722))) * vec3(1.06, 1.12, 1.14) + .05, uPale) * uTint * uGain;
  c = mix(c, uHaze, (1.0 - smoothstep(-1.0, 6.0, up)) * .3);
  gl_FragColor = vec4(c, 1.0);
  #include <tonemapping_fragment>
@@ -687,17 +890,20 @@ export async function finishFair(stage: Stage, look: FairFinish) {
     undo.push(() => { m.fragmentShader = was; m.needsUpdate = true })
   })
   const fog = (stage.scene.fog as THREE.FogExp2 | null)?.color ?? new THREE.Color("#cfd6dc")
-  const dome = skyDome(maps.sky, look.sky.gain, fog, look.sky.tint ?? "#ffffff")
-  dome.renderOrder = inner.sky.renderOrder
-  // The stage reads its own sky's visibility to light the day, so it stays on and draws nothing.
-  inner.sky.geometry.setDrawRange(0, 0)
-  stage.scene.add(dome)
+  // With no gain the stage keeps the sky it has, for places by night.
+  const dome = look.sky.gain ? skyDome(maps.sky, look.sky.gain, fog, look.sky.tint ?? "#ffffff", look.sky.turn ?? 0, look.sky.pale ?? 0, look.sky.white ?? 0) : null
+  if (dome) {
+    dome.renderOrder = inner.sky.renderOrder
+    // The stage reads its own sky's visibility to light the day, so it stays on and draws nothing.
+    inner.sky.geometry.setDrawRange(0, 0)
+    stage.scene.add(dome)
+  }
   return () => {
     over.abort()
     for (const back of undo) back()
-    dome.removeFromParent()
-    dome.geometry.dispose()
-    ;(dome.material as THREE.Material).dispose()
+    dome?.removeFromParent()
+    dome?.geometry.dispose()
+    ;(dome?.material as THREE.Material | undefined)?.dispose()
     inner.sky.geometry.setDrawRange(0, Infinity)
     for (const [, t] of entries) t.dispose()
   }

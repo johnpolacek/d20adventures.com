@@ -46,6 +46,8 @@ interface Lines {
   foot: number
   // How much the sides draw in above the deck.
   tumble: number
+  // A bow that comes right round to the stem, so what is laid on it stands off it squarely all the way.
+  round?: boolean
 }
 function lofted(l: Lines) {
   const z0 = (h: number) => -l.half - l.stern * Math.max(0, h) + 0.35 * Math.min(0.8, Math.max(0, -h))
@@ -54,11 +56,16 @@ function lofted(l: Lines) {
   const at = (t: number, h: number, side: number, off = 0): P3 => {
     const bow = step(0.66, 1, t)
     const full = h < -0.5 ? 1.05 - 0.055 * (-0.5 - h) ** 1.4 * (1 + bow * 2) : 1.05 - (h + 0.5) * lerp(l.tumble, -0.05, bow)
+    if (l.round && off && t > 0.7) {
+      const [dx, dz] = [((table(l.beam, t) - table(l.beam, t - 0.0008)) / 0.0008) * full, z1(h) - z0(h)]
+      const k = off / Math.hypot(dx, dz)
+      return [side * Math.max(0, table(l.beam, t) * full + dz * k), h, lerp(z0(h), z1(h), t) - dx * k]
+    }
     return [side * Math.max(0, table(l.beam, t) * full + off), h, lerp(z0(h), z1(h), t)]
   }
   // Lines that sweep up at both ends, the way planks run: 0 at the foot, 1 at the rail.
   const high = (t: number, v: number) => lerp(l.foot + 0.75 * ((t - 0.42) / 0.58) ** 2 * (t > 0.42 ? 1 : 0.4), rail(t), v)
-  return { at, rail, high, z0, z1 }
+  return { at, rail, high, z0, z1, round: !!l.round }
 }
 type Hull = ReturnType<typeof lofted>
 const stations = (n: number) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return f < 0.72 ? f : lerp(0.72, 1, ((f - 0.72) / 0.28) ** 0.86) })
@@ -76,7 +83,7 @@ function planking(y: Yard, h: Hull, ts: number[], rows: number, r: Rand, paint: 
       for (let i = 0; i + 1 < ts.length; i++) {
         const [a, b] = [ts[i], ts[i + 1]]
         if (gap?.((a + b) / 2, (v0 + v1) / 2, side)) continue
-        const [p, q, m, o] = [h.at(a, h.high(a, v0), side, proud * (a < 0.985 ? 1 : 0)), h.at(b, h.high(b, v0), side, proud * (b < 0.985 ? 1 : 0)), h.at(b, h.high(b, v1), side), h.at(a, h.high(a, v1), side)]
+        const [p, q, m, o] = [h.at(a, h.high(a, v0), side, proud * (h.round || a < 0.985 ? 1 : 0)), h.at(b, h.high(b, v0), side, proud * (h.round || b < 0.985 ? 1 : 0)), h.at(b, h.high(b, v1), side), h.at(a, h.high(a, v1), side)]
         const k = base * (0.9 + 0.2 * (Math.sin(Math.floor((i + lot) / 6) * 7.3 + n * 3) * 0.5 + 0.5))
         // Weed and wet at the waterline, bleached toward the rail.
         const wet = (z: number) => mul(tone, k * (z < water + 0.38 ? 0.45 : z < water + 0.68 ? 0.75 : 1))
@@ -96,7 +103,7 @@ function strip(s: Soup, h: Hull, ts: number[], line: (t: number) => number, tall
     let run = 0
     for (let i = 0; i + 1 < ts.length; i++) {
       const [a, b] = [ts[i], ts[i + 1]]
-      const ring = (t: number): P3[] => { const m = line(t); const k = t > 0.985 ? 0.012 : out; return [h.at(t, m, side, 0.01), h.at(t, m, side, k), h.at(t, m + tall, side, k), h.at(t, m + tall, side, 0.01)] }
+      const ring = (t: number): P3[] => { const m = line(t); const k = t > 0.985 && !h.round ? 0.012 : out; return [h.at(t, m, side, 0.01), h.at(t, m, side, k), h.at(t, m + tall, side, k), h.at(t, m + tall, side, 0.01)] }
       const [p, q] = [ring(a), ring(b)]
       const L = Math.hypot(...sub(q[1], p[1]))
       for (let k = 0; k < 3; k++) {
@@ -142,7 +149,7 @@ function decking(s: Soup, h: Hull, level: number, t0: number, t1: number, r: Ran
     let [a, b] = [t0, t1]
     const reach = Math.abs(x) + wide * 0.3
     while (a < b && h.at(a, level, 1, -0.1)[0] < reach) a += 0.01
-    while (b > a && h.at(b, level, 1, -0.1)[0] < reach) b -= 0.01
+    while (b > a && h.at(b, level, 1, -0.1)[0] < reach) b -= h.round ? 0.002 : 0.01
     if (b - a < 0.03) continue
     const [p, q] = [h.at(a, level, 1)[2], h.at(b, level, 1)[2]]
     timber(s, [x, level - 0.03, p], [x, level - 0.03, q], wide - 0.012, 0.06, UP, grey(r(0.78, 1.14)), r)
@@ -153,10 +160,8 @@ function decking(s: Soup, h: Hull, level: number, t0: number, t1: number, r: Ran
 // A sail that hangs from its yard and bellies toward +z. `slack` lets its foot lift between the sheets.
 function sail(y: Yard, o: P3, wide: P2, tall: number, belly: number, slack: number, tone: P3, seed: number, fine: number, spin: (d: P3) => P3, rent = false) {
   const [nu, nv] = fine > 1 ? (wide[1] > 13 ? [34, 22] : [22, 14]) : [10, 6]
-  // Ripped from the foot up, each cloth to its own height.
-  const left = (u: number) => (rent ? 0.42 + 0.58 * Math.abs(Math.sin(Math.floor(u * 11 + 0.5) * 2.7 + seed)) * (0.82 + 0.18 * Math.sin(u * 60)) : 1)
   const at = (u: number, v: number): P3 => {
-    const d = (1 - v) * left(u)
+    const d = 1 - v
     const w = lerp(wide[1], wide[0], v)
     const x = (u - 0.5) * w
     const arch = slack * (1 - (2 * u - 1) ** 2) ** 0.8 * d ** 2.6
@@ -164,7 +169,24 @@ function sail(y: Yard, o: P3, wide: P2, tall: number, belly: number, slack: numb
     const ripple = 0.05 * Math.sin(u * 23 + seed) * (1 - v * 0.4) + 0.06 * Math.sin(d * 9 + u * 5 + seed)
     return add(o, spin([x * (1 - 0.13 * Math.sin(d * Math.PI)), -tall * d + arch, belly * full + ripple * d]))
   }
-  y.of("fairCanvas").sheet(nu, nv, at, (u, v) => [(u - 0.5) * wide[1] + seed, v * tall], (u, v) => mul(tone, 0.94 + 0.08 * v + 0.03 * Math.sin(u * 30 + seed)))
+  const lot = (u: number, v: number): P2 => [(u - 0.5) * wide[1] + seed, v * tall]
+  const hue = (u: number, v: number) => mul(tone, 0.94 + 0.08 * v + 0.03 * Math.sin(u * 30 + seed))
+  if (rent) {
+    // Ripped from the foot up along its seams, each cloth to its own height, its loose end narrowed and blown out.
+    const cloths = Math.max(5, Math.round(wide[1] / 1.5))
+    const cut = (i: number) => (i < 0 || i >= cloths ? 1 : 0.36 + 0.62 * Math.abs(Math.sin(i * 2.7 + seed)))
+    for (let i = 0; i < cloths; i++) {
+      const [own, whole] = [cut(i), Math.min(cut(i), cut(i - 1), cut(i + 1))]
+      const mid = (i + 0.5) / cloths
+      const torn = (u: number, v: number) => {
+        const x = (i + u) / cloths
+        const d = (1 - v) * own * (1 - 0.1 * Math.abs(Math.sin(u * 7 + i * 1.9)) - 0.05 * Math.abs(Math.sin(u * 19 + i)))
+        const free = own - whole > 0.02 ? clamp01((d - whole) / (own - whole)) : 0
+        return { x: lerp(x, mid + 0.25 * (Math.sin(i * 5 + seed) / cloths), 0.72 * free ** 1.6), d, free }
+      }
+      y.of("fairCanvas").sheet(fine > 1 ? 5 : 2, Math.max(4, Math.round(nv * own * 1.1)), (u, v) => { const q = torn(u, v); return add(at(q.x, 1 - q.d), spin([0, 0, 1]), q.free ** 1.5 * (0.5 + 0.35 * Math.sin(i * 3 + seed) + 0.2 * Math.sin(q.d * 14 + i))) }, (u, v) => lot((i + u) / cloths, 1 - torn(u, v).d), (u, v) => mul(hue((i + u) / cloths, v), 1 - 0.28 * (1 - v) ** 5))
+    }
+  } else y.of("fairCanvas").sheet(nu, nv, at, lot, hue)
   if (fine < 2 || rent) return
   // A hem of rope down each side and along the foot.
   for (const u of [0.004, 0.996]) tube(y.of("quayRope"), Array.from({ length: 13 }, (_, i) => at(u, i / 12)), 0.026, grey(0.9), { sides: 5 })
@@ -188,11 +210,11 @@ function pennon(y: Yard, o: P3, long: number, tall: number, colours: [P3, P3], s
   }, (u, v) => [u * long, v * tall], (_u, v) => (v > 0.34 && v < 0.67 ? colours[1] : colours[0]))
 }
 // Ropes from a masthead down to the ship's side, with a ladder of thin line across them.
-function shrouds(s: Soup, top: P3, feet: P3[], fine: number, tone = 1) {
-  for (const f of feet) cord(s, top, f, 0.018, 0, grey(tone))
+function shrouds(s: Soup, top: P3, feet: P3[], fine: number, tone = 1, thin = 1) {
+  for (const f of feet) cord(s, top, f, 0.018 * thin, 0, grey(tone))
   if (fine < 2) return
   const L = top[1] - feet[0][1]
-  for (let k = 1; k * 0.42 < L * 0.9; k++) { const f = 1 - (k * 0.42) / L; for (let i = 0; i + 1 < feet.length; i++) cord(s, lerp3(top, feet[i], f), lerp3(top, feet[i + 1], f), 0.008, 0, grey(tone * 0.9)) }
+  for (let k = 1; k * 0.42 < L * 0.9; k++) { const f = 1 - (k * 0.42) / L; for (let i = 0; i + 1 < feet.length; i++) cord(s, lerp3(top, feet[i], f), lerp3(top, feet[i + 1], f), 0.008 * thin, 0, grey(tone * 0.9)) }
 }
 
 // A big ship's lantern: six panes under a gilded crown.
@@ -346,20 +368,53 @@ function quarter(y: Yard, h: Hull, side: number, r: Rand, fine: number, lit: boo
   turned(gilt, add(o, UP, 3.45), [[0.72, 0], [0.86, 0.06], [0.86, 0.14], [0.76, 0.2], [0.68, 0.5], [0.42, 0.85], [0.14, 1.05], [0.08, 1.2], [0.12, 1.3], [0.02, 1.48]], (f, a) => grey(0.82 + 0.2 * Math.sin(a * TAU * 8) + 0.05 * f), { sides: 16 })
 }
 // The prow: a tall stem that leans out over the water and curls back on itself, gilded, with rails sweeping up to it.
-function prow(y: Yard, h: Hull, from: number, tall: number, reach: number, fine: number) {
+function prow(y: Yard, h: Hull, from: number, tall: number, reach: number, fine: number, deep = -2.2) {
   const gilt = y.of("quayGilt")
-  const base: P3[] = [-2.2, -1, 0, from * 0.5, from].map((v): P3 => [0, v, h.z1(v) - 0.02])
-  tube(y.of("quayOak"), curve(base, 12), (f) => [0.13, 0.24 - f * 0.05], grey(0.85), { sides: 8, across: X })
+  const high = deep < -3
+  const base: P3[] = (high ? [deep, deep * 0.6, deep * 0.25, 0, from * 0.35, from * 0.7, from] : [-2.2, -1, 0, from * 0.5, from]).map((v): P3 => [0, v, h.z1(v) - 0.02])
+  tube(y.of("quayOak"), curve(base, high ? 24 : 12), (f) => (high ? [0.2, 0.36] : [0.13, 0.24 - f * 0.05]), grey(0.85), { sides: 8, across: X })
+  if (high) {
+    // A great carved stem over the oak, with leaves up its cheeks.
+    const stem = curve([-1.6, 0, from * 0.35, from * 0.7, from].map((v): P3 => [0, v, h.z1(v) + 0.1]), 30)
+    if (h.round) {
+      tube(y.of("quayOak"), stem, (f) => [0.17, 0.3 + 0.08 * f], grey(0.8), { sides: 10, across: X })
+      // Gilded cords down both edges of it, and beads between.
+      for (const side of [-1, 1]) tube(gilt, stem.map((o) => add(o, [side * 0.15, 0.02, 0.16])), 0.05, (f) => grey(0.8 + 0.2 * Math.sin(f * 420)), { sides: 7 })
+      for (let i = 1; i < 30; i++) { const o = lerp3(stem[i - 1], stem[i], 0.5); turned(gilt, add(o, [0, 0, 0.28 + 0.08 * (i / 30)]), [[0.07, 0], [0.055, 0.04], [0.001, 0.06]], grey(0.9), { axis: unit([0, -0.35, 1]), sides: 9 }) }
+    } else tube(gilt, stem, (f) => [0.23 + 0.05 * Math.sin(f * 40) ** 2, 0.34 + 0.1 * f], (f, a) => grey(0.72 + 0.2 * Math.sin(a * 3) + 0.14 * Math.sin(f * 90)), { sides: 10, across: X })
+    for (const side of [-1, 1]) for (let i = 3; i < 29; i += 2) { const [p, q] = [stem[i], stem[i + 1]]; const t = unit(sub(q, p)); const back = unit(cross(X, t)); const o = add(p, [side * 0.2, 0, 0]); tube(gilt, curve([o, add(add(o, back, -0.3), t, 0.16), add(add(add(o, back, -0.62), t, 0.5), X, side * 0.1), add(add(add(o, back, -0.6), t, 0.78), X, side * 0.05)], 7), (f) => [0.1 * (1 - f) + 0.015, 0.075 * (1 - f) + 0.012], (f) => grey(0.8 + 0.3 * f), { sides: 6, across: X }) }
+  }
   const root = base[base.length - 1]
   const at = (dz: number, dy: number): P3 => add(root, [0, dy, dz])
   const R = reach * 0.3
   const neck = curve([add(root, [0, -0.5, -0.25]), root, at(reach * 0.42, tall * 0.34), at(reach * 0.78, tall * 0.7), at(reach, tall * 0.98)], 18)
+  if (h.round) {
+    // Her neck runs up to a point and carries the star she is named for.
+    tube(gilt, neck, (f) => [lerp(0.19, 0.07, f), lerp(0.36, 0.09, f ** 0.8)], (f, a) => grey(0.84 + 0.16 * Math.sin(a * 2) + 0.08 * Math.sin(f * 60)), { sides: 10, across: X })
+    for (const f of [5, 9, 13, 17]) { const q = lerp(0.3, 0.15, f / 18); turned(gilt, neck[f], [[q * 0.6, -0.07], [q, -0.03], [q, 0.03], [q * 0.6, 0.07]], grey(1.05), { axis: unit(sub(neck[f + 1], neck[f - 1])), sides: 12 }) }
+    const star = add(neck[18], unit(sub(neck[18], neck[16])), 0.5)
+    turned(gilt, add(star, UP, -0.13), [[0.001, 0], [0.1, 0.03], [0.14, 0.13], [0.1, 0.23], [0.001, 0.26]], grey(1.1), { sides: 12 })
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU
+      const long = i % 4 === 0 ? 0.92 : i % 2 === 0 ? 0.62 : 0.34
+      tube(gilt, [star, add(star, [Math.sin(a) * 0.5 * long, Math.cos(a) * long, -Math.sin(a) * 0.866 * long])], (f) => 0.085 * (1 - f) + 0.003, (f) => grey(0.85 + 0.35 * f), { sides: 4 })
+    }
+  }
   const hub: P3 = [0, neck[18][1] + R * 0.12, neck[18][2] - R]
   const curl = Array.from({ length: 26 }, (_, i): P3 => { const f = (i + 1) / 26; const a = 0.05 + f * 1.55 * TAU; const q = R * (1 - f * 0.86); return [0, hub[1] + Math.sin(a) * q, hub[2] + Math.cos(a) * q] })
-  tube(gilt, [...neck, ...curl], (f) => [lerp(0.17, 0.075, f), lerp(0.3, 0.07, f ** 0.8)], (f, a) => grey(0.84 + 0.16 * Math.sin(a * 2) + 0.08 * Math.sin(f * 60)), { sides: fine > 1 ? 10 : 7, across: X })
-  turned(gilt, hub, [[0.02, -0.14], [0.12, -0.08], [0.14, 0.08], [0.02, 0.14]], grey(1.1), { axis: X, sides: 10 })
+  if (!h.round) tube(gilt, [...neck, ...curl], (f) => [lerp(0.17, 0.075, f), lerp(0.3, 0.07, f ** 0.8)], (f, a) => grey(0.84 + 0.16 * Math.sin(a * 2) + 0.08 * Math.sin(f * 60)), { sides: fine > 1 ? 10 : 7, across: X })
+  if (!h.round) turned(gilt, hub, [[0.02, -0.14], [0.12, -0.08], [0.14, 0.08], [0.02, 0.14]], grey(1.1), { axis: X, sides: 10 })
   // Leaves standing along the back of the neck.
-  if (fine > 0) for (let i = 2; i < 17; i += 2) { const [p, q] = [neck[i], neck[i + 1]]; const t = unit(sub(q, p)); const back = unit(cross(X, t)); tube(gilt, curve([p, add(add(p, back, 0.42), t, 0.12), add(add(p, back, 0.62), t, 0.5)], 5), (f) => [0.085 * (1 - f) + 0.012, 0.05 * (1 - f) + 0.01], grey(1), { sides: 5, across: X }) }
+  if (fine > 0 && !h.round) for (let i = 2; i < 17; i += 2) { const [p, q] = [neck[i], neck[i + 1]]; const t = unit(sub(q, p)); const back = unit(cross(X, t)); tube(gilt, curve([p, add(add(p, back, 0.42), t, 0.12), add(add(p, back, 0.62), t, 0.5)], 5), (f) => [0.085 * (1 - f) + 0.012, 0.05 * (1 - f) + 0.01], grey(1), { sides: 5, across: X }) }
+  if (h.round) {
+    // Rails that hug the bow and sweep up into the neck, with a turned drop where each begins.
+    for (const side of [-1, 1]) for (const [v0, v1, top, thick] of [[0.62, 0.9, 0.12, 0.09], [0.84, 0.985, 0.4, 0.075]]) {
+      const on = Array.from({ length: 12 }, (_, i): P3 => { const f = i / 11; const t = 0.7 + 0.3 * Math.sin((0.5 + 0.46 * f) * (Math.PI / 2)) ** (1 / 1.3); return h.at(t, h.high(t, lerp(v0, v1, f ** 1.6)), side, 0.06) })
+      tube(gilt, curve([...on, add(lerp3(root, at(reach * 0.42, tall * 0.34), top), X, side * 0.14)], 34), (f) => thick * (0.55 + 0.45 * Math.min(1, f * 5)), (f, a) => grey(0.84 + 0.16 * Math.sin(a * 2) + 0.08 * Math.sin(f * 110)), { sides: 8 })
+      turned(gilt, on[0], [[0.02, -0.08], [0.1, -0.03], [0.125, 0.03], [0.08, 0.08], [0.02, 0.11]], grey(1), { axis: [side, 0, 0.2], sides: 12 })
+    }
+    return
+  }
   for (const side of [-1, 1]) for (const [t, v, top] of [[0.86, 0.62, 0.3], [0.88, 0.84, 0.72]]) {
     const a = h.at(t, h.high(t, v), side, 0.06)
     const b = h.at(0.96, h.high(0.96, v), side, 0.08)
@@ -395,6 +450,8 @@ export const quayShip = defineBuilder(
       water: num(-9, 0).default(-1.58),
       // How far the bowsprit runs on past the bow and how high, in shares of her length.
       sprit: z.tuple([num(0, 0.5), num(0, 0.5)]).default([0.27, 0.17]),
+      // How much higher her side sweeps at the very stem.
+      sheer: num(0, 8).default(0),
       // A gap in the rail on the +x side, from one z to another, and boards left out of the deck between two others.
       gangway: z.tuple([num(-30, 30), num(-30, 30)]).optional(),
       open: z.tuple([num(-30, 30), num(-30, 30)]).optional(),
@@ -410,37 +467,76 @@ export const quayShip = defineBuilder(
     const { fine } = p
     // A ship half as big again as the river's traders carries more planks, more carving and finer sails.
     const big = Math.max(1, (p.waist - p.foot) / 3.9)
-    const bluff: P2[] = [[0, 0.86], [0.05, 0.98], [0.11, 1], [0.7, 1], [0.77, 0.985], [0.837, 0.935], [0.888, 0.845], [0.931, 0.71], [0.965, 0.545], [0.987, 0.345], [0.997, 0.12], [1, 0]]
+    // Seen from close under her bow, she comes round to the stem in an even curve.
+    const round = big > 1.3 && fine > 1
+    const bend = (n: number) => Array.from({ length: n }, (_, i) => { const a = ((i + 1) / n) * (Math.PI / 2); return [0.7 + 0.3 * Math.sin(a) ** (1 / 1.3), Math.cos(a) ** 1.4] as P2 })
+    const bluff: P2[] = [[0, 0.86], [0.05, 0.98], [0.11, 1], [0.7, 1], ...(round ? [...bend(24).slice(0, -1), [1, 0] as P2] : ([[0.77, 0.985], [0.837, 0.935], [0.888, 0.845], [0.931, 0.71], [0.965, 0.545], [0.987, 0.345], [0.997, 0.12], [1, 0]] as P2[]))]
+    const along = round ? [...stations(60).filter((t) => t < 0.7), ...bend(24).map(([t]) => t)] : stations([16, 30, 60][fine])
     const cut = p.aftLong
+    // Her side rises to a great bow in one line, slowly along the waist and steeply at the stem.
+    const rise = (t: number) => p.waist + (p.fore + p.sheer - p.waist) * (0.55 * Math.max(0, (t - 0.55) / 0.45) ** 2.2 + 0.45 * (t > 0.7 ? Math.asin(Math.min(1, ((t - 0.7) / 0.3) ** 1.3)) / (Math.PI / 2) : 0) ** 3)
     const h = lofted({
-      half: H, beam: bluff.map(([t, k]): P2 => [t, k * B]), stern: 0.2, stem: [0.42, 0.05], foot: p.foot, tumble: 0.036,
-      rail: [[0, p.aft + 1.1], [cut, p.aft], [cut + 0.03, p.waist + 1.2], [cut + 0.13, p.waist], [0.7, p.waist], [0.84, lerp(p.waist, p.fore, 0.55)], [1, p.fore]],
+      half: H, beam: bluff.map(([t, k]): P2 => [t, k * B]), stern: 0.2, stem: [0.42, 0.05], foot: p.foot, tumble: 0.036, round,
+      rail: [[0, p.aft + 1.1], [cut, p.aft], [cut + 0.03, p.waist + 1.2], [cut + 0.13, p.waist], ...(round ? [0.55, 0.6, 0.65, 0.7, ...bend(24).slice(0, -1).map(([t]) => t), 1].map((t): P2 => [t, rise(t)]) : ([[0.7, p.waist], [0.84, lerp(p.waist, p.fore, 0.55)], ...(p.sheer ? [[0.925, p.fore + p.sheer * 0.3]] : []), [1, p.fore + p.sheer]] as P2[]))],
     })
     const gate = p.gangway && p.gangway.map((v) => (v + H) / (2 * H))
-    const ts = gate ? [...stations([16, 30, 60][fine]).filter((t) => gate.every((g) => Math.abs(t - g) > 0.004)), ...gate].sort((a, b) => a - b) : stations([16, 30, 60][fine])
+    const ts = gate ? [...along.filter((t) => gate.every((g) => Math.abs(t - g) > 0.004)), ...gate].sort((a, b) => a - b) : along
     const gap = gate && ((t: number, v: number, side: number) => side > 0 && t > gate[0] && t < gate[1] && h.high(t, v) > 0)
     const tone = dye(p.hull)
     planking(y, h, ts, Math.round([7, 11, 19][fine] * Math.min(2, big)), r, (v) => (v < 0.3 ? ["quayTar", grey(1)] : v > 0.86 && p.carved ? ["quayPaint", WHITE] : ["quayHull", tone]), fine ? 0.035 : 0.02, p.water, gap)
     const oak = y.of("quayOak")
-    strip(oak, h, ts, (t) => h.high(t, 0.36), 0.17, 0.13, grey(0.75))
-    strip(oak, h, ts, (t) => h.high(t, 0.55), 0.14, 0.11, grey(0.85))
+    if (round) {
+      // Three heavy wales, each with a gilded edge above it.
+      for (const [v, tall, out] of [[0.36, 0.36, 0.24], [0.475, 0.32, 0.21], [0.585, 0.28, 0.18]]) {
+        strip(oak, h, ts, (t) => h.high(t, v), tall, out, grey(0.62))
+        strip(y.of("quayGilt"), h, ts, (t) => h.high(t, v) + tall - 0.02, 0.07, out + 0.03, grey(0.9))
+      }
+    } else {
+      strip(oak, h, ts, (t) => h.high(t, 0.36), 0.17, 0.13, grey(0.75))
+      strip(oak, h, ts, (t) => h.high(t, 0.55), 0.14, 0.11, grey(0.85))
+    }
     if (p.carved) {
       const [belt, wide] = big > 1.3 ? [0.71, 0.85] : [0.62, 0.5]
       strip(y.of("quayCarving"), h, ts, (t) => h.high(t, belt), wide, 0.055, WHITE, true)
       strip(y.of("quayGilt"), h, ts, (t) => h.high(t, belt) - 0.05, 0.07, 0.1, grey(1))
       strip(y.of("quayGilt"), h, ts, (t) => h.high(t, belt) + wide - 0.02, 0.07, 0.1, grey(1))
       // Leaves and stems over the whole of the upper works, aft and at the bow.
-      if (fine) for (const run of [ts.filter((t) => t <= cut + 0.02), ts.filter((t) => t >= 0.74 && t < 0.99)]) {
+      if (fine) for (const run of [ts.filter((t) => t <= cut + 0.02), ts.filter((t) => t >= 0.74 && (round || t < 0.99))]) {
         const foot = (t: number) => Math.max(h.high(t, belt) + wide + 0.08, h.rail(t) - (t < 0.5 ? 2.2 : 1.5) * Math.min(1.7, big))
         const tall = (t: number) => Math.max(0.05, h.rail(t) - 0.1 - foot(t))
+        const tiers = big > 1.3 ? 2 : 1
+        // Measured round the bow, where going forward along the keel gets nowhere.
+        const gone = new Map<number, number>()
+        run.reduce((sum, t, i) => { const d = i ? sum + Math.hypot(...sub(h.at(t, foot(t), 1), h.at(run[i - 1], foot(t), 1))) : 0; gone.set(t, d); return d }, 0)
         for (let i = 0; i + 1 < run.length; i++) for (const side of [-1, 1]) {
-          const at = (t: number, f: number): [P3, P2] => { const q = h.at(t, foot(t) + tall(t) * f, side, 0.05); return [q, [(side > 0 ? -q[2] : q[2]) / (4 * Math.min(1.7, big)), 0.01 + 0.98 * f]] }
-          for (let k = 0; k < 3; k++) {
-            const c = [at(run[i], k / 3), at(run[i + 1], k / 3), at(run[i + 1], (k + 1) / 3), at(run[i], (k + 1) / 3)]
+          const at = (t: number, f: number, k: number): [P3, P2] => { const q = h.at(t, foot(t) + tall(t) * f, side, 0.05); const row = Math.floor(k / 3); const s = round ? gone.get(t)! : q[2]; return [q, [(side > 0 ? -s : s) / (tiers > 1 ? 3.1 : 4 * Math.min(1.7, big)) + row * 0.37, 0.01 + 0.98 * (f * tiers - row)]] }
+          for (let k = 0; k < 3 * tiers; k++) {
+            const m = 3 * tiers
+            const c = [at(run[i], k / m, k), at(run[i + 1], k / m, k), at(run[i + 1], (k + 1) / m, k), at(run[i], (k + 1) / m, k)]
             const o = side > 0 ? [c[1], c[0], c[3], c[2]] : c
             y.of("quayRelief").quad(o[0][0], o[1][0], o[2][0], o[3][0], o[0][1], o[1][1], o[2][1], o[3][1], WHITE)
           }
         }
+      }
+      // Where the bow's carving begins, a turned and gilded post closes it off.
+      if (round) for (const side of [-1, 1]) {
+        const t = ts.find((q) => q >= 0.74)!
+        const [v0, v1] = [h.high(t, belt) + wide, h.rail(t) - 0.02]
+        tube(y.of("quayGilt"), Array.from({ length: 49 }, (_, i) => h.at(t, lerp(v0, v1, i / 48), side, 0.07)), (f) => [0.075 + 0.04 * Math.abs(Math.sin(f * Math.PI * 6)), 0.07 + 0.02 * Math.abs(Math.sin(f * Math.PI * 6))], (f, a) => grey(0.84 + 0.16 * Math.sin(a * 2) + 0.1 * Math.sin(f * 60)), { sides: 14 })
+      }
+      // A carved cheek either side of the stem, narrowing to the water, under a gilded edge.
+      if (round) for (const side of [-1, 1]) {
+        const edge = (v: number) => 0.7 + 0.3 * Math.sin((Math.PI / 2) * (1 - 0.12 - 0.3 * v ** 1.5)) ** (1 / 1.3)
+        const [low, top] = [0.3, belt - 0.02]
+        const spot = (u: number, v: number) => { const a = Math.asin(((edge(v) - 0.7) / 0.3) ** 1.3); const t = 0.7 + 0.3 * Math.sin(lerp(a, Math.PI / 2, u)) ** (1 / 1.3); return h.at(t, h.high(t, lerp(low, top, v)), side, 0.05) }
+        const across = (u: number, v: number) => { const [a, b] = [spot(u, v), spot(1, v)]; return Math.hypot(a[0] - b[0], a[2] - b[2]) }
+        const skin = (u: number, v: number): P2 => [(side > 0 ? 1 : -1) * (across(u, v) / 3.1) + 0.2, (v * (h.high(1, top) - h.high(1, low))) / 3.1]
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 16; j++) {
+          const c = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as P2[]).map(([a, b]): [P3, P2] => [spot(a / 6, b / 16), skin(a / 6, b / 16)])
+          const o = side > 0 ? [c[1], c[0], c[3], c[2]] : c
+          y.of("quayRelief").quad(o[0][0], o[1][0], o[2][0], o[3][0], o[0][1], o[1][1], o[2][1], o[3][1], WHITE)
+        }
+        tube(y.of("quayGilt"), Array.from({ length: 21 }, (_, i) => spot(0, i / 20)), 0.075, (f, a) => grey(0.86 + 0.14 * Math.sin(a * 2) + 0.1 * Math.sin(f * 120)), { sides: 7 })
       }
     } else strip(oak, h, ts, (t) => h.high(t, 0.78), 0.1, 0.09, grey(1))
     const level = (t: number) => (t < cut ? p.aft - 0.75 : t > 0.845 ? Math.min(h.rail(t) - 0.5, p.fore - 1) : 0)
@@ -449,7 +545,7 @@ export const quayShip = defineBuilder(
       if (p.open) { decking(y.of("quayPlank"), h, 0, cut - 0.02, (p.open[0] + H) / (2 * H), r); decking(y.of("quayPlank"), h, 0, (p.open[1] + H) / (2 * H), 0.98, r) }
       else decking(y.of("quayPlank"), h, 0, cut - 0.02, 0.98, r)
       decking(y.of("quayPlank"), h, p.aft - 0.75, 0.005, cut, r)
-      decking(y.of("quayPlank"), h, p.fore - 1.15, 0.845, 0.985, r)
+      decking(y.of("quayPlank"), h, p.fore - 1.15, 0.845, round ? 0.998 : 0.985, r)
       // The cabin's front, with its door and two lights, and the forecastle's.
       for (const [t, top, d] of [[cut, p.aft - 0.75, 1], [0.845, p.fore - 1.15, -1]] as const) {
         const w = h.at(t, 0, 1, -0.12)[0]
@@ -462,6 +558,15 @@ export const quayShip = defineBuilder(
         for (const x of [-w * 0.6, w * 0.6]) lightAt(y, [x, 1.1, zed + 0.04], X, Z, 0.6, 1.1, r, fine, p.lit)
         for (let i = 0; i < 11; i++) { const x = lerp(-w, w, i / 10); turned(y.of("quayGilt"), [x, top + 0.1, zed], [[0.05, 0], [0.03, 0.1], [0.07, 0.35], [0.03, 0.6], [0.05, 0.75]], grey(1), { sides: 7 }) }
         timber(y.of("quayGilt"), [-w, top + 0.88, zed], [w, top + 0.88, zed], 0.1, 0.13, Z, grey(1), r, { back: true })
+        if (top < 4) continue
+        // Two storeys of cabin: lights over a carved string, half columns between them, and carving under the rail.
+        const mid = top * 0.47
+        const band = (v: number, high: number, q: number) => { for (let i = 0; i < 6; i++) { const [a, b] = [lerp(-w, w, i / 6), lerp(-w, w, (i + 1) / 6)]; y.of("quayCarving").quad([a, v, zed + q], [b, v, zed + q], [b, v + high, zed + q], [a, v + high, zed + q], [a / (2 * high), 0], [b / (2 * high), 0], [b / (2 * high), 1], [a / (2 * high), 1], WHITE) } }
+        band(mid - 0.3, 0.6, 0.09)
+        band(top - 0.78, 0.66, 0.07)
+        for (const v of [mid - 0.34, mid + 0.32, top - 0.82]) timber(y.of("quayGilt"), [-w, v, zed + 0.08], [w, v, zed + 0.08], 0.09, 0.14, Z, grey(1), r, { back: true })
+        for (const x of [-0.76, -0.38, 0, 0.38, 0.76]) lightAt(y, [x * w, mid + 0.62, zed + 0.05], X, Z, 0.8, 1.35, r, fine, p.lit)
+        for (const x of [-0.97, -0.57, -0.19, 0.19, 0.57, 0.97]) for (const [v0, v1] of [[0.05, mid - 0.36], [mid + 0.36, top - 0.84]]) turned(y.of("quayGilt"), [x * w, v0, zed + 0.04], ([[0.15, 0], [0.15, 0.08], [0.09, 0.13], [0.1, 0.4], [0.085, 0.86], [0.12, 0.9], [0.17, 0.97], [0.17, 1]] as P2[]).map(([q, f]): P2 => [q, f * (v1 - v0)]), (_f, a) => grey(0.86 + 0.14 * Math.sin(a * TAU * 8)), { sides: 14 })
       }
       // The hold's grating, the ladder up to the poop, and stores along the waist.
       if (!p.open) timber(oak, [-1.35, 0.2, 0], [1.35, 0.2, 0], 2.6, 0.42, UP, grey(0.7), r)
@@ -475,7 +580,7 @@ export const quayShip = defineBuilder(
         // Painted shields along the waist.
         for (let i = 0; i < Math.round(7 * Math.min(1.5, big)); i++) { const t = lerp(0.3, 0.68, i / (Math.round(7 * Math.min(1.5, big)) - 1)); const a = big > 1.3 ? h.at(t, 0.42, side, 0.06) : h.at(t, h.high(t, 0.9) - 0.06, side, 0.06); turned(y.of("quayShield"), a, [[0.3, 0], [0.3, 0.05], [0.22, 0.08], [0.1, 0.09], [0.08, 0.16], [0.002, 0.18]], (f) => (f > 0.55 ? dye("#d8a64a") : dye(i % 2 ? "#a24c1d" : "#d9c39a")), { axis: [side, 0.1, 0], sides: 16 }) }
       }
-      prow(y, h, p.fore * 0.9, p.prow[0], p.prow[1], fine)
+      prow(y, h, p.sheer ? (p.fore + p.sheer) * 0.97 : p.fore * 0.9, p.prow[0], p.prow[1], fine, p.sheer ? Math.max(-6, p.foot) : -2.2)
     } else {
       // A plain transom.
       const s = y.of("quayHull")
@@ -486,6 +591,9 @@ export const quayShip = defineBuilder(
 
     // Masts, yards, sails and all that holds them.
     const rope = web.of("quayRope")
+    // Rigging drawn at its true width breaks into dashes across a harbour.
+    const thin = fine > 1 ? (big > 1.3 ? 1.5 : 1) : 2
+    const tie = (s: Soup, a: P3, b: P3, q: number, ...more: [number?]) => cord(s, a, b, q * thin, ...more)
     const cloth = dye(p.sail)
     const heads: P3[] = []
     for (const m of p.masts) {
@@ -503,9 +611,9 @@ export const quayShip = defineBuilder(
       const [bc, bs] = [Math.cos((p.brace * Math.PI) / 180), Math.sin((p.brace * Math.PI) / 180)]
       const spin = (d: P3): P3 => [d[0] * bc + d[2] * bs, d[1], d[2] * bc - d[0] * bs]
       if (m.sails === "lateen") {
-        const [a, b]: P3[] = [[0.25, m.tall * 0.28, m.z + w * 0.95], [0.25, m.tall * 1.02, m.z - w * 0.75]]
+        const [a, b]: P3[] = [[0.25, Math.max(m.tall * 0.28, m.low + 1.2), m.z + w * 0.95], [0.25, m.tall * 1.02, m.z - w * 0.75]]
         spar(y, a, b, 0.11, r, fine)
-        const tack: P3 = [0.3, m.tall * 0.22, m.z - w * 0.95]
+        const tack: P3 = [0.3, Math.max(m.tall * 0.22, m.low), m.z - w * 0.95]
         y.of("fairCanvas").sheet(12, 12, (u, v) => { const e = lerp3(a, b, u); const q = lerp3(tack, e, 1 - (1 - v) * (1 - 0.02)); return add(q, X, 0.75 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI)) }, (u, v) => [u * w * 2, v * m.tall * 0.6], () => cloth)
       } else if (m.sails !== "bare") {
         const [low, high] = [m.tall * 0.55, m.tall * 0.88]
@@ -513,36 +621,45 @@ export const quayShip = defineBuilder(
           const o = at(v)
           for (const e of [-1, 1]) {
             pole(y.of("quaySpar"), o, add(o, spin([e * w * k, 0.06, 0])), 0.115 * k + 0.02, 0.055, grey(0.95), r, { sides: fine > 1 ? 8 : 5, crook: 0, knots: false })
-            cord(rope, add(o, spin([e * w * k * 0.92, 0, 0])), add(at(v), [0, m.tall * 0.1, -0.3]), 0.014)
+            tie(rope, add(o, spin([e * w * k * 0.92, 0, 0])), add(at(v), [0, m.tall * 0.1, -0.3]), 0.014)
             if (fine > 1) {
               // Foot ropes for the hands who take in sail, and a block at the yardarm.
-              for (const f of [0, 0.5]) cord(rope, add(o, spin([e * w * k * (f + 0.02), -0.05, -0.16])), add(o, spin([e * w * k * (f + 0.48), 0, -0.14])), 0.012, 0.5)
+              for (const f of [0, 0.5]) tie(rope, add(o, spin([e * w * k * (f + 0.02), -0.05, -0.16])), add(o, spin([e * w * k * (f + 0.48), 0, -0.14])), 0.012, 0.5)
               turned(y.of("quayOak"), add(o, spin([e * w * k * 0.9, -0.34, 0])), [[0.02, 0], [0.08, 0.05], [0.09, 0.14], [0.02, 0.24]], grey(1), { sides: 7, squash: 0.6 })
             }
-            cord(rope, add(o, spin([e * w * k * 0.96, 0, 0])), [e * B * 0.8, h.rail(0.3) + 0.1, m.z - 4.2], 0.012, 0.25)
+            tie(rope, add(o, spin([e * w * k * 0.96, 0, 0])), [e * B * 0.8, h.rail(0.3) + 0.1, m.z - 4.2], 0.012, 0.25)
           }
         }
         if (m.sails === "square" || m.sails === "torn") {
           const rent = m.sails === "torn"
           sail(y, add(at(low), spin([0, -0.12, 0.06])), [w * 1.86, w * 2.02], low - m.low, 2 * (w / 5), 1.5, cloth, r(0, 9), fine, spin, rent)
           sail(y, add(at(high), spin([0, -0.1, 0.06])), [w * 1.2, w * 1.8], high - low - 0.25, 1.35 * (w / 5), 0.7, mul(cloth, 0.97), r(0, 9), fine, spin, rent)
-          for (const e of [-1, 1]) cord(rope, add(at(low), spin([e * w * 1.01, m.low - low, 0.3])), h.at(clamp01((m.z + H + 2.6) / (2 * H)), 1, e, 0.1), 0.014, 0.1)
+          for (const e of [-1, 1]) tie(rope, add(at(low), spin([e * w * 1.01, m.low - low, 0.3])), h.at(clamp01((m.z + H + 2.6) / (2 * H)), 1, e, 0.1), 0.014, 0.1)
         } else {
           furled(y, at(low), w * 1.84, 0.27, cloth, fine, spin)
           furled(y, at(high), w * 1.2, 0.2, cloth, fine, spin)
         }
       }
       const foot = clamp01((m.z + H) / (2 * H))
-      for (const side of [-1, 1]) shrouds(rope, [0, m.sails === "lateen" ? m.tall * 0.8 : crow - 0.15, m.z - 0.2], Array.from({ length: fine > 1 ? 6 : 4 }, (_, i) => { const t = foot - 0.012 - i * (0.55 / (2 * H)) * (fine > 1 ? 1 : 1.5); return add(h.at(t, Math.min(h.rail(t) + 0.05, 5.4), side, 0.14), UP, 0) }), fine)
+      for (const side of [-1, 1]) shrouds(rope, [0, m.sails === "lateen" ? m.tall * 0.8 : crow - 0.15, m.z - 0.2], Array.from({ length: fine > 1 ? 6 : 4 }, (_, i) => { const t = foot - 0.012 - i * (0.55 / (2 * H)) * (fine > 1 ? 1 : 1.5); return add(h.at(t, Math.min(h.rail(t) + 0.05, 5.4), side, 0.14), UP, 0) }), fine, 1, thin)
       if (fine) for (const side of [-1, 1]) shrouds(rope, [0, m.tall * 0.95, top[2]], [0, 1, 2].map((i): P3 => [side * 0.92, crow + 0.4, m.z - 0.5 + i * 0.4]), Math.min(fine, 1))
       if (fine) pennon(web, add(top, [0, -0.3, 0.05]), 3.4 + m.tall * 0.09, 0.62, [dye(p.flag[0]), dye(p.flag[1])], r(0, 9))
     }
     const tip: P3 = [0, p.fore + p.length * p.sprit[1], H + p.length * p.sprit[0]]
     if (p.masts.length > 1 || p.carved) {
       pole(y.of("quaySpar"), [0, p.fore - 0.5, H * 0.72], tip, 0.19, 0.09, grey(0.95), r, { sides: 9, crook: 0, knots: false })
-      if (heads.length) { cord(rope, heads[heads.length - 1], tip, 0.016, 0.1); cord(rope, add(heads[heads.length - 1], UP, -3), lerp3([0, p.fore, H], tip, 0.4), 0.02, 0.05) }
+      if (heads.length) { tie(rope, heads[heads.length - 1], tip, 0.016, 0.1); tie(rope, add(heads[heads.length - 1], UP, -3), lerp3([0, p.fore - 0.5, H * 0.72], tip, p.sheer ? 0.72 : 0.55), 0.02, 0.05) }
+      // A great ship carries a small square sail furled under her bowsprit, with stays from its end back to her stem.
+      if (p.sheer && fine > 1) {
+        const at = lerp3([0, p.fore - 0.5, H * 0.72], tip, 0.74)
+        const level = (d: P3): P3 => d
+        spar(y, add(at, [-3.3, -0.3, 0.1]), add(at, [3.3, -0.3, 0.1]), 0.09, r, fine)
+        furled(y, add(at, [0, -0.3, 0.12]), 5.4, 0.2, cloth, fine, level)
+        for (const e of [-1, 1]) { tie(rope, add(at, [e * 3.2, -0.3, 0.1]), tip, 0.014, 0.05); tie(rope, add(at, [e * 3.2, -0.3, 0.1]), h.at(0.86, h.rail(0.86) - 0.2, e, 0.1), 0.014, 0.3); tie(rope, tip, h.at(0.93, 1.2, e, 0.1), 0.018, 0.25) }
+        for (const f of [0.35, 0.5, 0.62]) turned(y.of("quayRope"), add(lerp3([0, p.fore - 0.5, H * 0.72], tip, f), UP, -0.02), [[0.17, 0], [0.19, 0.03], [0.19, 0.2], [0.17, 0.23]], grey(0.8), { axis: unit(sub(tip, [0, p.fore - 0.5, H * 0.72])), sides: 12 })
+      }
     }
-    for (let i = 0; i + 1 < heads.length; i++) { cord(rope, heads[i], add(heads[i + 1], UP, -heads[i + 1][1] * 0.35), 0.016, 0.25); cord(rope, add(heads[i + 1], UP, -0.3), [0, 1.2, p.masts[i].z + 0.4], 0.016, 0.1) }
+    for (let i = 0; i + 1 < heads.length; i++) { tie(rope, heads[i], add(heads[i + 1], UP, -heads[i + 1][1] * 0.35), 0.016, 0.25); tie(rope, add(heads[i + 1], UP, -0.3), [0, 1.2, p.masts[i].z + 0.4], 0.016, 0.1) }
     y.pour()
     web.pour()
   }
@@ -625,9 +742,9 @@ export function coilOf(y: Yard, o: P3, R: number, thick = 0.026) {
   const s = y.of("quayRope")
   for (let k = 0; k < 5; k++) {
     const q = R * (1 - k * 0.15)
-    tube(s, Array.from({ length: 19 }, (_, i): P3 => add(o, [Math.cos((i / 18) * TAU) * q, thick + (k % 2) * 0.012, Math.sin((i / 18) * TAU) * q])), thick, grey(1 - k * 0.09), { sides: 5, caps: false })
+    tube(s, Array.from({ length: 33 }, (_, i): P3 => add(o, [Math.cos((i / 32) * TAU) * q, thick + (k % 2) * 0.012, Math.sin((i / 32) * TAU) * q])), thick, grey(1 - k * 0.09), { sides: 7, caps: false })
   }
-  for (const q of [0.9, 0.72]) tube(s, Array.from({ length: 19 }, (_, i): P3 => add(o, [Math.cos((i / 18) * TAU) * R * q + 0.03, thick * 2.9, Math.sin((i / 18) * TAU) * R * q])), thick, grey(1.05), { sides: 5, caps: false })
+  for (const q of [0.9, 0.72]) tube(s, Array.from({ length: 33 }, (_, i): P3 => add(o, [Math.cos((i / 32) * TAU) * R * q + 0.03, thick * 2.9, Math.sin((i / 32) * TAU) * R * q])), thick, grey(1.05), { sides: 7, caps: false })
 }
 
 // ── A skiff ──────────────────────────────────────────────────────────────────
@@ -651,7 +768,14 @@ export const quaySkiff = defineBuilder(z.object({ length: size(12).default(5.2),
   for (const t of [0.24, 0.45, 0.66]) { const w = h.at(t, 0.25, 1, -0.1)[0]; const zed = h.at(t, 0.25, 1)[2]; timber(y.of("quayPlank"), [-w, 0.25, zed], [w, 0.25, zed], 0.24, 0.045, UP, grey(r(0.85, 1.1)), r, { back: true }) }
   const root: P3 = [0, 1.15, h.z1(1.15)]
   const neck = curve([[0, -0.3, h.z1(-0.3)], [0, 0.45, h.z1(0.45)], root, add(root, [0, 0.55, 0.42]), add(root, [0, 0.95, 0.38]), add(root, [0, 0.98, 0.14])], 16)
-  tube(y.of("quayOak"), neck, (f) => [0.06, lerp(0.11, 0.04, f)], grey(0.95), { sides: 7, across: X })
+  const stout = Math.min(2, p.length / 5)
+  tube(y.of("quayOak"), neck, (f) => [lerp(0.075, 0.045, f) * stout, lerp(0.17, 0.045, f ** 0.7) * stout], (f) => grey(0.8 + 0.25 * f), { sides: 9, across: X })
+  // Ribs up her sides, a rubbing strake along them, and a knee at the stern.
+  if (p.fine) {
+    for (let i = 1; i < 11; i++) for (const side of [-1, 1]) { const t = 0.06 + i * 0.078; tube(y.of("quayOak"), curve([0.02, 0.4, 0.75, 1].map((v): P3 => h.at(t, lerp(-0.1, h.rail(t) + 0.01, v), side, -0.035)), 6), [0.03 * stout, 0.026 * stout], grey(r.fork(`rib-${i}-${side}`)(0.55, 0.85)), { sides: 4 }) }
+    strip(y.of("quayOak"), h, ts, (t) => h.rail(t) - 0.2, 0.07, 0.05, grey(0.7))
+    tube(y.of("quayOak"), curve([[0, -0.3, h.z0(-0.3)], [0, 0.6, h.z0(0.6) - 0.02], [0, 1.18, h.z0(0.95) - 0.12]], 8), (f) => [0.05 * stout, lerp(0.1, 0.06, f) * stout], grey(0.75), { sides: 7, across: X })
+  }
   for (const side of [-1, 1]) {
     const a: P3 = [side * B * 0.35, 0.38, -H * 0.55]
     pole(y.of("quaySpar"), a, add(a, [side * 0.1, 0.12, p.length * 0.62]), 0.026, 0.022, grey(1), r, { sides: 6, knots: false, crook: 0.004 })
