@@ -45,7 +45,7 @@
   },
   "scripts": {
     "check": "node scripts/check-imports.mjs && tsc -p tsconfig.json",
-    "test": "tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test --test-isolation=none src/**/*.test.ts"
   },
   "dependencies": {
     "@d20/gm-core": "workspace:*",

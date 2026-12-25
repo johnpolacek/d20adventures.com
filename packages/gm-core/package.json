@@ -11,7 +11,7 @@
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "tsx --test test/host/*.test.ts test/sheet/*.test.ts test/story/*.test.ts test/playtest/*.test.ts test/telemetry/*.test.ts"
+    "test": "node --import tsx --test --test-isolation=none test/host/*.test.ts test/sheet/*.test.ts test/story/*.test.ts test/playtest/*.test.ts test/telemetry/*.test.ts"
   },
   "dependencies": {
     "@d20/srd": "workspace:*",
