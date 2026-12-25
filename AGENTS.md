@@ -4,13 +4,14 @@ Commit to `main` when the work is done and nothing about it is in question. Do n
 
 ## Checks
 
-Each finishes in under 30 seconds. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
+Most finish in under 30 seconds on a quiet Mac. The whole desktop suite and `stage:check` take minutes. There is no root lint script. Run the checks your change touches before committing, and state which checks ran. `.github/workflows/ci.yml` runs the fast suite automatically on PRs and pushes to `main`.
 
 - `pnpm typecheck`: root `tsc`, after deleting stale `.next/types`, `icons:check` (fails when /ui's Icon Set misses an icon a page draws), `updates:check` (keeps `/updates` frontmatter `description` intros under 155 characters), `evals:check` (validates `docs/evaluations.json`), `designs:check` (fails when `public/designs` is not the copy of `lab/*-designs`), and `vercel:guard` (enforces Vercel Fluid CPU / route handler / `proxy.ts` rules). Use it rather than `npx tsc` at the root.
 
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
-- `pnpm --filter @d20/desktop test` and `check`: the desktop runtime tests, and its typecheck.
+- `pnpm --filter @d20/desktop test` and `check`: the desktop runtime tests, and its typecheck. While you work, run only the files your change touches: `pnpm --filter @d20/desktop exec tsx --test runtime/<name>.test.ts`. Run the whole suite once, before committing a change to shared rules or the runtime.
+- The gm-core, stage, ui and store tests run every file in one process (`--test-isolation=none`), which costs a fifth of the CPU or less. A test there puts back any global or `process.env` value it changes.
 - `pnpm --filter @d20/stage test` and `check`: stage unit tests and typecheck.
 - `pnpm test:store`: store, desktop, demo sponsor and feedback unit tests.
 - `pnpm test:srd`: SRD rules package.
@@ -87,7 +88,7 @@ Each finishes in under 30 seconds. There is no root lint script. Run the checks 
 - Keep at most one live dev server and 2–3 active agents on this 8 GB Mac (`cmux agent-hibernation on`).
 - `pnpm dev` starts Convex, the website, and the desktop app. `pnpm dev:web` and `pnpm dev:app` start one each. `pnpm dev:fresh` kills the ports and clears `.next/dev` first. `pnpm servers` shows every localhost server and starts or stops them from any terminal (`pnpm servers list` for agents).
 - The dev app runs as "D20 Adventures Dev" (`com.d20adventures.desktop.dev`), the name computer-use tools ask for. `VITE_D20_TRACE=1` writes its sound buses and frame rate to `apps/desktop/.logs/window.log`.
-- This machine has 8 GB of RAM shared across concurrent CLI sessions. Heavy scripts (`assets`, `assets:pilot`, `assets:views`, `assets:thumbs`, `stage:check`, `build`, Playwright, and `typecheck`'s root `tsc` at 4096 MB) serialize across sessions through `scripts/heavy-lock.mjs` and cap Node (`--max-old-space-size=2048`, or 6144 on Vercel's build machine) and `sharp` (`VIPS_CONCURRENCY=2`). Check whether port `3000` or `1422` is already listening before starting a dev server, and shut down any temporary server or headless browser right after verification.
+- This machine has 8 GB of RAM shared across concurrent CLI sessions. Heavy scripts (`assets`, `assets:pilot`, `assets:views`, `assets:thumbs`, `stage:check`, `build`, Playwright, `scripts/stage-verify.ts`, `lab/stage-art/capture.ts`, the slopes and bake of `extras/make.sh`, and `typecheck`'s root `tsc`) serialize across sessions through `scripts/heavy-lock.mjs`, in the order they came, and cap Node (`--max-old-space-size=2048`, or 6144 on Vercel's build machine) and `sharp` (`VIPS_CONCURRENCY=2`). Check whether port `3000` or `1422` is already listening before starting a dev server, and shut down any temporary server or headless browser right after verification. Run anything that may take over 100 seconds in the background and wait for its notice, not in a loop on `sleep` or `memory_pressure`. Do not write another lock beside `heavy-lock.mjs`: a second queue cannot see the first, so both run at once.
 
 ## Doc Upkeep
 
