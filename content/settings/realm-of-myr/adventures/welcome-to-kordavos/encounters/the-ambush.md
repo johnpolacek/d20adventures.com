@@ -56,9 +56,13 @@ npcs:
   - id: "cowl-archer"
     side: "none"
     behavior: "Cold, calculating, and merciless. Looses the warning arrows from the rooftops, then withdraws with the others when the voice falls silent, and does not come back this night."
+    limits:
+      - "Never escorts the party back to the inn, joins them, or reveals Covenant leaders, passwords, or hideouts — even if Charmed, captured, or spared."
   - id: "liora"
     side: "none"
     behavior: "Stoic, deadly, and fiercely loyal to The Cowl. Watches from the rooftops while the voice speaks, then melts away with the others and does not come back this night."
+    limits:
+      - "Never escorts the party back to the inn, joins them, or reveals Covenant leaders, passwords, or hideouts — even if Charmed, captured, or spared."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726580775048"
 ---
 
@@ -86,7 +90,7 @@ At the inn, Bram is waiting up, his usual jovial face creased with concern. "You
 
 **The Cowl cannot be followed tonight.** The archers and the voice are gone once it falls silent. If the heroes climb to the rooftops, search the lanes or try to follow, they find nothing: empty roofs, no trail, quiet streets. No Cowl agent comes back to the inn, leaves a trail or waits to be found. The Covenant's tunnels are not found tonight. The night ends at the inn.
 
-**A captured or searched archer.** If a spell or check catches one of the rooftop archers before she melts away, she wears an unmarked dark cloak, plain leather, and uncrested black-fletched arrows — her cloak, belt, and pockets hold no emblem, papers, coin, or orders. Held alive, she stays tight-lipped and names no leader, repeating only *"Orders from the Cowl: stay away from the Blackthorn ball"* (even on Intimidation or Persuasion). If left bound for the city watch or cut loose, she does not join the party or reveal any tunnel; the party still returns to the Dragonbone Inn to tend wounds, rest, and gather costumes from Bram's trunk.
+**A captured or searched archer.** If a spell or check catches one of the rooftop archers before she melts away, she wears an unmarked dark cloak, plain leather, and uncrested black-fletched arrows — her cloak, belt, and pockets hold no emblem, papers, coin, or orders. Held alive (even if *Charmed*), she stays tight-lipped and names no leader, password, or meeting place, repeating only *"Orders from the Cowl: stay away from the Blackthorn ball."* She never escorts the party to the Dragonbone Inn, joins them, or acts as their lookout; if cut loose or left behind, she slips away into the night while the party returns to the inn alone to tend wounds, rest, and gather costumes from Bram's trunk.
 
 This encounter serves as a powerful psychological tactic by the Covenant of the Cowl to intimidate the adventurers rather than physically harm them. The use of magic, particularly Thaumaturgy, and the dramatic timing of the arrows are meant to create an atmosphere of unease and fear, reminding the party that they are constantly being watched.
 

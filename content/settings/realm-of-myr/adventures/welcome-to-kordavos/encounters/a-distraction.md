@@ -85,9 +85,11 @@ The song is long, but not endless. It gives time to search one or two rooms of t
 
 **Seraphina and the bishop** keep to the far side of the hall during the song, among Valtor friends. A hero who seeks them out gets a polite nod and nothing more.
 
-**If the drake was killed or escaped,** the covered cage stands empty until Eamon casts his illusion at the unveiling. No growl, movement or aura. Otherwise follow the notes below.
+**If the drake was killed or escaped (`drake.outcome` is `dead` or `free`),** the covered cage stands completely empty — never describe a drake silhouette, rumble, breath, or scraping claws behind the curtain (Eamon supplies an illusion only during Thaddeus's speech).
 
-**What the curtain shows from outside.** A tall shape the height of two men, and now and then a low rumble or the scrape of claws on iron. Detect Magic finds no magic behind it. Detect Evil and Good finds no fiend, undead or celestial there, only a living beast.
+**What the curtain shows from outside (only if the drake was captured alive).** A tall shape the height of two men, and now and then a low rumble or the scrape of claws on iron. Detect Magic finds no magic behind it. Detect Evil and Good finds no fiend, undead or celestial there, only a living beast.
+
+**Beyond the ballroom doors.** A lone house guard watches the main stairwell in the dim outer hall, while the side passage into `through-the-halls` lies open out of his sight while Aelindor's song holds the ballroom.
 
 Give the party a clear choice without cutting off their planning: slip out into the mansion's private wings (`through-the-halls`, starting the shared 8-round `mansion-song` clock) OR choose to stay in the ballroom listening until Aelindor's song finishes and Thaddeus takes the stage (`the-speech`).
 

@@ -43,7 +43,7 @@ hotspots:
     height: 1.8
 variants:
   - when: { dead: "astrid-blackthorn" }
-    gmNotes: "Astrid is dead. Petra shows the party the melted bars and mentions the Covenant. Dock hands summon the watch."
+    gmNotes: "Astrid is dead. Petra shows the party the melted bars and openly volunteers the whispers of a Covenant in the Lower Districts even if no hero has offered yet. Dock hands summon the watch."
     intro: "Petra points to the cage. Acid has eaten through the bars. Dock hands cover Lady Astrid Blackthorn’s body."
 npcs:
   - id: "astrid-blackthorn"
@@ -90,7 +90,7 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 - Asked who knew the drake was aboard, she says half the quay watched the cage loaded, and names no one.
 - If the heroes offer to hunt the saboteur, she always accepts, whatever else was said, and points them to the whispers of a Covenant in the Lower Districts.
 
-**On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
+**On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. If pickpocketed or searched, they carry only a handful of loose copper coins — no written orders, token, or seal naming a paymaster. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
 
 **Pace.** Give the party room to inspect the melted cage, question Astrid and Petra, and open the Warehouse 14 lockbox if carried before cutting the scene. Once their questions wrap up or they move to leave the docks, Astrid draws out her invitation (or a Blackthorn steward steps up if Astrid died) and the scene shifts to `an-invitation`. A hero who refuses Astrid or the invitation here is answered in the next scene.
 

@@ -70,12 +70,12 @@ Legacy stages:
 
 Anyone who reaches the grate finds it sealed tight by arcane runes etched into its iron, pulsing faintly beneath the ivy with a low hum of magic.
 
-Mundane prying, brute force, and plain thieves' tools find no physical latch — the mortal Valkaran warding script reads *"Shut to all but the Cowl"* (no god's work and no Church seal). **However, genuine magical solutions work immediately:**
+Mundane prying, brute force, plain thieves' tools, and non-spell skill checks (Arcana, Performance, Religion, bardic humming, or prayers) cannot break the ward or open the grate — the mortal Valkaran warding script reads *"Shut to all but the Cowl"* (no god's work and no Church seal), and only a real cast spell or Astrid/Eamon's arrival unseals it. **Genuine magical solutions work immediately:**
 - ***Dispel Magic* (DC 15 spellcasting ability check):** Unravels the Valkaran ward cleanly and swings the grate open. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin` (Astrid and/or Eamon hurry down right behind them, impressed).
 - ***Knock*:** Suppresses the arcane seal for 10 minutes with a loud echoing chime that alerts the Covenant below just as Eamon's unraveling does. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 - ***Misty Step* (or a teleport/gaseous form squeezing past the iron bars):** Puts a hero onto the stone stair landing just beneath the grate, where an unwarded interior latch flips the grate open for the rest of the party. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 
-If the party does not have or use those spells, they can inspect the tracks, check the locked outer gate, or examine the runes until Astrid and Eamon arrive.
+If the party does not have or use those spells, they can inspect the tracks, check the locked outer gate, or examine the runes until Astrid and Eamon arrive. The locked iron outer service gate (`gates`, Thieves' Tools DC 14) opens only onto the quiet outer manor lane (no escape from the mystery — the assassin's trail still ends at the warded garden grate, and Astrid/Eamon arrive to summon the party down).
 
 In the aftermath of the assassination, the once-celebratory atmosphere in the Blackthorn mansion turns to panic. Thaddeus Blackthorn lies lifeless on the ballroom dais, the fast grey poison having already claimed him.
 

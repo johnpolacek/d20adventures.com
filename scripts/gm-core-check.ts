@@ -638,14 +638,16 @@ async function npcFixedOutcome() {
   const pearled = { ...spent, sheet: { ...spent.sheet, pack: [{ id: "pearl", kind: "custom", name: "Pearl", valueCp: 10000 }] } }
   answer = { check: "cast", spell: "identify", ritual: true, components: [0] }
   assert.deepEqual((await readAction("Lyra identifies the ring.", pearled, { present: [pearled] })).cast?.cast, { spell: "identify", targets: [], ritual: true })
-  // A spell that takes a Bonus Action goes beside the turn's action: Milos swings and calls a Healing Word. Beside
-  // another spell it is dropped, since one spell a turn takes a slot.
+  // A spell that takes a Bonus Action goes beside the turn's action or a cantrip (SRD 5.2.1: one spell with a slot per
+  // turn): Milos calls Healing Word beside a swing or Sacred Flame, and drops it beside a leveled Guiding Bolt.
   const milos = { ...JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/milos-radan.json", "utf8")), type: "pc", hitPoints: 9 }
   const fight = { present: [owlbear, hero, milos] }
   answer = { check: "attack", weapon: "quarterstaff", target: "owlbear", bonus: "healing-word", bonusTarget: "thalbern" }
   assert.deepEqual((await readAction("Milos heals Thalbern and swings.", milos, fight)).bonus, { feature: "healing-word", target: "thalbern" })
   answer = { check: "cast", spell: "sacred-flame", targets: ["owlbear"], bonus: "healing-word", bonusTarget: "thalbern" }
-  assert.equal((await readAction("Milos heals Thalbern and calls down flame.", milos, fight)).bonus, undefined)
+  assert.deepEqual((await readAction("Milos heals Thalbern and calls down flame.", milos, fight)).bonus, { feature: "healing-word", target: "thalbern" })
+  answer = { check: "cast", spell: "guiding-bolt", targets: ["owlbear"], bonus: "healing-word", bonusTarget: "thalbern" }
+  assert.equal((await readAction("Milos heals Thalbern and hurls a guiding bolt.", milos, fight)).bonus, undefined)
   // An NPC casts the spells of its stat block. A Druid's Thunderwave is saved against her DC 13, and takes no throw.
   const druid = { id: "wollandora", name: "Wollandora", type: "npc", statBlock: "druid", hitPoints: 44 }
   answer = { check: "cast", spell: "thunderwave", targets: ["thalbern"] }

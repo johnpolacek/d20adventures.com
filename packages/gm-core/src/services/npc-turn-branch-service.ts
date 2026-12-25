@@ -610,9 +610,12 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       const ruled: StoryBeat[] = reading.ruling ? [{ kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: reading.ruling.name, text: reading.ruling.text }] : []
       // If the NPC declared an attack but no roll, cast, or ruling was produced (e.g., reloading/repositioning without
       // a resolved attack roll), retell the turn so unrolled shot/strike prose never leaks into the story.
+      // Likewise, if moving triggered settled effects (such as Grease knocking them Prone or an Opportunity Attack
+      // hitting them), retell the turn so pre-move prose never narrates them sprinting or acting as though untouched.
       const unrolledAttack = !reading.ruling && args.actionResult.actionType === "attack"
+      const movementInterrupt = !reading.ruling && leavingFacts.length > 0
       const retold =
-        reading.ruling || unrolledAttack
+        reading.ruling || unrolledAttack || movementInterrupt
           ? await generateNpcOutcome(
               buildNpcOutcomePrompt({
                 contextString: args.npcActionContext.contextString,
@@ -620,15 +623,18 @@ export function createNpcTurnBranchService(ports: GmPorts) {
                 playerCharacters: args.npcActionContext.playerCharacters,
                 npcName: args.npc.name,
                 actionSummary: args.actionResult.actionSummary,
-                rollType: reading.ruling ? reading.ruling.name : "No Attack Roll",
+                rollType: reading.ruling ? reading.ruling.name : movementInterrupt ? "Movement Interrupted" : "No Attack Roll",
                 result: 0,
                 difficulty: 0,
                 success: false,
                 scene: args.scene,
                 attacks: [
+                  ...leavingFacts,
                   reading.ruling
                     ? `${reading.ruling.text} Tell only what ${args.npc.name} does instead, and none of what was not done.`
-                    : `No attack roll was made on this turn. Tell only ${args.npc.name}'s positioning, reload, or threat without narrating a shot, strike, or blow being fired or landing.`,
+                    : movementInterrupt
+                      ? `The events during ${args.npc.name}'s movement above already happened. Retell ${args.npc.name}'s turn honoring every settled effect (such as falling Prone, taking damage, or being halted) — never narrate them sprinting or acting as though untouched.`
+                      : `No attack roll was made on this turn. Tell only ${args.npc.name}'s positioning, reload, or threat without narrating a shot, strike, or blow being fired or landing.`,
                 ],
               }),
               args.npc.id

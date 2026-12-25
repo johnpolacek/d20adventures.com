@@ -44,6 +44,8 @@ pockets:
     name: "Garrick's Bribe Purse"
     kind: "copper"
     copper: 1000
+    dc: 14
+    severity: "petty"
 puzzles:
   - id: "black-market-passphrase"
     label: "Black Market Passphrase"
@@ -53,8 +55,6 @@ puzzles:
       - "the moon keeps no ledger"
       - "moon keeps no ledger"
     summary: "Garrick nods once, steps aside, and parts the heavy velvet curtain into the Black Market."
-    dc: 14
-    severity: "petty"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726436939251"
 ---
 
@@ -80,7 +80,7 @@ If they simply attack, Garrick whistles for reinforcements from behind the curta
 
 **Fixed facts.** Today's passphrase is "The moon keeps no ledger." Garrick lets in anyone who gives it. A bribe of 10 gold or more, or a Persuasion, Deception, or Intimidation check against DC 15, also works, as do Stealth, *Invisibility*, *Charm Person*, *Suggestion*, or *Disguise Self*. A failed check costs a round of haggling or prompts the party to try another tactic (or step back into the Lower Districts to learn the passphrase) — **Garrick never waves the party in for free just because time ran out.**
 
-**Guarding the door.** A hero who shoves past Garrick without passing a check or spell finds two henchmen stepping out through the curtain to block the doorway. Garrick whistles them back only for the passphrase, a 10 gp bribe, a passed check, or successful magic. Garrick knows nothing of Joran and says nothing of Silverhand. He only keeps the door.
+**Guarding the door.** A hero who shoves past Garrick without passing a check or spell finds two henchmen stepping out through the curtain to block the doorway. Garrick whistles them back only for the passphrase, a 10 gp bribe, a passed check, or successful magic. Garrick carries a 10 gp bribe purse on his belt (which a skilled thief can lift on Sleight of Hand DC 14), while his long dagger sits strapped tightly in plain view and cannot be lifted unfelt while he faces the party. Garrick knows nothing of Joran and says nothing of Silverhand. He only keeps the door.
 
 ## Transitions
 

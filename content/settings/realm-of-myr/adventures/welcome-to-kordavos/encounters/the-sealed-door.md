@@ -86,7 +86,7 @@ Instead of Eamon doing it alone, have the party assist him.
 - **Athletics**: To physically brace the shifting stone frame.
 - **Persuasion/Intimidation**: To keep Eamon focused as the psychic weight of the door pushes back.
 
-The doorway holds no trap. When the priest-latch opens, record the settled scene fact `priest-stair`. Keep the iron door closed on that route.
+The doorway holds no trap. Counting or watching the sigils reveals one steady, even pulse with no lull (each flare shifts the stone frame), pointing directly to the three skill-challenge roles above. When the priest-latch opens, record the settled scene fact `priest-stair`. Keep the iron door closed on that route.
 
 Each check is DC 15. One check per hero per round. Eamon makes no check of his own.
 

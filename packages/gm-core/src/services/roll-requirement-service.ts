@@ -1278,11 +1278,12 @@ Action: "${action}"
                 isPicked(known.spell) && spellRule(known.spell.id)?.again?.takes === "action" && [known.spell.id, known.spell.name.toLowerCase()].includes(pick.spell?.trim().toLowerCase() ?? "")
             )
           : undefined
-      // A spell of an action quickened with the Bonus Action (Quickened Spell) goes beside a cantrip cast with the action,
-      // and is dropped beside a spell of level 1 or higher, which may not be cast on the same turn.
+      // A Bonus Action spell (native Bonus Action like Healing Word / Mass Healing Word / Misty Step, or Quickened Spell)
+      // goes beside a cantrip cast with the Action (SRD 5.2.1: one spell with a spell slot per turn), and is dropped
+      // beside a spell of level 1 or higher.
       const castLevel = knownSpells.find((known) => [known.spell.id, known.spell.name.toLowerCase()].includes(pick.spell?.trim().toLowerCase() ?? ""))?.spell.level
-      const quickenedBeside = pick.check === "cast" && castLevel === 0 ? bonusSpells.find((known) => isPicked(known.spell) && !!quickens(known)) : undefined
-      const quick = (pick.check === "cast" ? (castThenUsed ?? quickenedBeside) : bonusSpells.find((known) => isPicked(known.spell))) ?? heldBonus.find((entry) => isPicked(entry.spell))
+      const bonusBesideCantrip = pick.check === "cast" && castLevel === 0 ? bonusSpells.find((known) => isPicked(known.spell)) : undefined
+      const quick = (pick.check === "cast" ? (castThenUsed ?? bonusBesideCantrip) : bonusSpells.find((known) => isPicked(known.spell))) ?? heldBonus.find((entry) => isPicked(entry.spell))
       const quickTargets = [...(pick.bonusTargets ?? []), ...(pick.bonusTarget ? [pick.bonusTarget] : [])]
       // What a spell's caster chose for it, in the field its choice is asked in, where it is one of its values.
       const choiceFor = (spell: { id: string }): string | undefined => {

@@ -100,7 +100,7 @@ The drake's cage is locked and watched by household guards. The drake is calm an
 
 If the drake escaped or died, Eamon made the illusion just before the curtain rose. A guest who saw the beast die might notice that the straw never shifts under its feet.
 
-**No warning lands.** No one in the crowd is seen moving on Thaddeus before the blade falls. A hero who shouts a warning or pushes toward the stage is lost in the applause and the press of guests, and does not reach him in time. Heroes the house guard caught are held at the edge of the crowd. While the master speaks, guards at every door turn guests back, and no hero leaves the ballroom except to follow Seraphina, as above.
+**No warning lands.** No one in the crowd is seen moving on Thaddeus before the blade falls. A hero who shouts a warning or pushes toward the stage is lost in the applause and the press of guests, and does not reach him in time. Heroes the house guard caught are held at the edge of the crowd. While the master speaks, guards at every door turn guests back — including the east balcony doors behind the heavy drapery, which are latched shut during the speech until the assassin bursts through them in `death-to-the-murderer` — and no hero leaves the ballroom except to follow Seraphina, as above.
 
 **One round.** The heroes have one round to watch the speech and the drake. At the end of it, as the applause peaks, the blade falls.
 

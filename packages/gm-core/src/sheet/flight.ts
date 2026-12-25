@@ -5,7 +5,7 @@ import type { DeathRules } from "./death"
 import { type Faller, type FallResult, resolveFall } from "./falling"
 import type { Ask, ReactionTaken } from "./reactions"
 import type { Lighting } from "./sight"
-import { between, canHover, type Floor, flySpeedOf, heightAt, movementBudget, moveToward, type Point } from "./space"
+import { between, between2D, canHover, type Floor, flySpeedOf, heightAt, movementBudget, moveToward, type Point, solidAt, surfaceElevationAt } from "./space"
 
 /**
  * SRD 5.2.1 Flying & Elevation rules (p. 182):
@@ -138,14 +138,38 @@ export function flyMove<T extends Flyer>(args: {
   }
 }
 
+export type FloorWithPerches = Floor & {
+  cast?: readonly { at: Point }[]
+  party?: readonly { at: Point }[]
+}
+
+/**
+ * Whether `point` at elevation `z > 0` rests on a physical elevated surface (a floor `level`,
+ * the top of a solid obstacle like a roof/ledge, or a staged raised perch in `cast`/`party`)
+ * rather than hanging unsupported in mid-air.
+ */
+export function isSupportedAtHeight(point: Point, floor?: FloorWithPerches): boolean {
+  const z = Math.max(0, heightAt(point))
+  if (z <= 0) return true
+  if (!floor) return false
+  if (floor.levels?.length && surfaceElevationAt(floor, point) >= z - 0.5) return true
+  if (floor.solids.some((s) => s.top !== undefined && s.top >= z - 1.5 && solidAt([s], point))) return true
+  const perches = [...(floor.cast ?? []), ...(floor.party ?? [])]
+  return perches.some((spot) => {
+    const sz = spot.at.z ?? 0
+    return sz > 0 && Math.abs(sz - z) <= 1 && between2D(point, spot.at) <= 20
+  })
+}
+
 /**
  * SRD 5.2.1 Flying (p. 182):
  * Whether an airborne creature (`z > 0`) must fall right now:
  * Incapacitated, Prone, Dead/Down, Speed 0 / cannotMove, or Fly Speed reduced to 0 (e.g. Fly spell ended),
- * unless the creature has Hover (`canHover`).
+ * unless the creature has Hover (`canHover`) or stands on a physical elevated surface (`isSupportedAtHeight`).
  */
-export function shouldFallFromFlight(character: Flyer): boolean {
+export function shouldFallFromFlight(character: Flyer, floor?: FloorWithPerches): boolean {
   if (!isAirborne(character)) return false
+  if (character.position && isSupportedAtHeight(character.position, floor)) return false
   if (isDead(character) || isDown(character)) return true
   if (canHover(character)) return false
   if (hasCondition(character, "prone") || hasCondition(character, "incapacitated") || isIncapacitated(character)) return true
@@ -168,7 +192,7 @@ export function shouldFallFromFlight(character: Flyer): boolean {
 export function settleFlight<T extends Flyer>(args: {
   characters: readonly T[]
   characterId?: string
-  floor?: Floor
+  floor?: FloorWithPerches
   roll: (sides: number) => number
   d20?: () => number
   rules?: DeathRules
@@ -186,7 +210,7 @@ export function settleFlight<T extends Flyer>(args: {
 
   for (const candidate of candidates) {
     const live = characters.find((character) => character.id === candidate.id)
-    if (!live || !live.position || !shouldFallFromFlight(live)) continue
+    if (!live || !live.position || !shouldFallFromFlight(live, args.floor)) continue
     const height = altitudeOf(live)
     const groundedPos: Point = { x: live.position.x, y: live.position.y }
     characters = characters.map((character) => (character.id === live.id ? { ...character, position: groundedPos } : character))

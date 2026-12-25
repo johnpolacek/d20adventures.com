@@ -61,7 +61,7 @@ Two guards block a large carved door. They wear the Blackthorn crest, a black tr
 
 ## GM Notes
 
-Unlike the highly alert soldiers in the main hall, these guards appear more complacent, their attention divided between their conversation and the events below. While they aren't entirely inattentive, they seem far more approachable and easier to influence.
+Unlike the highly alert soldiers in the main hall, these guards appear more complacent, their attention divided between their conversation and the events below. While they aren't entirely inattentive, they seem far more approachable and easier to influence. The tapestries and paintings of conquest along the walls carry no names, dates, or recognizable places — only anonymous Asterian martial trophies.
 
 **Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch at the stair landing or distract the guards while companions approach the door does so honestly within the scene rather than being turned back by an invented servant.
 

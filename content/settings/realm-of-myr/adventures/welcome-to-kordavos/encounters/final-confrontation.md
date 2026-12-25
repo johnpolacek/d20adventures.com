@@ -61,7 +61,7 @@ variants:
     gmNotes: "Danica has died. Neither faction trusts Nicolai. They cannot agree to Church custody and The Dust Settles is unavailable."
   - when:
       dead: "astrid-blackthorn"
-    gmNotes: "In an older story where Astrid already fell, Eamon speaks for the surviving captains. Joran can accuse but there is no confession. Do not revive her."
+    gmNotes: "In a story where Astrid already fell, Eamon speaks for the surviving Blackthorn captains (voicing Astrid's stance to seal the vault for the governor rather than suffer rule by assassins). Joran can accuse but there is no confession. Do not revive her."
 npcs:
   - id: "joran-antonov"
     side: "none"
@@ -107,7 +107,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726970504298"
 **Custody.** A successful talking roll wins time or an answer. No one talks Joran into giving the Key to a house or the party. Taking it requires a successful contested action, a spell that actually takes it, or defeating him and picking it up. Resolve every blow and grab with the rules. Track the bearer after each exchange. Never give the same Key to two people. If heroes split, follow the actual bearer and their declared allegiance. No help comes this deep.
 
 **Church.** Whenever Sister Danica lives, the party can bring the Key into Church custody in **either** of two ways:
-1. **Sworn pre-combat truce:** Before blood is drawn, a sworn promise to give Sister Danica custody and bring Mikhail's case to a public hearing wins a pause from Astrid and Eamon (no journal required). Joran lays the Key on the altar (`key-on-altar`). If Nicolai's ties come up, Joran confirms his faction supports the Covenant, so Danica alone keeps the Key while the governor witnesses the agreement. Carrying it out for her under both sides' eyes completes the truce (`the-dust-settles`). If someone breaks the oath and pockets it, both sides fight for it at once.
+1. **Sworn truce:** Before lethal blood is drawn (including after a non-lethal snatch of the Key), a sworn promise to give Sister Danica custody and bring Mikhail's case to a public hearing — backed by Persuasion DC 15 or a priest's sworn oath — wins a pause from Astrid/Eamon and convinces Joran to stand down (no journal required). If Joran still holds the Key he lays it on the altar (`key-on-altar`); if a hero already snatched it and swears to deliver it straight to Sister Danica, Joran walks out peacefully beside them. If Nicolai's ties come up, Joran confirms his faction supports the Covenant, so Danica alone keeps the Key while the governor witnesses the agreement. Carrying it out for her under both sides' eyes completes the truce (`the-dust-settles`). If someone breaks the oath and pockets it for themselves, both sides fight for it at once.
 2. **Post-combat handover:** Even if fighting breaks out and Joran (or Astrid/Eamon) falls or flees, if the party secures the Key after overcoming hostile opposition and explicitly chooses to deliver it into Sister Danica's safekeeping at the Old Grand Library rather than giving it to a clan or fleeing as fugitives, honor that choice and transition cleanly to `the-dust-settles`! A pause or a promise alone never ends the scene — the party must actually carry the Key out for Danica.
 
 **Covenant.** If the party backs Joran, Astrid and Eamon fight to take the Key. Astrid uses her sword. Eamon opens with Hideous Laughter. Play the clash until they are driven off, defeated, or the Covenant bearer escapes through the arch. If Joran falls, a hero may still carry it for the council.

@@ -64,7 +64,7 @@ It ends at a stair hall with three ways out: on the left, a spiral staircase ris
 
 ## GM Notes
 
-**Staying together.** Keep the party moving through one wing at a time so everyone stays in the same scene; if a hero wants to keep watch at the stairs or hold a corner while others pick a door, honor that role inside the scene rather than inventing a convenient servant to shove them back.
+**Staying together.** Keep the party moving through one wing at a time so everyone stays in the same scene; if a hero wants to keep watch at the stairs or hold a corner while others pick a door, honor that role inside the scene rather than inventing a convenient servant to shove them back. Searching the marble steps for scuffs, wax, or wear, or checking the bare hallway walls for crests or portraits, reveals no tell about what lies behind each wing — only the faint harp drifting from the ballroom below.
 
 **Aelindor's Song (shared 8-round mansion clock).** All five exploration rooms share one 8-round music clock. Signal the passing time through the harp and voices below (rising around round 4, crescendoing near round 7, fading to applause on round 8). When the song finishes, **never auto-teleport the party downstairs** — give them one clear beat to slip back down to the ballroom (`the-speech`), or risk lingering as guards sweep the halls (`Caught` → escorted to `the-speech`, or if they stay hidden upstairs past the speech, screams and alarm bells ring up from the hall → `death-to-the-murderer`).
 

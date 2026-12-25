@@ -440,14 +440,18 @@ export function createAdvanceTurn(ports: GmPorts) {
           })
         : arriving
       const prevSeconds = adventure.clock?.seconds ?? 0
-      const recover = (character: TurnCharacter, seconds: number): TurnCharacter => {
+      const recover = (character: TurnCharacter, seconds: number, skippedSeconds = 0): TurnCharacter => {
         if (character.type !== "pc" || !isStable(character)) return character
         const result = wakeStable(character, (seconds - prevSeconds) / SECONDS_PER_HOUR, rollDie, prevSeconds)
-        if (result.woke) recoveredBeats.push({
-          kind: "feature", by: { step: "round", character: character.id }, character: character.id,
-          recovery: { kind: "wake", target: character.id, from: 0, to: 1 },
-          name: "Recovered", text: `${character.name} regains consciousness with 1 hit point.`,
-        })
+        if (result.woke) {
+          const hours = skippedSeconds >= SECONDS_PER_HOUR ? Math.max(1, Math.round(skippedSeconds / SECONDS_PER_HOUR)) : 0
+          const prefix = hours === 1 ? "An hour later, " : hours > 1 ? `${hours} hours later, ` : ""
+          recoveredBeats.push({
+            kind: "feature", by: { step: "round", character: character.id }, character: character.id,
+            recovery: { kind: "wake", target: character.id, from: 0, to: 1 },
+            name: "Recovered", text: `${prefix}${character.name} regains consciousness with 1 hit point.`,
+          })
+        }
         return result.character
       }
       // Travel and authored downtime precede the rest. Only heroes awake at its start get the benefits.
@@ -512,7 +516,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ? Math.min(...living.map((c) => c.deathSaves!.wakeAtSeconds!))
         : clock.seconds
       const nextClock = waitUntil > clock.seconds ? advanceClock(clock, waitUntil - clock.seconds).clock : clock
-      const awake = nextClock === clock ? scheduled : scheduled.map((c) => recover(c, nextClock.seconds))
+      const awake = nextClock === clock ? scheduled : scheduled.map((c) => recover(c, nextClock.seconds, nextClock.seconds - clock.seconds))
       // A poison coating whose minute has run dries as the next round opens (../sheet/poisons).
       const reopened = awake
         .map(atRoundStart)

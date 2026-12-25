@@ -85,7 +85,7 @@ Silverhand’s people are seasoned professionals, and following them undetected 
 
 If they attack, Varchk and Kaeleth defend Silverhand on real 5e turns (never narrate an unrolled beatdown or clubbing senseless) while Silverhand and his representative bolt into the mist toward the docks. Varchk fights to subdue (nonlethal melee blows if he knocks a hero to 0 HP); if the party defeats or drives off Varchk and Kaeleth, they can still follow the wet bootprints down to Silverhand's waterfront warehouse (`the-hideout`), or break off and head back to the inn (`the-ambush`).
 
-The representative sprints ahead with the map case the moment steel is drawn, while Varchk puts himself in the alley mouth to buy time.
+The representative sprints ahead with the map case the moment steel is drawn, while Varchk puts himself in the alley mouth to buy time. If a hero attempts to pickpocket or slip the map out of the representative's case mid-trail (Sleight of Hand DC 18), the brass clasps stay shut under his arm; on a failure the tug alerts the representative and Varchk steps between them with a stern warning (*"That case is not yours — back away with empty hands"*) while the representative hurries on.
 
 Silverhand prefers to deal inside his own walls rather than in a public lane. If the party breaks cover openly to request a parley (Persuasion DC 13), he gives a curt nod and Varchk escorts them straight to his warehouse table (`face-to-face-with-silverhand`). Otherwise, trailing him silently leads to `the-hideout`.
 

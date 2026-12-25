@@ -122,21 +122,36 @@ const deathState = (c: TurnCharacter) => ({ hitPoints: c.hitPoints, healthPercen
 // end. Gear, effects and spells are always the remembered ones, since the core brings a hero into a new encounter with
 // their premade's gear. Thalbern at 1 of 11 who rests on the way home used to wake at 1, the rest told and then lost.
 const coreKeeps = new Set<keyof CharacterState>(["hitPoints", "healthPercent", "tempHitPoints", "hitDiceUsed", "featureUses", "spellSlots", "spellEffects", "turnEffects", "concentration", "inspiration", "heroicInspiration", "conditions", "fled", "dead", "deathSaves"])
-function merged(before: TurnCharacter | undefined, next: TurnCharacter, kept: CharacterState | undefined): CharacterState {
+function merged(before: TurnCharacter | undefined, next: TurnCharacter, kept: CharacterState | undefined, encounterChanged: boolean): CharacterState {
   if (!kept) return characterState(next)
-  if (!before) return kept
+  if (!before) {
+    // An earlier encounter's `fled` never carries into a new encounter where the NPC reappears.
+    return encounterChanged ? { ...kept, fled: next.fled } : kept
+  }
   const was = characterState(before)
   const now = characterState(next)
   const out = { ...kept } as Record<string, unknown>
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   for (const field of coreKeeps) {
+    if (field === "fled" && encounterChanged) {
+      out.fled = now.fled
+      continue
+    }
     const patched = !same(kept[field], was[field])
     if (!patched && !same(now[field], was[field])) out[field] = now[field]
   }
   return out as CharacterState
 }
 
-export function nextCharacterState(args: { current: TurnCharacter[]; next: TurnCharacter[]; remembered: CharacterStates; updates: unknown; encounterChanged: boolean }): {
+export function nextCharacterState(args: {
+  current: TurnCharacter[]
+  next: TurnCharacter[]
+  remembered: CharacterStates
+  updates: unknown
+  encounterChanged: boolean
+  /** True when `args.next` already ran through `atRoundStart` (e.g. `advance-turn.ts`), so condition/effect turns must not be decremented a second time. */
+  alreadyStepped?: boolean
+}): {
   characters: TurnCharacter[]
   characterStates: CharacterStates
 } {
@@ -154,13 +169,25 @@ export function nextCharacterState(args: { current: TurnCharacter[]; next: TurnC
     )
     state.effects = (state.effects ?? []).map((e) => ({ ...e, duration: e.duration - (refreshed.has(key(e.name)) ? 0 : 1) })).filter((e) => e.duration > 0)
   }
+  const fromNextIds = new Set(args.next.map((c) => c.id))
   // Keep fallen PCs in the party sheet, even though the shared turn builder omits them.
   const roster = [...args.next, ...args.current.filter((c) => c.type === "pc" && !args.next.some((n) => n.id === c.id))]
   const characters = roster.map((next) => {
     // The rescue brings a hero at 0 back as the round turns, unless the round's patch already did.
     const before = args.current.find((c) => c.id === next.id)
     const revived = before && isDown(before) && !isDown(next) && isDown(states[next.id] ?? before) ? deathState(next) : {}
-    const kept = { ...structuredClone(next), ...merged(before, next, states[next.id]), ...revived, rollRequired: undefined, rollResult: undefined }
+    const stepped = Boolean(args.alreadyStepped && fromNextIds.has(next.id))
+    let kept = { ...structuredClone(next), ...merged(before, next, states[next.id], args.encounterChanged), ...revived, rollRequired: undefined, rollResult: undefined }
+    if (stepped) {
+      // `next` already ran `atRoundStart` in `advance-turn.ts`: keep its decremented conditions and apply any
+      // `conditionsEnded` patch directly on top so turns are never decremented twice.
+      const ended = updates.find((u) => u.characterId === next.id)?.conditionsEnded
+      if (ended?.length) {
+        let base = { ...kept, conditions: next.conditions }
+        for (const id of ended) base = withoutCondition(base, id).character
+        kept = base
+      }
+    }
     // A new encounter ends the conditions of a fight's moment, what its actions left and a held Bardic Inspiration die.
     // The lasting conditions come along. Spell slots, feature uses and Hit Point Dice stay spent, and Temporary Hit
     // Points stay, until a rest (@d20/gm-core/sheet/rest). One hidden stays hidden where the core kept them so, on the
@@ -173,7 +200,11 @@ export function nextCharacterState(args: { current: TurnCharacter[]; next: TurnC
     if (!c.deathSaves) delete c.deathSaves
     // A dying hero's turn is their Death Saving Throw. The dead, the Stable and the fled take none. One away for now
     // (a spell's demiplane) has their spells counted down as anyone's, and takes no turn till they are back.
-    const ready = c.fled ? { ...c, hasReplied: false, isComplete: true } : atRoundStart(c)
+    const ready = c.fled
+      ? { ...c, hasReplied: false, isComplete: true }
+      : stepped
+        ? { ...c, hasReplied: next.hasReplied, isComplete: next.isComplete, ...(next.rollRequired ? { rollRequired: next.rollRequired } : {}) }
+        : atRoundStart(c)
     states[c.id] = characterState(ready)
     return ready
   })

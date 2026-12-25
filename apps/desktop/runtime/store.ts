@@ -606,6 +606,7 @@ export class LocalStore implements Store, Roster {
       remembered: rememberCharacters(state.characterStates ? [old] : state.turns, state.characterStates),
       updates: patch.characterUpdates,
       encounterChanged: old.encounterId !== args.nextEncounterId,
+      alreadyStepped: true,
     })
     const turnId = randomUUID()
     const next = structuredClone(state)

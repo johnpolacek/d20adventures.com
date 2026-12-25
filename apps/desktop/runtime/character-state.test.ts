@@ -651,3 +651,68 @@ test("the downtime before the ball lets a Stable hero wake and take the full Lon
     t.close()
   }
 })
+
+test("an NPC who fled an earlier encounter is not stuck fled in a later encounter", () => {
+  const eamon = {
+    id: "eamon",
+    name: "Eamon Vellis",
+    image: "",
+    archetype: "Wizard",
+    race: "Half-Elf",
+    appearance: "Scholarly half-elf",
+    type: "npc" as const,
+    side: "party" as const,
+    hitPoints: 12,
+    healthPercent: 100,
+    hasReplied: false,
+    isComplete: false,
+    initiative: 15,
+  }
+  const leftEarlier = { ...eamon, fled: true as const }
+  const remembered = { eamon: characterState(leftEarlier) }
+  const res = nextCharacterState({
+    current: [],
+    next: [eamon],
+    remembered,
+    updates: [],
+    encounterChanged: true,
+    alreadyStepped: true,
+  })
+  assert.equal(res.characters[0].fled, undefined)
+  assert.equal(res.characters[0].isComplete, false)
+})
+
+test("alreadyStepped turns do not double-decrement condition durations", () => {
+  const before = {
+    id: "rogue",
+    name: "Covenant Rogue",
+    image: "",
+    archetype: "Rogue",
+    race: "Human",
+    appearance: "Hooded rogue",
+    type: "npc" as const,
+    hitPoints: 27,
+    healthPercent: 100,
+    hasReplied: true,
+    isComplete: true,
+    initiative: 20,
+    conditions: [{ id: "incapacitated" as const, source: "ilya-veles", turns: 2, spell: "sleep" }],
+  }
+  // Core advance-turn already stepped turns 2 -> 1 and marked the Incapacitated actor complete.
+  const stepped = {
+    ...before,
+    hasReplied: true,
+    isComplete: true,
+    conditions: [{ id: "incapacitated" as const, source: "ilya-veles", turns: 1, spell: "sleep" }],
+  }
+  const res = nextCharacterState({
+    current: [before],
+    next: [stepped],
+    remembered: { rogue: characterState(before) },
+    updates: [],
+    encounterChanged: false,
+    alreadyStepped: true,
+  })
+  assert.deepEqual(res.characters[0].conditions, [{ id: "incapacitated", source: "ilya-veles", turns: 1, spell: "sleep" }])
+  assert.equal(res.characters[0].isComplete, true)
+})

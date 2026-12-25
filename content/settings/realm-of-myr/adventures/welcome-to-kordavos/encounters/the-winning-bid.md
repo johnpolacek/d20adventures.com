@@ -73,7 +73,7 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726458036467"
 
 ## GM Notes
 
-The representative carries the map case the whole way. Silverhand never holds it. The lectern is empty once the gavel falls. A hero who rushes the stage finds nothing to take, and the six house guards level their crossbows until they step down.
+The representative carries the map case clamped tight under his arm the whole way, flanked by Silverhand's two guards; lifting it by sleight of hand mid-stride is impossible without alerting the escort and the six crossbow guards. Silverhand never holds the map case, and remains on the hall side of the side exit until he steps out at the end of the scene. The lectern is empty once the gavel falls. A hero who rushes the stage finds nothing to take, and the six house guards level their crossbows until they step down.
 
 If the heroes caused a scene during the bidding, Silverhand lets it pass. He glances once at them on his way out and says nothing.
 

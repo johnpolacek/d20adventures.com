@@ -43,7 +43,7 @@ variants:
       {actor: eamon} Eamon hurries up with Blackthorn house guards bearing lanterns, stopping short in quiet astonishment at the broken runes.
 
       {speaker: eamon, delivery: breathless} You broke the ward yourselves — well done. Take these potions from the house stores. The Cowl felt that seal give way; they know we are coming.
-    gmNotes: "Astrid is dead, and the party already unsealed or bypassed the garden grate with their own magic in The Chase. Eamon praises their initiative, distributes the greater potions, and offers 500 gold each for the house before descending."
+    gmNotes: "Astrid is dead, and the party already unsealed or bypassed the garden grate with their own magic in The Chase. Eamon praises their initiative and distributes the greater potions (already granted by the engine on enter); offer 500 gold each from the house only if the party bargains for a reward."
   - when:
       all:
         - alive: "astrid-blackthorn"
@@ -60,7 +60,7 @@ variants:
       {speaker: astrid-blackthorn, delivery: low and intense} Good. Less time lost. Take healing from our stores — Thaddeus will not die without vengeance.
     gmNotes: "The party already unsealed or bypassed the garden grate with their own magic in The Chase. Honor their initiative — never re-seal the grate or have Eamon break it a second time."
   - when: { dead: "astrid-blackthorn" }
-    gmNotes: "Astrid is dead. Eamon leads the guards, distributes the greater potions and offers the reward for the house."
+    gmNotes: "Astrid is dead. Eamon leads the guards, distributes the greater potions (already granted by the engine on enter), and offers the 500 gold reward for the house only if the party bargains."
 npcs:
   - id: "astrid-blackthorn"
     side: "party"
@@ -72,7 +72,7 @@ loot:
   - id: "potions-of-healing"
     variant: "Potion of Healing (greater)"
     each: true
-    on: "leave"
+    on: "enter"
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726868134486"
 ---
 
@@ -111,7 +111,7 @@ Astrid is driven by cold fury. If the players negotiate for a higher reward, she
 **Uneasy truce or rival descent.** Never force anti-Blackthorn heroes to behave as Astrid's sworn retainers. If the party distrusts House Blackthorn or refused Astrid's patronage, frame the descent as an uneasy temporary truce or parallel race down the same stair: both sides want to catch Thaddeus's killer and learn what the Covenant is hiding below, even if accounts over the Key remain unsettled.
 
 **The Grate:**
-The entrance is a hidden egress point. The mechanism is disguised as a water drain but reveals a well-maintained stone staircase once the magic is dispelled. The stair carries no trap and no other magic.
+The entrance is a hidden egress point. The mechanism is disguised as a water drain but reveals a well-maintained stone staircase once the magic is dispelled. The stair carries no trap and no other magic; at the bottom lie bare damp flagstones with no fresh footprints or green poison drips and a single narrow tunnel leading forward into `into-the-catacombs`.
 
 The grate is already open. Eamon gave his warning in the opening and does not repeat it. Give the party space to inspect the garden, negotiate terms, or prepare before descending — transition once they head down the stairs rather than forcing them down on an arbitrary clock.
 

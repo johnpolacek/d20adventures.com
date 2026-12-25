@@ -52,13 +52,11 @@ puzzles:
   - id: "shifting-tunnel-fork"
     label: "Shifting Illusory Walls"
     kind: "skill-challenge"
-    prompt: "See through the harmless illusory stone walls or track the true tunnel by touch so Eamon stays on the path to the seamless gateway."
+    prompt: "See through the harmless illusory stone walls or track the true tunnel by touch, sound, or chalk so Eamon stays on the path to the seamless gateway."
     dc: 15
-    skills: ["investigation", "arcana", "perception"]
+    skills: ["investigation", "arcana", "perception", "survival", "performance"]
     requiredSuccesses: 2
-    maxAttempts: 2
-    failureSummary: "The party doubles back through dead-end spurs, losing precious time while the illusory walls shift; they must regroup with a fresh clue, chalk marks, or spellcraft (Detect Magic, Dispel Magic, or a new Arcana/Investigation/Perception check) to locate the seamless gateway."
-    hint: "The shifting walls are harmless illusions that pass through shields and hands like smoke; track the real masonry or the ley-line hum."
+    hint: "The shifting walls are harmless illusions that pass through shields and hands like smoke; track the real masonry, sound echoes, or the ley-line hum."
     summary: "The party pierces the illusory maze and reaches the seamless humming stone wall of the Covenant gateway."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726950403113"
 ---
@@ -84,7 +82,7 @@ Ahead, the center passage twists into shifting corridors as the hum swells, hidi
 **The Surveillance Network:**
 If players spend time investigating the runes (**DC 15 Investigation**), they realize the Covenant has been manipulating the city's politics for years, not just months. This adds weight to the final choice: the Covenant isn't just a religious sect; they are a deep-state intelligence agency for the Valtors.
 
-Eamon has already given the chapel clue in the opening. He never repeats it. If asked why the stones run north, he does not know.
+Eamon has already given the chapel clue in the opening. He never repeats it. If asked why the stones run north, he does not know. The crystal transmission stones carry voices upward along their angled listening shafts only — they do not broadcast the party's quiet whispers unless someone speaks directly into a crystal. Prying a crystal loose yields an unremarkable dull quartz shard; the empty listening shaft behind it carries no voices downward, only the faint ley-line hum. The labyrinth floor holds no pressure plates or tripwires, and fleeing saboteurs or the assassin leave no usable blood or boot trail through the shifting illusory corridors.
 
 **Detect Magic.** Casting *Detect Magic* here reveals faint **Divination** auras pulsing along the crystal transmission stones, **Illusion** magic rippling across the shifting corridor walls ahead, and a strong **Abjuration** ward humming from the seamless gateway deeper in the maze.
 
@@ -92,7 +90,7 @@ Eamon has already given the chapel clue in the opening. He never repeats it. If 
 Eamon can track the "core center of power" with his magic, but he needs the party's protection as the tunnel walls themselves begin to shift slightly, an illusory defense mechanism.
 
 - The shifting walls are illusion. They do no harm and pass through shields and hands like smoke, but they hide the true tunnel and pull Eamon off his trail.
-- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, Perception or Survival DC 15 to follow the true masonry by touch or chalk, or a fitting spell (*Detect Magic*, *Dispel Magic*, *Find Traps*, or *Speak with Animals* to subterranean rats). Two successes bring the party straight to the seamless wall. On two failures, the party doubles back through dead-end spurs — losing time (giving the Covenant more time to brace ahead) — until they regroup with a fresh tactic, chalk marking, or spell to pierce the maze rather than getting an automatic free pass.
+- Each round, a hero can keep him on it with a roll: Investigation or Arcana DC 15 to see through the illusion, Perception, Survival, or Performance DC 15 to test true stone by touch, chalk, sling bullet, or acoustic echo, or a fitting spell (*Detect Magic*, *Dispel Magic*, *Find Traps*, or *Speak with Animals* to subterranean rats). Two successes bring the party straight to the seamless wall. Failed attempts cause the party to double back through dead-end spurs and lose time, never locking them out permanently — they keep rolling fresh checks, chalk marks, or spells until two successes pierce the maze.
 - The seamless wall is the gateway. Force does not move it. Arcana or Investigation DC 15, *Detect Magic*, or Eamon's crystal-resonance scan (once a hero guides him cleanly to the wall and shields him from the illusion) reveals its hidden seam. Never auto-solve the labyrinth on a round timer — let the party's checks, chalk, or magic actually earn the way into `the-sealed-door`.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Consult with Eamon and Astrid on the old Valtor masonry symbols (History or Survival DC 13) to choose the true tunnel. **Sneak:** Move silently along the damp flagstones (Stealth DC 13) to stay ahead of any patrols in the side tunnels. **Fight:** No foes block the main fork; keep blades ready for what lies past the sealed door.

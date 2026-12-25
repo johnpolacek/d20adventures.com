@@ -858,6 +858,8 @@ function findShortestGraphRoute(args: {
   preferLinksOverRawClimb?: boolean
   /** Optional upper cost bound (feet) for pruning far graph edges and A* expansions. */
   maxCost?: number
+  /** When true, skips damaging ledge drops (`kind: "ledge"` dropping >= 10 ft) so safe ropes/stairs/ladders are chosen first. */
+  skipDamagingDrops?: boolean
   /** When true, skips non-essential links of kind "window" during intermediate approach/exit sub-routes. */
   skipWindowShortcuts?: boolean
 }): PlannedRoute | undefined {
@@ -929,6 +931,9 @@ function findShortestGraphRoute(args: {
   const usableLinks = env.allLinks.filter((link) => {
     if (args.forbiddenLinkIds?.has(link.id)) return false
     if (args.skipWindowShortcuts && link.kind === "window") return false
+    if (args.skipDamagingDrops && !args.flying && link.kind === "ledge" && link.methods.includes("drop") && heightAt(link.from) - heightAt(link.to) >= 10) {
+      return false
+    }
     if (linkUnavailableReason(link, mover, others as readonly GuardBlocker[], {
       hasItem: (id) => moverHasItem(mover, id, args.hasItem),
       hasAbility,
@@ -1830,6 +1835,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
 
   // --- FLEXIBLE ROUTE SOLVER (destination only, no explicit portal constraint) ---
   const goalsDry = resolveApproachGoals(env, from, args.destination, stopShort, allowSwimExplicit)
+  const avoidDrops = !flying && constraint.method !== "drop" && constraint.method !== "jump"
   let planned = findShortestGraphRoute({
     env,
     mover: args.mover,
@@ -1844,7 +1850,26 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     flying,
     hasItem: args.hasItem,
     preferLinksOverRawClimb: false,
+    skipDamagingDrops: avoidDrops,
   })
+  // If no safe non-dropping route exists, allow ledge drops as a fallback.
+  if (!planned && avoidDrops) {
+    planned = findShortestGraphRoute({
+      env,
+      mover: args.mover,
+      others: args.others,
+      from,
+      goals: goalsDry,
+      baseSpeed,
+      budgetForAllMovement: effectiveBudget,
+      isDash: Boolean(constraint.allowDash),
+      allowSwim: allowSwimExplicit,
+      crawling,
+      flying,
+      hasItem: args.hasItem,
+      preferLinksOverRawClimb: false,
+    })
+  }
   let usedSwim = allowSwimExplicit
 
   // If no dry route exists (e.g. target is across a river with no bridge or gangway), fall back to swimming.

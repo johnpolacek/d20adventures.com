@@ -363,6 +363,10 @@ export function takeMove(args: {
       if (ask.constraint && (ask.constraint.routeIntent === "explicit" || ask.constraint.routeIntent === "conditional") && !solved.ok) {
         return undefined
       }
+      // Never auto-walk a creature off a damaging drop/balcony edge (>= 10 ft, SRD 5.2.1) when closing implicitly for a Touch spell or melee attack.
+      if (solved.fellFeet >= 10 && args.close && !ask.to && !ask.at) {
+        return undefined
+      }
       if (solved.cost < 0.5 && solved.path.length <= 1) return undefined
       return {
         at: rounded(solved.endpoint),

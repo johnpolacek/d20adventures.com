@@ -169,4 +169,30 @@ describe("SRD 5.2.1 3D Positions, 3D Distance, and Flyers Held at Height", () =>
     assert.equal(settled.falls.length, 0)
     assert.equal(altitudeOf(settled.characters[0]), 30)
   })
+
+  it("does not drop non-flying creatures standing on raised rooftops or elevated balconies", () => {
+    const rooftopFloor: EncounterFloor = {
+      solids: [],
+      doors: [],
+      places: [],
+      cast: [{ id: "cowl-archer", name: "Cowled Rogue", at: { x: 11.5, y: -40, z: 39.37 } }],
+      party: [{ id: "hero", at: { x: 43.3, y: -52.2, z: 17.72 } }],
+      spare: [],
+    }
+    const archer: Flyer = {
+      id: "cowl-archer",
+      name: "Cowled Rogue",
+      type: "npc",
+      statBlock: "scout",
+      hitPoints: 16,
+      position: { x: 11.5, y: -40, z: 39.37 },
+    }
+    const balconyHero = makeHero({ id: "hero", position: { x: 43.3, y: -52.2, z: 17.72 } })
+    assert.equal(shouldFallFromFlight(archer, rooftopFloor), false)
+    assert.equal(shouldFallFromFlight(balconyHero, rooftopFloor), false)
+    const settled = settleFlight({ characters: [archer, balconyHero], floor: rooftopFloor, roll: falls() })
+    assert.equal(settled.falls.length, 0)
+    assert.equal(altitudeOf(settled.characters[0]), 39.37)
+    assert.equal(altitudeOf(settled.characters[1]), 17.72)
+  })
 })
