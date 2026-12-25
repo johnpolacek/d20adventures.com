@@ -200,7 +200,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A lady in a blue mask `bidder-blue` ([made for nothing](../asset-library/characters/bidder-blue/build/README.md))
 - [ ] Figure: A hooded buyer `bidder-hooded`
 - [ ] Figure: A buyer in a beaked mask `bidder-beak`
-- [ ] Figure: An elf in a silver mask `bidder-silver`
+- [x] Figure: An elf in a silver mask `bidder-silver` ([made for nothing](../asset-library/characters/bidder-silver/build/README.md))
 - [ ] Figure: Another hooded buyer `bidder-hooded-b`
 - [x] Figure: A masked lady `bidder-blue-b` ([made for nothing](../asset-library/characters/bidder-blue/build/README.md))
 - [x] Figure: A stout masked buyer `bidder-merchant-b` ([made for nothing](../asset-library/characters/bidder-merchant/build/README.md))

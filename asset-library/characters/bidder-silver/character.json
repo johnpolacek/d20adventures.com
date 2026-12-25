@@ -1,0 +1,15 @@
+{
+  "id": "bidder-silver",
+  "name": "Elf in silver",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-silver"
+  ],
+  "party": false,
+  "height": 1.76,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-silver/front.webp",
+    "back": "/asset-library/characters/bidder-silver/back.webp"
+  }
+}
