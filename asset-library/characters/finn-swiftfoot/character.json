@@ -1,0 +1,15 @@
+{
+  "id": "finn-swiftfoot",
+  "name": "Finn Swiftfoot",
+  "role": "Halfling cutpurse",
+  "cast": [
+    "finn-swiftfoot"
+  ],
+  "party": false,
+  "height": 1.0,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/finn-swiftfoot/front.webp",
+    "back": "/asset-library/characters/finn-swiftfoot/back.webp"
+  }
+}
