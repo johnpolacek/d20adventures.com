@@ -459,6 +459,41 @@ export function VersionTwo() {
         <p className="pl-note">We made Thalbern both ways and compared them. The paid one, with his hands sculpted again, stayed in the game.</p>
       </div>
 
+      <div className="pl-col">
+        <h3 className="pl-h">How Seventy-Seven of Them Did</h3>
+        <p className="pl-lead">
+          We made the last 77 people of Welcome to Kordavos this way in December 2026, from street children to a skeleton with a shield. Two blind judges set each one beside a figure
+          already in the game. 25 were put first, 18 came out even and 34 came second.
+        </p>
+        <div className="up-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Average Out of 10</th>
+                <th align="right">Made for $0</th>
+                <th align="right">Beside Them</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Face", "7.2", "6.6"],
+                ["Body", "6.6", "6.9"],
+                ["Clothes", "6.4", "7.2"],
+                ["Hands", "4.8", "5.4"],
+                ["Finish", "5.8", "6.2"],
+              ].map(([what, ours, theirs]) => (
+                <tr key={what}>
+                  <td>{what}</td>
+                  <td align="right">{ours}</td>
+                  <td align="right">{theirs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="pl-note">The faces are better and the hands are worse. Everyone gets the same pair of hands, and it shows most on the smallest people and on anyone who holds something.</p>
+      </div>
+
       <LedgerPlaque title="Still Unsolved" note="Figures" className="pl-dropped">
         <ul>
           <li>

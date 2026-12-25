@@ -133,6 +133,10 @@
 .pl-col > .up-table {
   margin: 0;
 }
+/* A paragraph between a heading and its table. */
+.pl-lead {
+  margin: 0 0 20px;
+}
 /* A line of credit under a table, in the prose's own face a size down. */
 .pl-note {
   margin: 14px 0 0;
