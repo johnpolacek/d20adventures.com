@@ -802,10 +802,10 @@ export const getAdventuresByPlayer = serverQuery({
     runType: v.optional(v.union(v.literal("campaign"), v.literal("practice"))),
   },
   handler: async (ctx, args) => {
-    let q = ctx.db.query("adventures").withIndex("by_started").order("desc")
-    if (args.status) {
-      q = q.filter((q) => q.eq(q.field("status"), args.status))
-    }
+    // With a status, only the adventures in it are read, newest first either way.
+    const { status } = args
+    const adventures = ctx.db.query("adventures")
+    let q = (status ? adventures.withIndex("by_status_started", (q) => q.eq("status", status)) : adventures.withIndex("by_started")).order("desc")
     if (args.runType) {
       q = q.filter((q) => q.eq(q.field("runType"), args.runType))
     }

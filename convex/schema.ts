@@ -236,7 +236,8 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_player", ["playerIds"])
-    .index("by_started", ["startedAt"]),
+    .index("by_started", ["startedAt"])
+    .index("by_status_started", ["status", "startedAt"]),
 
   // GM work for hosted games, done by the host's desktop app one job at a time per adventure.
   gmJobs: defineTable({
