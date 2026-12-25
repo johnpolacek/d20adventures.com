@@ -211,3 +211,15 @@ The marked stone, `lane-mark.webp` and `lane-mark-normal.webp`, is drawn from no
 ## Opus 5.6's watchhouse cell
 
 The forged iron, the brass of the lock, the hide and paper of the arrest book, the city’s banner and the night outside the window, `cell-iron*`, `cell-brass*`, `cell-hide*`, `cell-paper*`, `cell-banner.webp` and `cell-night.webp`, are drawn from nothing by `scripts/stage-textures-cell.mjs`.
+
+## Opus 5.6's Old Grand Library
+
+`scripts/stage-textures-library.mjs` makes these. The photographs and scans are from Poly Haven, CC0 1.0. Pass it a folder that holds all three. `scripts/stage-library-figures.mjs` cuts the two scans down to the shapes in `packages/stage/src/builders/library-figures.ts`.
+
+| File | From | By |
+|---|---|---|
+| `lib-hide*.webp`, and the grain of the leather in `lib-spines*.webp` | [`fabric_leather_02`](https://polyhaven.com/a/fabric_leather_02) | Rob Tuytel |
+| `lib-figure*.webp`, and the saints that wear it | [`gothic_statue`](https://polyhaven.com/a/gothic_statue) | Benny Weimer |
+| `lib-head*.webp`, `lib-marble.webp`, and the busts that wear them | [`marble_bust_01`](https://polyhaven.com/a/marble_bust_01) | Rico Cilliers |
+| `lib-gilt*.webp`, `lib-carving*.webp` | `bk-mould*.webp` and `bk-carving*.webp` of the Blackthorn mansion, aged | See above |
+| `lib-spines*.webp`, `lib-pages.webp`, `lib-vault*.webp`, `lib-dome.webp`, `lib-glass.webp`, `lib-carpet.webp` | Drawn | D20 Adventures |
