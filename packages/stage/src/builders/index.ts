@@ -32,6 +32,7 @@ import { QUAYSIDE } from "./quayside"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
 import { ROADSIDE } from "./roadside"
+import { LIBRARY } from "./grandlibrary"
 import { SERPENT } from "./serpenthall"
 import { WILD } from "./wild"
 import { WYRM } from "./wyrmhall"
@@ -111,6 +112,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...CELL,
   ...WYRM,
   ...SERPENT,
+  ...LIBRARY,
   ...BLACKTHORN,
   ...BLACKTHORN_HOUSE,
   ...BLACKTHORN_STUDY,
