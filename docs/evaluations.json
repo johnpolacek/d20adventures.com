@@ -12949,7 +12949,7 @@
       "verdict": "Adopted after dropping the no-music guidance to emulate Baldur's Gate 3-style adaptive scoring across The Midnight Summons (6 cues for exploration, stealth, combat, Wollandora, and departure) and Welcome to Kordavos (distant gate tune and Harvest Festival dance). Wired to a saved Music volume slider (default 60) that softens automatically during narration.",
       "adoptedParts": [
         "Six adaptive Midnight Summons cues (Ascending the Vale, Satiate - only strings, Stoneworld Battle, Shores of Avalon)",
-        "Two Welcome to Kordavos cues (The Britons, Minstrel Guild)",
+        "Three Welcome to Kordavos cues (The Britons, Minstrel Guild, Midnight Tale)",
         "Saved Music volume slider with automatic speech ducking"
       ],
       "whereUsed": [

@@ -18,6 +18,7 @@ The prowl, battle, conversation and Kordavos cuts crossfade into themselves for 
 - `stones`, `wollandora`: "Shores of Avalon" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100633
 - `south-gate`: "The Britons" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004
 - `harvest`: "Minstrel Guild" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098
+- `dragonbone`: "Midnight Tale" by Kevin MacLeod (CC BY 4.0), https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900004. It keeps its own ending, so the bard finishes the tune, rests a moment and plays it again.
 
 ## Original music
 

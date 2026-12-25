@@ -131,17 +131,22 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725037898828"
 
 At sunset the party seeks lodging at the closest tavern, The Dragonbone Inn, known for its eclectic patrons and storied history.
 
-Inside it is warm and smells of roasting meat. A bard plays his lute. Merchants and travelers fill the room, and a few suspicious figures huddle in dark corners.
+Inside it is warm and smells of roasting meat. A bard plays his lute. The Festival crowd fills nearly every bench, merchants and travelers shoulder to shoulder, and a few suspicious figures huddle in dark corners.
 
-{actor: bram} Bram, the burly innkeeper, ushers the adventurers to a quiet corner table and sets down a tray of drinks.
+{actor: bram} Bram, the burly innkeeper, squeezes through the crowd to greet the adventurers at the door, wiping his hands on his apron.
 
-{speaker: bram, delivery: hearty} Ah, the road can be a harsh mistress, can't she? You lot look like you've seen some excitement. This corner will give you a bit of peace.
+{speaker: bram, delivery: hearty} Welcome to the Dragonbone! The Festival has us packed to the rafters, but I'll not turn you away. There's a corner table just come free, and one room left upstairs if you don't mind sharing. Will it be the table, beds for the night, or both?
 
 ## GM Notes
 
+**The welcome.** The scene opens just inside the front door. Bram has offered the corner table by the street windows and the last room upstairs, and waits for an answer. The heroes have not sat down, ordered or paid yet.
+- The table costs nothing. When a hero takes it, Bram leads them over and sets down the first tray of drinks, in the same round.
+- The last room has a bed for each of the company. They share it. Every other room is taken by Festival guests, and no coin gets a private one.
+- A hero may take the table, a bed or both, or go straight to the bar or the hearth. Bram does not press them.
+
 The heroes take lodging for the night here. They can talk over the festival and the clans' quarrel, and get to know each other. Allow some roleplay between the characters.
 
-**Pace.** Give the party space to settle in, pay Bram for beds or supper, inspect the hearth, or talk over the day without cutting them off after a single round. Once they wrap up their tavern talk (or notice and approach the watchers by the bar), the scarred dockworker and spectacled scholar step over to their table. Tell it in a sentence.
+**Pace.** Give the party space to settle in, pay Bram for beds or supper, inspect the hearth, or talk over the day without cutting them off after a single round. The scarred dockworker and spectacled scholar do not come over while the company is still at the door with Bram. Once the heroes have settled somewhere and wrap up their tavern talk (or notice and approach the watchers by the bar), the two step over to them. Tell it in a sentence.
 
 **Bram's prices.** These do not change. Bram says them when a hero asks, pays or looks for a bed, and does not keep repeating them. He does not haggle, so a hero who offers less gets the coin slid back with the price said again, and no roll.
 - A bed upstairs: 2 silver a head for the night, with supper and breakfast.

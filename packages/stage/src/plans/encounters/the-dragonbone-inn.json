@@ -2,13 +2,13 @@
   "encounterId": "the-dragonbone-inn",
   "set": "realm-of-myr/dragonbone-inn",
   "location": "Dragonbone Inn",
-  "where": "Evening in the common room of the Dragonbone Inn: a great stone hearth with a dragon's skull over the mantel, a bard by the fire, the bar along the back wall, stairs up to the rooms, a dark corner where two hooded strangers sit. Bram has brought the party to the corner table by the street windows. A scarred dockworker and a spectacled scholar watch them from a barrel by the bar.",
+  "where": "Evening in the common room of the Dragonbone Inn: a great stone hearth with a dragon's skull over the mantel, a bard by the fire, the bar along the back wall, stairs up to the rooms, a dark corner where two hooded strangers sit. The room is crowded for the Festival. The party stands just inside the front door, where Bram greets them. The corner table by the street windows is free. A scarred dockworker and a spectacled scholar watch them from a barrel by the bar.",
   "cast": [
-    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 4.45, "z": 4.1 },
-    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 5.35, "z": 4.05 },
-    { "id": "milos-radan", "name": "Milos Radan", "x": 5.95, "z": 2.15 },
-    { "id": "bram", "name": "Bram", "x": 5.3, "z": 2.2 },
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": 0.95, "z": 3.6 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 0.9, "z": 4.4 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 0.2, "z": 3.65 },
+    { "id": "milos-radan", "name": "Milos Radan", "x": 0.05, "z": 4.4 },
+    { "id": "bram", "name": "Bram", "x": 2.2, "z": 3.95 },
     { "id": "bard", "name": "The bard", "x": -5, "z": 2.3 },
     { "id": "patron-merchant", "name": "A laughing merchant", "x": -2, "z": -0.42 },
     { "id": "patron-farmer", "name": "An old farmer", "x": 0.8, "z": 2.62 },
@@ -20,10 +20,10 @@
     { "id": "eamon", "name": "A spectacled scholar", "x": 3.85, "z": -0.9 }
   ],
   "party": [
-    { "id": "branka-stoneveil", "x": 4.2, "z": 3.25 },
-    { "id": "1749159962941", "x": 4.45, "z": 4.1 },
-    { "id": "1749307435667", "x": 5.35, "z": 4.05 },
-    { "id": "milos-radan", "x": 5.95, "z": 2.15 }
+    { "id": "branka-stoneveil", "x": 0.95, "z": 3.6 },
+    { "id": "1749159962941", "x": 0.9, "z": 4.4 },
+    { "id": "1749307435667", "x": 0.2, "z": 3.65 },
+    { "id": "milos-radan", "x": 0.05, "z": 4.4 }
   ],
-  "spare": [{ "x": 3.7, "z": 3.7 }]
+  "spare": [{ "x": -0.6, "z": 4.05 }]
 }

@@ -70,6 +70,15 @@ test("after the opening the same tune carries to the checkpoint, then the square
   assert.equal(score("broken-silence"), null)
 })
 
+test("the bard plays through the evening at the inn, stops for a brawl and is gone by morning", () => {
+  const inn = { ...opening, plan: "welcome-to-kordavos", scene: "the-dragonbone-inn" }
+  assert.equal(stageScore(inn), "dragonbone")
+  assert.equal(stageScore({ ...inn, reading: false }), "dragonbone")
+  assert.equal(stageScore({ ...inn, scene: "an-unsolicited-opportunity" }), "dragonbone")
+  assert.equal(stageScore({ ...inn, combat: true }), null)
+  assert.equal(stageScore({ ...inn, scene: "morning-at-the-dragonbone" }), null)
+})
+
 test("the deal turns on the door, goes quiet for the splash and reprises the stone in the warehouse", () => {
   const trade = { ...opening, plan: "d20/covert-cargo", scene: "the-shipment", combat: true }
   assert.equal(stageScore(trade), "mordava")

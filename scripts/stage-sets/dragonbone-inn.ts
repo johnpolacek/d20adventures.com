@@ -478,25 +478,34 @@ function staging(id: string, set: string, cast: Obj[], shots: Obj, shot: string,
   write(`${STAGINGS}/${id}.json`, { format: "d20.stage.staging", version: 1, id: `welcome-to-kordavos/${id}`, set: `realm-of-myr/${set}`, cast, shots, shot, ...extra })
 }
 
-// The Dragonbone Inn: Bram has brought the party to the corner table and sets down their drinks. Beric and Eamon watch
+// The Dragonbone Inn: Bram greets the party just inside the front door of a crowded room. Beric and Eamon watch
 // from the barrel by the bar, not yet named.
+const DOOR: V2 = [0.6, 4.0]
+const BRAM_WELCOME: V2 = [2.2, 3.95]
+const ARRIVING: [string, V2][] = [
+  ["branka-stoneveil", [0.95, 3.6]],
+  ["cassia-verane", [0.9, 4.4]],
+  ["yeva-softstep", [0.2, 3.65]],
+  ["milos-radan", [0.05, 4.4]],
+]
 staging(
   "the-dragonbone-inn",
   "dragonbone-inn",
   [
-    ...party(PARTY, CORNER),
-    bram([5.3, 2.2], CORNER),
+    ...party(ARRIVING, BRAM_WELCOME),
+    bram(BRAM_WELCOME, DOOR),
     bard,
     ...PATRONS,
-    member("beric", "A scarred dockworker", "Dockworker", 1.86, "beric", [3.0, -0.95], [5.2, 3.0]),
-    member("eamon", "A spectacled scholar", "Scholar", 1.78, "eamon", [3.85, -0.9], [5.2, 3.0]),
+    member("beric", "A scarred dockworker", "Dockworker", 1.86, "beric", [3.0, -0.95], DOOR),
+    member("eamon", "A spectacled scholar", "Scholar", 1.78, "eamon", [3.85, -0.9], DOOR),
   ],
   {
+    welcome: { position: [-1.9, 1.75, 2.0], target: [1.2, 1.2, 3.9], fov: 54, label: "Bram’s welcome" },
     bram: shotOn("bram", 2.3, 25, 1.7, 1.6, "Bram"),
     party: partyShot,
     bardShot: shotOn("bard", 2.6, 10, 1.6, 1.4, "The bard"),
   },
-  "room"
+  "welcome"
 )
 
 // An Unsolicited Opportunity: late in the evening, Beric and Eamon at the corner table, Bram back at the bar, fewer

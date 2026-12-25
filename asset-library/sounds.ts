@@ -49,6 +49,7 @@ const USES: Record<string, string> = {
   kordavos: "The city comes into view and the heroes meet at the gates",
   "south-gate": "Festival music heard from outside the South Gate of Kordavos",
   harvest: "Elaraen and the musicians play for dancers in Harvest Square",
+  dragonbone: "The bard plays his lute by the hearth of the Dragonbone Inn",
   festival: "Through the Banners, the original South Gate dance",
   wind: "Wind outside",
   night: "Crickets at night",

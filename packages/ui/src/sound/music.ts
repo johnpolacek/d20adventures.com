@@ -19,6 +19,7 @@ export const MUSIC = {
   kordavos: { level: 0.4, loop: true },
   "south-gate": { level: 0.13, loop: true },
   harvest: { level: 0.19, loop: true },
+  dragonbone: { level: 0.12, loop: true },
   "harvest-rehearsal": { level: 0.10, loop: false },
   "harvest-distant": { level: 0.052, loop: false },
 }

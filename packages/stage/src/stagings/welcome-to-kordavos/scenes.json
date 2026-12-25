@@ -364,7 +364,7 @@
     "set": "realm-of-myr/dragonbone-inn",
     "staging": "the-dragonbone-inn",
     "location": "Dragonbone Inn",
-    "where": "Evening in the common room of the Dragonbone Inn: a great stone hearth with a dragon's skull over the mantel, a bard by the fire, the bar along the back wall, stairs up to the rooms, a dark corner where two hooded strangers sit. Bram has brought the party to the corner table by the street windows. A scarred dockworker and a spectacled scholar watch them from a barrel by the bar.",
+    "where": "Evening in the common room of the Dragonbone Inn: a great stone hearth with a dragon's skull over the mantel, a bard by the fire, the bar along the back wall, stairs up to the rooms, a dark corner where two hooded strangers sit. The room is crowded for the Festival. The party stands just inside the front door, where Bram greets them. The corner table by the street windows is free. A scarred dockworker and a spectacled scholar watch them from a barrel by the bar.",
     "party": [
       "branka-stoneveil",
       "1749159962941",
@@ -373,8 +373,8 @@
     ],
     "spare": [
       [
-        3.7,
-        3.7
+        -0.6,
+        4.05
       ]
     ]
   },

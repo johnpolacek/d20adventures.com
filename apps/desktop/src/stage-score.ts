@@ -66,6 +66,8 @@ export function stageScore({ plan, scene, roomChanges, closingTo, characters, co
     if (scene === "the-gates-of-kordavos" || scene === "the-front-of-the-line") return "south-gate"
     // The last paragraph of the round is the interruption, still shown in the square.
     if (scene === "the-harvest-festival") return closingTo === "clan-conflict" && heard >= 0 ? null : "harvest"
+    // The bard by the hearth plays through the evening, and stops for a brawl.
+    if (scene === "the-dragonbone-inn" || scene === "an-unsolicited-opportunity") return combat ? null : "dragonbone"
     return null
   }
   if (adventure !== "the-midnight-summons") return null
