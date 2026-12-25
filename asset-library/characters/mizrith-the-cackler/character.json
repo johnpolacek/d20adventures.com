@@ -1,0 +1,15 @@
+{
+  "id": "mizrith-the-cackler",
+  "name": "Mizrith the Cackler",
+  "role": "Fortune seller",
+  "cast": [
+    "mizrith-the-cackler"
+  ],
+  "party": false,
+  "height": 1.3,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/mizrith-the-cackler/front.webp",
+    "back": "/asset-library/characters/mizrith-the-cackler/back.webp"
+  }
+}

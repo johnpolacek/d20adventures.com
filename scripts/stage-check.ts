@@ -271,13 +271,16 @@ function checkSightlines(
   }
 }
 
+const CHAIR = 1.05
+
 // Every cast member walking to every labelled mark and to conversation distance of every other cast member, as the
 // desktop movement does (Stage.route: straight or through a doorway, then 1.1 m short of a person). Blocked walks stop
 // at the first solid thing.
 function checkWalks(set: ReturnType<typeof parseSet>, footprints: Footprint[], doors: ReturnType<typeof doorways>, cast: ReturnType<typeof resolveCast>) {
   // Someone raised (on a roof, a balcony) stands on something solid by design, and no one walks up to them.
   const ground = cast.filter((c) => !c.y)
-  const inside = ground.filter((c) => onFootprint(footprints, c.x, c.z))
+  // Someone seated is on a chair, which is solid too, so only what is higher than a chair's back counts for them.
+  const inside = ground.filter((c) => onFootprint(footprints, c.x, c.z, c.seated ? CHAIR : undefined))
   if (inside.length) throw new Error(`cast starts inside something solid: ${inside.map((c) => c.id).join(", ")}`)
   const places = Object.entries(set.marks).filter(([, m]) => m.label)
   const blocked: string[] = []

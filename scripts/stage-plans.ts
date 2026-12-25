@@ -187,8 +187,8 @@ async function main() {
       if (!c) errors.push(`${encounterId}: party id ${id} is not in the cast`)
       return c ? [c] : []
     })
-    const solid = (x: number, z: number) => onFootprint(footprints, x, z)
-    for (const c of cast) if (!c.y && solid(c.x, c.z)) warnings.push(`${encounterId}: ${c.id} starts inside something solid at (${round(c.x)}, ${round(c.z)})`)
+    const solid = (x: number, z: number, above?: number) => onFootprint(footprints, x, z, above)
+    for (const c of cast) if (!c.y && solid(c.x, c.z, c.seated ? 1.05 : undefined)) warnings.push(`${encounterId}: ${c.id} starts inside something solid at (${round(c.x)}, ${round(c.z)})`)
     for (const [x, z] of scene.spare ?? []) if (solid(x, z)) warnings.push(`${encounterId}: spare spot (${x}, ${z}) is inside something solid`)
     const plan: EncounterPlan = encounterPlanSchema.parse({
       encounterId,

@@ -11,7 +11,7 @@
     { "id": "mara-redleaf", "name": "A red-haired urchin", "x": 0.2, "z": -2.6 },
     { "id": "finn-swiftfoot", "name": "A wide-eyed urchin", "x": -1.9, "z": 0.3 },
     { "id": "urchin-a", "name": "A laughing urchin", "x": 0.9, "z": -4.2 },
-    { "id": "urchin-b", "name": "A whispering urchin", "x": -2.3, "z": -3.6 },
+    { "id": "urchin-b", "name": "A whispering urchin", "x": -2.02, "z": -3.42 },
     { "id": "fiddler", "name": "A street fiddler", "x": 2.6, "z": -9.4 }
   ],
   "party": [

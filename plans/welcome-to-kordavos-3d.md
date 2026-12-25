@@ -178,7 +178,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Grendar `grendel-one-eye` ([made for nothing](../asset-library/characters/grendel-one-eye/build/README.md))
 - [x] Figure: Vera Azimov `vera-azimov` ([made for nothing](../asset-library/characters/vera-azimov/build/README.md))
 - [x] Figure: A scarred young woman `rae-the-scarred` ([made for nothing](../asset-library/characters/rae-the-scarred/build/README.md))
-- [ ] Figure: A cackling peddler `mizrith-the-cackler`
+- [x] Figure: A cackling peddler `mizrith-the-cackler` ([made for nothing](../asset-library/characters/mizrith-the-cackler/build/README.md))
 - [x] Figure: An oily vendor `vesk-the-fence` ([made for nothing](../asset-library/characters/vesk-the-fence/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/labyrinthine-stalls&look=play`
 
