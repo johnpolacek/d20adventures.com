@@ -197,12 +197,12 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A masked collector `bidder-collector` ([made for nothing](../asset-library/characters/bidder-collector/build/README.md))
 - [x] Figure: A veiled lady `bidder-veiled` ([made for nothing](../asset-library/characters/bidder-veiled/build/README.md))
 - [x] Figure: A masked young noble `bidder-young-noble` ([made for nothing](../asset-library/characters/bidder-young-noble/build/README.md))
-- [ ] Figure: A lady in a blue mask `bidder-blue`
+- [x] Figure: A lady in a blue mask `bidder-blue` ([made for nothing](../asset-library/characters/bidder-blue/build/README.md))
 - [ ] Figure: A hooded buyer `bidder-hooded`
 - [ ] Figure: A buyer in a beaked mask `bidder-beak`
 - [ ] Figure: An elf in a silver mask `bidder-silver`
 - [ ] Figure: Another hooded buyer `bidder-hooded-b`
-- [ ] Figure: A masked lady `bidder-blue-b`
+- [x] Figure: A masked lady `bidder-blue-b` ([made for nothing](../asset-library/characters/bidder-blue/build/README.md))
 - [x] Figure: A stout masked buyer `bidder-merchant-b` ([made for nothing](../asset-library/characters/bidder-merchant/build/README.md))
 - [x] Figure: A hooded man with a silver gauntlet `silverhand` ([made for nothing](../asset-library/characters/silverhand/build/README.md))
 - [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))

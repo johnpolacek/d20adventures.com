@@ -1,0 +1,16 @@
+{
+  "id": "bidder-blue",
+  "name": "Lady in blue",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-blue",
+    "bidder-blue-b"
+  ],
+  "party": false,
+  "height": 1.67,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-blue/front.webp",
+    "back": "/asset-library/characters/bidder-blue/back.webp"
+  }
+}
