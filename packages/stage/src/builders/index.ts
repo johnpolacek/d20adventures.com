@@ -26,6 +26,7 @@ import { QUAYSIDE } from "./quayside"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
 import { ROADSIDE } from "./roadside"
+import { SERPENT } from "./serpenthall"
 import { WILD } from "./wild"
 import { WYRM } from "./wyrmhall"
 import { beamPrim, boxPrim, conePrim, cylinderPrim, extrudePrim, groundDisc, heightfieldPrim, lathePrim, openingPrim, spherePrim, sweepPrim, torusPrim } from "./primitives"
@@ -100,6 +101,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...QUAYSHIPS,
   ...QUAYSIDE,
   ...WYRM,
+  ...SERPENT,
   ...BLACKTHORN,
   // woodland
   tree,

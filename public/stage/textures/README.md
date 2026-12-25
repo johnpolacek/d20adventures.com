@@ -177,3 +177,16 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `bk-canvas.webp` | [The Mouth of a Cave](https://www.metmuseum.org/art/collection/search/437470), [The Bathing Pool](https://www.metmuseum.org/art/collection/search/437473) | Hubert Robert |
 | `bk-marble.webp`, `bk-breccia.webp` | [Marble 020](https://ambientcg.com/a/Marble020) and [Marble 007](https://ambientcg.com/a/Marble007) | ambientCG |
 | `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
+
+## Opus 5.6's Silver Serpent Tavern
+
+`scripts/stage-textures-serpent.mjs` makes these. The photographs are from Poly Haven, CC0 1.0. Pass it a folder that holds all three at 2K.
+
+| File | From | By |
+|---|---|---|
+| `serpent-planks*.webp`, `serpent-floor*.webp`, `serpent-top*.webp` | [`dark_wooden_planks`](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar |
+| The same files | [`weathered_planks`](https://polyhaven.com/a/weathered_planks) | Dario Barresi and Dimitrios Savva |
+| The same files, and `serpent-oak.webp`, `serpent-oak-normal.webp` with drawn adze cuts | [`rough_wood`](https://polyhaven.com/a/rough_wood) | Rob Tuytel |
+| `serpent-scales*.webp`, `serpent-clay*.webp`, `serpent-wax.webp` | Drawn | D20 Adventures |
+| `serpent-hide.webp`, `serpent-hide-sailors.webp` | `amber-panel-serpent.jpg` and `amber-panel-sailors.jpg` in this folder, inked on hide | D20 Adventures |
+| `serpent-map.webp`, `serpent-map-normal.webp` | `sea-map-carved.jpg` in this folder | D20 Adventures |
