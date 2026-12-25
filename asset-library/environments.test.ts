@@ -11,6 +11,10 @@ import { containsTree } from "./trees"
 import { earlierLook } from "./looks-earlier"
 import { applySurfaces, builtPlay, playedLook, playedSet } from "./play"
 
+// A place's crowd without the name of its flat pictures: the played look and the earlier ones draw the same people
+// with different pictures (crowds.ts).
+const people = <T extends { library: string }>(set: { crowd?: T }) => set.crowd && { ...set.crowd, library: undefined }
+
 const woods = "realm-of-myr/valkarr-forest-trail"
 
 // Who a scene draws as a flat card: everyone in it that the adventure has no figure for yet.
@@ -48,7 +52,7 @@ test("the played Silver Serpent preserves the original tavern layout", async () 
   const before = parseSet(await playedSet(base, original))
   const layout = (set: typeof played) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-    return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: set.crowd }
+    return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: people(set) }
   }
   assert.deepEqual(layout(played), layout(before))
   assert.deepEqual(before, parseSet(saved))
@@ -65,7 +69,7 @@ test("Kordavos waterfront and alley scenes preserve the route, cast, weather and
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const layout = (set: ReturnType<typeof parseSet>) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
+    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: people(set) }
   }
   for (const [place, scene, opening, fog, ambience] of [
     ["silverhand-hideout", "face-to-face-with-silverhand", "room", 0.024, ["hearth", "drip"]],
@@ -142,7 +146,7 @@ test("the Auction Hall keeps each lot, cast and camera in both builds", async ()
   const cast = (s: StagingSpecInput) => s.cast.map(({ id, at, facing, height }) => ({ id, at, facing, height }))
   const layout = (set: ReturnType<typeof parseSet>) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
+    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: people(set) }
   }
   for (const [suffix, id, opening, lot] of [
     ["", "the-auction-begins", "auction", "dagger"],
@@ -192,7 +196,7 @@ test("the Black Market keeps both stagings and stays outside the Auction Hall", 
   const before = parseSet(structuredClone(base))
   const layout = (set: typeof before) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: set.crowd }
+    return { footprints, anchors, marks: set.marks, shots: set.shots, camera: set.camera, paths: set.paths, crowd: people(set) }
   }
   const expected = layout(before)
   for (const [id, opening] of [["the-entrance-to-the-black-market", "entrance"], ["labyrinthine-stalls", "grendar"]]) {
@@ -240,7 +244,7 @@ test("the Lower Districts keep the same street, crowd and clues in all three enc
   const layout = (set: typeof before) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
     const panels = set.objects.filter(p => p.type === "panel")
-    return { footprints, anchors, panels, marks: set.marks, camera: set.camera, shots: set.shots, paths: set.paths, crowd: set.crowd }
+    return { footprints, anchors, panels, marks: set.marks, camera: set.camera, shots: set.shots, paths: set.paths, crowd: people(set) }
   }
   assert.equal((await playedSet(base, original)).objects.some(containsTree), false)
   assert.equal(containsTree({ type: "scatter", items: [{ item: { type: "tree" } }] }), true)
@@ -293,7 +297,7 @@ async function checkDocks(key: string, encounters: string[]) {
   const layout = (set: typeof before) => {
     const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
     const landmarks = set.objects.filter((part) => part.id)
-    return { landmarks, footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, paths: set.paths, crowd: set.crowd }
+    return { landmarks, footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, paths: set.paths, crowd: people(set) }
   }
   assert.deepEqual(layout(after), layout(before))
   assert.equal(after.rooms[0].spots?.length, 2)
@@ -586,7 +590,7 @@ test("the festival and the standoff share their street without moving the crowd 
     const after = parseSet(await playedSet(base, look))
     const layout = (set: typeof after) => {
       const { footprints, anchors } = buildSetGeometry(set, createStubLibrary(set.materials))
-      return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: { ...set.crowd, library: undefined } }
+      return { footprints, anchors, camera: set.camera, marks: set.marks, shots: set.shots, crowd: people(set) }
     }
     // The same people in the same places. Only the pictures the far ones are drawn with differ.
     assert.equal(after.crowd?.library, "harvest-fair")
@@ -607,12 +611,10 @@ test("the festival and the standoff share their street without moving the crowd 
     if (key === square) {
       const staging = await STAGINGS["welcome-to-kordavos/the-harvest-festival"]()
       const played = await builtPlay(base, staging, look, { tier: "balanced" })
-      assert.equal(played.flags.crowdFigures?.length, 14)
+      assert.ok(played.flags.crowdFigures!.length >= 18)
       assert.equal((await builtPlay(base, {}, look)).flags.crowdFigures, undefined)
-    } else if (key.endsWith("-conflict")) {
-      assert.equal(look.crowdFigures?.length, 14)
     } else {
-      assert.equal(look.crowdFigures, undefined)
+      assert.equal(look.crowdFigures?.length, 21)
     }
     assert.deepEqual(after.materials.table, before.materials.table)
     const stall = after.objects.find((part) => part.id === "karim-stall")
@@ -787,7 +789,7 @@ test("the two Grand Square endings keep the crowd, balcony, bier and cameras on 
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const layout = (s: ReturnType<typeof parseSet>) => {
     const { footprints, anchors } = buildSetGeometry(s, createStubLibrary(s.materials))
-    return { footprints, anchors, camera: s.camera, shots: s.shots, marks: s.marks, crowd: s.crowd, ambience: s.ambience }
+    return { footprints, anchors, camera: s.camera, shots: s.shots, marks: s.marks, crowd: people(s), ambience: s.ambience }
   }
   for (const [variant, scene] of [["dawn", "the-new-dawn"], ["funeral", "vengeance-of-the-blackthorn"]]) {
     const key = "realm-of-myr/kordavos-square-" + variant

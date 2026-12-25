@@ -2,7 +2,7 @@
 
 A background figure made on this Mac with no paid model maker and no paid rigger, to see whether the way [Thalbern (Opus 5.6)](../../thalbern-opus/build/README.md) was made suits people who are not featured. Claude Opus 5.6 wrote every step. It cost no money: the pictures came from the Codex CLI on a ChatGPT login. She took 37 minutes from the first picture to a finished model, 2026-12-21, and her head and neck were corrected later that evening, using hands, bones and code already made for Thalbern.
 
-She stands in the crowd at Harvest Square, in Welcome to Kordavos (`crowdFigures` in `asset-library/looks.ts`). She is on no adventure's cast.
+She stands in the crowd across Welcome to Kordavos (`asset-library/crowds.ts`). She is on no adventure's cast.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |

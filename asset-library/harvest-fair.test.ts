@@ -42,7 +42,7 @@ test("Opus 5.6's Harvest Square keeps the set's marks and cameras, and Codex 6's
   const old = parseSet(await playedSet(structuredClone(base), GATE_AND_SQUARE[SQUARE]))
   assert.deepEqual(base, saved)
   for (const key of ["camera", "marks", "shots"] as const) assert.deepEqual(after[key], before[key], key)
-  assert.deepEqual(after.crowd, old.crowd)
+  assert.deepEqual({ ...after.crowd, library: "" }, { ...old.crowd, library: "" })
   // The South Gate stands at the square's back with its rolling doors, whatever the paintings show (plans/kordavos-gate-to-square.md).
   const gate = (set: typeof after) => set.objects.filter((o) => (o as { id?: string }).id?.startsWith("join-kordavos-south-gate"))
   assert.match(JSON.stringify(gate(after)), /"type":"gatehouse"[^}]*"slide":4/)
@@ -71,7 +71,8 @@ test("Opus 5.6's Gates and clan conflict keep the marks, cameras, crowd and ever
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   for (const key of [GATES, CONFLICT]) {
     const [old, after] = [parseSet(await playedSet(await SETS[key](), GATE_AND_SQUARE[key])), parseSet(await playedSet(await SETS[key](), LOOKS[key]))]
-    for (const part of ["camera", "marks", "shots", "crowd"] as const) assert.deepEqual(after[part], old[part], `${key} ${part}`)
+    for (const part of ["camera", "marks", "shots"] as const) assert.deepEqual(after[part], old[part], `${key} ${part}`)
+    assert.deepEqual({ ...after.crowd, library: "" }, { ...old.crowd, library: "" }, key)
     // Behind the Gates' doors stands this build's own square, which nobody there can reach.
     const solids = (set: typeof after) => (buildSetGeometry(set, createStubLibrary(set.materials)).footprints as unknown as Record<string, number>[]).filter((f) => key !== GATES || f.z > -7)
     const [was, is] = [solids(old), solids(after)]

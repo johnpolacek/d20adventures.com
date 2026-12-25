@@ -9,7 +9,7 @@ import type { Look } from "../looks"
 import type { LookSet } from "../play"
 import type { Made } from "./made"
 import { named, own, place } from "./high-road"
-import { FINISH, LANE_CROWD, LANE_MATERIALS, PARAMS } from "./lanes"
+import { FINISH, LANE_MATERIALS, PARAMS } from "./lanes"
 
 type P2 = [number, number]
 type P3 = [number, number, number]
@@ -244,7 +244,6 @@ export const MARKET_LOOK: Look = {
   buildId: "opus-5.6",
   made: { place: "market", materials: MARKET_MATERIALS },
   harvestFair: FINISH,
-  crowdFigures: [...LANE_CROWD!, { id: "patron-merchant", height: 1.72, kinds: ["merchant"], mirrored: false, own: true }],
   params: { ...PARAMS, isobox: "-14,-38,14,20", isofill: "0.2", figrim: "a8d4ec,0.42" },
   shots: { play: { iso: "-16,26,10,38", isoat: "0,0,-10" } },
   atmosphere: {

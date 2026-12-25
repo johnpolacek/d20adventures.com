@@ -2738,7 +2738,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const nearby = this.crowd.models ? {
       party: this.cast.filter(c => party && "subjects" in party && party.subjects.includes(c.id) && !this.standees.offstage.has(c.id)),
       cast: this.cast.filter(c => !this.standees.offstage.has(c.id)),
-      focus: occludeTarget,
+      calls: this.stats0.calls,
       limit: this.flags.figures ? crowdLimits[this.tier] : 0,
       dt: this.motion ? held : 0,
     } : undefined

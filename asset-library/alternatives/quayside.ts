@@ -255,14 +255,6 @@ const DAWN = {
 // The same clouds before dawn, with the day still behind them.
 const skyOver = (fair: NonNullable<Look["harvestFair"]>, staging: string) => (staging.endsWith("the-fugitives") ? { ...fair, sky: { gain: 0.17, tint: "#7f95cf" }, as: { ...fair.as, water: "plain", quayGilt: "plain", quayRelief: "plain", quayCarving: "plain" } } : fair)
 
-// Who works the quays of Kordavos.
-export const QUAY_CROWD: Look["crowdFigures"] = [
-  { id: "townsman", height: 1.74, kinds: ["traveler", "porter", "merchant"], mirrored: false },
-  { id: "teamster-tunic", height: 1.76, kinds: ["packer", "porter", "traveler"], mirrored: false },
-  { id: "merchant", height: 1.74, kinds: ["merchant", "packer"], mirrored: false },
-  { id: "townswoman", height: 1.64, kinds: ["woman", "merchant", "pilgrim"], mirrored: false },
-  { id: "halfling-wayfarer", height: 1.06, kinds: ["child"], mirrored: false },
-]
 export const QUAYSIDE: Made = { dress: dressQuay, visit: visitQuay, finish: skyOver }
 
 export const QUAY_LOOK: Look = {
@@ -270,7 +262,6 @@ export const QUAY_LOOK: Look = {
   buildId: "opus-5.6",
   made: { place: "quayside", materials: QUAY_MATERIALS },
   harvestFair: { materials: {}, files: { ...FAIR_FILES, sky: `${T}quay-sky.webp` }, sky: { gain: 1.3 }, z: -10000, as: { paving: "plain", meadow: "plain", water: "quayWater", quayGilt: "quayLeaf", quayRelief: "quayLeaf", quayCarving: "quayLeaf" }, alone: true },
-  crowdFigures: QUAY_CROWD,
   params: { isobox: "-34,-60,14,30", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.32", paint: "0", bloom: "on", figenv: "0.4" },
   shots: { play: { iso: "-30,26,60,34", isoat: "-6,0,-6" } },
   atmosphere: {

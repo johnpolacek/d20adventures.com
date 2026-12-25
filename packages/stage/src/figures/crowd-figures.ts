@@ -13,71 +13,106 @@ import { contactTexture } from "./standees"
 
 // `mirrored: false` on every body keeps them out of still water's reflection, for a crowd that stands back from the edge.
 // `walk` is the pace of the body's own walk in metres a second, so it can walk among them. Without it, it only stands.
-// `own`: every other one of this body wears the clothes it was made in, and the rest a dye. Without it all are dyed.
-export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true }[]
+// `own`: every other one of this body wears the clothes it was made in, and the rest a dye. "always" is a uniform, never
+// dyed. Without it all are dyed.
+export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true | "always" }[]
 type Point = { x: number; z: number }
 // `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
-type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number }
+type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number; draws: number }
 type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null }
-export const crowdLimits = { mobile: 6, balanced: 12, high: 22, ultra: 28 }
-// How many of one body may stand near at once, and how far apart. More bodies to choose from means fewer of each.
-export const copiesOf = (bodies: number) => (bodies >= 9 ? 2 : 3)
-const APART = 5
+export const crowdLimits = { mobile: 6, balanced: 40, high: 40, ultra: 48 }
+// The draw calls a frame may hold, a little under the budget of 300. The crowd takes what the rest of the scene leaves.
+const FRAME_CALLS = 285
+const CROWD_CALLS = [12, 170]
+// How many of the crowd's meshes the frame has room for. Each may be drawn several times, for a shadow or a reflection, and
+// some of those passes run only every other frame, so the dearest of the last few frames counts. The answer holds until it
+// is well off, or whoever stands at its edge would flicker between flat and model.
+export class CrowdBudget {
+  private frames: { scene: number; times: number }[] = []
+  private held = Infinity
+  // `calls` is the last frame's draw calls, of which `drawn` were the crowd's `meshes`.
+  next(calls: number, drawn: number, meshes: number) {
+    this.frames.push({ scene: calls - drawn, times: meshes ? Math.max(1, drawn / meshes) : 1 })
+    if (this.frames.length > 6) this.frames.shift()
+    const scene = Math.max(...this.frames.map(f => f.scene))
+    const times = Math.max(...this.frames.map(f => f.times))
+    const room = Math.min(CROWD_CALLS[1], Math.max(CROWD_CALLS[0], FRAME_CALLS - scene)) / times
+    if (!(Math.abs(room - this.held) < 6)) this.held = room
+    return this.held
+  }
+}
+// How far from the lens, or from a hero in a view from afar, somebody is still worth a model.
+const REACH = 26
+const PARTY_REACH = 12
+// The full model is for whoever fills a good part of the frame.
+const CLOSE = 5
 const cloth = [0x995442, 0x457079, 0xa78045, 0x586743, 0x754662, 0x525b82]
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
-// Assign once, independent of shot, party movement and load order. Spread repeated faces apart.
+// Assign once, independent of shot, party movement and load order. The same face stands far from itself, nobody is worn
+// much oftener than the rest who could stand there, and two of one body near each other wear different dyes.
 export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
   const extras: Extra[] = []
-  const worn = new Map<string, number>()
+  const worn = new Map<string, Extra[]>()
   people.forEach((person, seed) => {
     const choices = figures.filter(f => f.kinds.includes(person.kind))
     if (!choices.length) return
-    let best = -1, pick = choices[0]
+    const share = choices.reduce((n, f) => n + (worn.get(f.id)?.length ?? 0), 0) / choices.length
+    let best = -Infinity, pick = choices[0]
     for (const [i, choice] of choices.entries()) {
+      const same = worn.get(choice.id) ?? []
       let gap = 10
-      for (const other of extras) if (other.id === choice.id) gap = Math.min(gap, distance(person, other.person))
-      const score = gap + hash01(7 * seed + i)
+      for (const other of same) gap = Math.min(gap, distance(person, other.person))
+      const score = gap + hash01(7 * seed + i) - (4 * (same.length - share)) / (share + 1)
       if (score > best) {
         pick = choice
         best = score
       }
     }
-    const n = worn.get(pick.id) ?? 0
-    worn.set(pick.id, n + 1)
-    const dye = pick.own && n % 2 === 0 ? null : cloth[Math.floor(hash01(seed + 101) * cloth.length)]
-    extras.push({ person, id: pick.id, height: pick.height, seed, distance: Infinity, dye })
+    const same = worn.get(pick.id) ?? []
+    let dye: number | null = null
+    if (pick.own !== "always" && !(pick.own && same.length % 2 === 0)) {
+      let far = -Infinity
+      for (const [i, colour] of cloth.entries()) {
+        let gap = 14
+        for (const other of same) if (other.dye === colour) gap = Math.min(gap, distance(person, other.person))
+        gap += hash01(11 * seed + i)
+        if (gap > far) {
+          far = gap
+          dye = colour
+        }
+      }
+    }
+    const extra = { person, id: pick.id, height: pick.height, seed, distance: Infinity, dye }
+    extras.push(extra)
+    worn.set(pick.id, [...same, extra])
   })
   return extras
 }
 
-export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, walks: (id: string) => boolean = () => false) {
+// Who stands as a model: the nearest to the lens, as many as the tier and the frame's draw calls allow.
+export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, body: { walks?: (id: string) => boolean; draws?: (id: string) => number; budget?: number } = {}) {
   if (!limit) return []
-  const copies = copiesOf(new Set(extras.map(e => e.id)).size)
-  const spread = copies < 3 ? APART : 2.8
   const candidates: Extra[] = []
   for (const e of extras) {
     const p = e.person
-    if (!visible(p) || (p.walk && !walks(e.id))) continue
-    let d = Infinity
-    for (const hero of party) d = Math.min(d, distance(p, hero))
-    if (d < 0.85) continue
-    // A close view can cut away to a stall before anyone walks to it.
-    if (focus) d = Math.min(d, distance(p, focus))
-    const staying = p.vis === "model"
-    if (d > (staying ? 12.6 : 12)) continue
+    if (!visible(p) || (p.walk && !body.walks?.(e.id))) continue
+    const spare = p.vis === "model" ? 0.6 : 0
+    const d = Math.hypot(p.x - eye.x, p.y + 0.9 - eye.y, p.z - eye.z)
+    if (d > REACH + spare && !party.some(hero => distance(p, hero) < PARTY_REACH + spare)) continue
     e.distance = d
     candidates.push(e)
   }
+  // Whoever is a model already stays one until somebody is clearly nearer.
   const score = (e: Extra) => e.distance - (e.person.vis === "model" ? 0.5 : 0)
   const chosen: Extra[] = []
-  const counts = new Map<string, number>()
+  let left = body.budget ?? Infinity
   for (const e of candidates.sort((a, b) => score(a) - score(b))) {
     // The scattered crowd and the gate line can occupy the same patch of ground.
-    const n = counts.get(e.id) ?? 0
-    if (n >= copies || chosen.some(c => distance(c.person, e.person) < (c.id === e.id ? spread : 0.68))) continue
+    if (chosen.some(c => distance(c.person, e.person) < 0.68 && Math.abs(c.person.y - e.person.y) < 0.5)) continue
+    left -= body.draws?.(e.id) ?? 1
+    if (left < 0) break
     chosen.push(e)
-    counts.set(e.id, n + 1)
     if (chosen.length === limit) break
   }
   return chosen
@@ -97,7 +132,9 @@ async function loadBody(id: string, level: number, pace?: number): Promise<Body>
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root, true)
   mixer.uncacheRoot(root)
-  return { root, idle, walk, stride: walk && pace ? walk.duration * pace : 0, floor: box.min.y, height: box.max.y - box.min.y }
+  let draws = 0
+  root.traverse(o => { if (o instanceof THREE.Mesh) draws += Array.isArray(o.material) ? o.material.length : 1 })
+  return { draws, root, idle, walk, stride: walk && pace ? walk.duration * pace : 0, floor: box.min.y, height: box.max.y - box.min.y }
 }
 
 // Geometry and maps belong to the source. A slot owns just its pose and clothes.
@@ -114,7 +151,7 @@ class Slot {
   private materials: THREE.Material[] = []
   private seed = -1
   private phase = 0
-  constructor(private body: Body, shared: SharedUniforms) {
+  constructor(readonly body: Body, shared: SharedUniforms, tally: () => void) {
     this.root = clone(body.root)
     this.mixer = new THREE.AnimationMixer(this.root)
     this.action = this.mixer.clipAction(body.idle).play()
@@ -142,6 +179,8 @@ class Slot {
       if (!(o instanceof THREE.Mesh)) return
       o.frustumCulled = false
       o.receiveShadow = true
+      o.onBeforeRender = tally
+      o.onBeforeShadow = tally
       o.material = Array.isArray(o.material) ? o.material.map(dress) : dress(o.material)
     })
   }
@@ -192,6 +231,8 @@ export class CrowdModels {
   readonly active = new Map<CrowdPerson, Slot>()
   private bodies = new Map<string, Body>()
   private slots = new Map<Body, Slot[]>()
+  private asked = new Set<string>()
+  private room = new CrowdBudget()
   private extras: Extra[]
   // Who each person is, and what they wear, for the card that stands for them further off.
   readonly bodyOf = new Map<CrowdPerson, { id: string; height: number; dye: number | null }>()
@@ -213,49 +254,74 @@ export class CrowdModels {
     this.extras = assignExtras(people, figures)
     for (const e of this.extras) this.bodyOf.set(e.person, e)
   }
-  async load() {
-    const ids = new Set(this.extras.map(e => e.id))
-    await Promise.all([...ids].flatMap(id => [1, 2].map(async level => {
-      try {
-        const body = await loadBody(id, level, this.figures.find(f => f.id === id)?.walk)
-        if (this.disposed) disposePropObject(body.root)
-        else this.bodies.set(`${id}/${level}`, body)
-      } catch {
-        // Keep the other detail level or the original crowd card.
-      }
-    })))
-    this.extras = this.extras.filter(e => this.bodies.has(e.id + "/1") || this.bodies.has(e.id + "/2"))
+  private async fetch(id: string, level: number) {
+    const key = `${id}/${level}`
+    if (this.asked.has(key)) return
+    this.asked.add(key)
+    try {
+      const body = await loadBody(id, level, this.figures.find(f => f.id === id)?.walk)
+      if (this.disposed) disposePropObject(body.root)
+      else this.bodies.set(key, body)
+    } catch {
+      // Keep the other detail level or the crowd card.
+    }
   }
-  update(party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, dt: number, cast: Point[] = party) {
+  // The light models of everybody. The full one of a body is fetched when somebody first stands close (`update`), since
+  // two dozen of them would hold a gigabyte of pictures.
+  async load() {
+    await Promise.all([...new Set(this.extras.map(e => e.id))].map(id => this.fetch(id, 2)))
+    this.extras = this.extras.filter(e => this.bodies.has(e.id + "/2"))
+  }
+  // The draw calls the crowd has taken since `update`, every pass counted.
+  drawn = 0
+  // How many meshes stand.
+  get meshes() {
+    let n = 0
+    for (const slot of this.active.values()) if (slot.root.visible) n += slot.body.draws
+    return n
+  }
+  update(eye: THREE.Vector3, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, calls: number, dt: number, cast: Point[] = party) {
+    const budget = this.room.next(calls, this.drawn, this.meshes)
+    this.drawn = 0
     this.elapsed += dt
     this.cast = limit ? cast : []
     // Nobody of the crowd stands in someone the story is about.
     const free = (p: CrowdPerson) => visible(p) && !cast.some(c => distance(p, c) < 0.85)
-    const walks = (id: string) => !!(this.bodies.get(id + "/1") ?? this.bodies.get(id + "/2"))?.walk
-    const selected = nearbyExtras(this.extras, party, focus, free, limit, walks)
-    const used = new Map<Body, number>()
+    const light = (id: string) => this.bodies.get(id + "/2")
+    const selected = nearbyExtras(this.extras, eye, party, free, limit, { walks: id => !!light(id)?.walk, draws: id => light(id)?.draws ?? 1, budget })
+    const wants = selected.map(e => {
+      const close = e.distance <= CLOSE + (this.active.get(e.person)?.body === this.bodies.get(e.id + "/1") ? 0.5 : 0)
+      if (close) void this.fetch(e.id, 1)
+      return { e, body: (close && this.bodies.get(e.id + "/1")) || light(e.id)! }
+    })
+    // Everybody keeps the slot they had, so their steps carry on. The rest take what is free.
+    const before = new Map(this.active)
+    const taken = new Set<Slot>()
     this.active.clear()
-    for (const e of selected) {
-      const level = e.distance <= 6 ? 1 : 2
-      const body = this.bodies.get(`${e.id}/${level}`) ?? this.bodies.get(`${e.id}/${3 - level}`)
-      if (!body) continue
-      const index = used.get(body) ?? 0
-      const pool = this.slots.get(body) ?? []
-      let slot = pool[index]
+    for (const { e, body } of wants) {
+      const slot = before.get(e.person)
+      if (slot?.body !== body) continue
+      taken.add(slot)
+      this.active.set(e.person, slot)
+    }
+    for (const { e, body } of wants) {
+      let slot = this.active.get(e.person)
       if (!slot) {
-        slot = new Slot(body, this.shared)
-        pool.push(slot)
-        this.slots.set(body, pool)
+        const pool = this.slots.get(body) ?? []
+        slot = pool.find(s => !taken.has(s))
+        if (!slot) {
+          slot = new Slot(body, this.shared, () => { this.drawn++ })
+          pool.push(slot)
+          this.slots.set(body, pool)
+        }
+        taken.add(slot)
+        this.active.set(e.person, slot)
       }
       if (!slot.root.parent) this.group.add(slot.root)
       slot.root.visible = true
       slot.pose(e, this.elapsed)
-      used.set(body, index + 1)
-      this.active.set(e.person, slot)
     }
-    for (const [body, pool] of this.slots) {
-      for (let i = used.get(body) ?? 0; i < pool.length; i++) pool[i].root.removeFromParent()
-    }
+    for (const pool of this.slots.values()) for (const slot of pool) if (!taken.has(slot)) slot.root.removeFromParent()
   }
   // A flat bystander must not cut through a hero or a model on a neighbouring mark.
   overlaps(p: CrowdPerson) {

@@ -456,7 +456,7 @@ export function VersionTwo() {
             </tbody>
           </table>
         </div>
-        <p className="pl-note">A crowd far off is flat pictures, since a phone cannot draw hundreds of models. At the Harvest Festival each one is a picture of a figure who also stands there in 3D, so nobody changes as you walk up.</p>
+        <p className="pl-note">A crowd far off is flat pictures, since a phone cannot draw hundreds of models. In Kordavos the nearest 40 or so are 3D. Each flat one is a picture of a figure who can stand there in 3D too, so nobody changes as you walk up.</p>
         <p className="pl-note">We made Thalbern both ways and compared them. The paid one, with his hands sculpted again, stayed in the game.</p>
       </div>
 

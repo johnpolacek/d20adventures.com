@@ -15,6 +15,7 @@ import { served } from "@d20/stage/served"
 import { FIGURES, SETS } from "@d20/stage/sets"
 import { MADE } from "./alternatives/made"
 import { iso, isoLamps } from "./iso"
+import { strangers } from "./crowds"
 import { GATE_AND_SQUARE, LOOKS, type Look } from "./looks"
 import { figureFolder } from "@d20/stage/figures/ref"
 import type { Plays } from "./shipped"
@@ -501,7 +502,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.
   const flags: Partial<Flags> = {
     figures: true,
-    ...(cast.length && look.crowdFigures ? { crowdFigures: look.crowdFigures } : {}),
+    ...(cast.length && look.crowdFigures ? { crowdFigures: strangers(look.crowdFigures, cast.map((c) => figureOf(c.id))) } : {}),
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
     ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.dof ? { dof: q.dof === "on" } : {}),

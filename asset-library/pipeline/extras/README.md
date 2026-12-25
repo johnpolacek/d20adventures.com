@@ -348,8 +348,8 @@ Then have judges who have not seen the build score it beside a figure already in
 
 1. Card pictures: `front.webp` and `back.webp`, 768 by 1024, the painting widened with its own ground and never squeezed. `pnpm assets:thumbs <id>` takes the thumbnail.
 2. Write `characters/<id>/build/README.md`: who it is, sizes, hashes, what the judges said, known faults.
-3. Add it to a set's `crowdFigures` in `asset-library/looks.ts`, with the kinds of passer-by it can stand for. `"own": true` lets every other one wear the clothes it was painted in.
-4. For the far crowd, add it to `asset-library/crowds/<library>.json` and run `STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=<port> node asset-library/pipeline/crowd-cards.mjs <library>`. It takes a flat picture of each figure, so a passer-by far off is the same person as near by. The look names the library in `crowdLibrary`. `pnpm stage:sync` puts it on the asset host.
+3. Add it to a crowd in `asset-library/crowds/<name>.json`, with its height, its walking pace and the kinds of passer-by it can stand for. `asset-library/crowds.ts` says which places draw on that crowd and who does not belong there. Every other one wears the clothes it was painted in, and the rest a dye.
+4. For the far crowd, run `STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=<port> node asset-library/pipeline/crowd-cards.mjs <library>`. It takes a flat picture of each figure, so a passer-by far off is the same person as near by. `pnpm stage:sync` puts it on the asset host.
 5. Run `pnpm typecheck` and `pnpm exec tsx --test asset-library/environments.test.ts`.
 6. Commit the small files. Then John runs `pnpm assets:sync <id> && pnpm assets:archive <id>`, and deploys the site. Players on the desktop app get it with the next release.
 

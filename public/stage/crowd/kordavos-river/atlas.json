@@ -1,0 +1,429 @@
+{
+ "variants": [
+  {
+   "id": "townsman",
+   "body": 1.74,
+   "frac": 1,
+   "layer": 0,
+   "uMax": 0.88672,
+   "vMax": 1,
+   "aspect": 0.44336,
+   "back": {
+    "layer": 22,
+    "uMax": 0.9043,
+    "vMax": 1,
+    "aspect": 0.45215,
+    "frac": 1
+   }
+  },
+  {
+   "id": "teamster-tunic",
+   "body": 1.76,
+   "frac": 1,
+   "layer": 1,
+   "uMax": 0.89063,
+   "vMax": 1,
+   "aspect": 0.44531,
+   "back": {
+    "layer": 23,
+    "uMax": 0.91211,
+    "vMax": 1,
+    "aspect": 0.45605,
+    "frac": 1
+   }
+  },
+  {
+   "id": "teamster",
+   "body": 1.76,
+   "frac": 1,
+   "layer": 2,
+   "uMax": 0.90234,
+   "vMax": 1,
+   "aspect": 0.45117,
+   "back": {
+    "layer": 24,
+    "uMax": 0.92578,
+    "vMax": 1,
+    "aspect": 0.46289,
+    "frac": 1
+   }
+  },
+  {
+   "id": "merchant",
+   "body": 1.74,
+   "frac": 1,
+   "layer": 3,
+   "uMax": 0.93945,
+   "vMax": 1,
+   "aspect": 0.46973,
+   "back": {
+    "layer": 25,
+    "uMax": 0.96289,
+    "vMax": 1,
+    "aspect": 0.48145,
+    "frac": 1
+   }
+  },
+  {
+   "id": "townswoman",
+   "body": 1.64,
+   "frac": 1,
+   "layer": 4,
+   "uMax": 0.8125,
+   "vMax": 1,
+   "aspect": 0.40625,
+   "back": {
+    "layer": 26,
+    "uMax": 0.83203,
+    "vMax": 1,
+    "aspect": 0.41602,
+    "frac": 1
+   }
+  },
+  {
+   "id": "hooded-local",
+   "body": 1.64,
+   "frac": 1,
+   "layer": 5,
+   "uMax": 0.77148,
+   "vMax": 1,
+   "aspect": 0.38574,
+   "back": {
+    "layer": 27,
+    "uMax": 0.77344,
+    "vMax": 1,
+    "aspect": 0.38672,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-hooded",
+   "body": 1.82,
+   "frac": 1,
+   "layer": 6,
+   "uMax": 0.80664,
+   "vMax": 1,
+   "aspect": 0.40332,
+   "back": {
+    "layer": 28,
+    "uMax": 0.81055,
+    "vMax": 1,
+    "aspect": 0.40527,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-hooded-b",
+   "body": 1.7,
+   "frac": 1,
+   "layer": 7,
+   "uMax": 0.81055,
+   "vMax": 1,
+   "aspect": 0.40527,
+   "back": {
+    "layer": 29,
+    "uMax": 0.81641,
+    "vMax": 1,
+    "aspect": 0.4082,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-traveller",
+   "body": 1.69,
+   "frac": 1,
+   "layer": 8,
+   "uMax": 0.81641,
+   "vMax": 1,
+   "aspect": 0.4082,
+   "back": {
+    "layer": 30,
+    "uMax": 0.83203,
+    "vMax": 1,
+    "aspect": 0.41602,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-sailor",
+   "body": 1.8,
+   "frac": 1,
+   "layer": 9,
+   "uMax": 0.82422,
+   "vMax": 1,
+   "aspect": 0.41211,
+   "back": {
+    "layer": 31,
+    "uMax": 0.83984,
+    "vMax": 1,
+    "aspect": 0.41992,
+    "frac": 1
+   }
+  },
+  {
+   "id": "dockworker-a",
+   "body": 1.78,
+   "frac": 1,
+   "layer": 10,
+   "uMax": 0.80078,
+   "vMax": 1,
+   "aspect": 0.40039,
+   "back": {
+    "layer": 32,
+    "uMax": 0.80469,
+    "vMax": 1,
+    "aspect": 0.40234,
+    "frac": 1
+   }
+  },
+  {
+   "id": "dockworker-b",
+   "body": 1.72,
+   "frac": 1,
+   "layer": 11,
+   "uMax": 0.84766,
+   "vMax": 1,
+   "aspect": 0.42383,
+   "back": {
+    "layer": 33,
+    "uMax": 0.85352,
+    "vMax": 1,
+    "aspect": 0.42676,
+    "frac": 1
+   }
+  },
+  {
+   "id": "smuggler",
+   "body": 1.84,
+   "frac": 1,
+   "layer": 12,
+   "uMax": 1,
+   "vMax": 0.95215,
+   "aspect": 0.52513,
+   "back": {
+    "layer": 34,
+    "uMax": 1,
+    "vMax": 0.95703,
+    "aspect": 0.52245,
+    "frac": 1
+   }
+  },
+  {
+   "id": "warehouse-thug",
+   "body": 1.82,
+   "frac": 1,
+   "layer": 13,
+   "uMax": 1,
+   "vMax": 0.99414,
+   "aspect": 0.50295,
+   "back": {
+    "layer": 35,
+    "uMax": 0.96094,
+    "vMax": 1,
+    "aspect": 0.48047,
+    "frac": 1
+   }
+  },
+  {
+   "id": "reader-scholar",
+   "body": 1.72,
+   "frac": 1,
+   "layer": 14,
+   "uMax": 0.875,
+   "vMax": 1,
+   "aspect": 0.4375,
+   "back": {
+    "layer": 36,
+    "uMax": 0.88281,
+    "vMax": 1,
+    "aspect": 0.44141,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-farmer",
+   "body": 1.76,
+   "frac": 1,
+   "layer": 15,
+   "uMax": 0.79102,
+   "vMax": 1,
+   "aspect": 0.39551,
+   "back": {
+    "layer": 37,
+    "uMax": 0.8125,
+    "vMax": 1,
+    "aspect": 0.40625,
+    "frac": 1
+   }
+  },
+  {
+   "id": "patron-merchant",
+   "body": 1.74,
+   "frac": 1,
+   "layer": 16,
+   "uMax": 1,
+   "vMax": 0.91602,
+   "aspect": 0.54584,
+   "back": {
+    "layer": 38,
+    "uMax": 1,
+    "vMax": 0.91211,
+    "aspect": 0.54818,
+    "frac": 1
+   }
+  },
+  {
+   "id": "festival-grandmother",
+   "body": 1.56,
+   "frac": 1,
+   "layer": 17,
+   "uMax": 0.78711,
+   "vMax": 1,
+   "aspect": 0.39355,
+   "back": {
+    "layer": 39,
+    "uMax": 0.7832,
+    "vMax": 1,
+    "aspect": 0.3916,
+    "frac": 1
+   }
+  },
+  {
+   "id": "festival-girl",
+   "body": 1.29,
+   "frac": 1,
+   "layer": 18,
+   "uMax": 0.75,
+   "vMax": 1,
+   "aspect": 0.375,
+   "back": {
+    "layer": 40,
+    "uMax": 0.75586,
+    "vMax": 1,
+    "aspect": 0.37793,
+    "frac": 1
+   }
+  },
+  {
+   "id": "urchin-a",
+   "body": 0.95,
+   "frac": 1,
+   "layer": 19,
+   "uMax": 0.78711,
+   "vMax": 1,
+   "aspect": 0.39355,
+   "back": {
+    "layer": 41,
+    "uMax": 0.79883,
+    "vMax": 1,
+    "aspect": 0.39941,
+    "frac": 1
+   }
+  },
+  {
+   "id": "urchin-b",
+   "body": 0.95,
+   "frac": 1,
+   "layer": 20,
+   "uMax": 0.90625,
+   "vMax": 1,
+   "aspect": 0.45313,
+   "back": {
+    "layer": 42,
+    "uMax": 0.91992,
+    "vMax": 1,
+    "aspect": 0.45996,
+    "frac": 1
+   }
+  },
+  {
+   "id": "raskov-guard",
+   "body": 1.85,
+   "frac": 1,
+   "layer": 21,
+   "uMax": 0.81641,
+   "vMax": 1,
+   "aspect": 0.4082,
+   "back": {
+    "layer": 43,
+    "uMax": 0.82227,
+    "vMax": 1,
+    "aspect": 0.41113,
+    "frac": 1
+   }
+  }
+ ],
+ "kinds": {
+  "traveler": {
+   "townsman": 1,
+   "teamster-tunic": 1,
+   "teamster": 1,
+   "patron-hooded": 1,
+   "patron-traveller": 1,
+   "patron-sailor": 1,
+   "dockworker-a": 1,
+   "smuggler": 1,
+   "warehouse-thug": 1,
+   "patron-farmer": 1
+  },
+  "porter": {
+   "townsman": 1,
+   "teamster-tunic": 1,
+   "teamster": 1,
+   "patron-sailor": 1,
+   "dockworker-a": 1,
+   "dockworker-b": 1,
+   "warehouse-thug": 1,
+   "patron-farmer": 1
+  },
+  "merchant": {
+   "townsman": 1,
+   "merchant": 1,
+   "townswoman": 1,
+   "smuggler": 1,
+   "reader-scholar": 1,
+   "patron-merchant": 1
+  },
+  "packer": {
+   "teamster-tunic": 1,
+   "teamster": 1,
+   "merchant": 1,
+   "dockworker-a": 1,
+   "dockworker-b": 1,
+   "smuggler": 1,
+   "warehouse-thug": 1,
+   "patron-farmer": 1
+  },
+  "woman": {
+   "townswoman": 1,
+   "hooded-local": 1,
+   "patron-hooded-b": 1,
+   "patron-traveller": 1,
+   "dockworker-b": 1,
+   "festival-grandmother": 1
+  },
+  "pilgrim": {
+   "townswoman": 1,
+   "hooded-local": 1,
+   "patron-hooded": 1,
+   "patron-hooded-b": 1,
+   "patron-traveller": 1,
+   "reader-scholar": 1,
+   "festival-grandmother": 1
+  },
+  "child": {
+   "festival-girl": 1,
+   "urchin-a": 1,
+   "urchin-b": 1
+  },
+  "soldier": {
+   "raskov-guard": 1
+  }
+ },
+ "layer": [
+  512,
+  1024
+ ],
+ "cols": 4,
+ "rows": 6
+}

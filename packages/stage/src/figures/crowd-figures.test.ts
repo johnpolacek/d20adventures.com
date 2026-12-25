@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { CrowdPerson } from "./crowd"
-import { assignExtras, type CrowdFigures, nearbyExtras } from "./crowd-figures"
+import { assignExtras, CrowdBudget, type CrowdFigures, nearbyExtras } from "./crowd-figures"
 
 const figures: CrowdFigures = [
   { id: "merchant", height: 1.74, kinds: ["merchant"] },
@@ -23,36 +23,57 @@ test("neighbours get different bodies without recasting on camera changes", () =
   assert.deepEqual(assignExtras(crowd, figures), extras)
 })
 
-test("a split party and a shot across the square promote only the closest visible people", () => {
-  const extras = assignExtras([shopper(3), shopper(5), shopper(11), shopper(13), shopper(18), shopper(42)], figures)
-  const party = [{ x: 0, z: 0 }, { x: 20, z: 0 }]
-  const pick = (focus: number | null, cap: number) =>
-    nearbyExtras(extras, party, focus === null ? null : { x: focus, z: 0 }, p => p.x !== 3, cap).map(e => e.person.x)
-  assert.deepEqual(pick(null, 2), [18, 5])
-  assert.deepEqual(pick(42, 2), [42, 18])
-  party.pop()
-  assert.deepEqual(pick(null, 12), [5, 11])
-  party[0].x = 40
-  assert.deepEqual(pick(null, 12), [42])
-  assert.deepEqual(pick(null, 0), [])
+const lens = { x: 0, y: 0.9, z: 0 }
+
+test("the nearest to the lens become models, and a hero in a far view keeps those about them", () => {
+  const extras = assignExtras([shopper(3), shopper(5), shopper(11), shopper(25), shopper(40), shopper(60)], figures)
+  const pick = (party: { x: number; z: number }[], cap: number) => nearbyExtras(extras, lens, party, p => p.x !== 3, cap).map(e => e.person.x)
+  assert.deepEqual(pick([], 2), [5, 11])
+  assert.deepEqual(pick([], 12), [5, 11, 25])
+  assert.deepEqual(pick([{ x: 42, z: 0 }], 12), [5, 11, 25, 40])
+  assert.deepEqual(pick([], 0), [])
 })
 
-test("keep incumbents at the distance and count boundaries and leave moving cards alone", () => {
-  const extras = assignExtras([shopper(12.2), shopper(11.9), shopper(1)], figures)
-  extras[2].person.walk = 1
-  const best = () => nearbyExtras(extras, [{ x: 0, z: 0 }], null, () => true, 1)[0].person.x
-  assert.equal(best(), 11.9)
+test("whoever is a model stays one at the edge, and a walker needs a walk", () => {
+  const extras = assignExtras([shopper(12.2), shopper(11.9), shopper(26.3), shopper(1)], figures)
+  extras[3].person.walk = 1
+  const pick = (cap: number) => nearbyExtras(extras, lens, [], () => true, cap).map(e => e.person.x)
+  assert.deepEqual(pick(1), [11.9])
   extras[0].person.vis = "model"
-  assert.equal(best(), 12.2)
-  extras[0].person.x = 12.7
-  assert.equal(best(), 11.9)
+  assert.deepEqual(pick(1), [12.2])
+  extras[2].person.vis = "model"
+  assert.ok(pick(9).includes(26.3))
+  assert.deepEqual(nearbyExtras(extras, lens, [], () => true, 1, { walks: () => true }).map(e => e.person.x), [1])
 })
 
-test("leave space for the party, avoid overlapping bodies and limit repeated faces", () => {
-  const people = [0.4, 1, 1.2, 3, 5, 9, 12].map(x => shopper(x))
-  const extras = assignExtras(people, figures.slice(0, 1))
-  const selected = nearbyExtras(extras, [{ x: 0, z: 0 }], null, () => true, 12)
-  assert.deepEqual(selected.map(e => e.person.x), [1, 5, 9])
+test("models never overlap and stop at the frame's draw calls", () => {
+  const extras = assignExtras([1, 1.2, 3, 5, 9, 12].map(x => shopper(x)), figures.slice(0, 1))
+  const pick = (budget?: number) => nearbyExtras(extras, lens, [], () => true, 12, { draws: () => 3, budget }).map(e => e.person.x)
+  assert.deepEqual(pick(), [1, 3, 5, 9, 12])
+  assert.deepEqual(pick(10), [1, 3, 5])
+})
+
+test("the room for models holds still while a pass runs every other frame", () => {
+  const room = new CrowdBudget()
+  // The scene takes 200 calls. Thirty meshes are drawn once in one frame and twice, for a reflection, in the next.
+  const asked = Array.from({ length: 20 }, (_, i) => room.next(200 + (i % 2 ? 60 : 30), i % 2 ? 60 : 30, 30))
+  assert.deepEqual(new Set(asked.slice(2)), new Set([42.5]))
+  // A little sway changes nothing, and a heavier view does.
+  assert.equal(room.next(265, 60, 30), 42.5)
+  assert.equal(room.next(460, 60, 30), 6)
+})
+
+test("a body who can be anyone is worn no oftener than the others", () => {
+  const crowd = Array.from({ length: 240 }, (_, i) => ({ ...shopper((i % 20) * 1.2, Math.floor(i / 20) * 1.2), kind: i % 3 ? ("merchant" as const) : ("woman" as const) }))
+  const bodies: CrowdFigures = [...figures, { id: "townswoman", height: 1.64, kinds: ["merchant", "woman"] }, { id: "dyer", height: 1.7, kinds: ["woman"] }]
+  const extras = assignExtras(crowd, bodies)
+  for (const { id } of bodies) assert.ok(extras.filter(e => e.id === id).length < 85, id)
+  // And nobody has their own double, in the same clothes, within arm's reach.
+  for (const a of extras) for (const b of extras) if (a !== b && a.id === b.id && a.dye === b.dye) assert.ok(Math.hypot(a.person.x - b.person.x, a.person.z - b.person.z) > 1.3)
+})
+
+test("a uniform is never dyed", () => {
+  assert.ok(assignExtras([0, 3, 6, 9].map(x => shopper(x)), [{ ...figures[0], own: "always" }]).every(e => e.dye === null))
 })
 
 test("every other one of a body that has its own clothes wears them, and the rest are dyed", () => {

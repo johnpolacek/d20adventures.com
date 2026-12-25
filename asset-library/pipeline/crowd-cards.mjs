@@ -1,7 +1,7 @@
 // The flat pictures of a far crowd, taken from the figures that stand in it up close, so nobody changes when they come near.
 //   STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=9491 node asset-library/pipeline/crowd-cards.mjs <library> [id ...]
-// asset-library/crowds/<library>.json names the bodies, their heights and the kinds of passer-by each stands for, and which cards to
-// keep from another library (guards, say). Writes public/stage/crowd/<library>/. Every picture is kept in PICTURES, so naming ids takes
+// asset-library/crowds/<library>.json names the bodies, their heights to the top of whatever they hold and the kinds of passer-by each stands for, and which cards to
+// keep from another library (guards, say). Writes public/stage/crowd/<library>/. Every picture is kept in PICTURES, which all the crowds share, so naming ids takes
 // only those again. Needs a dev server and a Chrome with a debugging port. Then `pnpm stage:sync` puts the library on the asset host.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -11,7 +11,7 @@ import sharp from "sharp"
 const [name, ...only] = process.argv.slice(2)
 const plan = JSON.parse(readFileSync(`asset-library/crowds/${name}.json`, "utf8"))
 const port = process.env.STAGE_CDP_PORT || 9491, base = process.env.STAGE_BASE || "http://localhost:3000"
-const PICTURES = process.env.PICTURES || join(homedir(), "Desktop/d20-asset-library", `crowd-${name}`)
+const PICTURES = process.env.PICTURES || join(homedir(), "Desktop/d20-asset-library/crowd-pictures")
 const OUT = `public/stage/crowd/${name}`
 const [LW, LH] = [512, 1024]
 const views = ["front", "back"]
@@ -31,7 +31,7 @@ async function take(ids) {
     for (const id of ids) {
       await send("Page.navigate", { url: `${base}/settings/realm-of-myr/assets?id=${id}&v=${id}&lod=0&clip=Idle` })
       let ok = false
-      for (let i = 0; i < 200 && !ok; i++) { await new Promise((r) => setTimeout(r, 200)); ok = (await ev("window.__assets && window.__assets.ready").catch(() => null))?.startsWith(id + "/") }
+      for (let i = 0; i < 900 && !ok; i++) { await new Promise((r) => setTimeout(r, 200)); ok = (await ev("window.__assets && window.__assets.ready").catch(() => null))?.startsWith(id + "/") }
       if (!ok) throw new Error(`${id} never loaded`)
       const height = JSON.parse(readFileSync(`asset-library/characters/${id}/figure.json`, "utf8")).height
       for (const view of views) {
@@ -124,15 +124,16 @@ for (const [set, view] of views.entries()) {
   for (const [i, b] of plan.bodies.entries()) {
     const cut = await (await trim(`${PICTURES}/${b.id}-${view}.png`)).png().toBuffer()
     const { data, info } = await sharp(cut).resize({ width: LW, height: LH - 2, fit: "inside" }).raw().toBuffer({ resolveWithObject: true })
-    if (info.height !== LH - 2) throw new Error(`${b.id} is too wide for a card`)
+    // Somebody wide fills the card from side to side and leaves it empty over their head.
+    const top = LH - 1 - info.height
     const px = Buffer.alloc(LW * LH * 4)
-    for (let y = 0; y < info.height; y++) data.copy(px, ((y + 1) * LW) * 4, y * info.width * 4, (y + 1) * info.width * 4)
+    for (let y = 0; y < info.height; y++) data.copy(px, ((y + top) * LW) * 4, y * info.width * 4, (y + 1) * info.width * 4)
     const a = Buffer.alloc(LW * LH); for (let k = 0; k < LW * LH; k++) a[k] = px[k * 4 + 3]
     spread(px, LW, LH)
     const at = { left: (i % cols) * LW, top: Math.floor(i / cols) * LH }
     rgb.push({ input: await sharp(px, { raw: { width: LW, height: LH, channels: 4 } }).removeAlpha().png().toBuffer(), ...at })
     alpha.push({ input: await sharp(a, { raw: { width: LW, height: LH, channels: 1 } }).png().toBuffer(), ...at })
-    const v = { layer: set * N + i, uMax: +(info.width / LW).toFixed(5), vMax: 1, aspect: +(info.width / LH).toFixed(5), frac: 1 }
+    const v = { layer: set * N + i, uMax: +(info.width / LW).toFixed(5), vMax: +((info.height + 2) / LH).toFixed(5), aspect: +(info.width / (info.height + 2)).toFixed(5), frac: 1 }
     if (set) variants[i].back = v
     else Object.assign(variants[i], v)
   }

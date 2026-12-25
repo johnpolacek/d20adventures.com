@@ -156,26 +156,11 @@ function dressSquare(set: LookSet) {
 }
 export const CITY_SQUARE: Made = { dress: dressSquare }
 
-// The whole city comes: every other one in what they stood up in, the rest in the dyes of the crowd's own cloth.
-const SQUARE_CROWD: Look["crowdFigures"] = [
-  { id: "townsman", height: 1.74, kinds: ["traveler", "porter", "merchant"], mirrored: false },
-  { id: "teamster-tunic", height: 1.76, kinds: ["packer", "porter", "traveler"], mirrored: false },
-  { id: "merchant", height: 1.74, kinds: ["merchant", "packer"], mirrored: false, own: true },
-  { id: "patron-merchant", height: 1.72, kinds: ["merchant", "traveler"], mirrored: false, own: true },
-  { id: "patron-traveller", height: 1.76, kinds: ["traveler", "packer"], mirrored: false, own: true },
-  { id: "patron-farmer", height: 1.74, kinds: ["porter", "packer"], mirrored: false, own: true },
-  { id: "patron-hooded", height: 1.76, kinds: ["pilgrim", "traveler"], mirrored: false, own: true },
-  { id: "hooded-local", height: 1.74, kinds: ["pilgrim", "porter"], mirrored: false },
-  { id: "townswoman", height: 1.64, kinds: ["woman", "merchant", "pilgrim"], mirrored: false },
-  { id: "halfling-wayfarer", height: 1.06, kinds: ["child"], mirrored: false },
-]
-
 const BASE: Look = {
   play: true,
   buildId: "opus-5.6",
   made: { place: "city-square", materials: SQUARE_MATERIALS },
   harvestFair: { materials: {}, files: FAIR_FILES, sky: { gain: 1.15 }, z: -10000, as: { laneGround: "plain", laneStone: "squareWall", laneAshlar: "squareWall", quayStone: "squareWall", quayAshlar: "squareWall", quayFlag: "squareFlags", laneFlag: "squareFlags", laneSlab: "squareFlags", laneBanner: "squareCloth", fairTimber: "squareTimber" }, alone: true },
-  crowdFigures: SQUARE_CROWD,
   params: { isobox: "-19,-42,19,12", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.2", paint: "0", bloom: "on", figenv: "0.4" },
   shots: { play: { iso: "-20,30,20,40", isoat: "0,0,-18" } },
 }

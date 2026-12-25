@@ -1,0 +1,26 @@
+{
+  "bodies": [
+    {"id":"townsman","height":1.74,"walk":0.76,"kinds":["traveler","porter","merchant"]},
+    {"id":"teamster-tunic","height":1.76,"walk":0.8,"kinds":["packer","porter","traveler"]},
+    {"id":"teamster","height":1.76,"walk":0.83,"kinds":["packer","porter","traveler"]},
+    {"id":"merchant","height":1.74,"walk":0.73,"kinds":["merchant","packer"]},
+    {"id":"townswoman","height":1.64,"walk":0.79,"kinds":["woman","merchant","pilgrim"]},
+    {"id":"hooded-local","height":1.64,"walk":0.79,"kinds":["woman","pilgrim"]},
+    {"id":"patron-hooded","height":1.82,"walk":0.89,"kinds":["pilgrim","traveler"]},
+    {"id":"patron-hooded-b","height":1.7,"walk":0.83,"kinds":["woman","pilgrim"]},
+    {"id":"patron-traveller","height":1.69,"walk":0.83,"kinds":["woman","pilgrim","traveler"]},
+    {"id":"patron-sailor","height":1.8,"walk":0.92,"kinds":["porter","traveler"]},
+    {"id":"dockworker-a","height":1.78,"walk":0.87,"kinds":["porter","packer","traveler"]},
+    {"id":"dockworker-b","height":1.72,"walk":0.78,"kinds":["woman","porter","packer"]},
+    {"id":"smuggler","height":1.84,"walk":0.88,"kinds":["merchant","traveler","packer"]},
+    {"id":"warehouse-thug","height":1.82,"walk":0.9,"kinds":["porter","packer","traveler"]},
+    {"id":"reader-scholar","height":1.72,"walk":0.88,"kinds":["pilgrim","merchant"]},
+    {"id":"patron-farmer","height":1.76,"walk":0.93,"kinds":["traveler","porter","packer"]},
+    {"id":"patron-merchant","height":1.74,"walk":0.82,"kinds":["merchant"]},
+    {"id":"festival-grandmother","height":1.56,"walk":0.77,"kinds":["woman","pilgrim"]},
+    {"id":"festival-girl","height":1.29,"walk":0.55,"kinds":["child"]},
+    {"id":"urchin-a","height":0.95,"walk":0.37,"kinds":["child"]},
+    {"id":"urchin-b","height":0.95,"walk":0.37,"kinds":["child"]},
+    {"id":"raskov-guard","height":1.85,"walk":0.93,"kinds":["soldier"],"uniform":true}
+  ]
+}

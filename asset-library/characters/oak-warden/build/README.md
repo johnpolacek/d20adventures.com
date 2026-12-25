@@ -4,7 +4,7 @@ An old Valkaran who tends the city's sacred oaks and comes to the Harvest Festiv
 
 John picked him from three painted candidates. The brief was art in the style of fifth edition Dungeons & Dragons that suits our setting, so his front picture was painted beside five of our own character cards.
 
-He stands in the crowd at Harvest Square, in Welcome to Kordavos (`crowdFigures` in `asset-library/looks.ts`). He is on no adventure's cast.
+He stands in the crowd across Welcome to Kordavos (`asset-library/crowds.ts`). He is on no adventure's cast.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |

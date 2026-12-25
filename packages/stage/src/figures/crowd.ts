@@ -107,6 +107,7 @@ export class Crowd {
   private dummy = new THREE.Object3D()
   private dir = new THREE.Vector3()
   private frustum = new THREE.Frustum()
+  private ball = new THREE.Sphere()
   private projScreen = new THREE.Matrix4()
   private shadowBakeSaved: { counts: Map<PawnKind, number>; cardsVis: boolean } | null = null
   private material: THREE.Material
@@ -353,8 +354,9 @@ export class Crowd {
   updateLOD(camera: THREE.PerspectiveCamera, cull = true, nearby?: {
     party: { x: number; z: number }[]
     cast: { x: number; z: number }[]
-    focus: THREE.Vector3
     limit: number
+    // The draw calls of the last frame.
+    calls: number
     dt: number
   }) {
     const cards = this.cards
@@ -375,12 +377,13 @@ export class Crowd {
     const n2 = this.near * this.near
     const f2 = this.far * this.far
     if (this.models && nearby) {
-      const focus = nearby.focus.distanceTo(cp) < 14 ? nearby.focus : null
       const visible = (p: Person) => {
-        this.dir.set(p.x, p.y + 1.1, p.z)
-        return this.dir.distanceToSquared(cp) > 1.21 && this.frustum.containsPoint(this.dir)
+        // Whoever shows at all at the edge of the frame counts, or they would stand there flat.
+        this.ball.center.set(p.x, p.y + 0.9 * p.s, p.z)
+        this.ball.radius = p.s
+        return (p.x - cp.x) ** 2 + (p.y + 1.1 - cp.y) ** 2 + (p.z - cp.z) ** 2 > 1.21 && this.frustum.intersectsSphere(this.ball)
       }
-      this.models.update(nearby.party, focus, visible, off ? 0 : nearby.limit, nearby.dt, nearby.cast)
+      this.models.update(cp, nearby.party, visible, off ? 0 : nearby.limit, nearby.calls, nearby.dt, nearby.cast)
     }
     const planes = this.frustum.planes
     for (const p of this.people) {

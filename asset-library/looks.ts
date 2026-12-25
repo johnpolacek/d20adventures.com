@@ -12,6 +12,7 @@ import type { MaterialSpec, SetSpecInput } from "@d20/stage/spec/set"
 import { type FairFinish, fairLooks } from "./alternatives/harvest-fair-look"
 import { finishes } from "./alternatives/mansion"
 import { harvestSquare } from "./alternatives/harvest-square"
+import { crowdAt, withCrowds } from "./crowds"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_LOOKS } from "./alternatives/willow-berth"
 import type { TreeSwap } from "./trees"
@@ -173,25 +174,6 @@ export const ORIGINAL_SQUARE_DRESS = {
     { set: "realm-of-myr/kordavos-south-gate", at: [0, 67], leave: ["groundDisc", "archScreen", "skyline", "farTown", "dome"], keep: [-14, 76, 14, 200] },
   ],
 } satisfies Pick<Look, "materials" | "atmosphere" | "edit" | "join">
-
-// Who fills the Harvest Festival, in both its scenes. The fur merchant, the old farmer and the dockhand in the scarf
-// are on the cast there, with purses to lift, so their bodies stay out of the crowd. `walk` is the pace of each one's own walk, from its figure.json.
-const FAIR_CROWD: Look["crowdFigures"] = [
-  { id: "townsman", height: 1.74, walk: 0.76, kinds: ["traveler", "porter", "merchant"], own: true },
-  { id: "teamster-tunic", height: 1.76, walk: 0.8, kinds: ["packer", "porter", "traveler"], own: true },
-  { id: "merchant", height: 1.74, walk: 0.73, kinds: ["merchant", "packer"], own: true },
-  { id: "townswoman", height: 1.64, walk: 0.79, kinds: ["woman", "merchant", "pilgrim"], own: true },
-  { id: "hooded-local", height: 1.64, walk: 0.79, kinds: ["woman", "pilgrim"], own: true },
-  { id: "oak-warden", height: 1.78, walk: 0.96, kinds: ["pilgrim", "traveler"], own: true },
-  { id: "patron-traveller", height: 1.69, walk: 0.83, kinds: ["woman", "pilgrim"], own: true },
-  { id: "patron-sailor", height: 1.8, walk: 0.92, kinds: ["porter", "traveler"], own: true },
-  { id: "dockworker-b", height: 1.72, walk: 0.78, kinds: ["porter", "packer"], own: true },
-  { id: "reader-scholar", height: 1.72, walk: 0.88, kinds: ["pilgrim", "merchant"], own: true },
-  { id: "festival-dyer", height: 1.7, walk: 0.83, kinds: ["woman", "merchant"], own: true },
-  { id: "festival-dancer", height: 1.66, walk: 0.79, kinds: ["woman"], own: true },
-  { id: "festival-grandmother", height: 1.56, walk: 0.77, kinds: ["woman", "pilgrim"], own: true },
-  { id: "festival-girl", height: 1.29, walk: 0.55, kinds: ["child"], own: true },
-]
 
 const SQUARE_DRESS = harvestSquare(ORIGINAL_SQUARE_DRESS)
 
@@ -609,10 +591,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
   // and stands the real gate at its back.
   "realm-of-myr/kordavos-harvest-square": {
     play: true,
-    // Travellers from the gate mingle with shoppers and visiting halflings in the square. Borina, Elaraen and Sister
-    // Mira are on its cast, so their figures stay out of the crowd.
-    crowdFigures: FAIR_CROWD,
-    crowdLibrary: "harvest-fair",
+    ...crowdAt("kordavos-harvest-square"),
     params: {
       paint: "0",
       isobox: "-30,-30,30,36",
@@ -665,6 +644,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
   // watch, not strolling through.
   "realm-of-myr/kordavos-harvest-square-conflict": {
     play: true,
+    ...crowdAt("kordavos-harvest-square-conflict"),
     params: {
       paint: "0",
       isobox: "-30,-30,30,36",
@@ -678,8 +658,6 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
       shade: "0.42",
       bloom: "on",
     },
-    crowdFigures: FAIR_CROWD,
-    crowdLibrary: "harvest-fair",
     ...SQUARE_DRESS,
     // Nobody walks the street that is gone, nor across the square in front of the party, nor down through the
     // ground where the two sides stand: the set's own crowd there is cleared, and the look's stands in its place.
@@ -752,7 +730,7 @@ export const PIERS: Record<string, Look> = {
   },
 }
 
-export const LOOKS: Record<string, Look> = {
+export const LOOKS: Record<string, Look> = withCrowds<Look>({
   "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
   "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
   "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
@@ -1627,7 +1605,7 @@ export const LOOKS: Record<string, Look> = {
       morning: { iso: "-138.6,4.1,9.09,56", isoat: "1,4.2,1.1" },
     },
   },
-}
+})
 
 // The lab's switches for a set's look and one of its shots, under whatever the address gave.
 export function withLook(params: Record<string, string | undefined>, set: string, dated?: Look): { params: Record<string, string | undefined>; look: Look | null } {

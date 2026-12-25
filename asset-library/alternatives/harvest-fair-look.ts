@@ -124,8 +124,6 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     params: { paint: "0", isowhole: "1", bloom: "on", dof: "on", dofReach: "0.6", isolight: "0.96,0.56,0", isosky: "dcd6cc", isohaze: "1", isobox: "-46,-44,46,44" },
     // The people are the game's own, whichever build they stand in.
     figures: was[SQUARE].figures,
-    crowdFigures: was[SQUARE].crowdFigures,
-    crowdLibrary: was[SQUARE].crowdLibrary,
     // The gate, its people and the walkers through its doors are the set's own, so a change to the gate shows here too.
     join: was[SQUARE].join,
     empty: was[SQUARE].empty,
@@ -166,8 +164,6 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     // The quarrel is watched toward the gate, which stands in shade by now, so the sky gives the shade more light.
     atmosphere: { ...square.atmosphere, hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 1.9 } },
     figures: was[CONFLICT].figures,
-    crowdFigures: was[CONFLICT].crowdFigures,
-    crowdLibrary: was[CONFLICT].crowdLibrary,
     empty: was[CONFLICT].empty,
     people: was[CONFLICT].people,
     open: was[CONFLICT].open,
@@ -178,7 +174,6 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     play: true,
     params: { ...square.params, isobox: was[GATES].params.isobox, isohide: was[GATES].params.isohide, isolamps: was[GATES].params.isolamps },
     figures: was[GATES].figures,
-    crowdFigures: was[GATES].crowdFigures,
     cast: was[GATES].cast,
     join: was[GATES].join,
     empty: was[GATES].empty,

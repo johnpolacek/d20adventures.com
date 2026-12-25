@@ -232,15 +232,6 @@ function dressStreets(put: (type: string, name: string, more?: Spec) => void, se
 }
 
 export const LANES: Made = { dress: dressLanes }
-// Who walks these streets: hoods and long coats, few of them alike.
-export const LANE_CROWD: Look["crowdFigures"] = [
-  { id: "patron-hooded", height: 1.76, kinds: ["pilgrim", "traveler"], mirrored: false },
-  { id: "patron-hooded-b", height: 1.72, kinds: ["pilgrim", "porter"], mirrored: false },
-  { id: "hooded-local", height: 1.74, kinds: ["pilgrim", "packer", "traveler"], mirrored: false },
-  { id: "townsman", height: 1.74, kinds: ["merchant", "porter", "traveler"], mirrored: false },
-  { id: "townswoman", height: 1.64, kinds: ["woman"], mirrored: false },
-  { id: "halfling-wayfarer", height: 1.06, kinds: ["child"], mirrored: false },
-]
 
 // What every one of them shares.
 export const FINISH: NonNullable<Look["harvestFair"]> = { materials: {}, files: FAIR_FILES, sky: { gain: 0 }, z: -10000, as: { laneGround: "laneSetts", water: "plain", laneStone: "laneWall", laneAshlar: "laneWall", quayStone: "laneWall", quayAshlar: "laneWall", laneFlag: "laneFlags", quayFlag: "laneFlags", laneSlab: "laneWetFlags", laneAlley: "laneFlags" }, alone: true }
@@ -287,7 +278,6 @@ export const NIGHT_LOOK: Look = {
   buildId: "opus-5.6",
   made: { place: "lanes", materials: LANE_MATERIALS },
   harvestFair: FINISH,
-  crowdFigures: LANE_CROWD,
   params: { ...PARAMS, isobox: "-14,-40,14,18", figrim: "9fd6d0,0.45" },
   shots: { play: { iso: "-16,26,10,38", isoat: "0,0,-12" } },
   // The moon stands over the roofs behind a thin cloud, and the street below it is lamps and wet stone.
@@ -314,7 +304,6 @@ export const LOWER_LOOK: Look = {
   buildId: "opus-5.6",
   made: { place: "lanes", materials: LANE_MATERIALS },
   harvestFair: FINISH,
-  crowdFigures: LANE_CROWD,
   params: { ...PARAMS, isobox: "-28,-40,14,18", isofill: "0.35", figrim: "c4e2e2,0.35" },
   shots: { play: { iso: "-16,26,12,40", isoat: "-2,0,-10" } },
   atmosphere: {

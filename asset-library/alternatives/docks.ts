@@ -8,7 +8,7 @@ import type { LookSet } from "../play"
 import type { Made } from "./made"
 import { FAIR_FILES } from "./harvest-fair-look"
 import { named, own, place, ROAD_MATERIALS } from "./high-road"
-import { AWNINGS, QUAY_CROWD, QUAY_MATERIALS } from "./quayside"
+import { AWNINGS, QUAY_MATERIALS } from "./quayside"
 
 type P2 = [number, number]
 type P3 = [number, number, number]
@@ -245,7 +245,6 @@ export const DOCKS_LOOK: Look = {
   buildId: "opus-5.6",
   made: { place: "docks", materials: DOCK_MATERIALS },
   harvestFair: { materials: {}, files: { ...FAIR_FILES, sky: `${T}quay-sky.webp` }, sky: { gain: 1.3, turn: -107, pale: 0.22, tint: "#fffaf2" }, z: -10000, as: { paving: "plain", meadow: "plain", water: "dockWater", quayFlag: "dockFlags", fairCanvas: "dockSail", quayGilt: "dockLeaf", quayRelief: "dockLeaf", quayCarving: "dockLeaf", wyrmPlanks: "dockWet", dockDeck: "dockPaint", dockPatina: "dockPlate" }, alone: true },
-  crowdFigures: QUAY_CROWD,
   params: { isobox: "-38,-20,44,24", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.32", paint: "0", bloom: "on", dof: "on", dofReach: "0.35", figenv: "0.4" },
   shots: { play: { iso: "-26,30,40,40", isoat: "2,0,2" } },
   atmosphere: {

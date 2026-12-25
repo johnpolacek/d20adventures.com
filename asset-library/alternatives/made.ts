@@ -1,5 +1,6 @@
 // Opus 5.6's places that share no code with the look they are compared with. A place gives its look `made`, which names an
 // entry in MADE, and has one line in CHOICES for each set it builds. Nothing here loads a renderer until a place is opened.
+import { crowdAt } from "../crowds"
 import type { Stage } from "@d20/stage"
 import type { Look } from "../looks"
 import type { LookSet } from "../play"
@@ -72,5 +73,5 @@ const CHOICES: Record<string, Built> = {
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]
-  return built && { id: "opus-5.6", label: "Opus 5.6", currentLabel: built.currentLabel, previousId: built.previousId, description: built.description, load: async () => ({ look: await built.look() }) }
+  return built && { id: "opus-5.6", label: "Opus 5.6", currentLabel: built.currentLabel, previousId: built.previousId, description: built.description, load: async () => ({ look: { ...(await built.look()), ...crowdAt(set) } }) }
 }
