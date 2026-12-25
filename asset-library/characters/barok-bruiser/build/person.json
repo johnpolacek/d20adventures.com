@@ -168,6 +168,7 @@
   }
  ],
  "body": {
+  "once": true,
   "top": 203,
   "hem": 946,
   "waist": 618,

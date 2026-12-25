@@ -947,6 +947,7 @@
   }
  ],
  "body": {
+  "once": true,
   "top": 246,
   "shoulder": 330,
   "hem": 849,

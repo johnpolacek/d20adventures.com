@@ -1,10 +1,11 @@
 # blender -b -P lighten.py : the solid at three game weights, each opened along its sides and laid flat.
 # Reads <work>/solid.ply and <work>/label.npy (part of each vertex); writes <work>/low0.npz, low1.npz, low2.npz.
-import bpy, bmesh, os, time, numpy as np
+import bpy, bmesh, json, os, time, numpy as np
 from mathutils.kdtree import KDTree
 
 W = os.environ["PERSON_WORK"] + "/"
 KEEP = [int(q) for q in os.environ.get("KEEP", "46000,17500,5200").split(",")]
+ONCE = json.load(open(os.environ["PERSON"]))["body"].get("once", False)  # laid flat once and kept, as the first eleven people were
 t0 = time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.wm.ply_import(filepath=W + "solid.ply", forward_axis="Y", up_axis="Z")
@@ -118,7 +119,7 @@ for lod, keep in enumerate(KEEP):
         area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
         room = np.sqrt(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / 2 / np.maximum(area, 1e-9))
         thin = (part == 0) & (room < 0.4 * np.median(room[part == 0]))  # a breast squeezed small as a gown was laid flat would be painted in a blur
-        if again < 3 and area[thin].sum() > 0.005 * area[part == 0].sum():
+        if not ONCE and again < 3 and area[thin].sum() > 0.005 * area[part == 0].sum():
             print(f"level {lod}: {area[thin].sum() / area[part == 0].sum():.3f} of the body had too little of the picture, cut and laid out again", flush=True)
             apart = np.flatnonzero(thin)
             for _ in range(3):
@@ -143,7 +144,7 @@ for lod, keep in enumerate(KEEP):
         bad = sum(both.values()) + 100 * int((np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) < 2e-10).sum())  # a triangle with no room in the picture is as bad
         if best is None or bad < best[0]:
             best = (bad, U.copy())
-        if sum(both.values()) < 300 or go - again == 3:
+        if ONCE or sum(both.values()) < 300 or go - again == 3:
             U = best[1]
             break
         print(f"level {lod}: {sum(both.values())} dots of the picture held twice, cut and laid out again", flush=True)

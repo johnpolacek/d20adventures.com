@@ -123,6 +123,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `body.drape`, `body.lid` | How a mantle goes with the arms, and what covers its top |
 | `body.lid.tall`, `body.lid.in`, `body.lid.arms` | For a mantle of fur. How many rows of the back picture it is taken from, folded back and forth. How much narrower it is taken. Between which two distances from the middle, in mm, it starts to come down over the shoulders |
 | `body.lid.wide`, `.band`, `.rest`, `.up` | How far across the back picture is folded for the lid, a band beside a hood to take it from in place of the middle, whether it also covers what no picture shows beside the neck, and how flat a place must lie to be under it |
+| `body.once` | `true` keeps the first way the skin was laid flat, even where a patch got too little of the picture or two patches share one. Only for the eleven people made before that was mended, so they rebuild the same. Not for anyone new |
 | `body.unfold` | `true` lays flat any triangle of the body that was doubled over when it was made light, which shows as a dark speck on smooth cloth in the lower levels. For everyone new |
 | `body.ragged` | How many rows above the hem its outline can be trusted, in front and from the side. The painted hem of a long gown rounds in at its corners: give a number past where that starts, such as `[26, 12]`, and the hem is cut straight |
 | `body.belt` | How many rows under the waist leather may be, if a belt's colour is found lower down where there is none |
@@ -324,6 +325,7 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | A thin spike out of a thigh | The tips of the fingers reach below `arm.cut` | A last row in `arm.cut` some 15 rows below the fingertips |
 | A step in short hair beside the ears | Tufts that stand off in the front painting end all at once | Take the tufts out of the front and back paintings, down to a smooth outline |
 | A sword hand is inside the hip, or its blade goes through the leg | The shared clips were made for a thinner person with nothing in hand | `pose.arms` for Idle, Walk, Talk and Hit with the fist clear of the hip, and `up` in its `gear` pointing down and a little ahead |
+| A quiver or a bow stands off the back, its foot most of all | It was placed on the straight pose, and the upper back leans ahead in Idle | The fourth number of `turn` between -10 and -19, and `at` closer in. Look from the side in Idle |
 | Shoes painted on the front of a long hem | `views.*.sag` was measured on a coat's edge and used on the gown under it | 0 in `sag` for that row |
 | Shoes that burst through a long hem | They are taller than what shows under it | `foot.high` no more than the height of shoe the picture shows |
 | A ring where a bare neck meets the chest, or jagged dark patches on it | Two shapes and four pictures meet there | `head.level` and `head.bare` |
@@ -358,13 +360,13 @@ Then have judges who have not seen the build score it beside a figure already in
 
 ## If you change a script
 
-Everyone already made must still rebuild the same, byte for byte. This builds a person with the scripts as committed and as they are now, and compares. Run it for the Townswoman, the Oak-Warden, Larya and Barok, one after the other, four to six minutes each:
+Everyone already made must still rebuild the same, byte for byte. This builds a person with the scripts as committed and as they are now, and compares. Name a commit after the person to compare with the scripts of that commit instead of the last one. Run it for the first eight people, one after the other, four to six minutes each. Their pictures are in the private bucket as `refs.tar`, one per person. `pnpm media:archive --list <id>` finds it and `pnpm media:fetch <path>` brings it back.
 
 ```sh
 PERSON_REFS=~/Desktop/d20-asset-library/townswoman-opus/refs zsh asset-library/pipeline/extras/same.sh townswoman
-zsh asset-library/pipeline/extras/same.sh oak-warden
-zsh asset-library/pipeline/extras/same.sh larya-halloway
-zsh asset-library/pipeline/extras/same.sh barok-redbeard
+for i in oak-warden larya-halloway larya-kinswoman larya-retainer barok-redbeard barok-bruiser barok-sellsword; do
+  zsh asset-library/pipeline/extras/same.sh $i
+done
 ```
 
 In `shape.py`, anything that would change the Townswoman goes behind `NEW`, anything that would change the Oak-Warden goes behind `EVEN`, and anything that would change Larya or Barok goes behind `FOUR`. Everything since is behind a field of its own, so a person without the field is built as before.
