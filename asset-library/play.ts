@@ -426,7 +426,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   const set = await playedSet(setSpec, look)
   const staging = structuredClone(stagingSpec) as StagingLike
   const made = look.made ? await MADE[look.made.place]() : null
-  made?.visit?.(set, staging.id ?? "", opts?.changes ?? [])
+  const opening = made?.visit?.(set, staging.id ?? "", opts?.changes ?? [])
+  if (opening) staging.shot = opening
   if (look.riverfront) (await import("./alternatives/riverfront")).visitRiverfront(set, staging.id)
   if (look.undercity) {
     const shot = (await import("./alternatives/catacombs")).visitUndercity(set, look.undercity.room, staging.id, opts?.changes ?? [])

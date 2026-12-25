@@ -7,8 +7,8 @@ import type { LookSet } from "../play"
 export interface Made {
   // Builds the place in the set, once its materials are in. Plans and sight checks see what this leaves.
   dress: (set: LookSet) => void
-  // Readies it for one encounter, with the changes the story has made to it by then.
-  visit?: (set: LookSet, staging: string, changes: string[]) => void
+  // Readies it for one encounter, with the changes the story has made to it by then. It may name the view that opens it.
+  visit?: (set: LookSet, staging: string, changes: string[]) => string | void
   // Its surfaces and sky for one encounter.
   finish?: (fair: NonNullable<Look["harvestFair"]>, staging: string) => NonNullable<Look["harvestFair"]>
   // What it adds to the running stage, given back as what takes it away.
@@ -19,6 +19,7 @@ export const MADE: Record<string, () => Promise<Made>> = {
   docks: async () => (await import("./docks")).DOCKS,
   lanes: async () => (await import("./lanes")).LANES,
   "city-square": async () => (await import("./city-square")).CITY_SQUARE,
+  "watch-cell": async () => (await import("./cell")).WATCH_CELL,
   "serpent-tavern": async () => (await import("./serpent-tavern")).SERPENT_TAVERN,
   "blackthorn-ballroom": async () => (await import("./blackthorn-ballroom")).BALLROOM,
   "blackthorn-stair-hall": async () => (await import("./blackthorn-house")).STAIR_HALL,
@@ -36,6 +37,7 @@ const CHOICES: Record<string, Built> = {
   "kordavos-square-dawn": { currentLabel: "Codex 6", previousId: "codex-6", description: "First light on the great house, under the banners of Valkara", look: async () => (await import("./city-square")).DAWN_LOOK },
   "kordavos-square-funeral": { currentLabel: "Codex 6", previousId: "codex-6", description: "A coffin at noon, and the city come to see it", look: async () => (await import("./city-square")).FUNERAL_LOOK },
   "kordavos-ambush-lanes": { currentLabel: "Codex 6", previousId: "codex-6", description: "Archers on the roofs, and fog in the street", look: async () => (await import("./lanes")).AMBUSH_LOOK },
+  "kordavos-watchhouse-cell": { currentLabel: "Codex 6.1", previousId: "codex-6.1", description: "Wet stone, black oak and one tallow lamp", look: async () => (await import("./cell")).CELL_LOOK },
   "silver-serpent-tavern": { currentLabel: "Codex 6", previousId: "codex-6", description: "A full house in a broken-up ship, late at night", look: async () => (await import("./serpent-tavern")).SERPENT_LOOK },
   "blackthorn-ballroom": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball by candlelight, under a gilded arcade", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
   "blackthorn-ballroom-drake": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball, with the drake on the stage", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },

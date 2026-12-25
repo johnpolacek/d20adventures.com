@@ -207,3 +207,7 @@ The ship’s carving, `dock-carving.webp` and `dock-carving-normal.webp`, is dra
 ## Opus 5.6's lower city
 
 The marked stone, `lane-mark.webp` and `lane-mark-normal.webp`, is drawn from nothing by `scripts/stage-textures-lanes.mjs`.
+
+## Opus 5.6's watchhouse cell
+
+The forged iron, the brass of the lock, the hide and paper of the arrest book, the city’s banner and the night outside the window, `cell-iron*`, `cell-brass*`, `cell-hide*`, `cell-paper*`, `cell-banner.webp` and `cell-night.webp`, are drawn from nothing by `scripts/stage-textures-cell.mjs`.
