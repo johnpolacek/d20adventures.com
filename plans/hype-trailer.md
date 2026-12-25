@@ -8,7 +8,7 @@ Opened 2026-12-24. Status: preparing. John reshaped the cut on 2026-12-25 and as
 
 The owlbear opens with the whole game in 13 seconds: you type a move, the die lands, the world answers. Then the trailer follows one party, Poppen, Thalbern and Lyra, from a hidden riverboat to the gates of Kordavos, through the Harvest Festival and into a fight. The last roll never finishes.
 
-Every move, roll and result comes from a saved game.
+Every move, roll and result comes from a saved game. The fight starts at its own encounter instead of being played up to, and everything after that is live play.
 
 ## What “matches the actual gameplay” means
 
@@ -44,7 +44,7 @@ Every move, roll and result comes from a saved game.
 
 No save has these three fighting the drake. Both choices keep the same shots and the same ending.
 
-- **Play on (recommended).** John continues his Kordavos game to The Beast Escapes. All three are at full health now. It keeps one party for the whole story, and the last typed move is a player’s own.
+- **Drop in (recommended).** Start The Beast Escapes with Poppen, Thalbern and Lyra, using [Drop In](drop-in.md), and John plays it. It keeps one party for the whole story, the last typed move is a player’s own, and he can try until he likes one. His Kordavos game stays where it is.
 - **Use the playtest.** Turns 21 to 23 of `welcome-to-kordavos-verified-2026-12-16.json.gz` hold a strong drake fight, but with Branka and Lyra. Milos is already down, so it is two heroes, and Poppen and Thalbern vanish from the story. An agent typed Lyra’s moves.
 
 The festival’s own quarrel is a spare. In turn 11 Thalbern rolls a natural 1 on handing back the banner, and Barok answers, “Steel out, both of you!” Swords come out, but no one in the party strikes a blow.
@@ -98,6 +98,6 @@ The game’s score is CC BY 4.0 (Kevin MacLeod, and “Epic departure” by Of F
 
 ## Open decisions
 
-- The fight: John plays on to the drake, or we use the playtest.
+- The fight: John plays the drake through Drop In, or we use the playtest.
 - The opening: keep the owlbear, or start on the riverboat.
 - Which sets to show. An Opus 5.6 version of the docks, where the drake fight happens, sits beside the one in play. Promote it first, or record what is in play now and record again later.

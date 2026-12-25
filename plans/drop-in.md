@@ -1,0 +1,66 @@
+# Drop In
+
+Opened 2026-12-25. Status: plan, nothing built. Start any encounter with any heroes and play it, for testing and for recording.
+
+Example: the drake fight with Thalbern, Lyra and Poppen, everyone at full health, in one command or a few clicks. Today that takes playing about 20 turns first.
+
+## What exists
+
+- `scene:probe` starts at any encounter by changing the pack’s `startEncounterId`, seeds flags and earlier turns, then plays by script. It never opens the game.
+- `playtest` has `--seed-save`, `--party`, `--ai` and `--auto-level`, also without the game.
+- The app’s `start` command (`apps/desktop/runtime/game.ts`) takes a party and who plays each hero. It always opens at the first encounter.
+- `partyFor` (`apps/desktop/runtime/heroes.ts`) accepts the adventure’s own premades and the player’s roster, within its player limits.
+- `D20_DATA_DIR` gives a dev app its own saves. `record:playthrough` already uses it.
+
+So the work is one shared way to start, and two ways to reach it.
+
+## How it works
+
+**One shared start.** The `start` command takes an optional `dropIn`:
+
+| Field | Meaning | Default |
+| --- | --- | --- |
+| `encounter` | Where to begin | Required |
+| `flags` | What happened before, as world flags | The adventure’s own opening flags |
+| `story` | A line or two the GM is told about the road here | None |
+| `strangers` | The heroes have not met | False, they know each other’s names |
+
+The runtime builds the opening turn at that encounter with the code that builds the first one now, so its floor, NPCs, variants and `onEnter` all apply. From then on it is a normal game: real GM, real rules, real saves.
+
+**Any heroes.** A drop-in party may hold a premade from any adventure or a hero from the roster, in any mix. It skips the adventure’s player limits and its list of races and classes, up to the 8 seats `start` allows. Heroes come at the adventure’s level, at full health, with their own gear. Each is played by the person or by the AI.
+
+**Development only.** The runtime refuses `dropIn` in a shipped build, so a player cannot skip the story or reach a paid adventure’s ending. A test holds that.
+
+## Two ways in
+
+1. **In the dev app:** a Drop In screen. Pick the adventure, the encounter and the heroes, set who plays each, press Start. A last-used list makes the second time one click. Starting archives the game in progress, as New Game does now, and it can be resumed.
+2. **From the terminal:** `pnpm drop the-beast-escapes --party thalbern,lyra,poppen`. It uses its own data folder, so John’s saves are never touched. `--ai lyra` hands a hero to the AI. `--record` opens the 16:9 recording window and captures picture and sound.
+
+Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a good one can be used again: `pnpm drop drake --record`.
+
+## Recording with it
+
+- John plays the fight himself, as many tries as he likes. The waits on the GM are cut, as `record:playthrough` does now.
+- Each try is saved. The best one becomes the source for the replay in [hype-trailer.md](hype-trailer.md), so its shots can be recorded again without the GM.
+- The dice stay real. No setting picks a roll for a recording.
+
+## Order of work
+
+1. **The start.** `dropIn` in the runtime, with tests: it opens at the encounter, takes a mixed party, seeds flags, and is refused in a shipped build. `scene:probe` moves to it, so there is one way to do this.
+2. **The command.** `pnpm drop` in its own data folder. Prove it on the drake with Thalbern, Lyra and Poppen.
+3. **The screen.** Drop In in the dev app.
+4. **Recording.** `--record`, sharing the window and capture code of `record-playthrough.ts`.
+
+Step 2 is enough to play the trailer’s fight. Step 4 is enough to record it.
+
+## What to watch for
+
+- **Heroes a scene was not staged for.** The drake’s staging places Branka, Lyra, Poppen and Milos, not Thalbern. Check where he stands and whether the party shot frames him. The fix belongs in the shared placement, so every encounter gets it.
+- **Scenes that lean on earlier ones.** Without history the GM knows only the adventure’s premise. `story` and `flags` cover most of it. A scene that needs more can copy turns from a save, as `scene:probe` does.
+- **Exits.** A dropped-in game plays on into the next encounter. Flags left unset may close some exits, as they would for a party that never did those things.
+- **Usage.** Each try is live play and spends GM usage. There are no scripted heroes unless `--ai` is set.
+
+## Later, if wanted
+
+- Jump from the current save: keep its heroes, gear and story, and move them to another encounter.
+- The same screen on the website’s dev server.
