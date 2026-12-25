@@ -3,15 +3,18 @@
 //
 //   node scripts/heavy-lock.mjs <label> [--skip=arg1,arg2] -- <command> [args...]
 //
+// Waiters run in the order they came. A script people start directly calls holdHeavyLock(label) instead.
 // Set D20_NO_HEAVY_LOCK=1 to bypass. Nested invocations pass through via D20_HEAVY_LOCK_HELD=1.
 
 import { spawn } from "node:child_process"
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 
 const LOCK_DIR = process.env.D20_HEAVY_LOCK || join(tmpdir(), "d20-heavy.lock")
 const OWNER_FILE = join(LOCK_DIR, "owner.json")
+const QUEUE_DIR = `${LOCK_DIR}.queue`
 const POLL_MS = Number(process.env.D20_HEAVY_POLL_MS) || 500
 const SLEEP = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -33,43 +36,88 @@ function readOwner() {
   }
 }
 
-function release() {
-  const owner = readOwner()
-  if (owner && owner.pid !== process.pid) return
+// Moves the lock folder aside before deleting it, so nobody can take the lock halfway through the delete.
+function discardLock() {
+  const aside = `${LOCK_DIR}.old-${process.pid}`
   try {
-    rmSync(LOCK_DIR, { recursive: true, force: true })
-  } catch {}
+    renameSync(LOCK_DIR, aside)
+  } catch {
+    return
+  }
+  rmSync(aside, { recursive: true, force: true })
 }
 
-async function acquire(label) {
-  let announced = null
-  for (;;) {
-    try {
-      mkdirSync(LOCK_DIR)
-      writeFileSync(OWNER_FILE, `${JSON.stringify({ pid: process.pid, label, startedAt: new Date().toISOString() })}\n`)
-      return
-    } catch (err) {
-      if (err?.code !== "EEXIST") throw err
-    }
-    // Give a newly-created lock a moment to write owner.json before assuming it is stale.
-    let owner = readOwner()
-    if (!owner) {
-      await SLEEP(150)
-      owner = readOwner()
-    }
-    if (!owner || !alive(owner.pid)) {
-      try {
-        rmSync(LOCK_DIR, { recursive: true, force: true })
-      } catch {}
-      continue
-    }
-    const key = `${owner.pid}:${owner.label}`
-    if (announced !== key) {
-      process.stderr.write(`[heavy-lock] ${label} waiting for ${owner.label} (pid ${owner.pid})...\n`)
-      announced = key
-    }
-    await SLEEP(POLL_MS)
+export function release() {
+  if (readOwner()?.pid === process.pid) discardLock()
+}
+
+// Takes the lock in one step: the folder arrives with its owner already written, so no one sees a lock without one.
+function take(label) {
+  const ready = `${LOCK_DIR}.new-${process.pid}`
+  rmSync(ready, { recursive: true, force: true })
+  mkdirSync(ready, { recursive: true })
+  writeFileSync(join(ready, "owner.json"), `${JSON.stringify({ pid: process.pid, label, startedAt: new Date().toISOString() })}\n`)
+  try {
+    renameSync(ready, LOCK_DIR)
+    return true
+  } catch (err) {
+    rmSync(ready, { recursive: true, force: true })
+    if (err?.code !== "ENOTEMPTY" && err?.code !== "EEXIST") throw err
+    return false
   }
+}
+
+// Live tickets, oldest first. A ticket is an empty file named by arrival time and pid.
+function queue() {
+  const live = []
+  for (const name of readdirSync(QUEUE_DIR).sort()) {
+    if (alive(Number(name.split("-")[1]))) live.push(name)
+    else rmSync(join(QUEUE_DIR, name), { force: true })
+  }
+  return live
+}
+
+export async function acquire(label) {
+  mkdirSync(QUEUE_DIR, { recursive: true })
+  const ticket = `${String(Date.now()).padStart(15, "0")}-${process.pid}`
+  writeFileSync(join(QUEUE_DIR, ticket), "")
+  let announced = null
+  let announcedAt = 0
+  let ownerless = 0
+  try {
+    for (;;) {
+      const ahead = queue().indexOf(ticket)
+      // Only the oldest waiter may take the lock or clear a dead owner's, so waiters run in the order they came.
+      if (ahead <= 0) {
+        if (take(label)) return
+        const owner = readOwner()
+        ownerless = owner ? 0 : ownerless + 1
+        if (owner ? !alive(owner.pid) : ownerless > 10) {
+          discardLock()
+          continue
+        }
+      }
+      const owner = readOwner()
+      const key = `${owner?.pid}:${owner?.label}`
+      if (owner && (announced !== key || Date.now() - announcedAt > 60_000)) {
+        const held = Math.round((Date.now() - Date.parse(owner.startedAt)) / 1000)
+        process.stderr.write(`[heavy-lock] ${label} waiting for ${owner.label} (pid ${owner.pid}, held ${held}s${ahead > 0 ? `, ${ahead} ahead in line` : ""})...\n`)
+        announced = key
+        announcedAt = Date.now()
+      }
+      await SLEEP(POLL_MS)
+    }
+  } finally {
+    rmSync(join(QUEUE_DIR, ticket), { force: true })
+  }
+}
+
+// For a script that people start directly: takes the lock inside its own process and lets go when it exits.
+export async function holdHeavyLock(label) {
+  if (process.env.D20_NO_HEAVY_LOCK === "1" || process.env.D20_HEAVY_LOCK_HELD === "1") return
+  await acquire(label)
+  process.env.D20_HEAVY_LOCK_HELD = "1"
+  process.on("exit", release)
 }
 
 function cappedEnv(held) {
@@ -128,8 +176,10 @@ async function main() {
   process.exit(code)
 }
 
-main().catch((err) => {
-  release()
-  process.stderr.write(`[heavy-lock] ${err instanceof Error ? err.message : String(err)}\n`)
-  process.exit(1)
-})
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    release()
+    process.stderr.write(`[heavy-lock] ${err instanceof Error ? err.message : String(err)}\n`)
+    process.exit(1)
+  })
+}

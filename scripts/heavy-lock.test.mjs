@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -71,6 +71,46 @@ test("heavy-lock skips locking when --skip matches a read-only subcommand", asyn
     })
     assert.equal(res.code, 0)
     assert.equal(res.stdout.trim(), "list")
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("many waiters on a dead owner's lock never run at once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-lock-many-"))
+  const lockPath = join(dir, "heavy.lock")
+  const log = join(dir, "log")
+  mkdirSync(lockPath)
+  writeFileSync(join(lockPath, "owner.json"), JSON.stringify({ pid: 999999, label: "crashed", startedAt: new Date().toISOString() }))
+  const work = `const fs = require("fs"); fs.appendFileSync(${JSON.stringify(log)}, "+"); setTimeout(() => fs.appendFileSync(${JSON.stringify(log)}, "-"), 30)`
+  try {
+    const runs = await Promise.all(Array.from({ length: 10 }, (_, i) => runLock([`w${i}`, "--", process.execPath, "-e", work], { D20_HEAVY_LOCK: lockPath, D20_HEAVY_POLL_MS: "5" })))
+    assert.deepEqual(runs.map((r) => r.code), Array(10).fill(0))
+    assert.equal(readFileSync(log, "utf8"), "+-".repeat(10))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("waiters run in the order they came", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-lock-order-"))
+  const lockPath = join(dir, "heavy.lock")
+  const log = join(dir, "log")
+  appendFileSync(log, "")
+  mkdirSync(lockPath)
+  writeFileSync(join(lockPath, "owner.json"), JSON.stringify({ pid: process.pid, label: "busy", startedAt: new Date().toISOString() }))
+  try {
+    const runs = []
+    for (const name of ["a", "b", "c"]) {
+      const started = runLock([name, "--", process.execPath, "-e", `require("fs").appendFileSync(${JSON.stringify(log)}, "${name}")`], { D20_HEAVY_LOCK: lockPath })
+      runs.push(started)
+      // The next one starts only once this one has its ticket.
+      const queue = `${lockPath}.queue`
+      while (!existsSync(queue) || readdirSync(queue).length < runs.length) await new Promise((r) => setTimeout(r, 10))
+    }
+    rmSync(lockPath, { recursive: true, force: true })
+    await Promise.all(runs)
+    assert.equal(readFileSync(log, "utf8"), "abc")
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
