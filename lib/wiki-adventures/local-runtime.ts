@@ -41,11 +41,13 @@ export type LocalWikiContentRef = {
  * Auto-discovered wiki adventures under `content/settings/<setting>/adventures/<id>/adventure.md`.
  * Zero TypeScript edits are needed to register a new adventure folder.
  */
-export function getAllLocalWikiAdventures(): LocalWikiAdventureDefinition[] {
-  return discoverLocalWikiAdventures()
-}
-
 export const LOCAL_WIKI_ADVENTURES: LocalWikiAdventureDefinition[] = discoverLocalWikiAdventures()
+
+// A deploy's content folder never changes, so production looks through it once. Elsewhere an adventure being written
+// shows on the next request.
+export function getAllLocalWikiAdventures(): LocalWikiAdventureDefinition[] {
+  return process.env.NODE_ENV === "production" ? LOCAL_WIKI_ADVENTURES : discoverLocalWikiAdventures()
+}
 
 export function getLocalWikiAdventureDefinition(
   settingId: string,
@@ -158,15 +160,31 @@ export function readLocalWikiAdventureSourceFiles(definition: LocalWikiAdventure
   return readDiscoveredAdventureSourceFiles(definition)
 }
 
+// The last compile of each adventure, by what went into it. An edit changes a file's hash, so it is never served stale.
+const compiled = new Map<string, { key: string; artifacts: RuntimeArtifacts }>()
+
+function compileOnce(definition: LocalWikiAdventureDefinition, files: SourceFile[]): RuntimeArtifacts {
+  const id = `${definition.settingId}/${definition.planId}`
+  const key = JSON.stringify([definition.contentVersion, definition.assetHosts, files.map((file) => [file.path, file.hash])])
+  let kept = compiled.get(id)
+  if (kept?.key !== key) {
+    const artifacts = compileAdventureSourceTree(files, {
+      mode: "publish",
+      contentVersion: definition.contentVersion,
+      allowedAssetHosts: definition.assetHosts,
+    })
+    kept = { key, artifacts }
+    compiled.set(id, kept)
+  }
+  // A copy, since a game takes sheets from it and changes them.
+  return structuredClone(kept.artifacts)
+}
+
 function compileLocalWikiAdventureRuntime(
   definition: LocalWikiAdventureDefinition,
   files: ReturnType<typeof readLocalWikiAdventureSourceFiles>
 ): { definition: LocalWikiAdventureDefinition; artifacts: RuntimeArtifacts; contentRef: LocalWikiContentRef } {
-  const artifacts = compileAdventureSourceTree(files, {
-    mode: "publish",
-    contentVersion: definition.contentVersion,
-    allowedAssetHosts: definition.assetHosts,
-  })
+  const artifacts = compileOnce(definition, files)
 
   if (artifacts.validationReport.status === "blocked") {
     throw new Error(`${definition.planId} wiki source is not publish-valid: ${JSON.stringify(artifacts.validationReport.summary)}`)
