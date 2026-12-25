@@ -81,6 +81,25 @@
       ]
     },
     {
+      "id": "thalbern",
+      "name": "Thalbern",
+      "role": "Ranger of the Valkarr woods",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+        "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp",
+        "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
+      },
+      "at": [
+        -1.7,
+        9.1
+      ],
+      "facing": [
+        6.8,
+        3.6
+      ]
+    },
+    {
       "id": "forest-drake",
       "name": "The forest drake",
       "role": "Beast",
@@ -158,7 +177,8 @@
         "branka-stoneveil",
         "1749159962941",
         "1749307435667",
-        "milos-radan"
+        "milos-radan",
+        "thalbern"
       ],
       "offset": [
         5.2,
