@@ -90,21 +90,20 @@ export const SQUARED = new Map<string, { at: [number, number]; yaw: number; leng
 export const STEPPED = new Map<string, [number, number]>([["0.05,1.45", [0.06, 1.12]], ["0.55,0.95", [0.8, 0.46]], ["-3.35,3.9", [-3.32, 3.66]], ["-2.6,4.2", [-2.6, 4.34]]])
 
 // What a full house needs that the inn's own plan has not: a table down the window wall with a bench behind it, one
-// between the bar and the fire, one under the south window, and a settle by the door.
+// between the bar and the fire, and a settle each side of the door. Bram greets the party inside the door, so that floor stays clear.
 function crowdIn(company: Patron[], add: (id: string, type: string, more: object) => void, shade: (at: number[], r: number, deep: number) => void, stools: number[][]) {
   const full = company.length > 20
   if (full) {
     add("wyrm-table-window", "wyrmTable", { at: [-5.95, 3.5], yaw: 90, as: { length: 2, width: 0.72, setting: 8 }, laid: "common", candles: 2 })
     add("wyrm-bench-window", "wyrmBench", { at: [-6.65, 3.5], yaw: 90, as: { length: 2.05 } })
     add("wyrm-table-middle", "wyrmTable", { at: [1.3, -0.72], as: { length: 1.3, width: 0.72, setting: 6 }, laid: "common", candles: 1 })
-    add("wyrm-table-south", "wyrmTable", { at: [2.35, 3.95], as: { length: 1.14, width: 0.7, setting: 5 }, laid: "common", candles: 1 })
     add("wyrm-settle-door", "wyrmSettle", { at: [-1.04, 4.72], yaw: 180, as: { style: "slatted", length: 1.6, back: 1.3 } })
+    add("wyrm-settle-south", "wyrmSettle", { at: [2.4, 4.72], yaw: 180, as: { style: "slatted", length: 1.6, back: 1.3 } })
     shade([-5.95, 3.5], 0.9, 0.38)
     shade([1.3, -0.72], 0.6, 0.38)
-    shade([2.35, 3.95], 0.55, 0.38)
   }
   for (const [i, p] of company.entries()) {
-    if (!p.seat || p.at[0] < -6.5 || p.at[1] > 4.6 && p.at[0] < 0) continue
+    if (!p.seat || p.at[0] < -6.5 || p.at[1] > 4.6) continue
     if (stools.some((s) => Math.hypot(s[0] - p.at[0], s[1] - p.at[1]) < 0.12)) continue
     add(`wyrm-stool-${i}`, "wyrmStool", { at: p.at, as: { height: p.seat } })
     shade(p.at, 0.26, 0.35)
@@ -261,7 +260,7 @@ export const WYRM_LOOK: Look = {
   play: true,
   buildId: "opus-5.6",
   wyrmHall: MATERIALS,
-  wyrmCompany: EVENING,
+  wyrmCompany: Object.assign([...EVENING], { quiet: 4.8 }),
   params: { ...ROOM.params, isolight: "1.6", isohaze: "0.08", isofill: "0", figenv: "1.5", figrim: "d8b890,0.05" },
   open: "arrival",
   shots: ROOM.shots,

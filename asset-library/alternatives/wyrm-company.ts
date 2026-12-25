@@ -38,6 +38,9 @@ export type Patron = {
   hair?: string
   hat?: { is: Hat; dye: string }
 }
+// `quiet` is how far the camera is, in metres, before one of the story's own people throws no lamp shadow, or never. Each
+// lamp that throws shadows draws every part of them again, and across a crowded room nobody can tell.
+export type Company = Patron[] & { quiet?: number }
 export type Hat = "cap" | "brim" | "kerchief"
 
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -592,7 +595,7 @@ type Sitter = {
   ball: THREE.Sphere; fade: { value: number }; grip: THREE.Matrix4; fit: THREE.Matrix4; hat?: number; since: number; drawn: boolean; gone: boolean
 }
 
-export async function seatCompany(stage: Stage, company: Patron[], shine: number) {
+export async function seatCompany(stage: Stage, company: Company, shine: number) {
   const renderer = stage.flags.optimized === false ? undefined : stage.renderer
   const group = new THREE.Group()
   group.name = "wyrm-company"
@@ -736,14 +739,38 @@ export async function seatCompany(stage: Stage, company: Patron[], shine: number
   const [frustum, view, eye] = [new THREE.Frustum(), new THREE.Matrix4(), v()]
   let clock = 0
   let first = 3
+  const hushed = new Set<THREE.Object3D>()
+  const holders = new Map<string, THREE.Object3D>()
+  let since = 9
+  const hush = () => {
+    for (const c of stage.cast) {
+      if (!holders.get(c.id)?.parent) {
+        const holder = stage.scene.getObjectByName(`holder:${c.id}`)
+        if (!holder) continue
+        holders.set(c.id, holder)
+      }
+      const far = Math.hypot(c.x - eye.x, c.z - eye.z) > company.quiet!
+      holders.get(c.id)!.traverse((o) => {
+        if (far && o.castShadow) {
+          o.castShadow = false
+          hushed.add(o)
+        } else if (!far && hushed.delete(o)) o.castShadow = true
+      })
+    }
+  }
   const update = (dt: number) => {
     clock += dt
+    since += dt
     const camera = stage.camera
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     eye.copy(camera.position)
     const aim = camera.getWorldDirection(v())
     const cast = stage.cast.filter((c) => stage.isOnStage(c.id))
+    if (company.quiet && since > 0.2) {
+      since = 0
+      hush()
+    }
     for (const [n, s] of sitters.entries()) {
       const [x, z] = s.p.at
       // Someone the story has put on this very spot takes it.
@@ -794,6 +821,7 @@ export async function seatCompany(stage: Stage, company: Patron[], shine: number
   update(0)
   return () => {
     stage.scenery = undefined
+    for (const o of hushed) o.castShadow = true
     group.removeFromParent()
     for (const off of unbind) off()
     for (const { root, mixer } of sitters.flatMap((s) => (s.full ? [s.full, s.plain] : [s.plain]))) {
@@ -850,10 +878,9 @@ export const EVENING: Patron[] = [
   { who: "townswoman", at: [1.64, -1.42], to: [1.64, -0.72], eye: [0.98, -1.42], does: "talk", seat: STOOL, edge: 0.34, coat: DYE.sage, hair: HAIR.chestnut, tall: 1.65 },
   { who: "dwarf-warden", at: [1.62, -0.02], to: [1.62, -0.72], eye: [1.64, -1.42], does: "sup", seat: 0.5, edge: 0.34, tall: 1.36, hair: HAIR.red, hat: { is: "cap", dye: "#3c4a34" } },
   { who: "teamster-tunic", at: [0.98, -0.02], to: [0.98, -0.72], eye: [1.62, -0.02], does: "listen", seat: STOOL, edge: 0.34, coat: DYE.slate, hair: HAIR.sand },
-  // The corner by the south window.
-  { who: "townsman", at: [2.05, 4.64], to: [2.05, 3.95], eye: [1.44, 3.95], does: "talk", seat: STOOL, edge: 0.34, coat: DYE.ochre, legs: DYE.dark, hair: HAIR.grey, hat: { is: "cap", dye: "#6b5a3c" } },
-  { who: "townswoman", at: [1.44, 3.95], to: [2.35, 3.95], eye: [2.05, 4.64], does: "sup", seat: STOOL, edge: 0.34, hair: HAIR.sand, tall: 1.66 },
-  { who: "teamster-tunic", at: [2.65, 4.64], to: [2.65, 3.95], eye: [2.05, 4.64], does: "sup", seat: STOOL, edge: 0.34, coat: DYE.moss, hair: HAIR.black },
+  // The settle by the south window.
+  { who: "townsman", at: [2.08, 4.63], to: [2.16, 3], eye: [2.72, 4.63], does: "back", seat: 0.45, coat: DYE.ochre, legs: DYE.dark, hair: HAIR.grey, hat: { is: "cap", dye: "#6b5a3c" } },
+  { who: "teamster-tunic", at: [2.72, 4.63], to: [2.64, 3], eye: [2.08, 4.63], does: "back", seat: 0.45, coat: DYE.moss, hair: HAIR.black },
   // At the bar.
   { who: "merchant", at: [-2.2, -2.42], to: [-2.2, -3.4], eye: [-1.45, -2.4], does: "lean", edge: 0.42, tall: 1.75 },
   { who: "teamster", at: [-1.45, -2.4], to: [-1.52, -3.4], eye: [-2.2, -2.42], does: "lean", edge: 0.44, coat: DYE.rust, tall: 1.79 },

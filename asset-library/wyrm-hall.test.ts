@@ -64,7 +64,7 @@ for (const inn of INNS) {
     assert.equal(lost.filter((f) => !was(f)).length, 0, JSON.stringify(lost))
     for (const [k, t] of SQUARED) assert.ok(Math.hypot(...k.split(",").map((n, i) => Number(n) - t.at[i])) < 0.31, k)
     const extra = b.footprints.length - a.footprints.length
-    assert.equal(extra, look.wyrmCompany!.length > 20 ? 5 : 0, "a full house adds three tables, a bench and a settle")
+    assert.equal(extra, look.wyrmCompany!.length > 20 ? 5 : 0, "a full house adds two tables, a bench and two settles")
     // Nobody the story places stands in anything new, and every named place is still reached from the door.
     const spots: (Spot & { id: string })[] = [...placed(inn), ...Object.entries(old.marks as Record<string, { at: [number, number] }>).map(([id, m]) => ({ id, x: m.at[0], z: m.at[1] }))]
     for (const p of spots) assert.ok(footprintGap(b.footprints, p.x, p.z) >= Math.min(0.3, footprintGap(a.footprints, p.x, p.z)) - 1e-6, `${p.id} stands ${footprintGap(b.footprints, p.x, p.z).toFixed(2)} m from something solid`)
@@ -81,7 +81,7 @@ for (const inn of INNS) {
       assert.ok(existsSync(`asset-library/characters/${p.who}/character.json`), p.who)
       for (const q of company.slice(i + 1)) assert.ok(Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]) > 0.5, `${p.who} at ${p.at} and ${q.who} at ${q.at}`)
       // On the bench and the settle a body is over its seat. Elsewhere it is clear of what is solid.
-      if (!(p.at[0] < -6.5 || (p.at[1] > 4.6 && p.at[0] < 0))) assert.ok(footprintGap(footprints, p.at[0], p.at[1]) > 0.2, `${p.who} at ${p.at} is ${footprintGap(footprints, p.at[0], p.at[1]).toFixed(2)} m from something solid`)
+      if (!(p.at[0] < -6.5 || p.at[1] > 4.6)) assert.ok(footprintGap(footprints, p.at[0], p.at[1]) > 0.2, `${p.who} at ${p.at} is ${footprintGap(footprints, p.at[0], p.at[1]).toFixed(2)} m from something solid`)
     }
   })
 

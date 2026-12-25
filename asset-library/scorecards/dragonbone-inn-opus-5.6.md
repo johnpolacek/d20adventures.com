@@ -5,7 +5,7 @@
 ## What it is
 
 - A Valkaran drinking hall under the wyrm's own ribs. The beast's back hangs beneath the beams, and its neck comes down the chimney to the skull over the fire.
-- John asked for a packed house, like the inn in a well-known film, and for square, solid tables. Forty-four patrons sit elbow to elbow in the evening and six in the morning.
+- John asked for a packed house, like the inn in a well-known film, and for square, solid tables. Forty-three patrons sit elbow to elbow in the evening and six in the morning.
 - `asset-library/alternatives/wyrm-hall.ts` holds the looks, the materials and the lights. `wyrm-company.ts` seats the patrons, who are figures already on the shelf, dyed and hatted.
 - `packages/stage/src/builders/wyrmhall*.ts` holds the shapes. `scripts/stage-textures-wyrm.mjs` makes the textures. `asset-library/props/wyrm-skull` is the skull, built in local Blender.
 - Marks, cameras, solids and the plan match the set. `asset-library/wyrm-hall.test.ts` checks this.
@@ -29,14 +29,14 @@ Still failing: the pools of light on the floor, the smoked ceiling, the hearth a
 
 ## Cost
 
-`scripts/stage-verify.ts`, every camera with the cast. Other work shared the Mac.
+`scripts/stage-verify.ts --interior`, every camera with the cast and motion. Measured again on 2026-12-25, after the innkeeper's greeting moved to the door and the story's figures were made anew. Other work shared the Mac.
 
 | Tier | Slowest | Most calls | Most triangles |
 |---|---|---|---|
-| Balanced, three scenes | 19.1 fps, Beric in the visitors’ scene | 169 | 1.03M |
-| High, both evenings | 12.5 fps, the skull | 178 | 1.11M |
+| Balanced, two evenings | 40.5 fps | 261, the whole room | 1.64M |
+| High, two evenings | 29.0 fps | 269, the whole room | 1.68M |
 
-Light on every speaker is 64 or more. The empty back room has no shadow-casting lamp, so the interior check marks it.
+Light on every speaker is 66 or more. The south table made way for the greeting, and a settle by the wall seats two of its guests. The story's own people throw lamp shadows only within 4.8 m of the camera, which keeps the full room inside 300 calls. The empty back room has no shadow-casting lamp, so the interior check marks it.
 
 ## Remaining flaws
 
