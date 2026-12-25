@@ -1,0 +1,15 @@
+{
+  "id": "cowl-archer",
+  "name": "Grey archer",
+  "role": "Cowl rogue",
+  "cast": [
+    "cowl-archer"
+  ],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/cowl-archer/front.webp",
+    "back": "/asset-library/characters/cowl-archer/back.webp"
+  }
+}

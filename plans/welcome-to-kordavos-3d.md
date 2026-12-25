@@ -240,7 +240,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 26. The Ambush
 
 - [ ] Played look for `kordavos-ambush-lanes`
-- [ ] Figure: A hooded archer `cowl-archer`
+- [x] Figure: A hooded archer `cowl-archer` ([made for nothing](../asset-library/characters/cowl-archer/build/README.md))
 - [x] Figure: A hooded archer `liora` ([made for nothing](../asset-library/characters/liora/build/README.md))
 - [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-ambush&look=play`
 
