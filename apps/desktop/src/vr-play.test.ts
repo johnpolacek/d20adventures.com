@@ -23,24 +23,20 @@ const controls: VRPlayInput = {
   views: [{ id: "cellar", label: "Cellar" }],
 }
 
-test("the tabletop toggle fits alongside every life-size control, including Leave VR", () => {
-  for (const cameraMode of ["fixed", "director"] as const) {
-    const board = buildVRBoard({ ...controls, cameraMode })
-    const layout = layoutVRBoard(board)
-    assert.deepEqual(layout.buttons.map(b => b.id), ["ctrl:tabletop", "ctrl:camera", "ctrl:narrator", "ctrl:sound", "vr:leave", "tab:play"])
-    for (const { rect: r, id } of layout.buttons) {
-      assert.ok(r.y >= layout.body.y + layout.body.lines.length * layout.body.lineH)
-      assert.ok(r.y + r.h < layout.height - 40)
-      assert.equal(hitTestVRBoard(layout, (r.x + r.w / 2) / layout.width, 1 - (r.y + r.h / 2) / layout.height), id)
+test("the switch between the table and life size is on every tab, and can be pressed", () => {
+  for (const cameraMode of ["tabletop", "director"] as const)
+    for (const tab of ["play", "party", "journal", "controls"] as const) {
+      const layout = layoutVRBoard(buildVRBoard({ ...controls, tab, cameraMode }))
+      assert.deepEqual(layout.toggle.map(b => [b.id, b.active]), [["scale:tabletop", cameraMode === "tabletop"], ["scale:life", cameraMode !== "tabletop"]])
+      for (const { rect: r, id } of [...layout.toggle, ...layout.buttons]) {
+        assert.ok(r.y + r.h < layout.height - 40)
+        assert.equal(hitTestVRBoard(layout, (r.x + r.w / 2) / layout.width, 1 - (r.y + r.h / 2) / layout.height), id)
+      }
     }
-  }
 })
 
-test("tabletop offers a return to life size and tells the new stick controls", () => {
-  const input = { ...controls, cameraMode: "tabletop" } as const
-  const board = buildVRBoard(input)
-  assert.equal(board.buttons[0].label, "Return to Life Size")
-  assert.match(board.body!, /Pan with the left stick/)
+test("tabletop tells the new stick controls", () => {
+  assert.match(buildVRBoard({ ...controls, cameraMode: "tabletop" }).body!, /Pan with the left stick/)
 })
 
 test("every view of the scene is on the panel, a screenful at a time", () => {

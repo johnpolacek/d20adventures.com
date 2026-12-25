@@ -146,7 +146,7 @@ export class Tabletop {
     // Leave about 20 metres of river in view until the player zooms in.
     this.scale = this.depth ? Math.max(16, this.frame.scale) : this.frame.scale
     this.anchor.set(0, 0, -DISTANCE).applyAxisAngle(UP, heading).add(head).setY(HEIGHT)
-    this.boardYaw = heading - 0.98
+    this.boardYaw = heading - 0.6
     this.boardPosition.set(0, 0, -1.3).applyAxisAngle(UP, this.boardYaw).add(head).setY(Math.max(1.45, head.y - 0.06))
     this.base.position.copy(this.anchor)
     this.base.rotation.y = heading

@@ -32,6 +32,7 @@
     "./sound/voices": "./src/sound/voices.ts",
     "./stage/level-up-view": "./src/stage/level-up-view.ts",
     "./stage/reaction-view": "./src/stage/reaction-view.ts",
+    "./stage/card-roll": "./src/stage/card-roll.ts",
     "./stage/roll-pace": "./src/stage/roll-pace.ts",
     "./stage/roll-view": "./src/stage/roll-view.ts",
     "./stage/standing": "./src/stage/standing.ts",

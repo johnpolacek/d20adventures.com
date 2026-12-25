@@ -53,7 +53,6 @@ import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
-import { rattle } from "@d20/ui/sound/dice"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
 import { IconButton, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
@@ -92,6 +91,7 @@ import type { Save } from "../runtime/store"
 import { autopilot, logShot, useAutopilot } from "./autopilot"
 import { HEADSET_BROWSER, VRInvite } from "./vr-invite"
 import { BASIC_MOVES, buildVRBoard, panelLook, useVRVoice, type VRTabId } from "./vr-play"
+import { useVRCardRoll, useVRStoryRoll } from "./vr-roll"
 import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
@@ -632,7 +632,7 @@ export function StagePlay(props: {
   const [vrTab, setVrTab] = useState<VRTabId>("play")
   const [vrJournalIdx, setVrJournalIdx] = useState<number | null>(null)
   // A headset follows the story's shots, as the flat screen does. Stay Put is there for a player who would rather not.
-  const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("director")
+  const [vrCameraMode, setVrCameraMode] = useState<VRCameraMode>("tabletop")
   const lifeCamera = useRef<VRCameraMode>("director")
   const [vrViewPage, setVrViewPage] = useState(0)
   const [vrView, setVrView] = useState<VRStanding>("story")
@@ -2914,6 +2914,18 @@ export function StagePlay(props: {
     () => (stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []),
     [stage]
   )
+  // The page's own roll stands aside while the panel plays it, or each would be thrown and heard twice.
+  const vrStoryRoll = useVRStoryRoll(inVR && on && reading && !opening && !storyWaits ? `${turn?._id}:${paragraph}:${replaySeq}` : null, roll, pace)
+  const vrRoll = useVRCardRoll({
+    id: inVR && mode?.kind === "roll" && (!unseen || held) ? `${held?.turnId ?? turn?._id}:${cardRoller}:${tries}` : null,
+    inside: inVR && !enteringVR,
+    mode: mode?.kind === "roll" ? mode : null,
+    actor: held?.actor ?? cardActor,
+    forced: turn && actor ? save?.rolls?.[`${turn._id}:${actor.id}`] : undefined,
+    pace: cardPace,
+    onRoll: (dice, rerolled, extra) => void makeRoll(dice, rerolled, extra),
+    onContinue: held && !props.busy ? leaveRoll : undefined,
+  })
   const vrBoard = useMemo(
     () =>
       vrCapable && save
@@ -2927,21 +2939,11 @@ export function StagePlay(props: {
             paragraphText: text[paragraph],
             paragraphIndex: paragraph,
             paragraphCount: text.length,
-            paragraphRoll: roll,
+            storyRoll: vrStoryRoll,
             // As on the page, a hero's moves wait until the story before them is told.
             mode: !unseen || busy || held ? mode : null,
             actorName: (held?.actor ?? cardActor)?.name,
-            held: held
-              ? {
-                  actorName: held.actor.name,
-                  dice: held.dice,
-                  modifier: held.roll.modifier,
-                  dc: held.roll.dc,
-                  skill: held.roll.skill,
-                  mode: held.roll.mode,
-                }
-              : undefined,
-            result,
+            cardRoll: !unseen || held ? vrRoll.card : undefined,
             busy: Boolean(busy || props.writing),
             ended: Boolean(ended && !unseen),
             canSkipTurn: Boolean(props.onSkip && humanCount > 1),
@@ -3007,12 +3009,12 @@ export function StagePlay(props: {
       storyWaits,
       text,
       paragraph,
-      roll,
+      vrStoryRoll,
+      vrRoll.card,
       mode,
       unseen,
       held,
       cardActor?.name,
-      result,
       busy,
       props.writing,
       ended,
@@ -3110,9 +3112,9 @@ export function StagePlay(props: {
       else void props.onVote(turn._id, { speakerId: listeningHero.id, stance })
       return
     }
-    if (id === "ctrl:tabletop") {
+    if (id === "scale:tabletop" || id === "scale:life") {
       if (vrCameraMode !== "tabletop") lifeCamera.current = vrCameraMode
-      stage?.setVRCameraMode(vrCameraMode === "tabletop" ? lifeCamera.current : "tabletop")
+      stage?.setVRCameraMode(id === "scale:tabletop" ? "tabletop" : lifeCamera.current)
       return
     }
     if (id === "ctrl:camera") {
@@ -3165,12 +3167,12 @@ export function StagePlay(props: {
       setHitDiceSeen((seen) => (seen.dismissed.includes(hitDiceKey) ? seen : { ...seen, dismissed: [...seen.dismissed, hitDiceKey] }))
       return
     }
-    if ((id === "roll:throw" || id === "roll:inspired") && mode?.kind === "roll" && !held) {
-      rattle()
-      const d1 = 1 + Math.floor(Math.random() * 20)
-      const dice = mode.roll.mode ? [d1, 1 + Math.floor(Math.random() * 20)] : [d1]
-      const rerolled = id === "roll:inspired" ? 1 + Math.floor(Math.random() * 20) : undefined
-      void makeRoll(dice, rerolled)
+    if (id === "roll:throw") return vrRoll.throwIt()
+    if (id === "roll:keep") return vrRoll.keep()
+    if (id === "roll:heroic") return vrRoll.spendHeroic()
+    if (id.startsWith("roll:bardic:")) return vrRoll.spendBardic(id.slice("roll:bardic:".length))
+    if (id.startsWith("unassist:") && props.onAssist) {
+      void applyAssist(id.slice("unassist:".length), true)
       return
     }
     if (id.startsWith("assist:") && props.onAssist) {
@@ -3583,7 +3585,7 @@ export function StagePlay(props: {
                 heading={combatMode ? `Round ${combatRound} · ${shown?.title}` : (shown?.title ?? "")}
                 badge={paragraphBadge}
                 text={text[paragraph]}
-                roll={roll}
+                roll={inVR ? undefined : roll}
                 rollPace={pace}
                 feature={feature}
                 index={paragraph}
@@ -3682,7 +3684,7 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={showPrompt} motion="rise" asChild>
+          <Presence show={showPrompt && !((inVR || inviting) && mode?.kind === "roll")} motion="rise" asChild>
             {mode && (
               <PromptCard
                 key={`${turn?._id}:${(held?.actor ?? actor)?.id}:${mode.kind}:${tries}`}

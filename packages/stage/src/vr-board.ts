@@ -18,6 +18,50 @@ export interface VRBoardButton {
   active?: boolean
   /** Puts the button at one side of the row as a round icon, with the primary button in the middle. */
   side?: "left" | "right"
+  /** The button presses itself: it fills from left to right over this long, from this time on the page's clock. */
+  fill?: VRFill
+}
+
+export interface VRFill {
+  from: number
+  ms: number
+}
+
+export type VRRollPhase = "waiting" | "rolling" | "landed" | "totalled" | "verdict"
+
+/** A dice roll on the panel, as the page's roll card shows it. The words come from the host. */
+export interface VRBoardRoll {
+  /** One throw. A new key throws the dice again. */
+  key: string
+  phase: VRRollPhase
+  /** When the phase began, on the page's clock, and how long the dice tumble in seconds. */
+  since: number
+  seconds: number
+  /** What the GM asks for, above it all. */
+  prompt?: string
+  /** Who rolls what. */
+  heading: string
+  portrait?: string
+  /** What gives it Advantage or Disadvantage, or what it is rolled against. */
+  mode?: { name: string; why?: string }
+  /** The faces rolled, one or two, or a 0 for each die still to roll. */
+  dice: number[]
+  /** Which of the dice counts. */
+  kept: number
+  /** Pressed to throw them. */
+  action?: string
+  fill?: VRFill
+  /** What the die has to show, before the throw. */
+  need?: { number: number; words: string }
+  natural?: number
+  terms: { sign: string; n: number; label?: string }[]
+  total?: number
+  against: { label: string; dc: number }
+  verdict?: { word: string; margin: string; tone: "success" | "failure" | "critical" }
+  golden?: boolean
+  /** What the roll did, once the verdict is in. */
+  notes?: string[]
+  saves?: { successes: number; failures: number }
 }
 
 export interface VRBoardTab {
@@ -34,10 +78,14 @@ export interface VRBoardState {
   hero?: { name: string; line?: string; portrait?: string }
   /** The round buttons at the top right (Party, Journal, Controls). */
   tabs?: VRBoardTab[]
+  /** The switch between two ways to see the scene, over the card's top right corner. */
+  toggle?: VRBoardButton[]
   eyebrow?: string
+  /** Not drawn over a roll, which has a heading of its own. */
   title: string
-  /** How a roll came out, which colors the title. */
-  tone?: "success" | "failure" | "critical"
+  roll?: VRBoardRoll
+  /** A quiet line where the buttons go, while there is nothing to press. */
+  note?: string
   body?: string
   /** Sets the body from the left, for lists and long reading. */
   flushLeft?: boolean
@@ -78,7 +126,7 @@ export interface Rect {
 export interface LaidOutButton extends VRBoardButton {
   rect: Rect
   lines: string[]
-  shape: "epic" | "round" | "plain" | "view"
+  shape: "epic" | "round" | "plain" | "view" | "toggle"
 }
 
 export interface LaidOutTab extends VRBoardTab {
@@ -92,9 +140,24 @@ export interface LaidOutText {
   lineH: number
 }
 
+export interface LaidOutRoll {
+  prompt: LaidOutText
+  headingY: number
+  modeY: number
+  dice: Rect[]
+  sumY: number
+  verdictY: number
+  marginY: number
+  notes: LaidOutText
+}
+
 export interface VRBoardLayout {
   width: number
   height: number
+  toggle: LaidOutButton[]
+  roll: LaidOutRoll | null
+  /** What a press on the dice does, while they are still to throw. */
+  throws?: string
   tabs: LaidOutTab[]
   eyebrowY: number | null
   title: LaidOutText
@@ -134,6 +197,7 @@ const VIEW_GAP = 8
 export const VIEW_SLOTS = VIEW_COLS * 2
 const TITLE_SIZES = [44, 38, 32]
 const BODY_SIZES = [30, 26, 23]
+const TOGGLE = { w: 138, h: 54, y: 9 }
 
 const guess: Measure = (text, face, size) => text.length * size * (face === "display" ? 0.62 : 0.52)
 
@@ -159,6 +223,37 @@ export function wrapText(text: string, max: number, maxLines: number, width: (li
   return out
 }
 
+// A roll, from the top down. Everything it will show has its place from the start, so the die never moves as words arrive.
+function layoutRoll(roll: VRBoardRoll, top: number, end: number, measure: Measure): LaidOutRoll {
+  const prompt = { size: 24, lineH: 33, y: top, lines: roll.prompt ? wrapText(roll.prompt, SAY_W, 2, (line) => measure(line, "serif", 24)) : [] }
+  let y = top + prompt.lines.length * prompt.lineH + (prompt.lines.length ? 8 : 0)
+  const headingY = y + 20
+  y += 42
+  const modeY = y + 12
+  if (roll.mode) y += 28
+  const under = 24 + 60 + 58 + 28 + 32
+  const size = Math.max(104, Math.min(196, end - y - under))
+  const between = 28
+  const wide = roll.dice.length * size + (roll.dice.length - 1) * between
+  const dice = roll.dice.map((_, i) => ({ x: MID - wide / 2 + i * (size + between), y, w: size, h: size }))
+  y += size + 24
+  const sumY = y + 30
+  y += 60
+  const verdictY = y + 30
+  y += 58
+  const marginY = y + 14
+  y += 28
+  const notes = { size: 22, lineH: 28, y, lines: roll.notes?.length ? wrapText(roll.notes.join("  ·  "), INNER_W, Math.max(1, Math.floor((end - y) / 28)), (line) => measure(line, "serif", 22)) : [] }
+  return { prompt, headingY, modeY, dice, sumY, verdictY, marginY, notes }
+}
+
+/** Whether the panel is still moving, so it is drawn again without anything new to say. */
+export function boardMoves(state: VRBoardState, now: number) {
+  const { roll } = state
+  if (roll && roll.phase !== "waiting" && roll.phase !== "rolling" && now - roll.since < 700) return true
+  return Boolean(roll?.fill || state.buttons.some((b) => b.fill))
+}
+
 /** Pure layout for the VR board so hit-testing and rendering share exact rects and can be tested without a canvas. */
 export function layoutVRBoard(state: VRBoardState, measure: Measure = guess): VRBoardLayout {
   const { width, height } = BOARD_CANVAS
@@ -169,11 +264,18 @@ export function layoutVRBoard(state: VRBoardState, measure: Measure = guess): VR
     rect: { x: width - PAD - (tabCount - i) * ROUND - (tabCount - 1 - i) * GAP, y: HEAD_Y, w: ROUND, h: ROUND },
   }))
 
+  const toggle = (state.toggle ?? []).map((btn, i, all) => ({
+    ...btn,
+    shape: "toggle" as const,
+    lines: [btn.label],
+    rect: { x: width - 8 - (all.length - i) * TOGGLE.w, y: TOGGLE.y, w: TOGGLE.w, h: TOGGLE.h },
+  }))
+
   // The buttons, from the bottom up.
   const buttons: LaidOutButton[] = []
   let buttonsTop = BUTTONS_END
   const aside = state.buttons.filter((b) => b.side)
-  if (aside.length || state.buttons.length === 1) {
+  if (aside.length || (state.buttons.length === 1 && state.buttons[0].variant !== "subtle")) {
     buttonsTop -= EPIC_H
     for (const btn of state.buttons.filter((b) => !b.side)) {
       const w = Math.min(560, Math.max(230, measure(btn.label, "display", 30) + (btn.after ? 42 : 0) + 100))
@@ -224,6 +326,11 @@ export function layoutVRBoard(state: VRBoardState, measure: Measure = guess): VR
     sayEnd = top - 28
   }
 
+  // A roll keeps the row under it, for the button that comes with its verdict.
+  const roll = state.roll ? layoutRoll(state.roll, SAY_TOP + (state.eyebrow ? 32 : 0), Math.min(sayEnd, BUTTONS_END - EPIC_H - 14), measure) : null
+  if (roll)
+    return { width, height, toggle, tabs, roll, throws: state.roll?.action, eyebrowY: state.eyebrow ? SAY_TOP - 4 : null, title: { lines: [], y: 0, size: 0, lineH: 0 }, badgeY: null, body: { lines: [], y: 0, size: 0, lineH: 0 }, views, buttons }
+
   // The words, in the middle of what is left. A long title or a long paragraph is set smaller before it is cut.
   const fits = TITLE_SIZES.find((size) => measure(state.title, "display", size) <= INNER_W - 20)
   const titleSize = fits ?? TITLE_SIZES[TITLE_SIZES.length - 1]
@@ -249,7 +356,7 @@ export function layoutVRBoard(state: VRBoardState, measure: Measure = guess): VR
   const badgeY = state.badge ? y + 8 : null
   if (state.badge) y += 56
 
-  return { width, height, tabs, eyebrowY, title: { ...title, y: titleY }, badgeY, body: { ...body, y: y + 12 }, views, buttons }
+  return { width, height, toggle, tabs, roll, eyebrowY, title: { ...title, y: titleY }, badgeY, body: { ...body, y: y + 12 }, views, buttons }
 }
 
 /** Converts normalized UV coordinates (Three.js plane UV: u left->right, v bottom->top) to a hovered tab or button id. */
@@ -258,7 +365,9 @@ export function hitTestVRBoard(layout: VRBoardLayout, u: number, v: number): str
   const px = u * layout.width
   const py = (1 - v) * layout.height
   if (py > CARD_END) return BOARD_GRAB
-  const on = [...layout.tabs, ...layout.views, ...layout.buttons].find(({ rect: r }) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h)
+  const within = (r: Rect) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h
+  if (layout.throws && layout.roll?.dice.some(within)) return layout.throws
+  const on = [...layout.toggle, ...layout.tabs, ...layout.views, ...layout.buttons].find(({ rect }) => within(rect))
   return on && !("disabled" in on && on.disabled) ? on.id : null
 }
 
@@ -267,6 +376,10 @@ const SOFT_GOLD = "#fef3c7"
 const EDGE = "rgba(255, 255, 255, 0.25)"
 const NAVY = "#172554"
 const TONES = { success: "#b7d38a", failure: "#e39a7c", critical: "#ffd88a" }
+const MUTED = "#a6a58c"
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+// Past its mark and back to it, as the page's verdict falls.
+const slam = (t: number) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2
 
 /** Draws the VR board onto a 2D canvas context. `picture` gives an image once it has come, or null until then. */
 export function drawVRBoard(
@@ -275,7 +388,8 @@ export function drawVRBoard(
   layout: VRBoardLayout,
   hoveredId: string | null,
   look: VRBoardLook = PLAIN_LOOK,
-  picture: (url: string | undefined) => HTMLImageElement | null = () => null
+  picture: (url: string | undefined) => HTMLImageElement | null = () => null,
+  now = 0
 ) {
   const box = (r: Rect, radius: number) => {
     g.beginPath()
@@ -328,6 +442,241 @@ export function drawVRBoard(
     g.strokeStyle = lit ? GOLD : "#fff"
     if (d) icon(d, r.x + r.w / 2 - 14, r.y + r.h / 2 - 14, 28)
     g.globalAlpha = 1
+  }
+
+  const filled = (fill: VRFill) => clamp01((now - fill.from) / fill.ms)
+
+  const drawRoll = (roll: VRBoardRoll, at: LaidOutRoll) => {
+    const { phase } = roll
+    const made = phase !== "waiting"
+    const landed = made && phase !== "rolling"
+    const summed = phase === "totalled" || phase === "verdict"
+    const t = Math.max(0, now - roll.since) / 1000
+    const tone = roll.verdict ? TONES[roll.verdict.tone] : SOFT_GOLD
+    g.textAlign = "center"
+    g.fillStyle = "#fff"
+    font("serif", at.prompt.size)
+    at.prompt.lines.forEach((line, i) => g.fillText(line, MID, at.prompt.y + (i + 0.5) * at.prompt.lineH, INNER_W))
+
+    // Who rolls what, and what helps or hinders it.
+    font("serif", 28)
+    const face = picture(roll.portrait)
+    const more = face ? 50 : 0
+    const said = Math.min(INNER_W - more, g.measureText(roll.heading).width)
+    g.fillText(roll.heading, MID + more / 2, at.headingY, INNER_W - more)
+    if (face) {
+      const x = MID - (said + more) / 2 + 19
+      g.save()
+      g.beginPath()
+      g.arc(x, at.headingY, 19, 0, Math.PI * 2)
+      g.clip()
+      const side = Math.min(face.naturalWidth, face.naturalHeight) * 0.7
+      g.drawImage(face, (face.naturalWidth - side) / 2, 0, side, side, x - 19, at.headingY - 19, 38, 38)
+      g.restore()
+      g.beginPath()
+      g.arc(x, at.headingY, 19, 0, Math.PI * 2)
+      g.lineWidth = 1.5
+      g.strokeStyle = GOLD
+      g.stroke()
+    }
+    if (roll.mode) {
+      const why = roll.mode.why ? ` · ${roll.mode.why}` : ""
+      const bold = `600 22px ${look.serif}`
+      const slant = `italic 400 22px ${look.serif}`
+      g.font = bold
+      const nameW = g.measureText(roll.mode.name).width
+      g.font = slant
+      const whyW = Math.min(INNER_W - nameW, g.measureText(why).width)
+      g.textAlign = "left"
+      g.fillStyle = MUTED
+      g.fillText(why, MID - (nameW + whyW) / 2 + nameW, at.modeY, INNER_W - nameW)
+      g.font = bold
+      g.fillStyle = GOLD
+      g.fillText(roll.mode.name, MID - (nameW + whyW) / 2, at.modeY)
+    }
+
+    // Under each die, a pool of light that takes the verdict's color, and its shadow. The dice stand out from the panel.
+    at.dice.forEach((r, i) => {
+      const lit = landed && i === roll.kept
+      const x = r.x + r.w / 2
+      const y = r.y + r.h / 2
+      const pool = (cy: number, rx: number, ry: number, color: string, clear: string) => {
+        g.save()
+        g.translate(x, cy)
+        g.scale(1, ry / rx)
+        const glow = g.createRadialGradient(0, 0, 0, 0, 0, rx)
+        glow.addColorStop(0, color)
+        glow.addColorStop(1, clear)
+        g.fillStyle = glow
+        g.fillRect(-rx, -rx, rx * 2, rx * 2)
+        g.restore()
+      }
+      pool(r.y + r.h + 2, r.w * 0.78, 38, lit ? `${tone}8c` : `${SOFT_GOLD}40`, `${lit ? tone : SOFT_GOLD}00`)
+      pool(r.y + r.h, r.w * 0.42, 14, "#000000dd", "#00000000")
+      if (lit && roll.golden && phase === "verdict") {
+        g.save()
+        g.translate(x, y)
+        g.rotate((1 - (1 - clamp01(t / 5)) ** 2) * (Math.PI / 2))
+        const rays = g.createRadialGradient(0, 0, r.w * 0.3, 0, 0, r.w * 0.72)
+        rays.addColorStop(0, "rgba(255, 216, 138, 0.42)")
+        rays.addColorStop(1, "rgba(255, 216, 138, 0)")
+        g.fillStyle = rays
+        for (let k = 0; k < 12; k++) {
+          g.beginPath()
+          g.moveTo(0, 0)
+          g.arc(0, 0, r.w * 0.72, (k * Math.PI) / 6, (k * Math.PI) / 6 + 0.2)
+          g.fill()
+        }
+        g.restore()
+      }
+      const ring = (radius: number, color: string, width: number) => {
+        g.beginPath()
+        g.arc(x, y, radius, 0, Math.PI * 2)
+        g.lineWidth = width
+        g.strokeStyle = color
+        g.stroke()
+      }
+      if (lit && t < 0.55 && (phase === "landed" || (roll.golden && phase === "verdict"))) {
+        const k = t / 0.55
+        g.globalAlpha = 1 - k
+        ring((r.w / 2) * (0.5 + 1.1 * k), tone, 4)
+        g.globalAlpha = 1
+      }
+      if (!made && roll.action) {
+        const hovered = hoveredId === roll.action
+        ring(r.w / 2 + 4, hovered ? GOLD : "rgba(252, 211, 77, 0.55)", hovered ? 4 : 2)
+        if (roll.fill) {
+          g.beginPath()
+          g.arc(x, y, r.w / 2 + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * filled(roll.fill))
+          g.lineWidth = 7
+          g.strokeStyle = GOLD
+          g.stroke()
+        }
+      }
+    })
+    if (!made && roll.action) {
+      const last = at.dice[0]
+      g.textAlign = "center"
+      font("sans", 21, 500)
+      g.letterSpacing = "2.8px"
+      g.fillStyle = GOLD
+      g.fillText("ROLL", MID, last.y + last.h + 14)
+      g.letterSpacing = "0px"
+    }
+
+    // What the die has to show. After it: natural + modifier + the dice added = total. Both beside the number to beat.
+    type Part = { text: string; font: string; color: string; gap: number }
+    const parts: Part[] = []
+    const add = (text: string, size: number, color: string, gap: number, weight = 600, family: "serif" | "sans" = "serif") => parts.push({ text, font: `${weight} ${size}px ${look[family]}`, color, gap })
+    if (!made && roll.need) {
+      add("Roll", 28, "#fff", 0, 400)
+      add(String(roll.need.number), 40, GOLD, 11, 700)
+      add(roll.need.words, 28, "#fff", 11, 400)
+    } else {
+      add(landed ? String(roll.natural) : "?", 40, landed ? "#fff" : "rgba(255, 255, 255, 0.3)", 0)
+      if (summed || !made)
+        for (const term of roll.terms) {
+          add(term.sign, 32, MUTED, 14)
+          add(String(term.n), 40, term.label ? GOLD : "#fff", 12)
+          if (term.label) add(term.label.toUpperCase(), 17, MUTED, 8, 500, "sans")
+        }
+      if (summed && roll.total !== undefined) {
+        const up = phase === "totalled" ? clamp01(t / 0.3) : 1
+        add("=", 32, MUTED, 14)
+        add(String(Math.round((roll.natural ?? 0) + (roll.total - (roll.natural ?? 0)) * up)), 60, GOLD, 14, 700)
+      }
+    }
+    const widths = parts.map((part) => {
+      g.font = part.font
+      return part.gap + g.measureText(part.text).width
+    })
+    font("sans", 19)
+    const labelW = g.measureText(roll.against.label).width
+    font("serif", 30, 600)
+    const dcW = g.measureText(String(roll.against.dc)).width
+    const chip = labelW + dcW + 36
+    let x = MID - (widths.reduce((a, b) => a + b, 0) + 22 + chip) / 2
+    g.textAlign = "left"
+    parts.forEach((part, i) => {
+      g.font = part.font
+      g.fillStyle = part.color
+      g.fillText(part.text, x + part.gap, at.sumY)
+      x += widths[i]
+    })
+    x += 22
+    box({ x, y: at.sumY - 23, w: chip, h: 44 }, 4)
+    g.lineWidth = 1.5
+    g.strokeStyle = EDGE
+    g.stroke()
+    g.fillStyle = MUTED
+    font("sans", 19)
+    g.fillText(roll.against.label, x + 14, at.sumY)
+    g.fillStyle = "#fff"
+    font("serif", 30, 600)
+    g.fillText(String(roll.against.dc), x + 22 + labelW, at.sumY)
+
+    // The verdict, slammed in between two rules, and by how much it was made or missed.
+    if (phase === "verdict" && roll.verdict) {
+      const { word, margin } = roll.verdict
+      const k = clamp01(t / 0.4)
+      const from = roll.golden ? 2.7 : 1.7
+      g.save()
+      g.translate(MID, at.verdictY)
+      const size = from + (1 - from) * slam(k)
+      g.scale(size, size)
+      g.globalAlpha = k
+      g.textAlign = "center"
+      font("display", 46, 700)
+      g.letterSpacing = "1.5px"
+      g.fillStyle = tone
+      g.shadowColor = `${tone}8c`
+      g.shadowBlur = 26
+      const text = word.toUpperCase()
+      const half = g.measureText(text).width / 2
+      g.fillText(text, 0, 0, INNER_W - 240)
+      g.restore()
+      const w = 100 * (1 - (1 - clamp01((t - 0.12) / 0.6)) ** 3)
+      for (const side of [-1, 1]) {
+        const near = MID + side * (half + 30)
+        const line = g.createLinearGradient(near, 0, near + side * 100, 0)
+        line.addColorStop(0, tone)
+        line.addColorStop(1, `${tone}00`)
+        g.fillStyle = line
+        g.fillRect(side < 0 ? near - w : near, at.verdictY - 1, w, 2)
+      }
+      g.textAlign = "center"
+      g.font = `italic 400 23px ${look.serif}`
+      g.fillStyle = "#c9c5b2"
+      g.fillText(margin, MID, at.marginY, INNER_W)
+      g.fillStyle = "#fff"
+      font("serif", at.notes.size)
+      at.notes.lines.forEach((line, i) => g.fillText(line, MID, at.notes.y + (i + 0.5) * at.notes.lineH, INNER_W))
+    }
+
+    // A dying hero's saves, in the margin's place until there is one.
+    if (roll.saves && !(phase === "verdict" && roll.verdict?.margin)) {
+      const marks = (from: number, count: number, color: string) => {
+        for (let i = 0; i < 3; i++) {
+          g.save()
+          g.translate(from + i * 26, at.marginY)
+          g.rotate(Math.PI / 4)
+          g.lineWidth = 2
+          g.strokeStyle = g.fillStyle = color
+          if (i < count) g.fillRect(-7, -7, 14, 14)
+          g.strokeRect(-7, -7, 14, 14)
+          g.restore()
+        }
+      }
+      font("sans", 18, 500)
+      g.fillStyle = MUTED
+      g.textAlign = "right"
+      g.fillText("SUCCESSES", MID - 104, at.marginY + 1)
+      marks(MID - 84, roll.saves.successes, TONES.success)
+      marks(MID + 32, roll.saves.failures, TONES.failure)
+      g.fillStyle = MUTED
+      g.textAlign = "left"
+      g.fillText("FAILURES", MID + 104, at.marginY + 1)
+    }
   }
 
   g.clearRect(0, 0, layout.width, layout.height)
@@ -398,6 +747,34 @@ export function drawVRBoard(
     g.stroke()
   }
 
+  // The two ways to see the scene, as one switch.
+  const [one] = layout.toggle
+  if (one) {
+    const all = { ...one.rect, w: one.rect.w * layout.toggle.length }
+    box(all, all.h / 2)
+    g.fillStyle = "#0b0a09"
+    g.fill()
+    g.lineWidth = 2
+    g.strokeStyle = "rgba(252, 211, 77, 0.38)"
+    g.stroke()
+    for (const btn of layout.toggle) {
+      const r = btn.rect
+      const hovered = btn.id === hoveredId
+      if (btn.active || hovered) {
+        box({ x: r.x + 5, y: r.y + 5, w: r.w - 10, h: r.h - 10 }, r.h / 2)
+        g.fillStyle = btn.active ? NAVY : "rgba(255, 255, 255, 0.08)"
+        g.fill()
+        g.lineWidth = 1.5
+        g.strokeStyle = btn.active ? GOLD : EDGE
+        g.stroke()
+      }
+      g.textAlign = "center"
+      g.fillStyle = btn.active ? SOFT_GOLD : hovered ? "#fff" : "#bfc5b9"
+      font("sans", 21, 500)
+      g.fillText(btn.label, r.x + r.w / 2, r.y + r.h / 2 + 1, r.w - 24)
+    }
+  }
+
   for (const tab of layout.tabs) {
     round(tab.rect, tab.icon, Boolean(tab.active) || tab.id === hoveredId)
     if (tab.id === hoveredId) named(tab.label, tab.rect)
@@ -417,7 +794,17 @@ export function drawVRBoard(
     g.fillRect(MID - half - 48, y - 1, 34, 2)
     g.fillRect(MID + half + 14, y - 1, 34, 2)
   }
-  g.fillStyle = state.tone ? TONES[state.tone] : SOFT_GOLD
+  if (state.roll && layout.roll) drawRoll(state.roll, layout.roll)
+  if (state.note) {
+    font("sans", 20, 500)
+    g.textAlign = "center"
+    g.letterSpacing = "2.8px"
+    g.fillStyle = GOLD
+    g.fillText(state.note.toUpperCase(), MID, BUTTONS_END - EPIC_H / 2, INNER_W)
+    g.letterSpacing = "0px"
+  }
+  g.textAlign = "center"
+  g.fillStyle = SOFT_GOLD
   font("display", layout.title.size)
   layout.title.lines.forEach((line, i) => g.fillText(line, MID, layout.title.y + (i + 0.5) * layout.title.lineH, INNER_W))
 
@@ -498,6 +885,10 @@ export function drawVRBoard(
       bevel.addColorStop(1, "rgba(0, 0, 0, 0.45)")
       g.fillStyle = bevel
       g.fillRect(x, y, w, h)
+      if (btn.fill) {
+        g.fillStyle = "rgba(0, 0, 0, 0.3)"
+        g.fillRect(x, y, w * filled(btn.fill), h)
+      }
       g.restore()
       box({ x: x + 1, y: y + 1, w: w - 2, h: h - 2 }, h / 2)
       g.lineWidth = 2
@@ -524,6 +915,10 @@ export function drawVRBoard(
     box({ x: x + 1, y: y + 1, w: w - 2, h: h - 2 }, 3)
     g.fillStyle = hovered ? "#1e3a8a" : btn.variant === "subtle" ? "rgba(255, 255, 255, 0.05)" : NAVY
     g.fill()
+    if (btn.fill) {
+      g.fillStyle = "rgba(252, 211, 77, 0.2)"
+      g.fillRect(x + 2, y + 2, (w - 4) * filled(btn.fill), h - 4)
+    }
     g.lineWidth = 2
     g.strokeStyle = hovered || btn.active ? GOLD : lit ? "rgba(252, 211, 77, 0.6)" : EDGE
     g.stroke()

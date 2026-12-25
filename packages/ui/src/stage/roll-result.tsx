@@ -26,20 +26,14 @@ import { AutoRollFill, useAutoRoll } from "./auto-roll"
 import { rattle, verdict as sound, type Verdict } from "../sound/dice"
 import { criticalMoment } from "../sound/moments"
 import { eyebrow, useShort } from "./hud"
-import type { RollPace } from "./roll-pace"
+import { QUICK, ROLL_AT, type RollPace } from "./roll-pace"
 import type { RollPhase } from "./roll-phase"
 import { DeathSaveMarks, RollDetails } from "./roll-parts"
 import { againstLabel, askSpeech, isCritical, isGolden, marginText, modeName, type RollAsk, type RollView, rollHeading, rollNeed, rollSpeech, verdictOf } from "./roll-view"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS, ROLL_WAITING } from "./roll-tones"
 
-// When each part arrives, in seconds from the throw: the die lands, the total follows, then the verdict, which is
-// given a moment.
-const LAND = 1.25
-const TOTAL = LAND + 0.35
-const VERDICT = TOTAL + 0.45
+const { land: LAND, total: TOTAL, verdict: VERDICT } = ROLL_AT
 const HOLD = 0.9
-// A quick roll plays this many times faster.
-const QUICK = 1.75
 // A tap this soon after the throw is the throw's own, not one to cut the roll short.
 const TAP_AFTER = 0.25
 export const ROLL_SECONDS = VERDICT + HOLD

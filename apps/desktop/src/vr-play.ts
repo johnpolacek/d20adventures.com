@@ -1,11 +1,11 @@
 import type { VRBoardButton, VRBoardLook, VRBoardState, VRBoardTab, VRCameraMode, VRStanding } from "@d20/stage"
-import { VIEW_SLOTS } from "@d20/stage/vr-board"
+import { type VRBoardRoll, VIEW_SLOTS } from "@d20/stage/vr-board"
 import type { VoteStance } from "@d20/gm-core/host/conversation-votes"
 import type { CardMode, CardTarget } from "@d20/ui/stage/prompt-card"
-import { keptDie, type RollView } from "@d20/ui/stage/roll-view"
 import { BookOpen, ChevronLeft, ChevronRight, ChevronsRight, Eye, Gamepad2, MessageSquare, Play, Users } from "@d20/ui/pen-icons"
 import { titleCase } from "@d20/ui/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { VRCardRoll } from "./vr-roll"
 
 export type VRTabId = "play" | "party" | "chat" | "journal" | "controls"
 
@@ -218,11 +218,12 @@ export interface VRPlayInput {
   paragraphText?: string
   paragraphIndex: number
   paragraphCount: number
-  paragraphRoll?: RollView
+  // The paragraph is a roll, which is shown in place of its words.
+  storyRoll?: VRBoardRoll
   mode: CardMode | null
   actorName?: string
-  held?: { actorName: string; dice: number[]; modifier: number; dc: number; skill: string; mode?: "advantage" | "disadvantage" }
-  result?: RollView
+  // The player's own roll, to make or made.
+  cardRoll?: VRCardRoll
   busy?: boolean
   ended?: boolean
   canSkipTurn?: boolean
@@ -256,20 +257,9 @@ export interface VRPlayInput {
   paused?: boolean
 }
 
-function signed(n: number) {
-  return n >= 0 ? `+${n}` : `${n}`
-}
-
 function short(text: string, max = 38) {
   const clean = text.trim().replace(/\s+/g, " ")
   return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`
-}
-
-function summarizeRoll(roll: RollView): string {
-  const verdict = roll.critical ? "Critical Hit!" : roll.success ? "Success" : "Failed"
-  const parts = [`${roll.character}: ${roll.check} · ${roll.total} vs ${roll.dc} (${verdict})`]
-  if (roll.taken !== undefined) parts.push(`${roll.taken} damage`)
-  return parts.join(" · ")
 }
 
 // The menu at the card's top. The card itself is Play, so a lit button goes back to it.
@@ -310,8 +300,13 @@ export function buildVRBoard(input: VRPlayInput): VRBoardState {
   const hero = input.party.find((h) => h.active) ?? input.party[0]
   const board = currentTab(input)
   board.hero = hero ? { name: hero.name, line: heroLine(hero), portrait: hero.portrait } : { name: input.adventureTitle }
-  if (input.tab === "play") board.views = viewButtons(input)
-  else board.flushLeft = true
+  board.toggle = [
+    { id: "scale:tabletop", label: "Tabletop", active: input.cameraMode === "tabletop" },
+    { id: "scale:life", label: "Life Size", active: input.cameraMode !== "tabletop" },
+  ]
+  if (input.tab !== "play") board.flushLeft = true
+  // The views are places to stand, so the table has none, and a roll takes their room.
+  else if (input.cameraMode !== "tabletop" && !board.roll) board.views = viewButtons(input)
   if (input.cameraMode === "tabletop" && hero) board.sheet = hero
   return board
 }
@@ -431,9 +426,7 @@ function currentTab(input: VRPlayInput): VRBoardState {
 
   // ── CONTROLS TAB ──
   if (input.tab === "controls") {
-    const buttons: VRBoardButton[] = [
-      { id: "ctrl:tabletop", label: tabletop ? "Return to Life Size" : "Tabletop Diorama", variant: "primary" },
-    ]
+    const buttons: VRBoardButton[] = []
     if (!tabletop) {
       buttons.push({ id: "ctrl:camera", label: input.cameraMode === "fixed" ? "Camera: Stay Put" : "Camera: Follow the Story" })
     }
@@ -446,7 +439,7 @@ function currentTab(input: VRPlayInput): VRBoardState {
       tabs,
       eyebrow: "VR Settings & Camera",
       title: "Headset Controls",
-      badge: tabletop ? "Tabletop Diorama" : input.cameraMode === "fixed" ? "Stay Put keeps you in place between shots." : "Follow the Story fades from shot to shot.",
+      badge: tabletop ? "The scene stands on the table as miniatures." : input.cameraMode === "fixed" ? "Stay Put keeps you in place between shots." : "Follow the Story fades from shot to shot.",
       body: tabletop
         ? "Pan with the left stick. Push the right stick sideways to rotate or up and down to zoom. Press B or Y to recenter the table.\nPoint and pull the trigger to choose a figure or place. Press Grip to hide or show this panel."
         : "Walk with the left stick. Use the right stick to turn or change views.\nPress Grip to hide or show this panel. Hold Grip on it, or drag it by any empty part, to move it. The stick then brings it nearer or sizes it.",
@@ -521,8 +514,7 @@ function currentTab(input: VRPlayInput): VRBoardState {
       tabs,
       eyebrow: input.combatRound ? `Round ${input.combatRound}` : input.adventureTitle,
       title: titleCase(input.sceneTitle || input.adventureTitle),
-      badge: input.paragraphRoll ? summarizeRoll(input.paragraphRoll) : undefined,
-      body: input.paragraphText,
+      ...(input.storyRoll ? { roll: input.storyRoll } : { body: input.paragraphText }),
       progress: { at: input.paragraphIndex, of: input.paragraphCount },
       primaryId: "read:next",
       buttons: [
@@ -535,55 +527,35 @@ function currentTab(input: VRPlayInput): VRBoardState {
   }
 
   // 5. Dice roll (pending, resolving, or resolved)
-  if (input.mode?.kind === "roll") {
-    const r = input.mode.roll
-    if (input.held && input.result) {
-      const verdict = input.result.critical ? "Critical!" : input.result.success ? "Success!" : "Failed:"
-      return {
-        tabs,
-        eyebrow: `${input.held.actorName} · ${r.skill}`,
-        title: `${verdict} ${input.result.total} vs ${input.held.dc}`,
-        tone: input.result.critical ? "critical" : input.result.success ? "success" : "failure",
-        badge: `Natural ${input.result.natural} ${signed(input.held.modifier)} = ${input.result.total}`,
-        body: input.result.taken !== undefined ? `Dealt ${input.result.taken} damage.` : "Ready to continue the story.",
-        urgent: true,
-        primaryId: "roll:continue",
-        buttons: [
-          { id: "roll:continue", label: "Continue", variant: "primary", after: ChevronRight.d },
-        ],
-      }
-    }
-    if (input.held) {
-      const die = keptDie(input.held.mode, input.held.dice)
-      return {
-        tabs,
-        eyebrow: `${input.held.actorName} · ${r.skill}`,
-        title: `Rolled ${die} ${signed(input.held.modifier)} = ${die + input.held.modifier}`,
-        badge: `Against ${r.kind === "attack" ? "AC" : "DC"} ${input.held.dc}`,
-        body: "Waiting for the Game Master to resolve the roll…",
-        idle: true,
-        buttons: [],
-      }
-    }
-    const modeTag = r.mode ? ` · ${r.mode === "advantage" ? "Advantage" : "Disadvantage"}` : ""
-    const targetLabel = r.target ? ` vs ${r.target}` : ""
-    const buttons: VRBoardButton[] = [{ id: "roll:throw", label: "Roll d20", variant: "primary" }]
-    if (r.inspiration) {
-      buttons.push({ id: "roll:inspired", label: "Roll with Inspiration" })
-    }
-    if (r.assists?.length) {
-      r.assists.slice(0, 2).forEach((a) => {
-        buttons.push({ id: `assist:${a.id}`, label: short(`${a.byName}: ${a.label}`, 30) })
-      })
+  if (input.cardRoll) {
+    const { title, roll, resolving, asking, leave } = input.cardRoll
+    const buttons: VRBoardButton[] = []
+    let primaryId = roll.action
+    if (asking) {
+      primaryId = "roll:keep"
+      buttons.push({ id: "roll:keep", label: "Keep the Roll", fill: asking.fill })
+      for (const a of asking.bardic) buttons.push({ id: `roll:bardic:${a.id}`, label: a.label, variant: "primary" })
+      if (asking.heroic) buttons.push({ id: "roll:heroic", label: "Spend Heroic Inspiration", variant: "primary" })
+    } else if (leave) {
+      primaryId = "roll:continue"
+      buttons.push({ id: "roll:continue", label: "Continue", variant: "primary", after: ChevronRight.d, fill: leave.fill })
+    } else if (roll.phase === "waiting" && input.mode?.kind === "roll") {
+      for (const a of input.mode.roll.appliedAssists ?? [])
+        buttons.push(
+          a.kind === "help"
+            ? { id: `unassist:${a.id}`, label: `Remove Help · ${a.byName.split(" ")[0]}`, variant: "subtle", active: true }
+            : { id: `applied:${a.id}`, label: `${a.kind === "guidance" ? `Guidance · ${a.byName.split(" ")[0]}` : "Bardic Inspiration"} (+${a.bonus ?? 1})`, variant: "subtle", disabled: true }
+        )
+      for (const a of input.mode.roll.assists ?? []) buttons.push({ id: `assist:${a.id}`, label: short(a.label, 34), variant: "subtle" })
     }
     return {
       tabs,
-      eyebrow: `${input.actorName ?? "Your Hero"} · ${r.kind === "attack" ? "Attack Roll" : r.kind === "death" ? "Death Save" : "Check"}`,
-      title: `${r.skill}${targetLabel}`,
-      badge: `${r.kind === "attack" ? "AC" : "DC"} ${r.dc} · Modifier ${signed(r.modifier)}${modeTag}`,
-      body: r.reasons?.length ? r.reasons.join(" · ") : "Press A or pull the trigger on Roll d20.",
+      eyebrow: title,
+      title: roll.heading,
+      roll,
       urgent: true,
-      primaryId: "roll:throw",
+      note: resolving ? "The GM is resolving the roll…" : undefined,
+      primaryId,
       buttons: buttons.slice(0, 6),
     }
   }

@@ -8,6 +8,7 @@
 //   with the corners rounded the way tumbled dice are; face-on, a d20 is a plain regular hexagon and reads as any die.
 
 import { emitStageDiagnostic, errorDetails } from "@d20/stage/diagnostics"
+import { DIE_INKS, DIE_LENS, DIE_LIGHTS, DIE_TILTED, DIE_TONES, type DieTone, dieGeometry, dieTexture, idleDie, restOn, throwDie, type Tumble, tumbleDie } from "@d20/stage/die"
 import { served } from "@d20/stage/served"
 import { useEffect, useId, useRef, useState } from "react"
 import * as THREE from "three"
@@ -38,80 +39,7 @@ export function D20Shape({ className }: { className?: string }) {
   )
 }
 
-// How a die's material looks: indigo, burnished gold for a critical success, and charred black with embers
-// glowing through for a critical failure.
-const TONES = {
-  base: { color: 0x4338ca, emissive: 0x000000, glow: 0, metalness: 0.15, roughness: 0.5 },
-  gold: { color: 0xd8a64c, emissive: 0x7a5410, glow: 0.45, metalness: 0.7, roughness: 0.3 },
-  char: { color: 0x1c1410, emissive: 0x6a1404, glow: 0.3, metalness: 0.05, roughness: 0.9 },
-}
 export type D20Tone = "gold" | "char"
-type Tone = keyof typeof TONES
-
-// A numbered die's faces are painted on one sheet, a cell to a face: the face's colour, a bevel line inside its edges
-// and its number. Each face is a triangle in its cell, point up, so the number reads upright with that corner on top.
-const CELL = 192
-const CORNERS = [
-  [0.5, 0.93],
-  [0.03, 0.116],
-  [0.97, 0.116],
-] as const
-const CENTRE = 0.387
-const INKS: Record<Tone, { light: string; dark: string; number: string; bevel: string }> = {
-  base: { light: "#5d52ee", dark: "#3327a6", number: "#fef3c7", bevel: "rgba(199,210,254,.5)" },
-  gold: { light: "#f4cd7c", dark: "#b98a34", number: "#3a220c", bevel: "rgba(255,244,214,.75)" },
-  char: { light: "#2c1e17", dark: "#120c09", number: "#ff8a4a", bevel: "rgba(255,138,74,.4)" },
-}
-const sheets = new Map<Tone, HTMLCanvasElement>()
-function sheet(tone: Tone) {
-  const made = sheets.get(tone)
-  if (made) return made
-  const canvas = document.createElement("canvas")
-  canvas.width = CELL * 5
-  canvas.height = CELL * 4
-  const g = canvas.getContext("2d")
-  const ink = INKS[tone]
-  if (g) {
-    for (let f = 0; f < 20; f++) {
-      const x = (f % 5) * CELL
-      const y = Math.floor(f / 5) * CELL
-      const cx = x + CELL * 0.5
-      const cy = y + CELL * (1 - CENTRE)
-      const fill = g.createRadialGradient(cx, cy, 6, cx, cy, CELL * 0.62)
-      fill.addColorStop(0, ink.light)
-      fill.addColorStop(1, ink.dark)
-      g.fillStyle = fill
-      g.fillRect(x, y, CELL, CELL)
-      g.beginPath()
-      for (const [i, [u, v]] of CORNERS.entries()) {
-        const px = x + CELL * (0.5 + (u - 0.5) * 0.9)
-        const py = y + CELL * (1 - (CENTRE + (v - CENTRE) * 0.9))
-        if (i === 0) g.moveTo(px, py)
-        else g.lineTo(px, py)
-      }
-      g.closePath()
-      g.strokeStyle = ink.bevel
-      g.lineWidth = 2.5
-      g.lineJoin = "round"
-      g.stroke()
-      g.fillStyle = ink.number
-      g.font = `bold ${CELL * 0.32}px ui-serif, Georgia, "Times New Roman", serif`
-      g.textAlign = "center"
-      g.textBaseline = "middle"
-      g.shadowColor = "rgba(0,0,0,.45)"
-      g.shadowBlur = 5
-      g.shadowOffsetY = 2
-      g.fillText(String(f + 1), cx, cy + CELL * 0.024)
-      // A bar under 6 and 9 tells them apart.
-      if (f + 1 === 6 || f + 1 === 9) g.fillRect(cx - CELL * 0.07, cy + CELL * 0.16, CELL * 0.14, CELL * 0.02)
-      g.shadowColor = "transparent"
-      g.shadowBlur = 0
-      g.shadowOffsetY = 0
-    }
-  }
-  sheets.set(tone, canvas)
-  return canvas
-}
 
 
 // A true icosahedron, shaded (flat facets and a soft fill light, no edge lines), at rest with one face square to the
@@ -176,68 +104,34 @@ export function D20Solid({
     renderer.domElement.style.display = "block"
     el.append(renderer.domElement)
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20)
-    camera.position.set(0, 0, 4.4)
-    scene.add(new THREE.HemisphereLight(0xf3e6c8, 0x1c1410, 1.4))
-    const sun = new THREE.DirectionalLight(0xffe2b0, 2.2)
-    sun.position.set(-1.5, 2, 3)
-    scene.add(sun)
-    const fill = new THREE.DirectionalLight(0xc79a5a, 0.7)
-    fill.position.set(2, -1.5, 2)
-    scene.add(fill)
-    const geo = new THREE.IcosahedronGeometry(1, 0)
-    const mat = new THREE.MeshStandardMaterial({ color: numbered ? 0xffffff : TONES.base.color, roughness: TONES.base.roughness, metalness: TONES.base.metalness, flatShading: true })
+    const camera = new THREE.PerspectiveCamera(DIE_LENS.fov, 1, 0.1, 20)
+    camera.position.set(0, 0, DIE_LENS.distance)
+    const { sky, sun, fill } = DIE_LIGHTS
+    scene.add(new THREE.HemisphereLight(sky.color, sky.ground, sky.intensity))
+    for (const { color, intensity, from } of [sun, fill]) {
+      const light = new THREE.DirectionalLight(color, intensity)
+      light.position.set(from[0], from[1], from[2])
+      scene.add(light)
+    }
+    const geo = dieGeometry(numbered)
+    const mat = new THREE.MeshStandardMaterial({ color: numbered ? 0xffffff : DIE_TONES.base.color, roughness: DIE_TONES.base.roughness, metalness: DIE_TONES.base.metalness, flatShading: true })
     // The painted sheets, one a tone, made as they are needed.
-    const maps = new Map<Tone, THREE.CanvasTexture>()
-    const mapOf = (t: Tone) => {
-      let map = maps.get(t)
-      if (!map) {
-        map = new THREE.CanvasTexture(sheet(t))
-        map.colorSpace = THREE.SRGBColorSpace
-        map.anisotropy = 4
-        maps.set(t, map)
-      }
+    const maps = new Map<DieTone, THREE.CanvasTexture>()
+    const mapOf = (t: DieTone) => {
+      const map = maps.get(t) ?? dieTexture(t)
+      maps.set(t, map)
       return map
     }
-    if (numbered) {
-      const uv = new Float32Array(120)
-      for (let f = 0; f < 20; f++) {
-        for (const [k, [u, v]] of CORNERS.entries()) {
-          uv[(f * 3 + k) * 2] = ((f % 5) + u) / 5
-          uv[(f * 3 + k) * 2 + 1] = 1 - (Math.floor(f / 5) + 1 - v) / 4
-        }
-      }
-      geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
-      mat.map = mapOf("base")
-    }
+    if (numbered) mat.map = mapOf("base")
     const die = new THREE.Mesh(geo, mat)
     scene.add(die)
-    // Rest on a face: that face square to the camera, its first corner straight up.
-    const p = geo.getAttribute("position")
-    const restOn = (f: number) => {
-      const a = new THREE.Vector3().fromBufferAttribute(p, f * 3)
-      const b = new THREE.Vector3().fromBufferAttribute(p, f * 3 + 1)
-      const c = new THREE.Vector3().fromBufferAttribute(p, f * 3 + 2)
-      const center = a.clone().add(b).add(c).divideScalar(3)
-      const toFront = new THREE.Quaternion().setFromUnitVectors(center.clone().normalize(), new THREE.Vector3(0, 0, 1))
-      const corner = a.clone().sub(center).applyQuaternion(toFront)
-      return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(corner.x, corner.y)).multiply(toFront)
-    }
-    const tilted = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.5)
-    die.quaternion.copy(numbered ? (settled.current ? restOn(settled.current - 1) : tilted) : restOn(0))
+    die.quaternion.copy(numbered ? (settled.current ? restOn(geo, settled.current - 1) : DIE_TILTED) : restOn(geo, 0))
     renderer.render(scene, camera)
 
     type DieMotion =
       | { kind: "settled" }
-      | { kind: "idle"; startedAt: number; about: THREE.Vector3 }
-      | {
-          kind: "tumbling"
-          startedAt: number
-          from: THREE.Quaternion
-          rest: THREE.Quaternion
-          axis: THREE.Vector3
-          turns: number
-        }
+      | { kind: "idle"; startedAt: number }
+      | { kind: "tumbling"; startedAt: number; tumble: Tumble }
     type ToneFade = {
       startedAt: number
       from: { color: THREE.Color; emissive: THREE.Color; glow: number; metalness: number; roughness: number }
@@ -247,22 +141,15 @@ export function D20Solid({
     let motion: DieMotion = { kind: "settled" }
     let toneFade: ToneFade | null = null
     let raf = 0
-    const spun = new THREE.Quaternion()
 
     const renderFrame = (now: number) => {
       raf = 0
       if (motion.kind === "tumbling") {
         const t = Math.min(1, (now - motion.startedAt) / (seconds * 1000))
-        // A numbered die slows more gently, so its face cannot be read until it lands.
-        spun.setFromAxisAngle(motion.axis, motion.turns * (1 - t) ** (numbered ? 2 : 3)).multiply(motion.rest)
-        // The tumble takes over from wherever the die was turned, so it never jumps.
-        die.quaternion.copy(motion.from).slerp(spun, Math.min(1, t / 0.12))
-        die.position.y = Math.sin(t * Math.PI) * 0.15
+        die.position.y = tumbleDie(die.quaternion, motion.tumble, t, numbered)
         if (t >= 1) motion = { kind: "settled" }
       } else if (motion.kind === "idle") {
-        const t = (now - motion.startedAt) / 1000
-        die.quaternion.setFromAxisAngle(motion.about, t * 0.7).multiply(tilted)
-        die.position.y = Math.sin(t * 1.6) * 0.04
+        die.position.y = idleDie(die.quaternion, (now - motion.startedAt) / 1000)
       }
       if (toneFade) {
         const t = Math.min(1, (now - toneFade.startedAt) / 500)
@@ -290,20 +177,13 @@ export function D20Solid({
 
     start.current = (to) => {
       settled.current = numbered && to ? to : null
-      motion = {
-        kind: "tumbling",
-        startedAt: performance.now(),
-        from: die.quaternion.clone(),
-        rest: restOn(numbered && to ? to - 1 : 0),
-        axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
-        turns: Math.PI * 2 * (2 + Math.random()),
-      }
+      motion = { kind: "tumbling", startedAt: performance.now(), tumble: throwDie(die.quaternion, restOn(geo, numbered && to ? to - 1 : 0)) }
       drive()
     }
     show.current = (to) => {
       settled.current = to
       motion = { kind: "settled" }
-      die.quaternion.copy(restOn(to - 1))
+      die.quaternion.copy(restOn(geo, to - 1))
       die.position.y = 0
       drive()
     }
@@ -316,15 +196,11 @@ export function D20Solid({
         }
         return
       }
-      motion = {
-        kind: "idle",
-        startedAt: performance.now(),
-        about: new THREE.Vector3(0.3, 1, 0.15).normalize(),
-      }
+      motion = { kind: "idle", startedAt: performance.now() }
       drive()
     }
     recolor.current = (next) => {
-      const to = TONES[next ?? "base"]
+      const to = DIE_TONES[next ?? "base"]
       // A numbered die's colour is in its sheet, which changes at once. The shine and the glow follow.
       if (numbered) mat.map = mapOf(next ?? "base")
       toneFade = {
@@ -373,7 +249,7 @@ export function D20Solid({
     drift.current?.(idle)
   }, [idle, size, seconds, numbered])
   if (fallback) {
-    const ink = INKS[tone ?? "base"]
+    const ink = DIE_INKS[tone ?? "base"]
     return (
       <div
         className={className}

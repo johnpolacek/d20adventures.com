@@ -10,3 +10,11 @@ export function rollPace(encounter: string, roll: string): RollPace {
   if (!opened.has(encounter)) opened.set(encounter, roll)
   return opened.get(encounter) === roll ? "full" : "quick"
 }
+
+/**
+ * When each part of a roll arrives, in seconds from the throw: the die lands, the total follows, then the verdict, which
+ * is given a moment.
+ */
+export const ROLL_AT = { land: 1.25, total: 1.6, verdict: 2.05 }
+/** A quick roll plays this many times faster. */
+export const QUICK = 1.75

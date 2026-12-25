@@ -2,7 +2,8 @@ import * as THREE from "three"
 import type { CastMember } from "./figures/standees"
 import type { PickedTarget } from "./stage"
 import { type Pose, standFor, Viewpoints, type Wanted, yawTo } from "./viewpoints"
-import { BOARD_CANVAS, BOARD_GRAB, BOARD_SIZE, drawVRBoard, hitTestVRBoard, layoutVRBoard, PLAIN_LOOK, type VRBoardLayout, type VRBoardLook, type VRBoardState } from "./vr-board"
+import { BOARD_CANVAS, BOARD_GRAB, BOARD_SIZE, boardMoves, drawVRBoard, hitTestVRBoard, layoutVRBoard, PLAIN_LOOK, type VRBoardLayout, type VRBoardLook, type VRBoardState } from "./vr-board"
+import { VRDice } from "./vr-die"
 import { outsideTable, Tabletop } from "./vr-tabletop"
 import { WyvernsRest } from "./vr-tavern"
 
@@ -233,6 +234,8 @@ export class StageVR {
   private readonly boardTexture: THREE.CanvasTexture
   private readonly boardMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
   private readonly reticle: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>
+  private readonly dice = new VRDice()
+  private sinceDrawn = 0
   private boardState: VRBoardState | null = null
   private boardLayout: VRBoardLayout | null = null
   // Pictures the board draws with, by address: null until one comes, and for good where it cannot.
@@ -320,9 +323,9 @@ export class StageVR {
       new THREE.CircleGeometry(0.012, 16),
       new THREE.MeshBasicMaterial({ color: 0xf2c97a, depthTest: false, depthWrite: false, toneMapped: false, fog: false })
     )
-    this.reticle.renderOrder = 91001
+    this.reticle.renderOrder = 91002
     this.reticle.visible = false
-    this.boardMesh.add(this.reticle)
+    this.boardMesh.add(this.dice.root, this.reticle)
 
     // Clip only the model, never the player's UI or the comfort fade.
     for (const mesh of [this.plate.mesh, this.wrist.mesh, this.shade, this.boardMesh, this.reticle]) mesh.material.onBeforeCompile = outsideTable
@@ -416,7 +419,7 @@ export class StageVR {
     if (!this.boardState || !this.boardLayout) return
     const g = this.boardCanvas.getContext("2d")
     if (!g) return
-    drawVRBoard(g, this.boardState, this.boardLayout, this.boardHover, this.o.boardLook, (url) => this.boardPicture(url))
+    drawVRBoard(g, this.boardState, this.boardLayout, this.boardHover, this.o.boardLook, (url) => this.boardPicture(url), performance.now())
     this.boardTexture.needsUpdate = true
   }
 
@@ -765,6 +768,14 @@ export class StageVR {
     if (Math.abs(targetAlpha - this.boardAlpha) < 0.005) this.boardAlpha = targetAlpha
     this.boardMesh.visible = this.boardAlpha > 0.01
     this.boardMesh.material.opacity = this.boardAlpha
+    const now = performance.now()
+    const roll = this.boardState?.roll
+    this.dice.update(roll, this.boardLayout?.roll?.dice, this.boardAlpha, Boolean(roll?.action) && this.boardHover === roll?.action, now)
+    this.sinceDrawn += dt
+    if (this.boardMesh.visible && this.boardState && this.sinceDrawn > 1 / 30 && boardMoves(this.boardState, now)) {
+      this.sinceDrawn = 0
+      this.redrawBoard()
+    }
     if (this.boardPlaced) {
       this.boardMesh.position.y = this.boardBaseY - (1 - this.boardAlpha) * 0.22
     }
@@ -1071,6 +1082,7 @@ export class StageVR {
     this.boardMesh.geometry.dispose()
     this.boardMesh.material.dispose()
     this.boardTexture.dispose()
+    this.dice.dispose()
     this.reticle.removeFromParent()
     this.reticle.geometry.dispose()
     this.reticle.material.dispose()

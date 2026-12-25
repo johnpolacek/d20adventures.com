@@ -15,13 +15,14 @@ import { ActionDock } from "./action-dock"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
 import { AutoRollFill, ButtonFill, useAutoRoll } from "./auto-roll"
+import { alwaysMisses, AUTO_KEEP_WAIT, bardicAfterMiss, cardAsk, cardRollTitle, cardShown, throwAgain, throwDice } from "./card-roll"
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
 import { Chevron, eyebrow, Pill } from "./hud"
 import type { RollPace } from "./roll-pace"
 import { contestReducer, initialContestPhase, type SingleDieState } from "./roll-phase"
 import { RollResult } from "./roll-result"
-import { type DeathSavesView, keptDie, modeName, type RollAsk, type RollKind, type RollMode, type RollView, thrownView } from "./roll-view"
+import { type DeathSavesView, keptDie, modeName, type RollKind, type RollMode, type RollView, thrownView } from "./roll-view"
 import type { Standing } from "./standing"
 
 export interface CardCharacter {
@@ -292,9 +293,6 @@ function D20({
 
 const signed = (n: number) => (n < 0 ? `\u2212${-n}` : `+${n}`)
 
-// How long a failed throw waits on Keep the Roll or Spend Heroic Inspiration before Keep the Roll starts to fill.
-const AUTO_KEEP_WAIT = 8000
-
 function Total({ natural, modifier }: { natural: number | null; modifier: number }) {
   return (
     <div className="mt-2 font-serif text-xs text-accent-soft tabular-nums">
@@ -350,37 +348,17 @@ function SingleRoll({
   }
   const dice = made ?? mine
   const appliedAssists = roll.appliedAssists ?? []
-  const appliedAdds = appliedAssists.flatMap((a) => (a.kind === "guidance" && a.bonus !== undefined ? [{ from: "Guidance", amount: a.bonus }] : []))
-  const appliedInspired = postBardic?.rolled ?? appliedAssists.find((a) => a.kind === "bardic-inspiration" && a.bonus !== undefined)?.bonus
-  const postMissBardic = appliedInspired === undefined ? (roll.assists ?? []).filter((a) => a.kind === "bardic-inspiration" && a.afterMiss) : []
+  const ask = cardAsk(roll, actor, postBardic?.rolled)
+  const postMissBardic = bardicAfterMiss(roll, ask)
   const canRescueMiss = Boolean(roll.inspiration || postMissBardic.length > 0)
-  // A Death Saving Throw shows no modifier unless it has one.
-  const ask: RollAsk = {
-    kind: roll.kind,
-    character: actor.name,
-    check: roll.skill,
-    ...(roll.kind === "death" && roll.modifier === 0 ? {} : { modifier: roll.modifier, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) }),
-    dc: roll.dc,
-    portrait: actor.portrait,
-    mode: roll.mode,
-    reasons: roll.reasons,
-    target: roll.target,
-    deathSaves: roll.deathSaves,
-    ...(roll.spell ? { spell: roll.spell } : {}),
-    ...(appliedAdds.length ? { adds: appliedAdds } : {}),
-    ...(appliedInspired !== undefined ? { inspired: appliedInspired } : {}),
-  }
   // The verdict as the dice read until the engine's answer is in.
-  const shown: RollAsk | RollView =
-    dice === null ? ask : result ? { ...result, portrait: actor.portrait, reasons: roll.reasons, ...(roll.modifierParts?.length ? { modifierParts: roll.modifierParts } : {}) } : thrownView(ask, dice)
-  const title = roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack Roll") : roll.kind === "death" ? "Death Saving Throw" : "Dice Roll"
+  const shown = cardShown(ask, roll, dice, result)
+  const title = cardRollTitle(roll)
   const continuing = Boolean(dice !== null && verdict && !resolving && onContinue)
   const filling = useAutoRoll(continuing, () => onContinue?.(), 1000)
   const asking = choice === "asking" && mine !== null
   const preview = mine !== null ? thrownView(ask, mine) : null
-  // Per SRD 5.2.1, a natural 1 on an attack roll always misses, so only Heroic Inspiration (reroll) can rescue it.
-  const naturalOneAttack = preview?.kind === "attack" && preview.natural === 1
-  const askableBardic = naturalOneAttack ? [] : postMissBardic
+  const askableBardic = preview && alwaysMisses(preview) ? [] : postMissBardic
   const keep = () => {
     if (!mine || choice !== "asking") return
     setChoice("none")
@@ -388,9 +366,9 @@ function SingleRoll({
   }
   const spendHeroic = () => {
     if (!mine || choice !== "asking") return
-    const lowest = mine.indexOf(Math.min(...mine))
-    setAside.current = mine[lowest]
-    setMine(mine.map((die, i) => (i === lowest ? 1 + Math.floor(Math.random() * 20) : die)))
+    const again = throwAgain(mine)
+    setAside.current = again.setAside
+    setMine(again.dice)
     setChoice("spent")
     setVerdict(false)
     setThrows((n) => n + 1)
@@ -427,7 +405,7 @@ function SingleRoll({
           pace={pace}
           auto={!hasPreRollAssists}
           onRoll={() => {
-            const thrown = Array.from({ length: roll.mode ? 2 : 1 }, (_, i) => forced?.[i] ?? 1 + Math.floor(Math.random() * 20))
+            const thrown = throwDice(roll, forced)
             setMine(thrown)
             if (!canRescueMiss) send(thrown)
           }}
@@ -435,8 +413,7 @@ function SingleRoll({
             setVerdict(true)
             if (!canRescueMiss || sent.current || !mine) return
             const now = thrownView(ask, mine)
-            const nat1Attack = now.kind === "attack" && now.natural === 1
-            const canAskNow = Boolean(roll.inspiration || (!nat1Attack && postMissBardic.length > 0))
+            const canAskNow = Boolean(roll.inspiration || (!alwaysMisses(now) && postMissBardic.length > 0))
             // A throw again with Heroic Inspiration stands. A first throw that succeeds (or cannot be rescued) is sent as it is.
             if (choice === "spent" || now.success || !canAskNow) {
               send(mine, choice === "spent" ? setAside.current : undefined, !now.success && postMissBardic.length > 0 && choice !== "spent" ? { keepInspiration: true } : undefined)
