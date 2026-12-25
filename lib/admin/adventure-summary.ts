@@ -3,6 +3,9 @@ import { hitPointsOf } from "@d20/gm-core/sheet/hit-points"
 import type { FeatureBeat, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import type { Doc } from "@/convex/_generated/dataModel"
+import { formatSlugTitle } from "./slug-title"
+
+export { formatSlugTitle }
 
 export type AdminChronicleEntry =
   | { kind: "reply"; actor: string; text: string }
@@ -84,16 +87,6 @@ export type AdminAdventureSummary = {
     knowledge: AdminWorldFact[]
     crimes: Array<{ offender: string; offense: string; status: string; note?: string }>
   }
-}
-
-const SMALL_WORDS = new Set(["a", "an", "and", "of", "the", "to", "in", "on", "at", "by", "for"])
-
-export function formatSlugTitle(slug: string): string {
-  return slug
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word[0].toUpperCase() + word.slice(1)))
-    .join(" ")
 }
 
 export function formatDuration(ms: number | null): string {

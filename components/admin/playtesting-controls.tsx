@@ -16,7 +16,7 @@ import { RefreshCw, Sparkles, Trash2 } from "@d20/ui/pen-icons"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@d20/ui/select"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { formatSlugTitle } from "@/lib/admin/adventure-summary"
+import { formatSlugTitle } from "@/lib/admin/slug-title"
 import { formatPlatform, type PlaytestFilters } from "@/lib/playtesting/metrics"
 
 const ALL = "__all__"
