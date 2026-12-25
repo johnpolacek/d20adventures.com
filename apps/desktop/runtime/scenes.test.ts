@@ -162,6 +162,9 @@ test("the whole party starts on the Blackthorn balcony, including the spare spot
   }
 })
 
+// The three onlookers with a purse to lift. They wear the crowd's figures, so they have no portrait of their own.
+const ONLOOKERS = ["fair-dockhand", "fair-fur-merchant", "fair-old-farmer"]
+
 test("every authored scene is a real encounter, and every festival character has its own figure and portrait", async () => {
   for (const id of Object.keys(SCENES))
     assert.ok(
@@ -177,14 +180,15 @@ test("every authored scene is a real encounter, and every festival character has
     assert.ok(authored)
     // The scene as the app shows it, with the party seated.
     const scene = partyScene(authored, turn.characters)
-    assert.equal(turn.characters.length, 7)
+    assert.equal(turn.characters.length, 7 + ONLOOKERS.length)
+    for (const id of ONLOOKERS) assert.ok(turn.characters.some((c) => c.id === id), `${id} is in the square`)
     // Content ids, so no one in the square can resolve to the unrelated `liora` assassin.
     assert.deepEqual(
       turn.characters.map((c) => castIdFor(scene.staging.cast, c)),
       turn.characters.map((c) => c.id)
     )
     assert.equal(castIdFor(scene.staging.cast, { id: "liora", name: "Cowled Assassin" }), undefined)
-    for (const c of turn.characters) assert.match(portraitFor(scene, c) ?? "", /-portrait\.jpg$/, `${c.name} has a portrait`)
+    for (const c of turn.characters) if (!ONLOOKERS.includes(c.id)) assert.match(portraitFor(scene, c) ?? "", /-portrait\.jpg$/, `${c.name} has a portrait`)
   } finally {
     run.close()
   }
@@ -216,7 +220,7 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
     const conflict = run.store.current()
     const scene = sceneFor(conflict.encounterId)
     assert.ok(scene)
-    const leaders = conflict.characters.filter((c) => c.type === "npc")
+    const leaders = conflict.characters.filter((c) => c.type === "npc" && !ONLOOKERS.includes(c.id))
     assert.deepEqual(leaders.map((c) => c.id).sort(), ["barok-redbeard", "larya-halloway"])
     for (const c of leaders) {
       assert.equal(castIdFor(scene.staging.cast, c), c.id)
