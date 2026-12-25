@@ -108,7 +108,7 @@ function checkRouteHandlers(program: Program) {
     const text = readFileSync(file, "utf8")
     const source = program.getSourceFile(resolve(file))
     if (!source) {
-      faults.push(`${file}: not found in tsconfig.json program`)
+      faults.push(`${file}: not found in scripts/vercel-guard.tsconfig.json`)
       continue
     }
 
@@ -185,7 +185,7 @@ function checkProxyMatcher(program: Program) {
   const file = "proxy.ts"
   const source = program.getSourceFile(resolve(file))
   if (!source) {
-    faults.push(`${file}: not found in tsconfig.json program`)
+    faults.push(`${file}: not found in scripts/vercel-guard.tsconfig.json`)
     return
   }
   const matchers: string[] = []
@@ -233,9 +233,9 @@ function checkProxyMatcher(program: Program) {
 
 const api = new API()
 try {
-  const snapshot = api.updateSnapshot({ openProject: resolve("tsconfig.json") })
+  const snapshot = api.updateSnapshot({ openProject: resolve("scripts/vercel-guard.tsconfig.json") })
   const program = snapshot.getProjects()[0]?.program
-  if (!program) throw new Error("vercel-guard: failed to open tsconfig.json")
+  if (!program) throw new Error("vercel-guard: failed to open scripts/vercel-guard.tsconfig.json")
   checkRouteHandlers(program)
   checkProxyMatcher(program)
 } finally {

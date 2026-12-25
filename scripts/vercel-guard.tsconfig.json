@@ -1,0 +1,6 @@
+{
+  // What scripts/vercel-guard.ts reads: the route handlers and the proxy, each parsed alone. It looks only at how they
+  // are written, so nothing they import is followed and no library is loaded.
+  "compilerOptions": { "noResolve": true, "noLib": true, "types": [], "noEmit": true, "module": "esnext", "moduleResolution": "bundler", "jsx": "preserve" },
+  "include": ["../app/**/route.ts", "../proxy.ts"]
+}
