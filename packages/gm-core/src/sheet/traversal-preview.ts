@@ -75,6 +75,8 @@ export type MovementPreviewRequest = {
   respectVisibility?: boolean
   /** Optional item ownership check for `requiresItem` links. */
   hasItem?: (itemId: string) => boolean
+  /** Leave `alternatives` empty: finding other ways round costs more than the way itself, and not every reader shows them. */
+  skipAlternatives?: boolean
 }
 
 export type MovementActionPreview = {
@@ -242,6 +244,7 @@ export function previewMovementAction(args: MovementPreviewRequest): MovementAct
     hazards: args.hazards,
     encounterId: args.encounterId,
     hasItem: args.hasItem,
+    ...(args.skipAlternatives ? { skipAlternatives: true } : {}),
   })
 
   const linkNeedsAction = solved.linkActionCost === "action"
@@ -458,6 +461,7 @@ export function tacticalMovementSummary(args: {
         hazards: args.hazards,
         encounterId: args.encounterId,
         respectVisibility: false, // already filtered
+        skipAlternatives: true, // not told below
       })
       const straight = Math.round(between2D(args.mover.position, foe.position!))
       const routed = prev.fullCostFeet !== undefined ? `${Math.round(prev.fullCostFeet)} ft routed` : "blocked"

@@ -673,13 +673,19 @@ export function multiLevelMove(
   return { path: [from], feet: 0, fellFeet: 0 }
 }
 
+// As far as a solid thing can reach from its middle, and a hair: what is farther off needs no exact test. A floor has
+// hundreds of solid things, and nearly all of them are far from any one step.
+const farOf = (solid: Solid): number => (solid.kind === "circle" ? solid.radius : solid.halfWidth + solid.halfDepth) + 1e-6
+
 /** Whether a point lies inside a 2D/3D solid shape (respects `top` elevation if set; illusory solids never physically block). */
 export const inSolid = (solid: Solid, point: Point): boolean => {
   if (solid.illusory) return false
   if (solid.top !== undefined && (point.z ?? 0) >= solid.top) return false
-  if (solid.kind === "circle") return between2D(solid, point) < solid.radius
   const dx = point.x - solid.x
   const dy = point.y - solid.y
+  const far = farOf(solid)
+  if (dx > far || dx < -far || dy > far || dy < -far) return false
+  if (solid.kind === "circle") return between2D(solid, point) < solid.radius
   const cos = Math.cos(solid.turn)
   const sin = Math.sin(solid.turn)
   return Math.abs(dx * cos - dy * sin) < solid.halfWidth && Math.abs(dx * sin + dy * cos) < solid.halfDepth
@@ -715,6 +721,9 @@ const entersAt = (solid: Solid, from: Point, to: Point): number | undefined => s
 export function spanThrough(solid: Solid, from: Point, to: Point): readonly [number, number] | undefined {
   if (solid.illusory) return undefined
   const EDGE = 1e-9
+  const far = farOf(solid)
+  if ((from.x > solid.x + far && to.x > solid.x + far) || (from.x < solid.x - far && to.x < solid.x - far)) return undefined
+  if ((from.y > solid.y + far && to.y > solid.y + far) || (from.y < solid.y - far && to.y < solid.y - far)) return undefined
   if (solid.kind === "circle") {
     const dx = to.x - from.x
     const dy = to.y - from.y
@@ -735,28 +744,58 @@ export function spanThrough(solid: Solid, from: Point, to: Point): readonly [num
   // In the rectangle's own frame it is a box about the origin, and the path is clipped to it side by side.
   const cos = Math.cos(solid.turn)
   const sin = Math.sin(solid.turn)
-  const local = (point: Point) => ({ u: (point.x - solid.x) * cos - (point.y - solid.y) * sin, v: (point.x - solid.x) * sin + (point.y - solid.y) * cos })
-  const a = local(from)
-  const b = local(to)
+  // Written out side by side, with nothing allocated: a route asks this of every solid thing near every leg it tries.
+  const ax = from.x - solid.x
+  const ay = from.y - solid.y
+  const bx = to.x - solid.x
+  const by = to.y - solid.y
+  const u = ax * cos - ay * sin
+  const v = ax * sin + ay * cos
+  const runU = bx * cos - by * sin - u
+  const runV = bx * sin + by * cos - v
   let enter = 0
   let leave = 1
-  for (const [start, run, half] of [
-    [a.u, b.u - a.u, solid.halfWidth],
-    [a.v, b.v - a.v, solid.halfDepth],
-  ] as const) {
-    if (run === 0) {
-      if (Math.abs(start) >= half) return undefined
-      continue
-    }
-    const one = (-half - start) / run
-    const other = (half - start) / run
+  if (runU === 0) {
+    if (Math.abs(u) >= solid.halfWidth) return undefined
+  } else {
+    const one = (-solid.halfWidth - u) / runU
+    const other = (solid.halfWidth - u) / runU
+    enter = Math.max(enter, Math.min(one, other))
+    leave = Math.min(leave, Math.max(one, other))
+  }
+  if (runV === 0) {
+    if (Math.abs(v) >= solid.halfDepth) return undefined
+  } else {
+    const one = (-solid.halfDepth - v) / runV
+    const other = (solid.halfDepth - v) / runV
     enter = Math.max(enter, Math.min(one, other))
     leave = Math.min(leave, Math.max(one, other))
   }
   return leave - enter > EDGE ? [enter, leave] : undefined
 }
 
+// Each ring's bounds, kept with the ring, so a river of hundreds of points is measured once and not for every leg.
+type Bounds = { x0: number; x1: number; y0: number; y1: number }
+const ringBounds = new WeakMap<readonly Point[], Bounds>()
+const boundsOf = (ring: readonly Point[]): Bounds => {
+  let found = ringBounds.get(ring)
+  if (!found) {
+    found = { x0: Number.POSITIVE_INFINITY, x1: Number.NEGATIVE_INFINITY, y0: Number.POSITIVE_INFINITY, y1: Number.NEGATIVE_INFINITY }
+    for (const point of ring) {
+      found.x0 = Math.min(found.x0, point.x)
+      found.x1 = Math.max(found.x1, point.x)
+      found.y0 = Math.min(found.y0, point.y)
+      found.y1 = Math.max(found.y1, point.y)
+    }
+    ringBounds.set(ring, found)
+  }
+  return found
+}
+
 const ringHolds = (ring: readonly Point[], point: Point): boolean => {
+  // Above or below the whole ring, no edge is level with the point.
+  const { y0, y1 } = boundsOf(ring)
+  if (point.y < y0 || point.y > y1) return false
   let inside = false
   for (let index = 0, last = ring.length - 1; index < ring.length; last = index++) {
     const a = ring[index]
@@ -780,8 +819,9 @@ export function waterSpans(water: Water, from: Point, to: Point): [number, numbe
   const marks = [0, 1]
   for (const ring of water) {
     // A ring wholly to one side of the path has no edge on it.
-    if (ring.every((point) => point.x < Math.min(from.x, to.x)) || ring.every((point) => point.x > Math.max(from.x, to.x))) continue
-    if (ring.every((point) => point.y < Math.min(from.y, to.y)) || ring.every((point) => point.y > Math.max(from.y, to.y))) continue
+    const box = boundsOf(ring)
+    if (box.x1 < Math.min(from.x, to.x) || box.x0 > Math.max(from.x, to.x)) continue
+    if (box.y1 < Math.min(from.y, to.y) || box.y0 > Math.max(from.y, to.y)) continue
     for (let index = 0, last = ring.length - 1; index < ring.length; last = index++) {
       const a = ring[last]
       const ex = ring[index].x - a.x
@@ -937,9 +977,8 @@ export function walkOver(
   let first = Number.POSITIVE_INFINITY
   const over: { from: number; to: number; height: number }[] = []
   for (const solid of solids) {
-    if (onSolid(solid, from)) continue
     const span = spanThrough(solid, from, to)
-    if (!span) continue
+    if (!span || onSolid(solid, from)) continue
     if (climbs(solid, climb)) over.push({ from: span[0] * gap, to: span[1] * gap, height: solid.top ?? 0 })
     else first = Math.min(first, span[0] * gap)
   }
@@ -982,6 +1021,9 @@ export function walkOver(
 // How far off a solid thing's corner a way round it turns: a foot clear of each face.
 const ROUND = 1
 
+// How many deep a way goes round what blocks the way round.
+const DEEP = 3
+
 /** The points just off a solid thing's corners that a way round it turns at: four for a box, eight round a pillar. */
 const cornersOf = (solid: Solid): Point[] => {
   if (solid.kind === "circle") {
@@ -1002,6 +1044,83 @@ const cornersOf = (solid: Solid): Point[] => {
   })
 }
 
+// The solid things of a floor sorted into squares of ground, so a route asks only those near a leg and not every one: the
+// river pier has 700, and a way over it tries tens of thousands of legs. Its answers are those of asking them all, in order.
+function solidGrid(solids: readonly Solid[]) {
+  // Wider than the solid by a hair, so rounding never leaves out one that a leg just touches.
+  const HAIR = 1e-6
+  const reach = solids.map((solid) => (solid.kind === "circle" ? solid.radius : Math.hypot(solid.halfWidth, solid.halfDepth)) + HAIR)
+  let x0 = Number.POSITIVE_INFINITY
+  let y0 = Number.POSITIVE_INFINITY
+  let x1 = Number.NEGATIVE_INFINITY
+  let y1 = Number.NEGATIVE_INFINITY
+  solids.forEach((solid, index) => {
+    x0 = Math.min(x0, solid.x - reach[index])
+    x1 = Math.max(x1, solid.x + reach[index])
+    y0 = Math.min(y0, solid.y - reach[index])
+    y1 = Math.max(y1, solid.y + reach[index])
+  })
+  // Squares five feet wide, or wider on a floor too big for 48 of them.
+  const side = Math.max(5, (x1 - x0) / 48, (y1 - y0) / 48)
+  const wide = solids.length ? Math.floor((x1 - x0) / side) + 1 : 0
+  const deep = solids.length ? Math.floor((y1 - y0) / side) + 1 : 0
+  const column = (x: number) => Math.max(0, Math.min(wide - 1, Math.floor((x - x0) / side)))
+  const row = (y: number) => Math.max(0, Math.min(deep - 1, Math.floor((y - y0) / side)))
+  const squares: number[][] = Array.from({ length: wide * deep }, () => [])
+  solids.forEach((solid, index) => {
+    const r = reach[index]
+    for (let j = row(solid.y - r); j <= row(solid.y + r); j++) for (let i = column(solid.x - r); i <= column(solid.x + r); i++) squares[j * wide + i].push(index)
+  })
+  // The last leg each was asked about, so one that fills several squares is asked once.
+  const asked = new Int32Array(solids.length)
+  let leg = 0
+  return {
+    /** Whether a point is on any of them. */
+    at: (point: Point): boolean =>
+      point.x >= x0 && point.x <= x1 && point.y >= y0 && point.y <= y1 && squares[row(point.y) * wide + column(point.x)].some((index) => inSolid(solids[index], point)),
+    /** Those a straight leg comes into, in the floor's order, of the ones `of` takes. One the leg starts on is left out. */
+    crossed(a: Point, b: Point, of: (index: number) => boolean, any: boolean) {
+      const found: { index: number; solid: Solid; span: readonly [number, number] }[] = []
+      const left = Math.min(a.x, b.x)
+      const right = Math.max(a.x, b.x)
+      const low = Math.min(a.y, b.y)
+      const high = Math.max(a.y, b.y)
+      if (right < x0 || left > x1 || high < y0 || low > y1) return found
+      leg++
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const length = Math.hypot(dx, dy)
+      for (let i = column(left - HAIR); i <= column(right + HAIR); i++) {
+        // The rows the leg passes through in this column of squares.
+        let from = low
+        let to = high
+        if (right - left > HAIR) {
+          const one = a.y + (dy * (Math.max(left, x0 + i * side - HAIR) - a.x)) / dx
+          const other = a.y + (dy * (Math.min(right, x0 + (i + 1) * side + HAIR) - a.x)) / dx
+          from = Math.max(low, Math.min(one, other))
+          to = Math.min(high, Math.max(one, other))
+        }
+        for (let j = row(from - HAIR); j <= row(to + HAIR); j++)
+          for (const index of squares[j * wide + i]) {
+            if (asked[index] === leg) continue
+            asked[index] = leg
+            if (!of(index)) continue
+            const solid = solids[index]
+            const r = reach[index]
+            if (solid.x + r < left || solid.x - r > right || solid.y + r < low || solid.y - r > high) continue
+            // Farther to the side of the leg than it reaches.
+            if (Math.abs(dx * (solid.y - a.y) - dy * (solid.x - a.x)) > r * length) continue
+            const span = spanThrough(solid, a, b)
+            if (!span || inSolid(solid, a)) continue
+            found.push({ index, solid, span })
+            if (any) return found
+          }
+      }
+      return found.length > 1 ? found.sort((p, q) => p.index - q.index) : found
+    },
+  }
+}
+
 /**
  * The way from one point to another: straight when nothing solid is between them, else the shortest way round, each
  * leg of it clear. It turns at the floor's doorways and waypoints and just off the corners of its solid things, so a
@@ -1014,7 +1133,7 @@ export function routeThrough(
   to: Point,
   climb?: Climb,
   swim?: Swim,
-  opts?: { maxExpansions?: number; maxCost?: number }
+  opts?: { maxExpansions?: number; maxCost?: number; everyLeg?: boolean }
 ): Point[] | undefined {
   // Water that costs nothing to cross is no obstacle. Water they may not enter is a wall, and no way leads through it.
   const water = swim?.water.length && (swim.shut || !swim.speed) ? swim.water : undefined
@@ -1034,15 +1153,20 @@ export function routeThrough(
   const reached: number[] = nodes.map(() => Number.POSITIVE_INFINITY)
   const came: number[] = nodes.map(() => -1)
   const done: boolean[] = nodes.map(() => false)
+  // The straight way on from each to the goal, read each time the next one is picked.
+  const onto: number[] = nodes.map((node) => between(node, to))
   const cornersAt = new Map<Solid, number[]>()
+  const near = solidGrid(floor.solids)
+  const climbed = floor.solids.map((solid) => climbs(solid, climb))
   const turnsOf = (solid: Solid): number[] => {
     let found = cornersAt.get(solid)
     if (!found) {
       found = []
       for (const point of cornersOf(solid)) {
-        if (solidAt(floor.solids, point)) continue
+        if (near.at(point)) continue
         found.push(nodes.length)
         nodes.push(point)
+        onto.push(between(point, to))
         reached.push(Number.POSITIVE_INFINITY)
         came.push(-1)
         done.push(false)
@@ -1051,66 +1175,63 @@ export function routeThrough(
     }
     return found
   }
-  // Each solid thing's bounds, so a leg nowhere near it is passed over without the exact test.
-  const bounds = floor.solids.map((solid) => {
-    const r = solid.kind === "circle" ? solid.radius : Math.hypot(solid.halfWidth, solid.halfDepth)
-    return { solid, x0: solid.x - r, x1: solid.x + r, y0: solid.y - r, y1: solid.y + r }
-  })
-  const blocking = (a: Point, b: Point) => {
-    const x0 = Math.min(a.x, b.x)
-    const x1 = Math.max(a.x, b.x)
-    const y0 = Math.min(a.y, b.y)
-    const y1 = Math.max(a.y, b.y)
-    const found: Solid[] = []
-    for (const box of bounds) {
-      if (box.x1 < x0 || box.x0 > x1 || box.y1 < y0 || box.y0 > y1) continue
-      if (!climbs(box.solid, climb) && !onSolid(box.solid, a) && entersAt(box.solid, a, b) !== undefined) found.push(box.solid)
-    }
-    return found
-  }
+  // What a leg comes into that is climbed, or that is not, and the stretch of the leg inside each. What the leg starts
+  // on does not count. `any` stops at the first, for a leg that only has to be clear.
+  const crossed = (over: boolean, a: Point, b: Point, any = false) => near.crossed(a, b, (index) => climbed[index] === over, any)
+  const blocking = (a: Point, b: Point) => crossed(false, a, b).map(({ solid }) => solid)
   // What a leg costs: its length, and climbing's extra over what it climbs.
-  const climbable = climb ? floor.solids.filter((solid) => climbs(solid, climb)) : []
   const costOf = (a: Point, b: Point) => {
     const gap = between(a, b)
     let cost = gap
     // Swimming costs more for each foot in the water, unless that is shut off, and then no leg may cross it.
     if (!shut) for (const [start, end] of wet(a, b)) cost += (end - start) * gap * SWIM_EXTRA
-    for (const solid of climbable) {
-      if (onSolid(solid, a)) continue
-      const span = spanThrough(solid, a, b)
-      if (span) cost += climbCost(solid.top ?? 0, (span[1] - span[0]) * gap, climb as Climb) - (span[1] - span[0]) * gap
-    }
+    for (const { solid, span } of crossed(true, a, b)) cost += climbCost(solid.top ?? 0, (span[1] - span[0]) * gap, climb as Climb) - (span[1] - span[0]) * gap
     return cost
   }
   const maxExpansions = opts?.maxExpansions ?? 400
   const maxCost = opts?.maxCost
   reached[0] = 0
   let expansions = 0
+  let passedOver = false
   for (;;) {
     let at = -1
     for (let index = 0; index < nodes.length; index++)
-      if (!done[index] && reached[index] < Number.POSITIVE_INFINITY && (at < 0 || reached[index] + between(nodes[index], to) < reached[at] + between(nodes[at], to))) at = index
+      if (!done[index] && reached[index] < Number.POSITIVE_INFINITY && (at < 0 || reached[index] + onto[index] < reached[at] + onto[at])) at = index
     if (at < 0) return undefined
+    // A goal dearer than the most to spend counts only when nothing passed over comes before it: that takes every leg.
+    if (at === goal && passedOver && maxCost !== undefined && reached[at] > maxCost + 1e-4) return routeThrough(floor, from, to, climb, swim, { ...opts, everyLeg: true })
     if (at === goal) break
-    if (maxCost !== undefined && reached[at] + between(nodes[at], to) > maxCost + 1e-4) return undefined
+    if (maxCost !== undefined && reached[at] + onto[at] > maxCost + 1e-4) return undefined
     if (++expansions > maxExpansions) return undefined
     done[at] = true
     const tried = new Set<number>()
     // What stands on the line on to the goal is gone round: what blocks it, and what it would climb.
-    const onward = [...blocking(nodes[at], to), ...climbable.filter((solid) => !onSolid(solid, nodes[at]) && entersAt(solid, nodes[at], to) !== undefined)]
+    const onward = [...blocking(nodes[at], to), ...crossed(true, nodes[at], to).map(({ solid }) => solid)]
     let next = [...Array.from({ length: fixed - 1 }, (_, index) => index + 1), ...onward.flatMap(turnsOf)]
-    for (let depth = 0; depth < 3 && next.length; depth++) {
+    for (let depth = 0; depth < DEEP && next.length; depth++) {
       const deeper: number[] = []
       for (const index of next) {
         if (tried.has(index) || done[index]) continue
         tried.add(index)
-        const far = reached[at] + costOf(nodes[at], nodes[index])
-        if (far >= reached[index]) continue
-        const stood = blocking(nodes[at], nodes[index])
-        if (!stood.length && !barred(nodes[at], nodes[index])) {
+        // No leg costs less than its length, so one already reached for less, or too far on to matter, needs no reading.
+        const least = reached[at] + between(nodes[at], nodes[index])
+        if (least >= reached[index]) continue
+        // Only a corner has what blocks the way to it gone round in turn, and only a few deep.
+        const deepens = index >= fixed && depth < DEEP - 1
+        if (!deepens && !opts?.everyLeg && maxCost !== undefined && least + onto[index] > maxCost + 1e-4) {
+          passedOver = true
+          continue
+        }
+        const stood = crossed(false, nodes[at], nodes[index], !deepens)
+        const far = stood.length ? Number.POSITIVE_INFINITY : reached[at] + costOf(nodes[at], nodes[index])
+        if (stood.length) {
+          // One reached for less by another way is not gone round to.
+          if (deepens && (reached[index] === Number.POSITIVE_INFINITY || reached[at] + costOf(nodes[at], nodes[index]) < reached[index])) deeper.push(...stood.flatMap(({ solid }) => turnsOf(solid)))
+        } else if (far < reached[index]) {
+          if (barred(nodes[at], nodes[index])) continue
           reached[index] = far
           came[index] = at
-        } else if (index >= fixed) deeper.push(...stood.flatMap(turnsOf))
+        }
       }
       next = deeper
     }
