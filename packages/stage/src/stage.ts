@@ -906,7 +906,7 @@ export class Stage {
       if (this.flags.capsuleShadows !== false) this.capsuleShadows.patchTree(this.models.group)
       const skinned: THREE.SkinnedMesh[] = []
       this.models.group.traverse((o) => {
-        if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh)
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh && o.name !== "shadow-body") skinned.push(o as THREE.SkinnedMesh)
       })
       this.skinnedCast = skinned
       this.lastLiveShadowKey = ""

@@ -16,6 +16,7 @@ import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
+import { shadowBodies } from "./shadow-body"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
@@ -164,6 +165,8 @@ interface Model {
   face?: Face
   gaze: GazeRig | null
   skins: ReturnType<typeof bindDistanceSkin>
+  // What casts for the pieces, which do not cast themselves (shadow-body.ts).
+  shadows: THREE.SkinnedMesh[]
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
   move: { weapon?: WeaponId; land?: number; clip: string; action: THREE.AnimationAction; t: number; held?: boolean; fromBowIdle?: boolean } | null
@@ -590,6 +593,8 @@ export class Models {
     holder.name = `holder:${cast.id}`
     holder.add(root)
     this.group.add(holder)
+    const shadows = shadowBodies(meshes)
+    if (skins) for (const s of shadows) (s.visible ? skins.near : skins.far).push(s)
     const mats = [...materials.values()]
     const fallT = this.standees.down.has(cast.id) ? (fall?.getClip().duration ?? 1) : 0
     this.items.set(cast.id, {
@@ -618,6 +623,7 @@ export class Models {
       seat,
       seatAdditive,
       skins,
+      shadows,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
       move: null,
@@ -945,6 +951,7 @@ export class Models {
       for (const mesh of m.meshes) {
         if (mesh.frustumCulled && mesh instanceof THREE.SkinnedMesh) mesh.boundingSphere = null as unknown as THREE.Sphere
       }
+      for (const s of m.shadows) s.boundingSphere = null as unknown as THREE.Sphere
       const skins = m.skins
       if (skins) {
         const { x, y = 0, z, id, height } = m.cast
@@ -1178,6 +1185,7 @@ export class Models {
         if (mesh instanceof THREE.SkinnedMesh) mesh.skeleton.dispose()
         mesh.geometry.dispose()
       }
+      for (const s of m.shadows) s.geometry.dispose()
       for (const mat of m.materials) disposeMaterial(mat, seen)
     }
     this.items.clear()

@@ -235,8 +235,6 @@ interface Standee {
   aspectB: number
   mask?: AlphaMask
   maskB?: AlphaMask
-  // The soft dark patch where they stand, which sets them on the ground.
-  contact: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 }
 
 // A radial falloff for contact shadows, drawn once.
@@ -257,6 +255,59 @@ export function contactTexture() {
   cx.fillRect(0, 0, 64, 64)
   contactMap = new THREE.CanvasTexture(c)
   return contactMap
+}
+
+// The sun's shadow of a thin card leaves the feet ungrounded from most angles. Games set a figure down with a soft patch
+// of shade where it stands. It thins as they fall, and their whole length lies on the ground. One draw for the cast.
+class Contacts {
+  readonly mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private shade: THREE.InstancedBufferAttribute
+  private middle = new THREE.Vector3()
+  private laid: { x: number; y: number; z: number; ry: number; w: number; d: number; shade: number }[] = []
+  private at = new THREE.Matrix4()
+  private size = new THREE.Vector3()
+  constructor(most: number) {
+    const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+    this.shade = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, most)), 1)
+    geometry.setAttribute("aShade", this.shade)
+    const material = new THREE.MeshBasicMaterial({ color: "#000", alphaMap: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+    material.onBeforeCompile = (s) => {
+      s.vertexShader = "attribute float aShade; varying float vShade;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vShade = aShade;")
+      s.fragmentShader = "varying float vShade;\n" + s.fragmentShader.replace("#include <alphamap_fragment>", "#include <alphamap_fragment>\n diffuseColor.a *= vShade;")
+    }
+    material.customProgramCacheKey = () => "contacts"
+    this.mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, most))
+    this.mesh.name = "contacts"
+    this.mesh.count = 0
+    this.mesh.frustumCulled = false
+    this.mesh.raycast = () => {}
+  }
+  lay(o: THREE.Object3D, w: number, d: number, shade: number) {
+    const { x, y, z } = o.position
+    this.laid.push({ x, y, z, ry: o.rotation.y, w, d, shade })
+  }
+  // Drawn from the middle of them all, which is how far off it counts as among the other clear things.
+  settle() {
+    const { mesh, middle, laid } = this
+    middle.set(0, 0, 0)
+    for (const p of laid) middle.add(this.size.set(p.x, p.y, p.z))
+    if (laid.length) middle.divideScalar(laid.length)
+    mesh.position.copy(middle)
+    laid.forEach((p, i) => {
+      this.at.makeRotationY(p.ry).scale(this.size.set(p.w, 1, p.d)).setPosition(p.x - middle.x, p.y + 0.01 - middle.y, p.z - middle.z)
+      mesh.setMatrixAt(i, this.at)
+      this.shade.setX(i, p.shade)
+    })
+    mesh.count = laid.length
+    mesh.visible = laid.length > 0
+    mesh.instanceMatrix.needsUpdate = this.shade.needsUpdate = true
+    laid.length = 0
+  }
+  dispose() {
+    this.mesh.geometry.dispose()
+    this.mesh.material.dispose()
+    this.mesh.dispose()
+  }
 }
 
 // The turn ring: a hairline indigo rim with a slow ring of square dots just inside it. Added as light, flat on the
@@ -340,6 +391,7 @@ export class Standees {
   private loading = new Set<string>()
   private disposed = false
 
+  private contacts: Contacts
   constructor(
     cast: CastMember[],
     private shared: SharedUniforms,
@@ -347,7 +399,8 @@ export class Standees {
   ) {
     this.group.name = "standees"
     for (const c of cast) this.make(c)
-    this.group.add(this.ring)
+    this.contacts = new Contacts(cast.length)
+    this.group.add(this.ring, this.contacts.mesh)
   }
   lay(id: string, down: boolean, instant = false) {
     if (down) this.down.add(id)
@@ -424,19 +477,8 @@ export class Standees {
     mesh.name = `standee:${cast.id}`
     mesh.userData.castId = cast.id
     grp.add(mesh)
-    // The sun's shadow of a thin card leaves the feet ungrounded from most angles. Games set a figure down with a soft
-    // patch of shade where it stands. It thins as they fall, and their whole length lies on the ground.
-    const contact = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ color: "#000", alphaMap: contactTexture(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
-    )
-    contact.rotation.x = -Math.PI / 2
-    contact.position.y = 0.01
-    contact.visible = false
-    contact.name = `contact:${cast.id}`
-    grp.add(contact)
     this.group.add(grp)
-    const s: Standee = { cast, grp, mesh, mat, depth, bu, yaw: null, loaded: false, back: 0, side: null, fall: cast.down ? 1 : 0, aspect: 0.4, aspectB: 0.4, contact }
+    const s: Standee = { cast, grp, mesh, mat, depth, bu, yaw: null, loaded: false, back: 0, side: null, fall: cast.down ? 1 : 0, aspect: 0.4, aspectB: 0.4 }
     if (cast.down) this.down.add(cast.id)
     this.items.set(cast.id, s)
   }
@@ -571,10 +613,8 @@ export class Standees {
       s.mesh.rotation.z = Math.sin(c.stride) * 0.035 * c.walk
       s.mesh.rotation.x = -s.fall * (Math.PI / 2 - 0.04)
       const r = 0.2 + c.height * 0.1
-      s.contact.visible = (s.loaded || this.replaced.has(c.id)) && s.fall < 0.95
-      s.contact.scale.set(r * 2.2, r * 1.6, 1)
       // Under a figure it is darker: a model's feet stand in the grass, and at night a faint one left them floating.
-      s.contact.material.opacity = (this.replaced.has(c.id) ? 0.7 : 0.42) * (1 - s.fall)
+      if (s.grp.visible && (s.loaded || this.replaced.has(c.id)) && s.fall < 0.95) this.contacts.lay(s.grp, r * 2.2, r * 1.6, (this.replaced.has(c.id) ? 0.7 : 0.42) * (1 - s.fall))
       const hit = this.hits.get(c.id)
       const gain = this.gains.get(c.id)
       if (hit || gain || this.released.has(c.id)) {
@@ -601,6 +641,7 @@ export class Standees {
       if (s.mat.normalMap !== nm) s.mat.normalMap = nm
       s.depth.map = (showB ? s.mapB : s.map) ?? null
     }
+    this.contacts.settle()
     this.updateRing(dt)
   }
   // The ring fades off the last actor before it shows on the next, so it never jumps across the ground.
@@ -644,10 +685,9 @@ export class Standees {
   }
   dispose() {
     this.disposed = true
+    this.contacts.dispose()
     for (const s of this.items.values()) {
       s.mesh.geometry.dispose()
-      s.contact.geometry.dispose()
-      s.contact.material.dispose()
       s.mat.dispose()
       s.depth.dispose()
       for (const t of [s.map, s.normal, s.mapB, s.normalB]) {

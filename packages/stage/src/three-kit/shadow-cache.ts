@@ -83,6 +83,29 @@ function poseKeyOf(light: CachedLight): string {
   return `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}|${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)}|${projection}`
 }
 
+/**
+ * A spot's shadow map is a square round its cone, as deep all over as the light reaches at the middle. Whoever stands in
+ * the corners, out of the cone or past its reach, is in no light of it and shades nobody, so they are left out of the map.
+ */
+export function cullToLight(light: THREE.SpotLight): void {
+  const frustum = light.shadow.getFrustum()
+  const apex = new THREE.Vector3()
+  const axis = new THREE.Vector3()
+  const to = new THREE.Vector3()
+  const square = frustum.intersectsSphere
+  frustum.intersectsSphere = (sphere: THREE.Sphere): boolean => {
+    if (!square.call(frustum, sphere)) return false
+    apex.setFromMatrixPosition(light.matrixWorld)
+    axis.setFromMatrixPosition(light.target.matrixWorld).sub(apex).normalize()
+    to.subVectors(sphere.center, apex)
+    if (light.distance > 0 && to.length() - sphere.radius > light.distance) return false
+    if (light.angle >= Math.PI / 2) return true
+    const along = to.dot(axis)
+    const aside = Math.sqrt(Math.max(0, to.lengthSq() - along * along))
+    return aside * Math.cos(light.angle) - along * Math.sin(light.angle) <= sphere.radius
+  }
+}
+
 function disposeTarget(rt: THREE.RenderTarget | null): void {
   if (!rt) return
   rt.depthTexture?.dispose()
@@ -176,9 +199,20 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
     }
   }
 
+  // Straight through, with the casters that only the moving pass would see (figures/shadow-body.ts).
+  const renderWhole = (lights: THREE.Light[], scene: THREE.Scene, camera: THREE.Camera): void => {
+    const mask = camera.layers.mask
+    camera.layers.enable(SHADOW_MOVING_LAYER)
+    try {
+      originalRender.call(renderer.shadowMap, lights, scene, camera)
+    } finally {
+      camera.layers.mask = mask
+    }
+  }
+
   const cachedRender = (lights: THREE.Light[], scene: THREE.Scene, camera: THREE.Camera): void => {
     if (disposed || mode === "off" || !renderer.shadowMap.enabled || lights.length === 0 || !canBlit) {
-      originalRender.call(renderer.shadowMap, lights, scene, camera)
+      renderWhole(lights, scene, camera)
       return
     }
 
@@ -190,7 +224,7 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
     }
 
     if (other.length > 0) {
-      originalRender.call(renderer.shadowMap, other, scene, camera)
+      renderWhole(other, scene, camera)
     }
     if (managed.length === 0) return
 
@@ -270,6 +304,7 @@ export function createShadowCache(renderer: THREE.WebGLRenderer, initialMode: Sh
     },
     attach(light: CachedLight): void {
       if (maps.has(light)) return
+      if (light instanceof THREE.SpotLight) cullToLight(light)
       maps.set(light, {
         still: null,
         live: null,

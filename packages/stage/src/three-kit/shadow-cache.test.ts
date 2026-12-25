@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { createShadowCache, SHADOW_MOVING_LAYER } from "./shadow-cache"
+import { createShadowCache, cullToLight, SHADOW_MOVING_LAYER } from "./shadow-cache"
 
 function makeFakeRenderer() {
   let boundTarget: THREE.WebGLRenderTarget | null = null
@@ -206,4 +206,28 @@ test("a spot reuses static depth through fades and moving cast, rebaking only fo
   }
   cache.dispose()
   assert.equal(spot.shadow.map, null)
+})
+
+test("a spot leaves out whoever stands in the corners of its map, and nobody its cone touches", () => {
+  const spot = new THREE.SpotLight(0xffffff, 1, 6.5, Math.PI / 4)
+  spot.position.set(0, 5, 0)
+  spot.target.position.set(0, 0, 0.001)
+  spot.updateMatrixWorld()
+  spot.target.updateMatrixWorld()
+  cullToLight(spot)
+  spot.shadow.updateMatrices(spot)
+  const seen = (x: number, z: number, r = 0.5) => spot.shadow.getFrustum().intersectsSphere(new THREE.Sphere(new THREE.Vector3(x, 0, z), r))
+  assert.equal(seen(0, 0), true)
+  assert.equal(seen(4, 0), true)
+  // Its reach just touches them.
+  assert.equal(seen(4.6, 0, 0.6), true)
+  // In the cone and the map, past its reach.
+  assert.equal(seen(4.8, 0, 0.3), false)
+  // Inside the square map, outside the round light, within reach of it or not.
+  spot.distance = 20
+  spot.shadow.updateMatrices(spot)
+  assert.equal(seen(4.8, 0, 0.3), true)
+  assert.equal(seen(4.8, 4.8), false)
+  assert.equal(seen(4.8, 4.8, 2), true)
+  assert.equal(seen(20, 0), false)
 })
