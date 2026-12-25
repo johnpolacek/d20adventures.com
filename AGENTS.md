@@ -11,7 +11,7 @@ Most finish in under 30 seconds on a quiet Mac. The whole desktop suite and `sta
 - `pnpm test:gm-core`: game master core and its server adapter, plus `tsc` on `convex/` and the regex check (`scripts/regex-check.ts`).
 - `pnpm --filter @d20/gm-core test` and `check`: the rules tests in `packages/gm-core/test/sheet`, and its typecheck.
 - `pnpm --filter @d20/desktop test` and `check`: the desktop runtime tests, and its typecheck. While you work, run only the files your change touches: `pnpm --filter @d20/desktop exec tsx --test runtime/<name>.test.ts`. Run the whole suite once, before committing a change to shared rules or the runtime. They read the built adventures, so run `pnpm --filter @d20/desktop prepare:runtime` first when `content/` has changed, or an old pack passes here and fails in CI.
-- The gm-core, stage, ui and store tests run every file in one process (`--test-isolation=none`), which costs a fifth of the CPU or less. A test there puts back any global or `process.env` value it changes.
+- The gm-core, stage, ui and store tests run every file in one process (`--test-isolation=none`), which costs a third of the CPU or less. A test there puts back any global or `process.env` value it changes.
 - `pnpm --filter @d20/stage test` and `check`: stage unit tests and typecheck.
 - `pnpm test:store`: store, desktop, demo sponsor and feedback unit tests.
 - `pnpm test:srd`: SRD rules package.
