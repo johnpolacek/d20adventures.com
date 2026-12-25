@@ -80,7 +80,7 @@ const HALL_ROOM = {
     // The moon itself, from the tall window onto the gallery's rail and the floor under it.
     { at: [0, 10.4, -17.2], target: [0, 0, -8.6], color: "#8fc0da", intensity: 190, distance: 22, angle: 44, penumbra: 1, decay: 1.6, castShadow: false },
   ],
-  lights: [lamp([0, 6.3, -9], 5, 9), lamp([-4.7, 2.3, -8.6], 2.6, 5), lamp([4.7, 2.3, -8.6], 2.6, 5), lamp([0, 2.3, -16.9], 1.7, 4.5), lamp([-2.6, 6.4, -17], 1.5, 4), lamp([2.6, 6.4, -17], 1.5, 4), lamp([1.2, 2.6, -1.6], 6, 8)],
+  lights: [lamp([0, 6.3, -9], 5, 9), lamp([-4.7, 2.3, -8.6], 2.6, 5), lamp([4.7, 2.3, -8.6], 2.6, 5), lamp([0, 2.3, -16.9], 1.7, 4.5), lamp([0, 6.4, -16.7], 2.6, 6), lamp([1.2, 2.6, -1.6], 6, 8)],
   probe: { intensity: 0.8, reflections: true },
 }
 const HALL_FLAME = [2.6, 1.94, -0.32]
@@ -154,7 +154,7 @@ const HALLWAY_ROOM = {
     { at: [-0.9, 3.7, -23.2], target: [0.9, 0.7, -17.6], color: "#9ccfe2", intensity: 13, distance: 12, angle: 44, penumbra: 1, decay: 1.2, castShadow: false },
     { at: [-1.9, 4.3, -26.6], target: [0.3, 1.6, -30], color: "#cbdcde", intensity: 29, distance: 10, angle: 48, penumbra: 1, decay: 1.2, castShadow: false },
   ],
-  lights: [lamp([-1.3, 3.1, -29], 3.4, 4, EMBER), lamp([1.3, 3.1, -29], 3.4, 4, EMBER), lamp([1.35, 2.7, -18.05], 1.9, 4), lamp([0.5, 2.2, -26], 5, 5, "#e4e2d4"), lamp([-1.35, 2.7, -15.35], 1.9, 4), lamp([0, 3, -9], 6, 9)],
+  lights: [lamp([-1.3, 3.1, -29], 3.4, 4, EMBER), lamp([1.3, 3.1, -29], 3.4, 4, EMBER), lamp([0, 2.7, -16.7], 3, 5), lamp([0.5, 2.2, -26], 5, 5, "#e4e2d4"), lamp([0, 3, -9], 6, 9)],
   probe: { intensity: 0.8, reflections: true },
 }
 const HALLWAY_FIRES = [[-1.7, 1.8, -11.3], [-1.7, 1.8, -22.6]]

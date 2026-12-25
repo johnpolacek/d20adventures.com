@@ -55,13 +55,12 @@ const ROOM = {
   fill: 0,
   exposure: 1,
   spots: [
-    // The two wheels of candles, down on the flags and whoever stands there.
+    // The near wheel of candles, down on the flags and whoever stands there.
     { at: [0, 4.6, -7.4], target: [0, 0, -8.4], color: CANDLE, intensity: 40, distance: 13, angle: 74, penumbra: 1, decay: 1.4, castShadow: true, shadowSize: 1024, shadowIntensity: 0.85 },
-    { at: [0, 4.6, -15.4], target: [0, 0, -15.9], color: CANDLE, intensity: 30, distance: 13, angle: 74, penumbra: 1, decay: 1.4, castShadow: true, shadowSize: 1024, shadowIntensity: 0.85 },
     // The bank of lights in the great arch, which lays a path of gold down the wet flags.
     { at: [0.1, 3, -21.4], target: [0, 0, -9.5], color: "#ffa544", intensity: 12, distance: 24, angle: 38, penumbra: 1, decay: 1.1, castShadow: true, shadowSize: 1024, shadowIntensity: 0.9 },
   ],
-  lights: [...RIBS.flatMap((zed) => [-1, 1].map((side) => lamp([side * 2.55, 2.85, zed], 8, 4.1, EMBER))), lamp([0, 3.5, -15.73], 9, 5.5, EMBER), lamp([0.2, 3.3, -22.1], 30, 5, EMBER)],
+  lights: [...RIBS.flatMap((zed) => [-1, 1].map((side) => lamp([side * 2.55, 2.85, zed], 8, 4.1, EMBER))), lamp([0, 3.5, -15.6], 17, 8, EMBER), lamp([0.2, 3.3, -22.1], 30, 5, EMBER)],
   probe: { intensity: 0.8, reflections: true },
 }
 export function dressCellar(set: LookSet) {
