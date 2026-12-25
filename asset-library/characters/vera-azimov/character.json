@@ -1,0 +1,15 @@
+{
+  "id": "vera-azimov",
+  "name": "Vera Azimov",
+  "role": "Thieves' guild scout",
+  "cast": [
+    "vera-azimov"
+  ],
+  "party": false,
+  "height": 1.36,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/vera-azimov/front.webp",
+    "back": "/asset-library/characters/vera-azimov/back.webp"
+  }
+}

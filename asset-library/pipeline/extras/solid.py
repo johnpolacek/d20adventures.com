@@ -217,7 +217,7 @@ for s, n in ((1, "legL"), (-1, "legR")):
         x0, x1 = ends(f.mask & k & ((xx > CX) if s > 0 else (xx < CX)) & (yy > BD["hem"] + 8), v)
         z1, z0 = ends(l.mask & (np.mgrid[0 : l.h, 0 : l.w][0] > toside(BD["hem"] + 6.0)), toside(v))
         x0, x1, z0, z1 = ex(x0), ex(x1), zed(z0), traced(v, zed(z1), G.get("ahead"))  # a sash that hangs before the thigh is not the thigh
-        x0, x1, z0, z1 = (g1(held(v, a, BD["hem"] + 12, G["shaft"]), 2, mode="nearest") for a in (x0, x1, z0, z1))
+        x0, x1, z0, z1 = (g1(held(v, a, G.get("from", BD["hem"] + 12), G["shaft"]), 2, mode="nearest") for a in (x0, x1, z0, z1))
     P[n] = Loft(n, [0, Y[0], 0], [0, 1, 0], [0, 0, -1], S, -(z0 + z1) / 2, -(x0 + x1) / 2, (z1 - z0) / 2, (z1 - z0) / 2, (x1 - x0) / 2, (x1 - x0) / 2, 2.1)
     q = C["foot"]
     hl, to = np.array(q["heel"], float), np.array(q["toe"], float)

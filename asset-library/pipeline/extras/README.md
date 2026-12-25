@@ -96,6 +96,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `leg.inside` | For plates on the legs: how far round the front picture paints the inside of a leg, and the column in the side picture where the plate ends |
 | `leg.clear` | `true` when a sword, a sash or a coat's tail hangs beside the thigh in the pictures, so its outline is not the leg's. Or the rows where that is so |
 | `leg.ahead` | The front edge of the leg from the side, where something hides it |
+| `leg.from` | The picture row the leg is measured from, where a ragged hem hangs lower in some places than `body.hem`. Above it the leg keeps that width. Without it the trousers stick out under the hem as wide as the shirt |
 | `leg.melt` | How far trousers melt into the tunic over them, in mm, with nothing dark painted under the hem |
 | `skirt.lap` | Which part of a tunic slides out over the thighs of someone who sits, with `pose.seat.lap` |
 | `skirt.hip` | How far over the hip joint a skirt starts to go with the thigh, and over how many mm it all does. `[55, 135]` with `swing` 0.97 and `split` 45 for a short tunic |

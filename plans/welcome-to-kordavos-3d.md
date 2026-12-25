@@ -181,7 +181,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 - [x] The same look opens at [Grendar’s stall](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=grendar). Follow the lanterns past Vera and Rae to the side alleys and the [auction house façade](/settings/realm-of-myr/assets?env=kordavos-black-market&view=stage&scene=welcome-to-kordavos/labyrinthine-stalls&look=codex-6&shot=auction). The Auction Hall has its own sets. See the [night checks and remaining details](../asset-library/scorecards/environment-review.md#black-market-16-december-2026).
 - [x] Figure: Grendar `grendel-one-eye` ([made for nothing](../asset-library/characters/grendel-one-eye/build/README.md))
-- [ ] Figure: Vera Azimov `vera-azimov`
+- [x] Figure: Vera Azimov `vera-azimov` ([made for nothing](../asset-library/characters/vera-azimov/build/README.md))
 - [x] Figure: A scarred young woman `rae-the-scarred` ([made for nothing](../asset-library/characters/rae-the-scarred/build/README.md))
 - [ ] Figure: A cackling peddler `mizrith-the-cackler`
 - [x] Figure: An oily vendor `vesk-the-fence` ([made for nothing](../asset-library/characters/vesk-the-fence/build/README.md))
