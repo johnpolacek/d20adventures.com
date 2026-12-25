@@ -28,6 +28,10 @@ export const MADE: Record<string, () => Promise<Made>> = {
   "blackthorn-study": async () => (await import("./blackthorn-study")).STUDY,
   "blackthorn-wine-cellar": async () => (await import("./blackthorn-cellar")).CELLAR,
   "blackthorn-grounds": async () => (await import("./blackthorn-court")).COURT,
+  "catacombs-powder": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-powder"],
+  "catacombs-labyrinth": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-labyrinth"],
+  "catacombs-sealed-door": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-sealed-door"],
+  "catacombs-hall": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-hall"],
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
@@ -51,6 +55,10 @@ const CHOICES: Record<string, Built> = {
   "blackthorn-study": { currentLabel: "Masquerade", previousId: "masquerade", description: "Red mahogany and old gilt by candlelight, with the moon in two tall windows", look: async () => (await import("./blackthorn-study")).STUDY_LOOK },
   "blackthorn-wine-cellar": { currentLabel: "Masquerade", previousId: "masquerade", description: "A long rough vault, its ribs lit gold, with casks and bottles down both sides", look: async () => (await import("./blackthorn-cellar")).CELLAR_LOOK },
   "blackthorn-grounds": { currentLabel: "Codex 6", previousId: "codex-6", description: "A towered front in an amber dusk, and a frosted garden under a great cold moon", look: async () => (await import("./blackthorn-court")).COURT_LOOK },
+  "catacombs-powder": { currentLabel: "Codex 6", previousId: "codex-6", description: "A drowned green vault stacked with powder, its torches gold on the water", look: async () => (await import("./blackthorn-catacombs")).CATACOMB_LOOKS["catacombs-powder"] },
+  "catacombs-labyrinth": { currentLabel: "Codex 6", previousId: "codex-6", description: "Tunnels worn round by water, ringed in stone, with one of them full of light", look: async () => (await import("./blackthorn-catacombs")).CATACOMB_LOOKS["catacombs-labyrinth"] },
+  "catacombs-sealed-door": { currentLabel: "Codex 6", previousId: "codex-6", description: "A black iron door that burns with sigils, its fire run out over the wet floor", look: async () => (await import("./blackthorn-catacombs")).CATACOMB_LOOKS["catacombs-sealed-door"] },
+  "catacombs-hall": { currentLabel: "Codex 6", previousId: "codex-6", description: "A great blue cave of folded rock, with one bright way out of it", look: async () => (await import("./blackthorn-catacombs")).CATACOMB_LOOKS["catacombs-hall"] },
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]
