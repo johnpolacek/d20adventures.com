@@ -300,6 +300,8 @@ test("a hero who walks out of an NPC's reach is struck at, and one who Disengage
       // Silas stands by the door she walks to: he is sent off, so only Reinhard's reach is left.
       store.current().characters.find((c) => c.name === "Silas")!.position = { x: 100, y: 100 }
       Object.assign(lyra(store), { hasReplied: false, isComplete: false })
+      // Initiative is rolled at random, and she has to act before the men she walks away from.
+      for (const c of store.current().characters) c.initiative = c.id === lyra(store).id ? 20 : 5
       store.save()
       const was = store.current().story.length
       const llm = walksOff()
@@ -684,7 +686,7 @@ test("Covert Cargo regression: dropping Concentration clears Detect Magic on a n
       }
       if (c.id === l.id) c.initiative = 20
       else if (c.id === thalbern.id) c.initiative = 15
-      else if (c.type === "pc") c.initiative = 5
+      else c.initiative = 5
     }
     store.save()
 
