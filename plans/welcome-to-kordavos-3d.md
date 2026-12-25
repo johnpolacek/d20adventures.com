@@ -44,11 +44,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 3. The Harvest Festival
 
 - [x] Played look for `kordavos-harvest-square` ([Opus 5.6, 6.1 to 6.6](../asset-library/scorecards/harvest-fair-opus-5.6.md))
-- [ ] Figure: Karim `karim-the-jewel-merchant`
-- [ ] Figure: Madam Zephyra `madam-zephyra`
-- [ ] Figure: Finnian `finnian-the-fire-eater`
-- [ ] Figure: Liora `liora-the-spice-merchant`
-- [ ] Figure: Merrick `merrick-the-musician`
+- No figure needed: Karim, Madam Zephyra, Finnian, Liora and Merrick were cut from this encounter in 434c5af07
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-harvest-festival&look=play`
 
 ### 4. Clan Conflict
@@ -60,7 +56,6 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: Barok's woman `barok-sellsword` ([made for nothing](../asset-library/characters/barok-sellsword/build/README.md))
 - [x] Figure: Larya's retainer `larya-retainer` ([made for nothing](../asset-library/characters/larya-retainer/build/README.md))
 - [x] Figure: Larya's kinswoman `larya-kinswoman` ([made for nothing](../asset-library/characters/larya-kinswoman/build/README.md))
-- Figures from earlier: Karim, Madam Zephyra, Finnian, Liora, Merrick
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/clan-conflict&look=play`
 
 ### 5. The Dragonbone Inn
@@ -158,7 +153,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 16. Beset by Street Urchins
 
 - [Mara](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=mara) opens the encounter. The [wide shot](/settings/realm-of-myr/assets?env=kordavos-lower-districts&view=stage&scene=welcome-to-kordavos/beset-by-street-urchins&look=codex-6&shot=urchins) keeps all four children in the crowd at the alley mouth.
-- [ ] Figure: A red-haired urchin `mara-redleaf`
+- [x] Figure: A red-haired urchin `mara-redleaf` ([made for nothing](../asset-library/characters/mara-redleaf/build/README.md))
 - [x] Figure: A wide-eyed urchin `finn-swiftfoot` ([made for nothing](../asset-library/characters/finn-swiftfoot/build/README.md))
 - [ ] Figure: A laughing urchin `urchin-a`
 - [ ] Figure: A whispering urchin `urchin-b`

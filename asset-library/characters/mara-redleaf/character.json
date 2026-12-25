@@ -1,0 +1,15 @@
+{
+  "id": "mara-redleaf",
+  "name": "Mara Redleaf",
+  "role": "Halfling piper",
+  "cast": [
+    "mara-redleaf"
+  ],
+  "party": false,
+  "height": 1.02,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/mara-redleaf/front.webp",
+    "back": "/asset-library/characters/mara-redleaf/back.webp"
+  }
+}

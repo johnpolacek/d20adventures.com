@@ -351,8 +351,8 @@ Then have judges who have not seen the build score it beside a figure already in
 - The skirt is closed underneath and has no cloth of its own. It swings with the legs and stands up like a bell in a fall.
 - The face does not move.
 - Every extra has the same hands, at their own size and skin tone.
-- Trousers, thigh boots, bare arms, a mantle, a fur mantle, loose long hair, a tunic, a gown, a sheathed sword, an axe, a long beard, a mace, plate armour, a hood, a hat, a cape, a coat with tails, an apron, a lute, a mask, a skeleton and people of three and four feet have been tried. Wings and a tail have not.
-- See-through cloth cannot be made. A veil is left off or made solid.
+- Trousers, thigh boots, bare arms, a mantle, a fur mantle, loose long hair, a tunic, a gown, a sheathed sword, an axe, a long beard, a mace, plate armour, a hood, a hat, a cape, a coat with tails, an apron, a lute, a mask, a beaked mask, a skeleton, a bow and quiver, children and people of three and four feet have been tried. Wings and a tail have not.
+- See-through cloth cannot be made. A veil is left off, or painted on the face.
 
 ## If you change a script
 
