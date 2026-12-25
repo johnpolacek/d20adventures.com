@@ -24,6 +24,8 @@ export const MADE: Record<string, () => Promise<Made>> = {
   "blackthorn-ballroom": async () => (await import("./blackthorn-ballroom")).BALLROOM,
   "blackthorn-stair-hall": async () => (await import("./blackthorn-house")).STAIR_HALL,
   "blackthorn-corridor": async () => (await import("./blackthorn-house")).CORRIDOR,
+  "blackthorn-study": async () => (await import("./blackthorn-study")).STUDY,
+  "blackthorn-wine-cellar": async () => (await import("./blackthorn-cellar")).CELLAR,
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
@@ -43,6 +45,8 @@ const CHOICES: Record<string, Built> = {
   "blackthorn-ballroom-drake": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball, with the drake on the stage", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
   "blackthorn-stair-hall": { currentLabel: "Masquerade", previousId: "masquerade", description: "A cold marble hall, its flights rising into the dark", look: async () => (await import("./blackthorn-house")).HALL_LOOK },
   "blackthorn-corridor": { currentLabel: "Masquerade", previousId: "masquerade", description: "Old painted panelling by sconce light, and a door carved with boughs", look: async () => (await import("./blackthorn-house")).CORRIDOR_LOOK },
+  "blackthorn-study": { currentLabel: "Masquerade", previousId: "masquerade", description: "Red mahogany and old gilt by candlelight, with the moon in two tall windows", look: async () => (await import("./blackthorn-study")).STUDY_LOOK },
+  "blackthorn-wine-cellar": { currentLabel: "Masquerade", previousId: "masquerade", description: "A long rough vault, its ribs lit gold, with casks and bottles down both sides", look: async () => (await import("./blackthorn-cellar")).CELLAR_LOOK },
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]

@@ -169,7 +169,7 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 |---|---|---|
 | `bk-damask.webp`, `bk-damask-normal.webp` | [`floral_jacquard`](https://polyhaven.com/a/floral_jacquard) | Colormass and Rico Cilliers |
 | `bk-velvet.webp`, `bk-velvet-normal.webp` | [`velour_velvet`](https://polyhaven.com/a/velour_velvet) | Colormass and Rico Cilliers |
-| `bk-walnut.webp`, `bk-walnut-normal.webp` | [`dark_wood`](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva and Rico Cilliers |
+| `bk-walnut.webp`, `bk-walnut-normal.webp`, `bk-mahogany.webp` | [`dark_wood`](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva and Rico Cilliers |
 | `bk-carving*.webp`, the vine row of `bk-mould*.webp` and `bk-gilt.webp` | [Panel with flaming torch, bow and quiver](https://www.metmuseum.org/art/collection/search/189431), [Panel with attributes of music](https://www.metmuseum.org/art/collection/search/238927), [Panel](https://www.metmuseum.org/art/collection/search/189314), [Panel](https://www.metmuseum.org/art/collection/search/189505), [Panel model](https://www.metmuseum.org/art/collection/search/189448), [Pair of friezes](https://www.metmuseum.org/art/collection/search/190376), [Pilaster](https://www.metmuseum.org/art/collection/search/189378), [Chest front](https://www.metmuseum.org/art/collection/search/188956), gilded | Unnamed carvers, 16th to 18th century |
 | `bk-canvas.webp`, `bk-ceiling.webp` | [Allegory of the Planets and Continents](https://www.metmuseum.org/art/collection/search/437790), [The Apotheosis of the Spanish Monarchy](https://www.metmuseum.org/art/collection/search/437791) and [a second study for it](https://www.metmuseum.org/art/collection/search/437792), [The Triumph of Marius](https://www.metmuseum.org/art/collection/search/437788), [The Battle of Vercellae](https://www.metmuseum.org/art/collection/search/437794), [The Capture of Carthage](https://www.metmuseum.org/art/collection/search/437795) | Giovanni Battista Tiepolo |
 | `bk-canvas.webp` | [Wolf and Fox Hunt](https://www.metmuseum.org/art/collection/search/437536), [A Forest at Dawn with a Deer Hunt](https://www.metmuseum.org/art/collection/search/437526) | Peter Paul Rubens |
@@ -179,7 +179,9 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `bk-smoke.webp` | [Marble 009](https://ambientcg.com/a/Marble009) | ambientCG |
 | `bk-patina.webp`, `bk-patina-normal.webp`, `bk-patina-rough.webp` | [`blue_plaster_weathered`](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar |
 | `bk-parquet.webp`, `bk-parquet-normal.webp` | [`herringbone_parquet`](https://polyhaven.com/a/herringbone_parquet) | Jenelle van Heerden and Sergej Majboroda |
-| `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, `bk-runner.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
+| `bk-carpet.webp`, `bk-carpet-normal.webp` | [Carpet, 1962.263](https://www.clevelandart.org/art/1962.263), a photograph from the Cleveland Museum of Art's Open Access collection, CC0 1.0, one quarter of it, its rose dyed blue | Unnamed weavers, Persia, 16th century |
+| `bk-castle-normal.webp` | [`large_sandstone_blocks_01`](https://polyhaven.com/a/large_sandstone_blocks_01), the slopes packed in `fair-castle-relief.webp` | Rob Tuytel |
+| `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, `bk-runner.webp`, `bk-pane.webp`, `bk-ball.webp`, `bk-moon.webp`, `bk-moon-cream.webp`, `bk-torn.webp`, `bk-stars.webp`, `bk-yew.webp`, `bk-yew-normal.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
 
 ## Opus 5.6's Silver Serpent Tavern
 

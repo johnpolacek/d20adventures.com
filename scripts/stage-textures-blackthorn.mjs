@@ -1,7 +1,7 @@
 // The textures of Opus 5.6's Blackthorn mansion (public/stage/textures/bk-*): veined marble, damask, velvet, walnut, running
 // mouldings, gilded carving, painted canvases and the ball's banners.
 //
-//   node scripts/stage-textures-blackthorn.mjs <folder> [only these: marble stucco night cloth wood mould gilt carving canvas ceiling banner smoke patina parquet runner]
+//   node scripts/stage-textures-blackthorn.mjs <folder> [only these: marble stucco night cloth wood mould gilt carving canvas ceiling banner smoke patina parquet runner carpet mahogany pane ball moon torn stars yew castle]
 //
 // The folder holds 1K Poly Haven maps (CC0) as <name>-diff.jpg and <name>-nor.jpg, ambientCG's 2K Marble007 and Marble020
 // (CC0) as marble007.jpg and marble020.jpg, Marble009 (CC0) as marble009.jpg, and photographs from the Metropolitan
@@ -434,4 +434,275 @@ if (want("runner")) {
     for (let k = 0; k < 3; k++) px[i + k] = clamp(mix(mix(drawn[i + k], l * [1.12, 1, 0.86][k], 0.26), [150, 132, 108][k] * 0.5 + l * 0.3, worn) * knot * lot)
   }
   await save("bk-runner", px, W, H, 86)
+}
+
+// ── The study's carpet ───────────────────────────────────────────────────────
+// One quarter of a sixteenth century Persian carpet (Cleveland Museum of Art 1962.263, CC0, as carpet.jpg), its rose field
+// dyed blue and its reds faded to old gold. The builder folds it about both middles, so the whole is twice as wide and as long.
+if (want("carpet")) {
+  const [L, T, LONG, ACROSS] = [64, 65, 1120, 980]
+  const [W, H] = [1568, 1792]
+  const px = await sharp(file("carpet")).extract({ left: L, top: T, width: LONG, height: ACROSS }).resize(H, W, { fit: "fill", kernel: "lanczos3" }).removeAlpha().toColourspace("srgb").raw().toBuffer()
+  const out = Buffer.alloc(W * H * 3)
+  const high = new Float32Array(W * H)
+  const wrap = (h) => ((h % 360) + 360) % 360
+  const near = (h, to, wide) => { const d = Math.abs(((wrap(h - to) + 180) % 360) - 180); return 1 - step(wide * 0.6, wide, d) }
+  const back = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)) }; return [f(5), f(3), f(1)] }
+  let seed = 7
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (x * H + y) * 3
+    const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255]
+    const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)]
+    const c = hi - lo
+    let h = c < 1e-4 ? 0 : hi === r ? 60 * (((g - b) / c) % 6) : hi === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4)
+    h = wrap(h)
+    let s = hi ? c / hi : 0
+    let v = hi
+    // Inside the inner border.
+    const field = step(286, 300, (y / H) * LONG) * step(270, 284, (x / W) * ACROSS)
+    const red = near(h, 352, 34) * step(0.16, 0.34, s)
+    const dark = 1 - step(0.2, 0.34, v)
+    const mixIn = (to, k) => { const a = back(h, s, v); const q = a.map((e, n) => mix(e, to[n], k)); return q }
+    let q = back(h, s, v)
+    if (red > 0) q = mixIn(field > 0.5 ? back(213, 0.62, v * 0.66) : back(27, Math.min(0.56, s * 0.84), Math.min(1, v * 0.98)), red)
+    else if (dark > 0 && field < 0.5) q = mixIn(back(212, 0.46, 0.13 + v * 0.95), dark)
+    else q = q.map((e) => Math.min(1, e * (field > 0.5 ? 0.9 : 1.1)))
+    // Knots: rows of them, no two dyed quite alike.
+    const knot = 0.93 + 0.14 * rand()
+    const row = 0.96 + 0.04 * Math.sin(y * 2.1)
+    const o = (y * W + x) * 3
+    for (let n = 0; n < 3; n++) out[o + n] = clamp(q[n] * 255 * knot * row)
+    high[y * W + x] = (out[o] * 0.3 + out[o + 1] * 0.55 + out[o + 2] * 0.15) / 255 + knot * 0.35
+  }
+  await save("bk-carpet", out, W, H, 84)
+  const nor = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = (a, b) => high[Math.min(H - 1, Math.max(0, b)) * W + Math.min(W - 1, Math.max(0, a))]
+    const n = [(p(x - 1, y) - p(x + 1, y)) * 1.1, (p(x, y + 1) - p(x, y - 1)) * 1.1, 1]
+    const d = Math.hypot(...n)
+    const o = (y * W + x) * 3
+    for (let k = 0; k < 3; k++) nor[o + k] = clamp((n[k] / d) * 127.5 + 127.5)
+  }
+  await save("bk-carpet-normal", nor, W, H, 74)
+}
+
+// ── The study's mahogany ─────────────────────────────────────────────────────
+// The mansion's walnut, rubbed down and oiled until its open grain is only a shade in it, with a slow figure across the board.
+if (want("mahogany")) {
+  const { data, info } = await sharp(`${OUT}/bk-walnut.webp`).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true })
+  const [W, H] = [info.width, info.height]
+  let mean = 0
+  for (let i = 0; i < data.length; i += 3) mean += data[i] * 0.3 + data[i + 1] * 0.55 + data[i + 2] * 0.15
+  mean /= W * H
+  const px = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 3
+    const l = data[o] * 0.3 + data[o + 1] * 0.55 + data[o + 2] * 0.15
+    const figure = 0.84 + 0.32 * cloud((x / W) * 1, y / H, 5, 71, 4)
+    const k = ((mean + Math.max(-0.42 * mean, (l - mean) * 0.46)) / mean) * figure
+    for (let c = 0; c < 3; c++) px[o + c] = clamp([188, 172, 152][c] * k)
+  }
+  await save("bk-mahogany", px, W, H, 84)
+}
+
+// ── The study's windows ──────────────────────────────────────────────────────
+// Old glass with the moon in the mist behind it: two windows side by side, a bare garden and a far tower drowned in each.
+if (want("pane")) {
+  const [W, H] = [1024, 1024]
+  const tree = (x, y, h, w) => `<path d="M${x - w} ${y} Q${x - w * 0.7} ${y - h * 0.5} ${x} ${y - h} Q${x + w * 0.7} ${y - h * 0.5} ${x + w} ${y}Z"/>`
+  const far = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><g fill="#fff" opacity="0.5">${tree(90, 1024, 420, 70)}${tree(420, 1024, 330, 60)}${tree(620, 1024, 380, 64)}${tree(960, 1024, 450, 76)}<path d="M226 1024V640l22-24V560l34-70 34 70v56l22 24v384zM742 1024V700h26V610l40-60 40 60v90h26v324z"/></g></svg>`
+  const near = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><g fill="#fff">${tree(20, 1040, 250, 60)}${tree(190, 1040, 200, 90)}${tree(470, 1040, 260, 80)}${tree(560, 1040, 230, 76)}${tree(840, 1040, 190, 110)}${tree(1010, 1040, 270, 60)}<rect y="930" width="1024" height="100"/></g></svg>`
+  const mask = async (svg, soft) => sharp(Buffer.from(svg)).flatten({ background: "#000" }).blur(soft).greyscale().raw().toBuffer()
+  // Bare trees between the two, each limb forking into finer ones.
+  const limbs = (soft, wide, seeds) => {
+    const out = []
+    const limb = (x, y, a, L, w, depth, s) => {
+      // It wanders as it grows, thins, and forks along its way.
+      let [px, py, way] = [x, y, a]
+      for (let i = 0; i < 6; i++) {
+        way += (hash(px, i, s) - 0.5) * 0.62
+        const [qx, qy] = [px + (Math.cos(way) * L) / 6, py - (Math.sin(way) * L) / 6]
+        out.push(`<path d="M${px.toFixed(1)} ${py.toFixed(1)}L${qx.toFixed(1)} ${qy.toFixed(1)}" stroke-width="${(w * (1 - 0.1 * i)).toFixed(2)}"/>`)
+        ;[px, py] = [qx, qy]
+        if (depth && i > 1) limb(px, py, way + (hash(px, i, s) > 0.5 ? 1 : -1) * (0.3 + 0.6 * hash(py, i, s)), L * (0.42 + 0.25 * hash(py, i, s + 2)), w * 0.52, depth - 1, s + i + 1)
+      }
+    }
+    for (const [x, L, s] of seeds) limb(x, 1040, Math.PI / 2 + (hash(x, L, s) - 0.5) * 0.3, L, wide, 4, s)
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><g stroke="#fff" fill="none" stroke-linecap="round">${out.join("")}</g></svg>`
+  }
+  const [a, b, bare] = [await mask(far, 9), await mask(near, 14), await mask(limbs(2.2, 22, [[110, 620, 3], [400, 760, 8], [640, 700, 14], [930, 600, 21]]), 2.6)]
+  const px = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [u, v] = [x / W, y / H]
+    const side = (u * 2) % 1
+    // The moon stands behind the mist, high in each.
+    const moon = Math.exp(-(((side - 0.55) / 0.5) ** 2) - ((v - 0.3) / 0.34) ** 2)
+    let k = 0.42 + 0.5 * moon + 0.2 * (cloud(u, v, 4, 11) - 0.5) - 0.16 * step(0.5, 1, v)
+    k = mix(k, k * 0.76, a[y * W + x] / 255)
+    k = mix(k, 0.3, (b[y * W + x] / 255) * 0.75)
+    k = mix(k, 0.24, (bare[y * W + x] / 255) * (0.9 - 0.3 * step(0.4, 0.05, v)))
+    // Old glass runs: no pane is quite clear of ripples.
+    k *= 0.93 + 0.14 * cloud(u, v * 0.4, 28, 5, 3)
+    const o = (y * W + x) * 3
+    px[o] = clamp(255 * k * 0.86); px[o + 1] = clamp(255 * k * 0.97); px[o + 2] = clamp(255 * Math.min(1, k * 1.05))
+  }
+  await save("bk-pane", px, W, H, 82)
+}
+
+// ── The ball from outside ────────────────────────────────────────────────────
+// What the lit windows of the mansion show from its courtyard. Along the top, four windows of the ballroom, with a lustre
+// and masked dancers in each. Under them the great hall through its open doors, and two quiet rooms upstairs.
+if (want("ball")) {
+  const [W, H] = [1024, 1024]
+  const lustre = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 -190V-40" stroke="#6b3a12" stroke-width="5"/><path d="M-70 0Q-40 40 0 44Q40 40 70 0M-46 -30Q-24 6 0 10Q24 6 46 -30" stroke="#8a5018" stroke-width="7" fill="none"/>${[-70, -46, -20, 20, 46, 70].map((q) => `<ellipse cx="${q}" cy="${Math.abs(q) > 60 ? -14 : Math.abs(q) > 30 ? -40 : 2}" rx="8" ry="17" fill="#fffbe0"/>`).join("")}</g>`
+  const lady = (x, y, k, a = 0) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${a})"><path d="M-46 0Q-44 -86 -14 -108Q-22 -140 -12 -158L12 -158Q22 -140 14 -108Q44 -86 46 0Z"/><ellipse cx="0" cy="-176" rx="13" ry="16"/><ellipse cx="2" cy="-196" rx="11" ry="9"/><path d="M12 -150Q38 -140 46 -168L52 -164Q44 -128 12 -136Z"/></g>`
+  const lord = (x, y, k, a = 0) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${a})"><path d="M-22 0L-24 -88Q-34 -128 -22 -158L22 -158Q34 -128 26 -88L24 0H6L2 -70L-4 0Z"/><ellipse cx="0" cy="-178" rx="13" ry="17"/><path d="M-26 -186H26L14 -200Q0 -212 -14 -200Z"/><path d="M-22 -150Q-50 -130 -48 -94L-40 -96Q-40 -124 -20 -132Z"/></g>`
+  const pillars = (x, w) => [0.06, 0.94].map((q) => `<rect x="${x + w * q - 13}" y="0" width="26" height="512" fill="#5a2c0c" opacity="0.8"/><rect x="${x + w * q - 5}" y="0" width="5" height="512" fill="#e8a04a" opacity="0.7"/>`).join("")
+  const room = (id, x, y, w, h, hot, cool, cy) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x + w / 2}" cy="${y + cy}" r="${h * 0.8}"><stop offset="0" stop-color="${hot}"/><stop offset="0.45" stop-color="${cool}"/><stop offset="1" stop-color="#5e2608"/></radialGradient>`
+  const cells = [0, 1, 2, 3].map((i) => i * 256)
+  const back = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${cells.map((x, i) => room(`b${i}`, x, 0, 256, 512, "#fff0b8", "#f0a040", 150)).join("")}${room("hall", 0, 512, 512, 512, "#fff2c4", "#eb9a3c", 170)}${room("r0", 512, 512, 256, 512, "#ffcf7a", "#a85a1c", 330)}${room("r1", 768, 512, 256, 512, "#f8b860", "#7e3c12", 360)}</defs>${cells.map((x, i) => `<rect x="${x}" y="0" width="256" height="512" fill="url(#b${i})"/>${pillars(x, 256)}<rect x="${x}" y="300" width="256" height="10" fill="#7a3e12" opacity="0.5"/>`).join("")}<rect x="0" y="512" width="512" height="512" fill="url(#hall)"/><rect x="512" y="512" width="256" height="512" fill="url(#r0)"/><rect x="768" y="512" width="256" height="512" fill="url(#r1)"/><path d="M130 1024L196 800H316L382 1024Z" fill="#7c1c14"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${196 - i * 7}" y="${800 + i * 24}" width="${120 + i * 14}" height="7" fill="#3a0c08" opacity="0.55"/>`).join("")}<path d="M150 512V800M362 512V800M40 512V1024M472 512V1024" stroke="#5a2c0c" stroke-width="26"/><path d="M196 800Q256 700 316 800" stroke="#6b3410" stroke-width="10" fill="none"/><rect x="214" y="596" width="84" height="120" fill="#4a2410"/><rect x="224" y="606" width="64" height="100" fill="#8a5222"/></svg>`
+  const front = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${cells.map((x, i) => lustre(x + 128, 132 + (i % 2) * 14, 0.95)).join("")}${lustre(256, 640, 1.15)}<g fill="#2c1006">${lady(70, 520, 0.98, -4)}${lord(118, 520, 1.02, 3)}${lord(210, 520, 0.92)}${lord(322, 520, 1, -3)}${lady(384, 520, 0.95, 5)}${lady(476, 520, 0.88)}${lady(590, 520, 1.02, 4)}${lord(646, 520, 1.04, -4)}${lady(726, 520, 0.86)}${lord(820, 520, 0.94)}${lady(884, 520, 0.98, -5)}${lord(936, 520, 1, 4)}${lord(96, 1030, 0.86)}${lady(430, 1030, 0.86)}</g><g fill="#3a1608"><path d="M512 512H590Q572 760 540 1024H512ZM768 512H690Q708 760 740 1024H768ZM768 512H852Q828 780 800 1024H768ZM1024 512H940Q964 780 992 1024H1024Z"/></g><path d="M640 880V930M620 930H662M896 890V936M876 936H918" stroke="#4a2410" stroke-width="9"/><ellipse cx="640" cy="862" rx="8" ry="18" fill="#fff8d8"/><ellipse cx="896" cy="872" rx="8" ry="18" fill="#fff0c0"/></svg>`
+  const layer = async (svg, blur) => sharp(Buffer.from(svg)).blur(blur).png().toBuffer()
+  const base = await sharp(await layer(back, 3)).composite([{ input: await layer(front, 1.8) }]).removeAlpha().raw().toBuffer()
+  const haze = await sharp(base, { raw: { width: W, height: H, channels: 3 } }).blur(16).raw().toBuffer()
+  const px = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 3
+    // Candle smoke and old glass between them and the street.
+    const k = 0.93 + 0.14 * cloud(x / W, (y / H) * 0.4, 30, 17, 3)
+    for (let c = 0; c < 3; c++) px[o + c] = clamp((base[o + c] * 0.8 + haze[o + c] * 0.34) * k)
+  }
+  await save("bk-ball", px, W, H, 84)
+}
+
+// ── The moon over the garden ─────────────────────────────────────────────────
+// A great full moon in its own glow, cold for the chase and the colour of cream for the hunt. The disc fills 0.32 of it.
+if (want("moon")) {
+  const N = 1024
+  const R = 0.16
+  const pits = Array.from({ length: 150 }, (_, i) => { const a = hash(i, 1, 3) * 6.283; const q = Math.sqrt(hash(i, 2, 3)) * 0.97; return [Math.cos(a) * q, Math.sin(a) * q, 0.012 + 0.075 * hash(i, 3, 3) ** 4, 0.4 + 0.6 * hash(i, 4, 3)] })
+  const seas = [[-0.34, -0.36, 0.34], [0.2, -0.32, 0.24], [0.42, -0.1, 0.2], [-0.58, 0.06, 0.3], [0.62, 0.16, 0.16], [-0.2, 0.34, 0.2], [0.08, 0.04, 0.16]]
+  for (const [name, disc, sea0, glow] of [["bk-moon", [246, 253, 255], [104, 158, 190], [96, 190, 236]], ["bk-moon-cream", [255, 236, 168], [190, 142, 74], [176, 190, 116]]]) {
+    const px = Buffer.alloc(N * N * 4)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const [u, v] = [(x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5]
+      const [a, b] = [u / R, v / R]
+      const d = Math.hypot(a, b)
+      let k = 0
+      if (d < 1.02) {
+        const n = cloud(u * 2 + 0.5, v * 2 + 0.5, 9, 41)
+        let sea = 0
+        for (const [cx, cy, w] of seas) sea = Math.max(sea, step(1.25, 0.55, Math.hypot(a - cx, b - cy) / w + (n - 0.5) * 3.2))
+        k = 1.04 - 0.52 * sea * (0.7 + 0.6 * n) - 0.5 * (cloud(u * 2 + 0.5, v * 2 + 0.5, 22, 47) - 0.44)
+        for (const [cx, cy, w, hard] of pits) { const q = Math.hypot(a - cx, b - cy) / w; if (q < 1.5) k += hard * 0.13 * (step(0.7, 0.95, q) * step(1.4, 1, q) - 0.8 * step(0.85, 0.5, q)) }
+        // One great pit with its rays, low down.
+        const q = Math.hypot(a - 0.1, b - 0.72)
+        const ray = Math.max(0, cloud((Math.atan2(b - 0.72, a - 0.1) / 6.283 + 0.5) % 1, 0.3, 22, 61, 2) - 0.52) * 2.6
+        k += 0.2 * ray * step(0.9, 0.08, q)
+        k *= 0.93 + 0.07 * Math.sqrt(Math.max(0, 1 - Math.min(1, d * d)))
+      }
+      const on = step(1.012, 0.988, d)
+      const halo = (0.62 * Math.exp(-Math.max(0, d - 1) * 3.4) + 0.24 * Math.exp(-Math.max(0, d - 1) * 1.05)) * step(3.08, 1.7, d)
+      const o = (y * N + x) * 4
+      const veil = on + (1 - on) * halo
+      for (let c = 0; c < 3; c++) px[o + c] = clamp(mix(mix(glow[c], disc[c], 0.45 * step(0.5, 0.95, halo)), mix(sea0[c], disc[c], Math.min(1.04, Math.max(0, k))), on))
+      px[o + 3] = clamp(255 * veil)
+    }
+    const info = await sharp(px, { raw: { width: N, height: N, channels: 4 } }).webp({ quality: 88, alphaQuality: 90 }).toFile(`${OUT}/${name}.webp`)
+    console.log(name, N, N, info.size)
+  }
+}
+
+// ── The night over the garden ────────────────────────────────────────────────
+// Banks of cloud torn along their tops, lit from the middle of the picture, where the moon hangs, and clear between.
+if (want("torn")) {
+  const [W, H] = [2048, 1024]
+  const px = Buffer.alloc(W * H * 4)
+  // How thick the cloud is at a place: heaped low down, in scraps above, and always frayed.
+  const thick = (u, v) => {
+    const [a, b] = [cloud(u, v * 0.5, 5, 71, 4) - 0.5, cloud(u + 0.31, v * 0.5, 5, 79, 4) - 0.5]
+    const [x, y] = [u + a * 0.2, v * 0.5 + b * 0.24]
+    const body = cloud(x, y, 6, 83, 6)
+    const fray = cloud(x + b * 0.1, y * 1.6, 34, 97, 4)
+    const tall = mix(0.4, 0.68, step(0.95, 0.3, v)) + 0.1 * (cloud(u, 0.5, 4, 101, 2) - 0.5)
+    return (body + 0.22 * (fray - 0.5) - tall) * 4.4
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [u, v] = [(x + 0.5) / W, (y + 0.5) / H]
+    const d = thick(u, v)
+    const o = (y * W + x) * 4
+    if (d <= 0) continue
+    // Toward the moon a bank thins and takes the light, and its heart is dark.
+    const [mx, my] = [0.5 - u, (0.42 - v) * 0.5]
+    const far = Math.hypot(mx, my) + 0.001
+    const rim = Math.max(0, d - thick(u + (mx / far) * 0.014, v + (my / far) * 0.05))
+    const near = Math.exp(-((far / 0.19) ** 2))
+    const lit = Math.min(1, 0.1 + 0.5 * near + rim * (0.45 + 1.15 * near) + 0.24 * step(0.9, 0.1, d) * (0.3 + near))
+    const out = step(0, 0.03, Math.min(u, 1 - u)) * step(1, 0.95, v) * step(0, 0.12, v)
+    for (let c = 0; c < 3; c++) px[o + c] = clamp(mix([24, 44, 66][c], [206, 234, 244][c], lit))
+    px[o + 3] = clamp(255 * step(0, 0.62, d) * (0.62 + 0.34 * step(0.3, 1.4, d)) * out)
+  }
+  const info = await sharp(px, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 86 }).toFile(`${OUT}/bk-torn.webp`)
+  console.log("bk-torn", W, H, info.size)
+}
+// Stars as round points, a few of them bright enough to have a glow.
+if (want("stars")) {
+  const [W, H] = [2048, 1024]
+  const glow = new Float32Array(W * H * 2)
+  for (let i = 0; i < 1500; i++) {
+    const [x, y, m] = [hash(i, 1, 9) * W, hash(i, 2, 9) * H, hash(i, 3, 9)]
+    const [k, r] = [0.16 + 0.8 * m ** 5, 0.62 + 0.5 * m ** 9]
+    const reach = m > 0.965 ? 11 : 4
+    for (let j = -reach; j <= reach; j++) for (let e = -reach; e <= reach; e++) {
+      const [a, b] = [Math.floor(x) + e, Math.floor(y) + j]
+      if (a < 0 || b < 0 || a >= W || b >= H) continue
+      const q = Math.hypot(a + 0.5 - x, b + 0.5 - y)
+      const o = (b * W + a) * 2
+      glow[o] += k * Math.exp(-((q / r) ** 2)) + (m > 0.965 ? 0.13 * Math.exp(-q / 2.6) : 0)
+      glow[o + 1] = Math.max(glow[o + 1], hash(i, 4, 9))
+    }
+  }
+  const px = Buffer.alloc(W * H * 4)
+  for (let i = 0; i < W * H; i++) { const t = glow[i * 2 + 1]; px[i * 4] = clamp(mix(206, 255, t)); px[i * 4 + 1] = clamp(mix(226, 244, t)); px[i * 4 + 2] = clamp(mix(255, 226, t)); px[i * 4 + 3] = clamp(255 * Math.min(1, glow[i * 2])) }
+  const info = await sharp(px, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 84, alphaQuality: 92 }).toFile(`${OUT}/bk-stars.webp`)
+  console.log("bk-stars", W, H, info.size)
+}
+
+// ── Clipped yew ──────────────────────────────────────────────────────────────
+// Half a metre of hedge: small leaves lying over one another, every one folded down its middle. It closes on itself.
+if (want("yew")) {
+  const N = 1024
+  const leaves = Array.from({ length: 5200 }, (_, i) => ({ x: hash(i, 1, 5) * N, y: hash(i, 2, 5) * N, a: hash(i, 3, 5) * 360, l: 20 + 11 * hash(i, 4, 5), w: 7 + 3.6 * hash(i, 5, 5), f: i / 5200, t: hash(i, 6, 5) }))
+  const draw = (tone) => {
+    const out = []
+    for (const e of leaves) for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
+      const [x, y] = [e.x + dx, e.y + dy]
+      if (x < -40 || y < -40 || x > N + 40 || y > N + 40) continue
+      const [a, b] = tone(e)
+      out.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${e.a.toFixed(0)})"><path d="M${-e.l} 0Q${-e.l * 0.2} ${-e.w * 1.5} ${e.l} 0Z" fill="${a}"/><path d="M${-e.l} 0Q${-e.l * 0.2} ${e.w * 1.5} ${e.l} 0Z" fill="${b}"/></g>`)
+    }
+    return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}"><rect width="${N}" height="${N}" fill="#000"/>${out.join("")}</svg>`)
+  }
+  const hue = (k, t) => `rgb(${clamp(k * mix(150, 196, t))},${clamp(k * mix(196, 214, t))},${clamp(k * mix(126, 150, t))})`
+  // The deep ones are nearly black. The last to lie down are the ones the sky sees.
+  const face = await sharp(draw((e) => { const k = 0.14 + 0.98 * e.f ** 2.1; return [hue(k * 1.12, e.t), hue(k * 0.8, e.t)] })).removeAlpha().raw().toBuffer()
+  await save("bk-yew", face, N, N, 84)
+  const high = await sharp(draw((e) => { const k = 40 + 190 * e.f; return [`rgb(${clamp(k + 22)},0,0)`, `rgb(${clamp(k - 4)},0,0)`] })).removeAlpha().raw().toBuffer()
+  const even = await soft(Float32Array.from({ length: N * N }, (_, i) => high[i * 3] / 255), N, N, 1.6)
+  await save("bk-yew-normal", slope(even, N, N, 5), N, N, 84)
+}
+
+// The slopes of the South Gate's sandstone, which fair-castle-relief packs beside its height, as a plain normal map.
+if (want("castle")) {
+  const N = 1024
+  const px = await sharp(`${OUT}/fair-castle-relief.webp`).removeAlpha().resize(N, N).raw().toBuffer()
+  const mean = [0, 0]
+  for (let i = 0; i < N * N; i++) for (const c of [0, 1]) mean[c] += px[i * 3 + c] / (N * N)
+  for (let i = 0; i < N * N; i++) {
+    const [x, y] = [0, 1].map((c) => (px[i * 3 + c] - mean[c]) / 127.5)
+    const z = Math.sqrt(Math.max(0.05, 1 - x * x - y * y))
+    px[i * 3] = clamp(127.5 + 127.5 * x); px[i * 3 + 1] = clamp(127.5 + 127.5 * y); px[i * 3 + 2] = clamp(127.5 + 127.5 * z)
+  }
+  await save("bk-castle-normal", px, N, N, 88)
 }
