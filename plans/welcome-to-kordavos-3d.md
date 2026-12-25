@@ -156,7 +156,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A red-haired urchin `mara-redleaf` ([made for nothing](../asset-library/characters/mara-redleaf/build/README.md))
 - [x] Figure: A wide-eyed urchin `finn-swiftfoot` ([made for nothing](../asset-library/characters/finn-swiftfoot/build/README.md))
 - [ ] Figure: A laughing urchin `urchin-a`
-- [ ] Figure: A whispering urchin `urchin-b`
+- [x] Figure: A whispering urchin `urchin-b` ([made for nothing](../asset-library/characters/urchin-b/build/README.md))
 - Figures from earlier: A street fiddler
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/beset-by-street-urchins&look=play`
 

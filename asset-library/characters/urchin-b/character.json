@@ -1,0 +1,15 @@
+{
+  "id": "urchin-b",
+  "name": "Quiet urchin",
+  "role": "Halfling child",
+  "cast": [
+    "urchin-b"
+  ],
+  "party": false,
+  "height": 0.95,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/urchin-b/front.webp",
+    "back": "/asset-library/characters/urchin-b/back.webp"
+  }
+}
