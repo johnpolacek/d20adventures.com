@@ -225,3 +225,7 @@ The forged iron, the brass of the lock, the hide and paper of the arrest book, t
 | `lib-head*.webp`, `lib-marble.webp`, and the busts that wear them | [`marble_bust_01`](https://polyhaven.com/a/marble_bust_01) | Rico Cilliers |
 | `lib-gilt*.webp`, `lib-carving*.webp` | `bk-mould*.webp` and `bk-carving*.webp` of the Blackthorn mansion, aged | See above |
 | `lib-spines*.webp`, `lib-pages.webp`, `lib-vault*.webp`, `lib-dome.webp`, `lib-glass.webp`, `lib-carpet.webp` | Drawn | D20 Adventures |
+
+## Opus 5.6's hideout
+
+The creased oilskin, the sail with a lamp behind it and the cold off the harbour, `den-oilskin*`, `den-sail.webp` and `den-night.webp`, are drawn from nothing by `scripts/stage-textures-hideout.mjs`. The auction house and the Black Market use the first two as well.

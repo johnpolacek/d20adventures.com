@@ -58,7 +58,7 @@ function stone(s: Soup, f: Plane, [u0, v0, u1, v1]: number[], tone: Tint, r: Ran
 
 type Gap = (v: number) => P2 | null
 // Courses of them, broken round the openings, with mortar set back behind.
-function courses(y: Yard, name: string, f: Face, u0: number, u1: number, v0: number, v1: number, r: Rand, { gaps = [] as Gap[], stops = [] as number[], high = [0.3, 0.47] as P2, long = [0.55, 1.15] as P2, q = 0, tone = damp } = {}) {
+export function courses(y: Yard, name: string, f: Face, u0: number, u1: number, v0: number, v1: number, r: Rand, { gaps = [] as Gap[], stops = [] as number[], high = [0.3, 0.47] as P2, long = [0.55, 1.15] as P2, q = 0, tone = damp, mortar = 0.07, bend = Infinity } = {}) {
   const s = y.of(name)
   const p = plane(f)
   const runs = (v: number) => {
@@ -81,8 +81,9 @@ function courses(y: Yard, name: string, f: Face, u0: number, u1: number, v0: num
     }
     v = top
   }
-  // Mortar, in strips a hand high where the wall is broken and in one piece where it is not.
-  const back = (a: number, b: number, v: number, top: number) => s.quad(on(f, a, v, q - 0.024), on(f, b, v, q - 0.024), on(f, b, top, q - 0.024), on(f, a, top, q - 0.024), [a, v], [b, v], [b, top], [a, top], grey(0.07))
+  // Mortar, in strips a hand high where the wall is broken and in one piece where it is not. A wall that will be bent round
+  // has it cut every `bend` metres.
+  const back = (a: number, b: number, v: number, top: number): void => b - a > bend * 1.5 ? (back(a, a + bend, v, top), back(a + bend, b, v, top)) : s.quad(on(f, a, v, q - 0.024), on(f, b, v, q - 0.024), on(f, b, top, q - 0.024), on(f, a, top, q - 0.024), [a, v], [b, v], [b, top], [a, top], grey(mortar))
   if (!gaps.length) return back(u0, u1, v0, v1)
   for (let v = v0; v < v1 - 0.01; v += 0.1) for (const [a, b] of runs(v + 0.05)) back(a, b, v, Math.min(v1, v + 0.1))
 }
@@ -141,9 +142,9 @@ function ringed(s: Soup, f: Face, a: Arch, r: Rand, { ring = 0.2, proud = 0.03, 
 
 // ── Iron ─────────────────────────────────────────────────────────────────────
 const RUST: P3 = [0.92, 0.8, 0.7]
-const worn = (k = 1) => (p: P3): P3 => mul(lerp3([1, 0.97, 0.93], [1.06, 0.72, 0.5], step(0.44, 0.72, lumps(p[0] * 6 + 3, p[1] * 6, p[2] * 6))), k * (0.6 + 0.7 * lumps(p[0] * 17, p[1] * 17, p[2] * 17 + 5)))
+export const worn = (k = 1) => (p: P3): P3 => mul(lerp3([1, 0.97, 0.93], [1.06, 0.72, 0.5], step(0.44, 0.72, lumps(p[0] * 6 + 3, p[1] * 6, p[2] * 6))), k * (0.6 + 0.7 * lumps(p[0] * 17, p[1] * 17, p[2] * 17 + 5)))
 // A turned piece seen end on, its picture laid flat across it so nothing gathers at the crown.
-function boss(s: Soup, o: P3, n: P3, profile: P2[], tone: P3 | ((f: number, a: number) => P3), sides = 16) {
+export function boss(s: Soup, o: P3, n: P3, profile: P2[], tone: P3 | ((f: number, a: number) => P3), sides = 16) {
   const x = unit(cross(Math.abs(n[1]) > 0.9 ? Z : UP, n))
   const y = cross(n, x)
   const m = profile.length - 1
@@ -152,11 +153,11 @@ function boss(s: Soup, o: P3, n: P3, profile: P2[], tone: P3 | ((f: number, a: n
   const at = (v: number) => profile[Math.round(v * m)]
   s.sheet(sides, m, (u, v) => { const [R, h] = at(v); return add(add(add(o, x, Math.cos(u * TAU) * Math.max(R, 1e-4)), y, Math.sin(u * TAU) * Math.max(R, 1e-4)), n, h) }, (u, v) => [ou + Math.cos(u * TAU) * at(v)[0], ov + Math.sin(u * TAU) * at(v)[0]], (u, v) => shade(v, u))
 }
-const rivet = (s: Soup, o: P3, n: P3, R: number, tone: P3 = [1.7, 1.55, 1.35]) => boss(s, o, n, [[R, -0.002], [R * 0.95, R * 0.24], [R * 0.78, R * 0.47], [R * 0.45, R * 0.63], [0, R * 0.68]], tone, 14)
+export const rivet = (s: Soup, o: P3, n: P3, R: number, tone: P3 = [1.7, 1.55, 1.35]) => boss(s, o, n, [[R, -0.002], [R * 0.95, R * 0.24], [R * 0.78, R * 0.47], [R * 0.45, R * 0.63], [0, R * 0.68]], tone, 14)
 // A bar of iron, forged square with its corners knocked off, bright where hands and hammers have found them.
-const bar = (s: Soup, a: P3, b: P3, w: number, t: number, face: P3, r: Rand, k = 1) => squared(s, a, b, w, t, face, r, worn(k), { lit: 1.8 })
+export const bar = (s: Soup, a: P3, b: P3, w: number, t: number, face: P3, r: Rand, k = 1) => squared(s, a, b, w, t, face, r, worn(k), { lit: 1.8 })
 // Anything squared, its picture laid round it by the metre.
-function squared(s: Soup, a: P3, b: P3, w: number, t: number, face: P3, r: Rand, tone: (p: P3) => P3, { lit: glint = 1.3, chamfer = Math.min(w, t) * 0.2, seg = 0.3, from = 0 } = {}) {
+export function squared(s: Soup, a: P3, b: P3, w: number, t: number, face: P3, r: Rand, tone: (p: P3) => P3, { lit: glint = 1.3, chamfer = Math.min(w, t) * 0.2, seg = 0.3, from = 0 } = {}) {
   const L = len(sub(b, a))
   const along = unit(sub(b, a))
   const side = unit(cross(face, along))
@@ -184,7 +185,7 @@ function squared(s: Soup, a: P3, b: P3, w: number, t: number, face: P3, r: Rand,
   }
 }
 // A plate cut to a shape, anticlockwise from the front, its edge filed to a bevel. The middle must see every corner.
-function plate(s: Soup, f: Plane, ring: P2[], thick: number, tone: Tint, bevel = 0.004, mid: P2 = [0, 0]) {
+export function plate(s: Soup, f: Plane, ring: P2[], thick: number, tone: Tint, bevel = 0.004, mid: P2 = [0, 0]) {
   const shade = tinted(tone)
   const n = ring.length
   const inner = ring.map(([u, v]): P2 => { const d = Math.hypot(u - mid[0], v - mid[1]) || 1; return [u - ((u - mid[0]) / d) * bevel, v - ((v - mid[1]) / d) * bevel] })
@@ -199,7 +200,7 @@ function plate(s: Soup, f: Plane, ring: P2[], thick: number, tone: Tint, bevel =
   }
 }
 // Links hung from `a` to `b`, each turned a quarter from the last.
-function chain(s: Soup, a: P3, b: P3, r: Rand, { long = 0.052, wide = 0.017, thick = 0.0055, sag = 0 } = {}) {
+export function chain(s: Soup, a: P3, b: P3, r: Rand, { long = 0.052, wide = 0.017, thick = 0.0055, sag = 0 } = {}) {
   const pts = Array.from({ length: 25 }, (_, i) => add(lerp3(a, b, i / 24), UP, -sag * 4 * (i / 24) * (1 - i / 24)))
   const L = pts.slice(1).reduce((t, p, i) => t + len(sub(p, pts[i])), 0)
   const n = Math.max(1, Math.round(L / (long * 1.55)))
