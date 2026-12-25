@@ -40,7 +40,7 @@
       },
       "run": {
         "clip": "Run",
-        "speed": 5.51
+        "speed": 5.5
       }
     }
   },
@@ -48,7 +48,7 @@
     {
       "file": "lod0.glb",
       "triangles": 62000,
-      "megabytes": 2.16,
+      "megabytes": 2.15,
       "texture": 4096
     },
     {
@@ -59,7 +59,7 @@
     },
     {
       "file": "lod2.glb",
-      "triangles": 6587,
+      "triangles": 6585,
       "megabytes": 0.4,
       "texture": 512
     }

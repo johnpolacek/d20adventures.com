@@ -6,9 +6,9 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 67,998 | 1.94 MB | 4096 | `ac9f9aa03117e5eefa94b5dfe593e4e1aa87eccca70096895716bf5300f26612` |
-| `lod1.glb` | 24,700 | 0.81 MB | 2048 | `539932fc4f06f1fca8c10a7a468c879a089112812c4d96a1a562bb67c44935b1` |
-| `lod2.glb` | 7,238 | 0.38 MB | 512 | `4f6b2be037fe27adda4653ed809cb5c4700678496f32122a9caae7219a3018c4` |
+| `lod0.glb` | 67,998 | 1.94 MB | 4096 | `6afd514864626cccfb1d59a5daf10403a22b3291e8ff4974a4cc48599454c594` |
+| `lod1.glb` | 24,700 | 0.81 MB | 2048 | `58ab9628d2595b89ba7e7dbaffdfa0cfa46fdcd47453752e0de634e9a5a62310` |
+| `lod2.glb` | 7,238 | 0.38 MB | 512 | `de9e841084f237ccad40b285a3856ea46720da491e7f6f720ebe2767b0bc5f85` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
@@ -26,17 +26,17 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/liora/refs`
 
 | Check | Result |
 | --- | --- |
-| Mesh | Fails, 208 of 3,752 sampled faces folded. `townsman` has 142 of 3,930 |
+| Mesh | Fails, 221 of 3,739 sampled faces folded. `townsman` has 142 of 3,930 |
 | Weights | Passes |
 | Clips | Passes, 6 clips |
 | Weapons | Passes, with no weapon clips to check |
 | Review | Passes |
-| Arms | 17 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
+| Arms | 15 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
 | Legs | 2 over a limit: a 19.1° kink where Run repeats and the hips goes 45.6 cm below the ground in Fall |
 | Head against the pictures | The face is fitted within 1. mm from the front and 1.1 mm from the side |
 | In play, `look=play` | Seen right in every encounter below |
 
-Two blind judges scored them beside `caravan-guard-b`, with names hidden and the order swapped. One called it a tie, 50% sure and one put `caravan-guard-b` first, 60% sure. The first gave 7, 7, 7, 4, 6 for face, body, clothes, hands and finish against 7, 6, 7, 5, 6. The second gave 6, 7, 7, 5, 5 against 7, 6, 7, 5, 6. John has not yet looked at it.
+Two blind judges scored them beside `caravan-guard-b`, with names hidden and the order swapped. One called it a tie, 50% sure and one put `caravan-guard-b` first, 60% sure. The first gave 7, 7, 7, 4, 6 for face, body, clothes, hands and finish against 7, 6, 7, 5, 6. The second gave 6, 7, 7, 5, 5 against 7, 6, 7, 5, 6. John has not yet looked at it. The quiver was moved in against the back after the judges had seen the figure.
 
 Known faults:
 
