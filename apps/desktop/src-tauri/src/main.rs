@@ -848,6 +848,8 @@ fn runtime_command(
                 .filter_map(|key| std::env::var(key).ok().map(|value| (*key, value))),
         )
         .env("D20_SITE_URL", site_url())
+        // Node keeps the script's compiled code here, so each later command starts in about half the time.
+        .env("NODE_COMPILE_CACHE", data.join("compile-cache"))
         .stdin(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true);
