@@ -693,26 +693,30 @@ function pierSet() {
     [
       on("lyra", [5.55, 0.3], "silas"),
       on("reinhard", [6.35, 0.75], "silas"),
-      on("silas", [4.65, 0.6], "aelar"),
-      on("aelar", [3.6, 0.0], "silas"),
+      on("silas", [4.65, 0.6], [3.6, 0.0]),
+      on("aelar", [-1.4, 10], "trail"),
       poppen,
       thalbern,
       on("fighter", "pierEnd", "cabinDoor"),
     ],
     {
-      handover: { subjects: [CAST.aelar.id, CAST.silas.id], offset: [1.8, 1.8, -1.03], target: [0, 1.3, 0], fov: 46, label: "The handover" },
+      handover: { position: [5.925, 1.8, -0.73], target: [4.125, 1.3, 0.3], fov: 46, label: "The handover" },
       // From his right, so Aelar's back is not in the way.
       silas: close("silas", 2.8, -60),
       lyra: close("lyra"),
     },
     "handover",
-    // Paid, the elves leave: out of the saloon, down the gangway and up the bank trail, away from both watchers. The
-    // one on deck has come to the gangway to wait for Aelar.
+    // Paid, Aelar walks from the handover inside the cabin down the gangway to the foot of the bank trail and stays
+    // on stage there for the intercept window; his exit fires only once the engine marks him fled/left. His spearman
+    // leaves ahead of him on the intro cue, clearing the gangway.
     {
+      walks: [
+        { cast: CAST.aelar.id, when: "step off the boat", from: [3.6, 0.0], via: ["foredeck", "pierEnd", "pier"], pace: "walk" },
+      ],
       exits: [
-        { cast: CAST.aelar.id, via: ["foredeck", "pierEnd", "pier"] },
-        { cast: CAST.fighter.id, via: ["pier"] },
-      ].map((e) => ({ ...e, via: [...e.via, ...trailPts.slice(0, 3)], when: "step off the boat", to: "trail" })),
+        { cast: CAST.aelar.id, via: trailPts.slice(1, 3), to: "trail", pace: "walk" },
+        { cast: CAST.fighter.id, via: ["pier", ...trailPts.slice(0, 3)], when: "step off the boat", to: "trail" },
+      ],
     }
   )
   staging(

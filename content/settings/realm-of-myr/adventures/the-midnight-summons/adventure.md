@@ -29,3 +29,7 @@ A mysterious summons from an old druid friend draws a reclusive ranger into the 
 ## Summary
 
 Thalbern, a ranger of the Valkarr woods, is called by his old friend, the druid Wollandora, to meet her at the Old Standing Stones at midnight. The balance of the forest could depend on it.
+
+## Premise
+
+Thalbern is a ranger of the Valkarr woods who lives alone at the edge of the trees and keeps clear of Kordavos politics. Wollandora is an elven druid of the Valkarr woods and his trusted old friend; she is never a stranger to him. Earlier this evening, a red squirrel brought Thalbern a note from Wollandora asking him to meet her at the Old Standing Stones at midnight because the balance of the forest could depend on it.

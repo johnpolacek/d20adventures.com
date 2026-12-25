@@ -27,8 +27,9 @@ npcs:
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"
-    behavior: "Having received the sealed scrollcase from Silas in the intro, Aelar walks briskly off the gangway toward the bank trail past the treeline bushes. If unchallenged on his turn, he slips away into the Valkarr woods with the scrollcase (actionType: leave). If hailed, blocked, or ambushed on the trail, he defends himself only long enough to break free into the trees."
+    behavior: "Having received the sealed scrollcase from Silas in the intro, Aelar is already off the boat at the foot of the bank trail past the treeline bushes. On his first turn, if unchallenged, he strides farther up the bank trail toward the woods (moveTo: trail). On his next turn, if still unchallenged, he slips away into the Valkarr woods with the scrollcase (actionType: leave). If hailed, blocked, or ambushed on the trail, he defends himself only long enough to break free into the trees."
     side: "none"
+    proactive: true
     initialInitiative: 0
 pockets:
   - id: "aelar-scrollcase"
@@ -78,8 +79,8 @@ Aelar and his guard step off the boat onto the pier, making for the bank trail p
 
 ## GM Notes
 
-**One-round bank-trail window.** Aelar now carries the Blackthorn sealed scrollcase (`aelar-scrollcase`) as he and his spearman walk off the gangway toward the wooded bank trail right past Poppen's hiding spot.
-- **If nobody intercepts Aelar:** on his turn Aelar slips away into the Valkarr woods (`leave`) with the scrollcase, and does not come back.
+**Bank-trail window.** After the handover in the intro, Aelar is already off the boat on the bank at the foot of the wooded trail past Poppen's hiding spot, carrying the Blackthorn sealed scrollcase (`aelar-scrollcase`) — never describe him as still inside the cabin or waiting behind Silas at the doorway.
+- **If nobody intercepts Aelar:** on his first turn Aelar strides farther up the bank trail toward the woods (`moveTo: trail`), and on his next turn he slips away into the Valkarr woods (`leave`) with the scrollcase and does not come back.
 - **If Poppen picks Aelar's pocket as he passes (`Sleight of Hand DC 16`):** Poppen lifts `blackthorn-scrollcase` cleanly (`cargo.caseStolen: true`) and Aelar heads into the trees unaware.
 - **If Poppen or Thalbern hails, blocks, or ambushes Aelar on the trail:** resolve it honestly by 5e rules for up to two rounds. Aelar avoids a drawn-out battle beside Silas's boat and tries to break free into the trees; if downed or captured here, heroes recover the scrollcase (`cargo.caseStolen: true`) and notice a **smooth black stone hung on a cord beneath his collar** (cool and faintly uncanny — *Detect Magic* finds a lingering enchantment, without naming Ithrandel or Kostrava). Silas and Reinhard do not intervene to rescue Aelar; their concern is securing the crate and dealing with Lyra aboard the boat.
 

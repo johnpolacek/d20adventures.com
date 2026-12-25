@@ -28,6 +28,7 @@ function main() {
   assert.equal(contentRef.planId, MIDNIGHT_SUMMONS_PLAN_ID)
   assert.equal(artifacts.validationReport.status, "passed")
   assert.equal(artifacts.manifest.startEncounterId, "broken-silence")
+  assert.match(artifacts.manifest.premise ?? "", /Wollandora[\s\S]*trusted old friend/)
   assert.equal(Object.keys(artifacts.encounters).length, 7)
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).includes("thalbern"), true)
   assert.equal(Object.keys(artifacts.characterSheets.npcs).includes("wollandora"), true)

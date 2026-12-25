@@ -9,7 +9,7 @@ import { stable, withDamage } from "@d20/gm-core/sheet/death"
 import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { findCurrentActor, takesTurn } from "@d20/gm-core/utils/turn-actors"
 import { castIdFor, portraitFor, sceneFor } from "./scenes-node"
-import { adventureList, game, type Packs, transitionsOf } from "./game"
+import { adventureList, game, type Packs, suggest, transitionsOf } from "./game"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -140,6 +140,22 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     assert.equal(store.current().encounterId, "timely-rescue")
     staged("timely-rescue")
     assert.deepEqual([thalbern().hitPoints, conditionWords(thalbern()).includes("Unconscious"), thalbern().deathSaves, thalbern().rollRequired], [1, false, undefined, undefined])
+    // Even after earlier encounters drop from the recent narrative, suggestions still know Wollandora is Thalbern's trusted friend.
+    const rescueSuggestPrompts: string[] = []
+    await suggest(
+      store.state,
+      packs,
+      {
+        generateText: unused,
+        generateObject: async ({ prompt }) => {
+          rescueSuggestPrompts.push(prompt)
+          return { object: { suggestions: [{ label: "Thank Wollandora", text: 'Thalbern nods. "Thank you, Wollandora."' }] } } as never
+        },
+      },
+      { kind: "suggest", turnId: store.current()._id, characterId: "thalbern" }
+    )
+    assert.equal(rescueSuggestPrompts.length, 1)
+    assert.match(rescueSuggestPrompts[0], /ADVENTURE PREMISE[\s\S]*Wollandora[\s\S]*trusted old friend/)
     let atStones = 0
     for (const next of ["meeting-at-the-stones", "preparing-for-the-city"]) {
       if (next === "preparing-for-the-city") atStones = store.state!.adventure.clock!.seconds

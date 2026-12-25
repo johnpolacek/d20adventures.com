@@ -449,16 +449,28 @@ test("hosted: the worker waits on an offer, a guest's answer plays the turn on, 
   })
 })
 
-test("the stage sends the elves off when they are paid, and lays out the fight's losers", () => {
-  const exits = (id: string) => (sceneFor(id)!.staging as { exits?: { cast: string; when?: string; to?: string; via?: unknown[]; lands?: unknown; shot?: string }[] }).exits ?? []
+test("the stage walks Aelar onto the bank trail when paid, leaves his exit to the engine, sends his spearman off, and lays out the fight's losers", () => {
+  type Staging = {
+    walks?: { cast: string; when: string; via?: unknown[] }[]
+    exits?: { cast: string; when?: string; to?: string; via?: unknown[]; lands?: unknown; shot?: string }[]
+  }
+  const stagingOf = (id: string) => sceneFor(id)!.staging as Staging
+  const exits = (id: string) => stagingOf(id).exits ?? []
+  const walks = stagingOf("the-transaction").walks ?? []
   const paid = exits("the-transaction")
   assert.deepEqual(paid.map((e) => e.cast).sort(), ["npcs-1749184389465", "npcs-1749243869357"])
   const intro = pack.artifacts.encounters["the-transaction"].sections.intro ?? ""
-  for (const e of paid) {
-    assert.ok(intro.includes(e.when!), "the cue is a line of the intro")
-    assert.equal(e.to, "trail")
-    assert.ok(e.via?.length, "by the gangway, not through the hull")
-  }
+  const aelarWalk = walks.find((w) => w.cast === "npcs-1749184389465")
+  assert.ok(aelarWalk && intro.includes(aelarWalk.when), "Aelar's walk cue is a line of the intro")
+  assert.ok(aelarWalk.via?.length, "Aelar walks by the gangway, not through the hull")
+  const aelarExit = paid.find((e) => e.cast === "npcs-1749184389465")!
+  assert.equal(aelarExit.when, undefined, "Aelar stays on stage until the engine marks him fled/left")
+  assert.equal(aelarExit.to, "trail")
+  assert.ok(aelarExit.via?.length, "Aelar exits along the bank trail")
+  const fighterExit = paid.find((e) => e.cast === "npcs-1749243869357")!
+  assert.ok(fighterExit.when && intro.includes(fighterExit.when), "the spearman's exit cue is a line of the intro")
+  assert.equal(fighterExit.to, "trail")
+  assert.ok(fighterExit.via?.length, "by the gangway, not through the hull")
   assert.deepEqual(
     exits("battle-on-the-boat").map((e) => [e.cast, e.when, e.to]),
     [
@@ -660,9 +672,19 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     const tx = store.current()
     assert.equal(tx.encounterId, "the-transaction")
     const aelar = tx.characters.find((c) => c.name === "Aelar Moonglimmer")
-    assert.notEqual(aelar?.fled, true)
-    assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar?.id), "Aelar speaks in the intro before stepping onto the pier")
-    assert.ok(pack.artifacts.encounters["the-transaction"].pockets?.some((p) => p.id === "aelar-scrollcase" && p.npcId === aelar?.id))
+    assert.ok(aelar && aelar.type === "npc")
+    assert.notEqual(aelar.fled, true)
+    assert.equal(aelar.proactive, true, "Aelar acts proactively on the bank trail even when players focus on Silas")
+    assert.ok(aelar.position && aelar.position.x < 0 && aelar.position.y > 25, "Aelar starts off the boat on the bank trail, not trapped inside the cabin")
+    assert.ok(tx.story.some((b) => b.kind === "line" && b.speaker === aelar.id), "Aelar speaks in the intro before stepping onto the pier")
+    assert.ok(pack.artifacts.encounters["the-transaction"].pockets?.some((p) => p.id === "aelar-scrollcase" && p.npcId === aelar.id))
+    const txStaging = JSON.parse(readFileSync(new URL("../../../packages/stage/src/stagings/covert-cargo/the-transaction.json", import.meta.url), "utf8")) as {
+      walks?: Array<{ cast: string; when: string }>
+      exits?: Array<{ cast: string; when?: string; to?: string }>
+    }
+    assert.ok(txStaging.walks?.some((w) => w.cast === aelar.id && w.when === "step off the boat"), "Aelar walks out of the cabin onto the bank trail during the intro")
+    const aelarExit = txStaging.exits?.find((e) => e.cast === aelar.id)
+    assert.ok(aelarExit && !aelarExit.when && aelarExit.to === "trail", "Aelar only exits off-stage when the engine marks him fled/left")
     assert.equal(typeof tx.updatedAt, "number")
   } finally {
     store.close()

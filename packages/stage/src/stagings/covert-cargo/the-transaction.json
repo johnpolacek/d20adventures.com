@@ -50,7 +50,10 @@
         4.65,
         0.6
       ],
-      "facing": "npcs-1749184389465"
+      "facing": [
+        3.6,
+        0
+      ]
     },
     {
       "id": "npcs-1749184389465",
@@ -63,10 +66,10 @@
         "portrait": "/stage/fixtures/covert-cargo/aelar-portrait.jpg"
       },
       "at": [
-        3.6,
-        0
+        -1.4,
+        10
       ],
-      "facing": "npcs-1749181492795"
+      "facing": "trail"
     },
     {
       "id": "poppen",
@@ -122,19 +125,15 @@
   ],
   "shots": {
     "handover": {
-      "subjects": [
-        "npcs-1749184389465",
-        "npcs-1749181492795"
-      ],
-      "offset": [
+      "position": [
+        5.925,
         1.8,
-        1.8,
-        -1.03
+        -0.73
       ],
       "target": [
-        0,
+        4.125,
         1.3,
-        0
+        0.3
       ],
       "fov": 46,
       "label": "The handover"
@@ -159,17 +158,26 @@
     }
   },
   "shot": "handover",
+  "walks": [
+    {
+      "cast": "npcs-1749184389465",
+      "when": "step off the boat",
+      "from": [
+        3.6,
+        0
+      ],
+      "via": [
+        "foredeck",
+        "pierEnd",
+        "pier"
+      ],
+      "pace": "walk"
+    }
+  ],
   "exits": [
     {
       "cast": "npcs-1749184389465",
       "via": [
-        "foredeck",
-        "pierEnd",
-        "pier",
-        [
-          -1.4,
-          10
-        ],
         [
           -2.4,
           12.5
@@ -179,8 +187,8 @@
           15.5
         ]
       ],
-      "when": "step off the boat",
-      "to": "trail"
+      "to": "trail",
+      "pace": "walk"
     },
     {
       "cast": "npcs-1749243869357",
