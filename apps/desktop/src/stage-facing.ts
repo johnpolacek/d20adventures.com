@@ -203,6 +203,14 @@ export function resolveCastFacings(args: ResolveFacingsArgs): Map<string, CastFa
       return
     }
 
+    // A thief turns to their mark. The mark knows nothing of it, till a hand is caught.
+    const robbed = beat.kind === "roll" ? castOf(beat.theft?.target) : beat.kind === "feature" && beat.theft && "object" in beat.theft ? castOf(beat.target) : undefined
+    if (robbed && (beat.kind === "roll" || beat.kind === "feature")) {
+      const thief = castOf(beat.character)
+      if (thief && thief !== robbed && activeOnStage(thief) && activeOnStage(robbed)) goals.set(thief, { body: robbed, gaze: robbed, isListener: false, fromStory: true })
+      return
+    }
+
     if (beat.kind === "feature") {
       const actor = castOf(beat.character)
       if (!actor || !activeOnStage(actor)) return

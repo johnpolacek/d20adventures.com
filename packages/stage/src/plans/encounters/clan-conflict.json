@@ -20,7 +20,10 @@
     { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 },
     { "id": "clan-watch-a", "name": "City Watch Guard", "x": 1.15, "z": 19.9 },
     { "id": "clan-watch-b", "name": "City Watch Guard", "x": 0.2, "z": 20.9 },
-    { "id": "clan-watch-c", "name": "City Watch Guard", "x": 1.95, "z": 20.9 }
+    { "id": "clan-watch-c", "name": "City Watch Guard", "x": 1.95, "z": 20.9 },
+    { "id": "fair-fur-merchant", "name": "Fur Merchant", "x": 6.4, "z": 14.3 },
+    { "id": "fair-old-farmer", "name": "Old Farmer", "x": -4.7, "z": 14.5 },
+    { "id": "fair-dockhand", "name": "Dockhand", "x": 7.1, "z": 18.6 }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -0.6, "z": 12.6 },

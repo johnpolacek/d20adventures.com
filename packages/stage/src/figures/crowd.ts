@@ -343,6 +343,7 @@ export class Crowd {
   // When `cull` is true, people outside the camera frustum are hidden from both pawn and card buffers (0 vertex cost).
   updateLOD(camera: THREE.PerspectiveCamera, cull = true, nearby?: {
     party: { x: number; z: number }[]
+    cast: { x: number; z: number }[]
     focus: THREE.Vector3
     limit: number
     dt: number
@@ -370,7 +371,7 @@ export class Crowd {
         this.dir.set(p.x, p.y + 1.1, p.z)
         return this.dir.distanceToSquared(cp) > 1.21 && this.frustum.containsPoint(this.dir)
       }
-      this.models.update(nearby.party, focus, visible, off ? 0 : nearby.limit, nearby.dt)
+      this.models.update(nearby.party, focus, visible, off ? 0 : nearby.limit, nearby.dt, nearby.cast)
     }
     const planes = this.frustum.planes
     for (const p of this.people) {

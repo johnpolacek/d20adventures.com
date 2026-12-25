@@ -93,8 +93,8 @@ function hasSettledActionInStory(
       if (beat.success === true && beat.by.step !== "npc") return true
       continue
     }
-    if (beat.kind === "feature" && !beat.private && beat.by.step !== "npc" && !npcIds.has(beat.character)) {
-      if (beat.stolenObject || beat.harm?.length) return true
+    if (beat.kind === "feature" && (!beat.private || beat.theft) && beat.by.step !== "npc" && !npcIds.has(beat.character)) {
+      if (beat.stolenObject || beat.theft || beat.harm?.length) return true
       if (beat.spell) {
         // A save-based spell backs improvisation only if it had no saves (pure utility spell) or at least one target failed its save.
         const saves = story.filter(

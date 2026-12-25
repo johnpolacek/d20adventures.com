@@ -207,7 +207,10 @@ function checkSightlines(
         { kind: "strike", actor: a.id, target: b.id, outcome: "crit" },
         { kind: "strike", actor: a.id, target: b.id, outcome: "miss" },
         { kind: "spell", actor: a.id, target: b.id, outcome: "hit" },
-        { kind: "spell", actor: a.id, area: true, outcome: "hit" }
+        { kind: "spell", actor: a.id, area: true, outcome: "hit" },
+        { kind: "theft", thief: a.id, mark: b.id, part: "try" },
+        { kind: "theft", thief: a.id, mark: b.id, part: "lifted" },
+        { kind: "theft", thief: a.id, mark: b.id, part: "caught" }
       )
     }
   }

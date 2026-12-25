@@ -172,6 +172,22 @@ export const ORIGINAL_SQUARE_DRESS = {
   ],
 } satisfies Pick<Look, "materials" | "atmosphere" | "edit" | "join">
 
+// Who fills the Harvest Festival, in both its scenes. The fur merchant, the old farmer and the dockhand in the scarf
+// are on the cast there, with purses to lift, so their bodies stay out of the crowd. `walk` is the pace of each one's own walk, from its figure.json.
+const FAIR_CROWD: Look["crowdFigures"] = [
+  { id: "townsman", height: 1.74, walk: 0.76, kinds: ["traveler", "porter", "merchant"] },
+  { id: "teamster-tunic", height: 1.76, walk: 0.8, kinds: ["packer", "porter", "traveler"] },
+  { id: "merchant", height: 1.74, walk: 0.73, kinds: ["merchant", "packer"] },
+  { id: "townswoman", height: 1.64, walk: 0.79, kinds: ["woman", "merchant", "pilgrim"] },
+  { id: "hooded-local", height: 1.64, walk: 0.79, kinds: ["woman", "pilgrim"] },
+  { id: "oak-warden", height: 1.78, walk: 0.96, kinds: ["pilgrim", "traveler"] },
+  { id: "patron-traveller", height: 1.69, walk: 0.83, kinds: ["woman", "pilgrim"] },
+  { id: "patron-sailor", height: 1.8, walk: 0.92, kinds: ["porter", "traveler"] },
+  { id: "dockworker-b", height: 1.72, walk: 0.78, kinds: ["porter", "packer"] },
+  { id: "reader-scholar", height: 1.72, walk: 0.88, kinds: ["pilgrim", "merchant"] },
+  { id: "halfling-wayfarer", height: 1.06, walk: 0.39, kinds: ["child"] },
+]
+
 const SQUARE_DRESS = harvestSquare(ORIGINAL_SQUARE_DRESS)
 
 // The same afternoon on the quay, before and after the escape.
@@ -590,14 +606,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
     play: true,
     // Travellers from the gate mingle with shoppers and visiting halflings in the square. Borina, Elaraen and Sister
     // Mira are on its cast, so their figures stay out of the crowd.
-    crowdFigures: [
-      { id: "townsman", height: 1.74, kinds: ["traveler", "porter", "merchant"] },
-      { id: "teamster-tunic", height: 1.76, kinds: ["packer", "porter", "traveler"] },
-      { id: "merchant", height: 1.74, kinds: ["merchant", "packer"] },
-      { id: "townswoman", height: 1.64, kinds: ["woman", "merchant", "pilgrim"] },
-      { id: "oak-warden", height: 1.78, kinds: ["pilgrim", "traveler"] },
-      { id: "halfling-wayfarer", height: 1.06, kinds: ["child"] },
-    ],
+    crowdFigures: FAIR_CROWD,
     params: {
       paint: "0",
       isobox: "-30,-30,30,36",
@@ -663,6 +672,7 @@ export const GATE_AND_SQUARE: Record<string, Look> = {
       shade: "0.42",
       bloom: "on",
     },
+    crowdFigures: FAIR_CROWD,
     ...SQUARE_DRESS,
     // Nobody walks the street that is gone, nor across the square in front of the party, nor down through the
     // ground where the two sides stand: the set's own crowd there is cleared, and the look's stands in its place.

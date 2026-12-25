@@ -236,6 +236,7 @@ export type ChoreographerStage = Pick<
   | "placeCast"
   | "point"
   | "prop"
+  | "handTo"
   | "reach"
   | "bodyCue"
   | "readyWeapon"
@@ -250,6 +251,9 @@ export type ChoreographerStage = Pick<
   | "sound"
   | "react"
 >
+
+// How near a thief stands to the pocket they pick, in metres.
+const CREEP = 0.6
 
 export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | undefined): number | undefined {
   return pace === "prowl" ? PROWL : pace === "stroll" ? STROLL : pace ? PACE[pace] : undefined
@@ -570,6 +574,7 @@ export class StageChoreographer {
     this.syncPositions(snap)
     this.syncFacing(snap)
     this.syncBodyCues(snap)
+    this.syncTheft(snap)
     this.syncCamera(snap)
     this.syncEffects(snap)
   }
@@ -1424,6 +1429,42 @@ export class StageChoreographer {
     }
   }
 
+  // A hand in a pocket. The rules stop the thief five feet off, too far for an arm, so on the stage alone they creep up the
+  // last of it, and step back once it is over. Caught, the one robbed grabs for the thief's wrist.
+  private theft: { thief: string; mark: string; part: string; home: [number, number]; near: [number, number] | null } | null = null
+  private syncTheft(snap: ChoreographySnapshot) {
+    const m = snap.started && snap.plan?.moment.kind === "theft" ? snap.plan.moment : null
+    const was = this.theft
+    if (m && was && m.thief === was.thief && m.mark === was.mark) {
+      if (m.part === was.part) return
+      was.part = m.part
+      if (m.part === "caught") {
+        this.stage.handTo(was.thief, null)
+        this.stage.handTo(was.mark, was.thief)
+      }
+      // Lifted: the purse takes the empty hand's place (syncEffects).
+      return
+    }
+    if (was) {
+      this.theft = null
+      for (const id of [was.thief, was.mark]) if (this.stage.isOnStage(id)) this.stage.handTo(id, null)
+      const now = this.stage.isOnStage(was.thief) ? this.stage.castAt(was.thief) : null
+      // Only from where the creep left them: a walk since then is the rules' own.
+      if (now && was.near && this.actors.get(was.thief)?.kind !== "walking" && Math.hypot(now.x - was.near[0], now.z - was.near[1]) < 0.3) void this.stage.moveCast(was.thief, was.home)
+    }
+    if (!m || !this.stage.isOnStage(m.thief) || !this.stage.isOnStage(m.mark)) return
+    const a = this.stage.castAt(m.thief)
+    const b = this.stage.castAt(m.mark)
+    const d = Math.hypot(a.x - b.x, a.z - b.z)
+    const near: [number, number] | null = d > CREEP + 0.1 && d < 3 && this.actors.get(m.thief)?.kind !== "walking" ? [b.x + ((a.x - b.x) / d) * CREEP, b.z + ((a.z - b.z) / d) * CREEP] : null
+    const theft = (this.theft = { thief: m.thief, mark: m.mark, part: m.part, home: [a.x, a.z] as [number, number], near })
+    if (m.part === "caught") return this.stage.handTo(m.mark, m.thief)
+    if (m.part !== "try") return
+    void (near ? this.stage.moveCast(m.thief, near, { pace: "sneak" }) : Promise.resolve()).then(() => {
+      if (!this.disposed && this.theft === theft && theft.part === "try") this.stage.handTo(m.thief, m.mark)
+    })
+  }
+
   private syncEffects(snap: ChoreographySnapshot) {
     const here = snap.reading && snap.turnId ? `${snap.turnId}:${snap.paragraph}` : ""
     if (this.showingKey !== here) {
@@ -1438,6 +1479,7 @@ export class StageChoreographer {
       if (had) this.stage.clearEffects()
       // Stepping back within a turn clears played effects/sounds from the target paragraph onward so they replay.
       if (here && snap.turnId === prevTurn && snap.paragraph < prevParagraph) {
+        for (let at = snap.paragraph; at <= prevParagraph; at++) this.played.delete(`${snap.turnId}:${at}:theft`)
         for (const [at, list] of snap.staged) {
           if (at < snap.paragraph) continue
           for (const entry of list) {
@@ -1518,6 +1560,19 @@ export class StageChoreographer {
           this.callbacks.onHandedOver()
         }
       })
+    }
+
+    // A purse come free shows in the thief's hand for a moment before it is tucked away. One caught plays no object.
+    const lifted = snap.started ? snap.paragraphs[snap.paragraph]?.beats.find((b) => b.kind === "feature" && b.theft && "object" in b.theft) : undefined
+    if (lifted?.kind === "feature" && lifted.theft && "object" in lifted.theft && !this.played.has(`${here}:theft`)) {
+      const thief = snap.castOf(lifted.character)
+      const { object } = lifted.theft
+      if (thief && this.stage.isOnStage(thief)) {
+        this.played.add(`${here}:theft`)
+        void Promise.race([this.stage.shotSettled(), waitAbortable(this.timers.fxSettleMs, signal)]).then(() => {
+          if (!signal.aborted && !this.disposed && this.showingKey === here) void this.stage.prop(object, thief)
+        })
+      }
     }
 
     for (const { key, cue, actor, s } of snap.sounded.get(snap.paragraph) ?? []) {

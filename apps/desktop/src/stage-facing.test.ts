@@ -218,6 +218,7 @@ test("StageChoreographer applies facing before camera, frames close conversation
     placeCast: () => {},
     point: (p) => (Array.isArray(p) ? { x: p[0], z: p[1] } : { x: 0, z: 0 }) as never,
     prop: async () => {},
+    handTo: () => {},
     reach: () => ({ blocked: false, short: false, distance: 10, x: 10, z: 10 }) as never,
     readyWeapon: () => true,
     route: (_id, to) => [{ x: to.x, z: to.z }] as never,

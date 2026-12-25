@@ -96,6 +96,45 @@
       },
       "at": "mira",
       "facing": [3, 0]
+    },
+    {
+      "id": "fair-fur-merchant",
+      "name": "Fur Merchant",
+      "role": "Festivalgoer",
+      "height": 1.74,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/patron-merchant-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/patron-merchant-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/patron-merchant-portrait.jpg"
+      },
+      "at": [-9.9, 5.6],
+      "facing": [-15, 2.5]
+    },
+    {
+      "id": "fair-old-farmer",
+      "name": "Old Farmer",
+      "role": "Festivalgoer",
+      "height": 1.76,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/patron-farmer-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/patron-farmer-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/patron-farmer-portrait.jpg"
+      },
+      "at": [-14.4, 13.6],
+      "facing": [-19.5, 15.8]
+    },
+    {
+      "id": "fair-dockhand",
+      "name": "Dockhand",
+      "role": "Festivalgoer",
+      "height": 1.78,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/dockworker-a-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/dockworker-a-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/dockworker-a-portrait.jpg"
+      },
+      "at": [7.2, -4.6],
+      "facing": [11.6, -4.6]
     }
   ],
   "shots": {

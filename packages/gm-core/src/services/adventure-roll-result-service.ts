@@ -586,6 +586,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         {
           ...rollBeat(by, args.character, rollType, result, settled.harm, settled.conditions),
           ...(settled.stabilized ? { stabilized: settled.stabilized } : {}),
+          ...(required.hazard?.kind === "pickpocket" && required.hazard.targetId ? { theft: { target: required.hazard.targetId } } : {}),
         },
         ...noticeBeats(by, settled.noticed, turnCharacters),
       ]
@@ -838,7 +839,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         if (picked.incident || picked.worldEffects.setFlags) worldChanged = true
         if (picked.updatedHeroSheet) updatedHeroSheet = picked.updatedHeroSheet
         hazardFacts.push(...picked.facts)
-        rolls = [...rolls, ...picked.beats]
+        rolls = [...rolls.map((b) => (b.kind === "roll" && b.theft && !picked.incident ? { ...b, private: true as const } : b)), ...picked.beats]
       } else if (h.kind === "puzzle") {
         const res = puzzleAfterRoll({
           encounterId: args.turn.encounterId,

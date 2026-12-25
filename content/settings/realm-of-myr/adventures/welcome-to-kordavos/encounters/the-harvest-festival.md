@@ -110,6 +110,18 @@ npcs:
     behavior: "Calm, compassionate and practical. Back from years among the frontier settlements, she minds the harvest offerings for the Church of Valkara. Will take an offering, say a prayer, bless a journey or look over a hurt, and speaks plainly of hard winters on the frontier. Asks one hero, once, what they are thankful for this year. Acts only on a turn when a hero has spoken to her or come to the offerings since her last turn. Otherwise she skips the turn and says nothing. Says each offer once, never repeats a line, and never asks a name she has already heard."
     limits:
       - "Asks no coin for a prayer or a blessing. A blessing is words only and gives no bonus, spell or healing."
+  - id: "fair-fur-merchant"
+    side: "none"
+    waits: true
+    behavior: "Pleased with himself and a little drunk. Watches the show, not his belt. Robbed and aware of it, he bellows for the watch. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
+  - id: "fair-old-farmer"
+    side: "none"
+    waits: true
+    behavior: "Quiet and tired, in town for the one day a year. Robbed and aware of it, he is more hurt than angry, and asks for it back. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
+  - id: "fair-dockhand"
+    side: "none"
+    waits: true
+    behavior: "Off his shift and enjoying it. Quick to laugh and quick with his fists. Robbed and aware of it, he grabs for the thief's collar. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
 pockets:
   - id: "dmitri-garnet-chip"
     npcId: "npcs-1749870310278"
@@ -129,6 +141,27 @@ pockets:
     kind: "copper"
     copper: 600
     dc: 13
+    severity: "petty"
+  - id: "fair-fur-merchant-purse"
+    npcId: "fair-fur-merchant"
+    name: "Fur Merchant's Purse"
+    kind: "copper"
+    copper: 400
+    dc: 13
+    severity: "petty"
+  - id: "fair-old-farmer-purse"
+    npcId: "fair-old-farmer"
+    name: "Old Farmer's Purse"
+    kind: "copper"
+    copper: 60
+    dc: 11
+    severity: "petty"
+  - id: "fair-dockhand-purse"
+    npcId: "fair-dockhand"
+    name: "Dockhand's Wages"
+    kind: "copper"
+    copper: 120
+    dc: 12
     severity: "petty"
 merchants:
   - id: "dmitri-goods"

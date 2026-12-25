@@ -114,6 +114,9 @@ export type RollBeat = {
   // An attack roll: who was attacked, whether a 20 made it a Critical Hit, the damage dice as they fell, and what the
   // target lost after its defenses. `dc` is then the target's Armor Class.
   attack?: { target: string; strike?: "arrow" | "slash" | "impact"; critical?: true; damage?: { type: string; dice: number[]; sides?: number; bonus: number; total: number }[]; taken?: number }
+  // A try at someone's pocket, and whose. `private` when nobody caught it: only the thief knows of the roll.
+  theft?: { target: string }
+  private?: true
   // What a check or save hurt or healed: the dice as they fell and what each target lost or regained.
   harm?: { target: string; kind: "damage" | "healing"; dice: number[]; sides?: number; bonus: number; type?: string; amount: number; restored?: number }[]
   // The conditions a check or save gave, or ended, and for whom.
@@ -137,6 +140,9 @@ export type FeatureBeat = {
   recovery?: Recovery
   kind: "feature"
   stolenObject?: ObjectKind
+  // How a theft came out, written by the rules: what the thief now has in hand, or `caught`, where `character` is the
+  // one robbed and `target` the thief.
+  theft?: { object: ObjectKind } | { caught: true }
   drank?: true
   private?: true
   by: StoryBy
@@ -246,6 +252,8 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
         taken: z.number().optional(),
       })
       .optional(),
+    theft: z.object({ target: id }).optional(),
+    private: z.literal(true).optional(),
     harm: harmSchema.optional(),
     conditions: z.array(z.object({ target: id, condition: z.string(), ends: z.literal(true).optional() })).optional(),
     inspired: z.number().optional(),
@@ -259,6 +267,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("feature"),
     stolenObject: z.enum(OBJECT_KINDS).optional(),
+    theft: z.union([z.object({ object: z.enum(OBJECT_KINDS) }), z.object({ caught: z.literal(true) })]).optional(),
     drank: z.literal(true).optional(),
     recovery: recoverySchema.optional(),
     private: z.literal(true).optional(),

@@ -1,0 +1,12 @@
+{
+  "id": "fair-old-farmer",
+  "name": "Old Farmer",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/welcome-to-kordavos/patron-farmer-portrait.jpg",
+  "archetype": "Commoner",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A lean, sunburnt smallholder in a much-patched brown smock and a round grey cap. A small cloth purse is knotted into his rope belt.",
+  "behavior": "Quiet and tired, in town for the one day a year. Robbed and aware of it, he is more hurt than angry, and asks for it back.",
+  "statBlock": "commoner"
+}

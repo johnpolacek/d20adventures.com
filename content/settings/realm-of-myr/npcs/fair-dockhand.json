@@ -1,0 +1,12 @@
+{
+  "id": "fair-dockhand",
+  "name": "Dockhand",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/welcome-to-kordavos/dockworker-a-portrait.jpg",
+  "archetype": "Commoner",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A broad dockworker with a scarf at his neck and a day's wages in the pouch on his hip.",
+  "behavior": "Off his shift and enjoying it. Quick to laugh and quick with his fists. Robbed and aware of it, he grabs for the thief's collar.",
+  "statBlock": "commoner"
+}

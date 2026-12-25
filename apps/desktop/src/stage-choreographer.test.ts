@@ -97,6 +97,7 @@ function mockStage() {
     },
     point: (p) => (Array.isArray(p) ? { x: p[0], z: p[1] } : { x: 8, z: 8 }) as never,
     prop: async () => {},
+    handTo: () => {},
     reach: () => ({ blocked: false, short: false, distance: 10, x: 10, z: 10 }) as never,
     readyWeapon: (id, weapon) => {
       weapons.push({ id, weapon })

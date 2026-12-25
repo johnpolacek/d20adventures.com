@@ -114,6 +114,8 @@ interface Given {
   gone: number | null
   opened?: boolean
   disposeOnDone?: boolean
+  // Where an empty hand reaches, in the stage's own space.
+  at?: THREE.Vector3
 }
 // How long an arm takes to go out or come back, and an object to shrink away once put away.
 const REACH_S = 0.5
@@ -763,6 +765,15 @@ export class Models {
     this.group.add(item)
     return true
   }
+  // An empty hand put out to a spot, as into a pocket or for someone's wrist, till `letGo`. What is held in that hand is
+  // put away first. False for a figure with no arm to reach with.
+  reachFor(id: string, at: THREE.Vector3) {
+    const none = new THREE.Group()
+    if (!this.hold(id, none, true)) return false
+    none.removeFromParent()
+    Object.assign((this.items.get(id) as Model).given as Given, { item: null, at: at.clone() })
+    return true
+  }
   // Put away what a figure holds: it shrinks from its hand, or is gone at once, and the arm comes back to its side.
   // With `only`, it lets go of that object alone, not one it was given since.
   // With `keepAlive`, the item is detached without disposing its GPU resources (for hand-to-hand transfers).
@@ -797,6 +808,11 @@ export class Models {
       // well out before it, the elbow down and out.
       const sx = g.side === "L" ? 1 : -1
       const wrist = s.clone().add(new THREE.Vector3(-sx * 0.05, -0.3, 0.88).multiplyScalar(arm))
+      if (g.at) {
+        // As far toward the spot as the arm goes, never quite straight.
+        const to = root.worldToLocal(this.group.localToWorld(g.at.clone())).sub(s)
+        wrist.copy(s).add(to.clampLength(0, arm * 0.94))
+      }
       reachArm(root, g.side, wrist, new THREE.Vector3(sx, -1, -0.4), k)
       root.updateWorldMatrix(true, true)
     }

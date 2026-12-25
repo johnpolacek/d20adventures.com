@@ -2737,6 +2737,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const party = this.staging?.shots.party
     const nearby = this.crowd.models ? {
       party: this.cast.filter(c => party && "subjects" in party && party.subjects.includes(c.id) && !this.standees.offstage.has(c.id)),
+      cast: this.cast.filter(c => !this.standees.offstage.has(c.id)),
       focus: occludeTarget,
       limit: this.flags.figures ? crowdLimits[this.tier] : 0,
       dt: this.motion ? held : 0,
@@ -3340,6 +3341,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (receiver) this.member(receiver)
     if (use && !receiver && isImplement(kind) && this.models.tool(holder, kind, true)) return Promise.resolve()
     return this.handProps.prop(kind, holder, receiver)
+  }
+  // An empty hand put out to someone: into the purse at their hip, or for a thief's wrist. Null brings the arm back.
+  handTo(id: string, to: string | null) {
+    this.member(id)
+    if (!to) return this.models.letGo(id, false)
+    if (!this.motion) return
+    const from = this.member(id)
+    const c = this.member(to)
+    const d = Math.hypot(from.x - c.x, from.z - c.z) || 1
+    const near = Math.min(0.2, d / 2)
+    this.models.reachFor(id, this.scratchA.set(c.x + ((from.x - c.x) / d) * near, (c.y ?? 0) + c.height * 0.54, c.z + ((from.z - c.z) / d) * near))
   }
   // What a cast member keeps in hand, at their side, till the host says otherwise: what they were last handed in the
   // encounter. Null empties the hand. One in the middle of a hand-off takes it up once the hand-off is over.

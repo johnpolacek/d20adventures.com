@@ -1,0 +1,12 @@
+{
+  "id": "fair-fur-merchant",
+  "name": "Fur Merchant",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/welcome-to-kordavos/patron-merchant-portrait.jpg",
+  "archetype": "Commoner",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A stout, well-fed man in a fur-trimmed coat, up from the river towns with a season's pelts sold. A fat purse hangs at his belt, and he pats it without thinking.",
+  "behavior": "Pleased with himself and a little drunk. Watches the show, not his belt. Robbed and aware of it, he bellows for the watch.",
+  "statBlock": "commoner"
+}

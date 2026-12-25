@@ -1,4 +1,4 @@
-import type { StoryBeat } from "../story/beats"
+import type { ObjectKind, StoryBeat } from "../story/beats"
 import {
   type CrimeIncident,
   type CrimeOffense,
@@ -59,6 +59,9 @@ export type PickpocketEvaluation =
       target: CrimeCharacter
       hazard: { kind: "pickpocket"; id: string; action: "pickpocket"; targetId: string }
     }
+
+/** What the thief is seen to have in hand. */
+const pocketObject = (pocket: PocketItemDef): ObjectKind => pocket.heldObject ?? (pocket.kind === "key" ? "key" : "pouch")
 
 /** List all still-stealable pockets on currently living, present NPCs (honoring any world-state `requires` gate). */
 export function activePocketsOf(
@@ -260,9 +263,10 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
     const gained = pocket.kind === "copper" && pocket.copper ? `${pocket.name} (${formatCopper(pocket.copper)})` : pocket.name
     const text = `${actor.name} lifts ${gained} from ${target.name} unnoticed by them.`
     facts.push(text)
-    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: actor.id, name: "Pickpocket", text, target: target.id, ...(pocket.heldObject ? { stolenObject: pocket.heldObject } : {}) })
+    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: actor.id, name: "Pickpocket", text, target: target.id, ...(pocket.heldObject ? { stolenObject: pocket.heldObject } : {}), theft: { object: pocketObject(pocket) } })
   } else if (!args.result.success) {
     facts.push(`${actor.name} fails to lift ${pocket.name} from ${target.name}; ${target.name} catches their hand in the act!`)
+    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: target.id, name: "Caught", text: `${target.name} catches ${actor.name}'s hand in the act.`, target: actor.id, theft: { caught: true } })
   }
 
   // Witness scan: on failure, target always catches the thief; on success, alert seeing onlookers whose Passive Perception > roll total spot it.
@@ -278,6 +282,9 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
       witnesses.push(npc)
     }
   }
+
+  // A clean lift is the thief's own secret: the rest of the table is not told.
+  if (!witnesses.length) for (const beat of beats) if (beat.kind === "feature") beat.private = true
 
   let incident: CrimeIncident | undefined
   if (witnesses.length > 0) {
@@ -305,7 +312,9 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
     const witnessNames = witnesses.map((w) => w.name).join(", ")
     const alertText = `Witness alert: ${witnessNames} ${witnesses.length === 1 ? "spots" : "spot"} the theft and raises the alarm!`
     facts.push(alertText)
-    beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: witnesses[0].id, name: "Witness", text: alertText, target: actor.id })
+    // The one robbed has already been told of, as "Caught".
+    if (args.result.success || witnesses.some((w) => w.id !== target.id))
+      beats.push({ kind: "feature", by: { step: "roll", character: actor.id }, character: (witnesses.find((w) => w.id !== target.id) ?? witnesses[0]).id, name: "Witness", text: alertText, target: actor.id })
   }
 
   const worldEffects: WorldStateEffects = Object.keys(setFlags).length ? { setFlags } : {}

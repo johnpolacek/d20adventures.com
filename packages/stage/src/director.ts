@@ -27,6 +27,8 @@ export type Moment =
   | { kind: "down"; victim: string }
   | { kind: "deathSave"; hero: string; success: boolean; fate?: Fate }
   | { kind: "check"; actor: string; success: boolean; natural: number; ours?: boolean }
+  // A hand in a pocket: while the die falls, then the purse come free, or the hand caught.
+  | { kind: "theft"; thief: string; mark: string; part: "try" | "lifted" | "caught" }
   | { kind: "heal"; actor: string; target?: string }
   // `speed` is how fast they walk on, in metres a second: a slow one is a prowl, shot for as long as it walks.
   | { kind: "entrance"; who: string; monster: boolean; from: readonly [number, number]; home: readonly [number, number]; speed?: number }
@@ -112,6 +114,8 @@ export function subjectsOf(m: Moment): string[] {
     case "spell":
     case "action":
       return m.target ? [m.actor, m.target] : [m.actor]
+    case "theft":
+      return [m.thief, m.mark]
     case "strike":
       return [m.actor, m.target]
     case "kill":
@@ -259,6 +263,50 @@ function overShoulder(from: CastMember, to: CastMember, side: number, ctx: Compo
   }
   if (ctx.sees && !ctx.sees(shot, to.height, [to])) return null
   return shot
+}
+// Low behind the thief's shoulder, on the purse at their mark's hip, with both of them in the picture. Either side, then
+// farther back, takes the first spot that sees it. Null where none does.
+function purse(thief: CastMember, mark: CastMember, side: number, ctx: ComposeContext): StagingShot | null {
+  const d = apart(thief, mark)
+  if (d < 0.3 || d > 4) return null
+  const dx = (mark.x - thief.x) / d
+  const dz = (mark.z - thief.z) / d
+  const hip = (mark.y ?? 0) + mark.height * 0.56
+  for (const [back, off] of [[1, 1.1], [0.5, 1.7], [1.7, 1.2]])
+    for (const s of [side, -side]) {
+      const at = { x: thief.x - dx * back - dz * off * s, z: thief.z - dz * back + dx * off * s }
+      if (ctx.clear && !ctx.clear(thief, at)) continue
+      if (inTheWay(at, mark, [thief.id, mark.id], ctx.cast)) continue
+      const target: [number, number, number] = [thief.x + dx * d * 0.7, hip, thief.z + dz * d * 0.7]
+      const far = Math.hypot(target[0] - at.x, target[2] - at.z)
+      const shot = { position: [at.x, (thief.y ?? 0) + Math.min(1.5, thief.height * 0.9 + 0.25), at.z] as [number, number, number], target, fov: fovFor(mark.height * 0.42, far, 56) }
+      if (ctx.sees && !ctx.sees(shot, mark.height, [mark])) continue
+      return shot
+    }
+  return null
+}
+// The thief's face at their own eye level, from beside the two of them and a little to their mark's side, so the hand that
+// has them comes in from the edge. Null where neither side sees it.
+function seized(thief: CastMember, mark: CastMember, side: number, ctx: ComposeContext): StagingShot | null {
+  const d = apart(thief, mark)
+  if (d < 0.3 || d > 4) return null
+  const dx = (mark.x - thief.x) / d
+  const dz = (mark.z - thief.z) / d
+  const back = thief.height * 0.9 + 0.55
+  for (const s of [side, -side]) {
+    const at = { x: thief.x + dx * 0.55 - dz * back * s, z: thief.z + dz * 0.55 + dx * back * s }
+    if (ctx.clear && !ctx.clear(thief, at)) continue
+    if (inTheWay(at, thief, [thief.id, mark.id], ctx.cast)) continue
+    const y = thief.y ?? 0
+    const shot = {
+      position: [at.x, y + thief.height * 0.95, at.z] as [number, number, number],
+      target: [thief.x + dx * Math.min(0.25, d / 3), y + thief.height * 0.82, thief.z + dz * Math.min(0.25, d / 3)] as [number, number, number],
+      fov: fovFor(thief.height * 0.42, back, 50),
+    }
+    if (ctx.sees && !ctx.sees(shot, thief.height, [thief])) continue
+    return shot
+  }
+  return null
 }
 // Side on to two people, both in the picture: the line between them runs across the frame.
 // Indoors the wide spot can be through a wall: the other side, then nearer with a wider lens, takes the first spot
@@ -504,6 +552,20 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
         return take(low(actor, s), "natural 20", { cut: true, move: { push: 0.14, seconds: 3 }, impact: { shake: 0.2, punch: 0.35, on: "now", delay: DIE_LANDS }, ...(m.ours ? { light: lit(actor.id) } : {}) })
       if (m.natural === 1) return take(high(actor, s), "natural 1", { duration: 1400, move: { push: -0.1, roll: s * 4, seconds: 4 } })
       return take(on(actor, v % 2 ? "close" : "medium", s), m.success ? "check" : "check failed", { duration: 1500, move: { push: m.success ? 0.07 : -0.05, seconds: 4 } })
+    }
+    case "theft": {
+      const thief = get(m.thief)
+      const mark = get(m.mark)
+      if (!thief || !mark) return null
+      if (m.part === "try") {
+        // Close on the hand and the purse, creeping in, for as long as the die falls. It never says how the die lands.
+        return take(purse(thief, mark, s, ctx) ?? profile(thief, mark, s, ctx), "hand in a pocket", { duration: 1300, move: { push: 0.16, seconds: 5 } })
+      }
+      // Caught: a hard cut to the thief's face, with the hand of the one robbed out for them. Few figures can look angry,
+      // so the shot is on the one who has something to be sorry for.
+      if (m.part === "caught") return take(seized(thief, mark, s, ctx) ?? on(thief, "medium", s), "caught", { cut: true, move: { push: 0.1, seconds: 1.4 }, impact: { shake: 0.15, punch: 0.3, on: "now", delay: 0.1 } })
+      // Away with it: the thief in front with the purse, and their mark behind, none the wiser.
+      return take(profile(thief, mark, s, ctx), "purse lifted", { duration: 1500, ease: "drift", move: { push: 0.08, seconds: 5 } })
     }
     case "heal": {
       const who = get(m.target) ?? get(m.actor)

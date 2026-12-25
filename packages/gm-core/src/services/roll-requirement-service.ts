@@ -1430,13 +1430,17 @@ Action: "${action}"
             ...(pickedMethod === "swim" ? { allowSwim: true } : {}),
           }
         : undefined
+      // A pocket is picked at arm's length, so the thief goes to their mark, as a blow in melee closes with its target.
+      const pocketed = typeof pick.pocketId === "string" ? options?.encounter?.pockets?.find((p) => p.id === (pick.pocketId as string).trim())?.npcId : undefined
+      const markId = pick.check === "pickpocket" ? (pocketed ?? (pick.target?.trim() || undefined)) : undefined
+      const mark = markId && !pick.staysPut ? others.find((o) => o.id === markId && o.position)?.id : undefined
       const ask: MoveAsk = pickedPoint
         ? { at: pickedPoint }
         : clickedExtra && !pick.moveAway && !pick.moveSpot
           ? { to: clickedExtra.id }
           : {
-              to: pick.moveTo?.trim() || clickedMove || patient,
-              away: pick.moveAway?.trim() || undefined,
+              to: mark ?? (pick.moveTo?.trim() || clickedMove || patient),
+              away: mark ? undefined : pick.moveAway?.trim() || undefined,
               feet: pick.moveFeet,
               ...(pick.moveSpot ? { spot: pick.moveSpot } : {}),
               ...(pick.jumpKind ? { jump: pick.jumpKind, running: pick.jumpRunning } : {}),

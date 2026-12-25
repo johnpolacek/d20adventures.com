@@ -59,6 +59,18 @@ npcs:
     side: "none"
     focus: true
     behavior: "Sharp-tongued and cunning, with a deep-seated need for respect and order. Wants the Asterian banner off the harvest altar and Barok's crew out of the square before the evening bells. Takes a fair offer that keeps the altar Valkaran."
+  - id: "fair-fur-merchant"
+    side: "none"
+    waits: true
+    behavior: "Pleased with himself and a little drunk. Watches the show, not his belt. Robbed and aware of it, he bellows for the watch. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
+  - id: "fair-old-farmer"
+    side: "none"
+    waits: true
+    behavior: "Quiet and tired, in town for the one day a year. Robbed and aware of it, he is more hurt than angry, and asks for it back. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
+  - id: "fair-dockhand"
+    side: "none"
+    waits: true
+    behavior: "Off his shift and enjoying it. Quick to laugh and quick with his fists. Robbed and aware of it, he grabs for the thief's collar. Takes no part in anything else here, and acts only when a hero speaks to him or is caught robbing him."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725127001688"
 tagOptions:
   - id: "cleric-valkaran-truce"
@@ -67,6 +79,31 @@ tagOptions:
       class: ["cleric", "paladin"]
     prompt: "Step between Barok and Larya and invoke the Church of Valkara's Harvest Truce"
     note: "A Cleric or Paladin invoking Harvest Sanctuary gives Advantage on Persuasion or Intimidation to make both clans sheathe steel before the watch charges in."
+pockets:
+  - id: "fair-fur-merchant-purse"
+    sharedFrom: "the-harvest-festival"
+    npcId: "fair-fur-merchant"
+    name: "Fur Merchant's Purse"
+    kind: "copper"
+    copper: 400
+    dc: 13
+    severity: "petty"
+  - id: "fair-old-farmer-purse"
+    sharedFrom: "the-harvest-festival"
+    npcId: "fair-old-farmer"
+    name: "Old Farmer's Purse"
+    kind: "copper"
+    copper: 60
+    dc: 11
+    severity: "petty"
+  - id: "fair-dockhand-purse"
+    sharedFrom: "the-harvest-festival"
+    npcId: "fair-dockhand"
+    name: "Dockhand's Wages"
+    kind: "copper"
+    copper: 120
+    dc: 12
+    severity: "petty"
 ---
 
 ## Intro
@@ -120,6 +157,8 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 - Both leaders standing down ends the quarrel immediately. Both leaders accept the settlement and lead their people off into the crowd in a sentence or two. See **How it ended** for the outcome.
 
 **What a hero may look for.** Nothing here is magic: not the banner, the altar, the sheaves or anyone's weapon. Two hired hands stand close at Barok's back, a man and a woman, and two of Larya's kin stand at hers. The banner hangs by plain cord, and no one guards it but the crew beside it.
+
+**Purses in the crowd.** Every eye is on the quarrel. Three onlookers at the front of the ring carry a purse worth lifting: a fur merchant (`fair-fur-merchant`), an old farmer (`fair-old-farmer`) and a dockhand (`fair-dockhand`). A hero who goes for “an onlooker” goes for the nearest of them. A theft is a quarrel of its own and moves neither clan.
 
 **The watch.** If the quarrel is not settled by the end of the third round, or as soon as a first blow is thrown (whether a shove, strike, or weapon swing hits or misses), a squad of the city watch pushes in from the gate street with cudgels at the end of that same round and ends the scene (with `clanConflict.outcome` set to `"watch-intervened"`). Both clans scatter into the crowd. The watch checks registered companies against the gate book. Travellers from the eastern quay have no entry or surety. A porter vouches for their arrival by river. Either way they leave with a warning, and the scene closes there, unless a hero has drawn blood (below). The watch's coming and the way to the inn belong to the same round's end: do not hold one more round in the square to watch the crowd go. Tell it in a sentence or two. A hero who sends for the watch, or blows a whistle for it, brings it at the end of the next round **only if the quarrel is still unresolved**; if both leaders stand down and settle the quarrel before that round ends, the settlement holds (`"compromise"`) and the watch arrives to a calm square. A fight before then is a brawl with weapons out, but no one fights to kill, and the watch breaks it up before anyone dies.
 

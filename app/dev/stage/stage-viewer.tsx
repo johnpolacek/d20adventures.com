@@ -108,7 +108,7 @@ function go(to: { staging: string; set?: string }) {
 // The director's takes, played by whoever is picked in the from and to lists, or the staging's first two cast members
 // (a acts, b is acted on), with the effect or the fall the moment would bring, so the impact and the move can be judged
 // as they play. A bolt, a ray and a burst take the element picked beside them, or their own when none is.
-type Play = "slash" | "bolt" | "beam" | "burst" | "fall" | null
+type Play = "reach" | "grab" | "purse" | "slash" | "bolt" | "beam" | "burst" | "fall" | null
 const ELEMENTS: Element[] = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"]
 const TAKES: { key: string; moment: (a: string, b: string, s: Stage) => Moment; play: Play }[] = [
   { key: "establish", moment: (a, b) => ({ kind: "establish", party: [a, b] }), play: null },
@@ -129,6 +129,9 @@ const TAKES: { key: string; moment: (a: string, b: string, s: Stage) => Moment; 
   { key: "kill", moment: (a, b) => ({ kind: "kill", victim: b, killer: a }), play: "fall" },
   { key: "death save", moment: (a) => ({ kind: "deathSave", hero: a, success: false }), play: null },
   { key: "nat 20", moment: (a) => ({ kind: "check", actor: a, success: true, natural: 20, ours: true }), play: null },
+  { key: "pickpocket", moment: (a, b) => ({ kind: "theft", thief: a, mark: b, part: "try" }), play: "reach" },
+  { key: "purse lifted", moment: (a, b) => ({ kind: "theft", thief: a, mark: b, part: "lifted" }), play: "purse" },
+  { key: "caught", moment: (a, b) => ({ kind: "theft", thief: a, mark: b, part: "caught" }), play: "grab" },
   { key: "heal", moment: (a, b) => ({ kind: "heal", actor: a, target: b }), play: null },
   {
     key: "monster",
@@ -169,6 +172,13 @@ function playTake(stage: Stage, t: (typeof TAKES)[number], from: string, to: str
   stage.shot(take.shot, { instant: take.cut, follow: take.follow, duration: take.duration, ease: take.ease, move: take.move, impact: take.impact, light: take.light, take: take.label, planted: take.planted })
   if (moment.kind === "entrance") setTimeout(() => void stage.moveCast(moment.who, [moment.home[0], moment.home[1]], { speed: moment.speed }), 1400)
   void stage.shotSettled().then(() => {
+    if (t.play === "reach") stage.handTo(a, b)
+    if (t.play === "grab") {
+      stage.handTo(a, null)
+      stage.faceCast(b, a)
+      stage.handTo(b, a)
+    }
+    if (t.play === "purse") void stage.prop("pouch", a)
     if (t.play === "slash") void stage.effect("slash", a, b)
     if (t.play === "bolt") void stage.effect("bolt", a, b, element || "lightning")
     if (t.play === "beam") void stage.effect("beam", a, b, element || "frost")

@@ -73,6 +73,7 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         const who = ctx.castOf(rollHere.character)
         if (!who) return null
         if (rollHere.deathSave) return { kind: "deathSave", hero: who, success: rollHere.success, fate: rollHere.deathSave.fate }
+        if (rollHere.theft && ctx.castOf(rollHere.theft.target)) return { kind: "theft", thief: who, mark: ctx.castOf(rollHere.theft.target)!, part: "try" }
         if (rollHere.attack) return { kind: "windup", actor: who, target: ctx.castOf(rollHere.attack.target), outcome: outcomeOf(rollHere), ...ours(who) }
         const healed = rollHere.harm?.find((h) => h.kind === "healing")
         if (healed) return { kind: "heal", actor: who, target: ctx.castOf(healed.target) }
@@ -97,6 +98,8 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       if (first?.kind === "feature") {
         const who = ctx.castOf(first.character)
         if (!who) return null
+        const other = ctx.castOf(first.target)
+        if (first.theft && other) return "caught" in first.theft ? { kind: "theft", thief: other, mark: who, part: "caught" } : { kind: "theft", thief: who, mark: other, part: "lifted" }
         if (spellVisualEffect(first.spell)) return { kind: "spell", actor: who, target: ctx.castOf(first.target), outcome: "hit" }
         const healed = first.harm?.find((h) => h.kind === "healing")
         if (healed) return { kind: "heal", actor: who, target: ctx.castOf(healed.target) }

@@ -87,7 +87,7 @@ export function storyText(story: readonly StoryBeat[], names: StoryNames = {}): 
 // Who sees or hears a beat besides the narrator: everyone present, or for a private one only its actor or speaker and
 // whoever it is aimed at.
 export const privateTo = (beat: StoryBeat): string[] | undefined =>
-  beat.kind === "action" && beat.private ? [beat.actor, ...(beat.target ? [beat.target] : [])] : beat.kind === "line" && beat.private ? [beat.speaker, ...(beat.to ? [beat.to] : [])] : undefined
+  beat.kind === "action" && beat.private ? [beat.actor, ...(beat.target ? [beat.target] : [])] : beat.kind === "line" && beat.private ? [beat.speaker, ...(beat.to ? [beat.to] : [])] : (beat.kind === "roll" || beat.kind === "feature") && beat.theft && beat.private ? [beat.character] : undefined
 const privateNote = (beat: StoryBeat, names: StoryNames) => {
   const only = privateTo(beat)
   return only ? ` (private to ${only.map((id) => nameOf(names, id)).join(" and ")})` : ""

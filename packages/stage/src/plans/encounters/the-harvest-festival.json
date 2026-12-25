@@ -11,7 +11,10 @@
     { "id": "npcs-1749870310278", "name": "Dmitri Volkov", "x": -12.6, "z": 2.6 },
     { "id": "npcs-1749870598631", "name": "Borina Runetongue", "x": -12.43, "z": -6.71 },
     { "id": "npcs-1749870658664", "name": "Elaraen Whisperwind", "x": -3, "z": -13.4 },
-    { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 }
+    { "id": "npcs-1749870721240", "name": "Sister Mira", "x": 7.6, "z": -13.4 },
+    { "id": "fair-fur-merchant", "name": "Fur Merchant", "x": -9.9, "z": 5.6 },
+    { "id": "fair-old-farmer", "name": "Old Farmer", "x": -14.4, "z": 13.6 },
+    { "id": "fair-dockhand", "name": "Dockhand", "x": 7.2, "z": -4.6 }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -1.6, "z": 17.6 },

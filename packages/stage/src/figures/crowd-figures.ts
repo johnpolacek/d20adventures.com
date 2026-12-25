@@ -12,11 +12,16 @@ import { figureFolder } from "./ref"
 import { contactTexture } from "./standees"
 
 // `mirrored: false` on every body keeps them out of still water's reflection, for a crowd that stands back from the edge.
-export type CrowdFigures = { id: string; height: number; kinds: PawnKind[]; mirrored?: false }[]
+// `walk` is the pace of the body's own walk in metres a second, so it can walk among them. Without it, it only stands.
+export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false }[]
 type Point = { x: number; z: number }
-type Body = { root: THREE.Group; idle: THREE.AnimationClip; floor: number; height: number }
+// `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
+type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number }
 type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number }
-export const crowdLimits = { mobile: 6, balanced: 12, high: 16, ultra: 16 }
+export const crowdLimits = { mobile: 6, balanced: 12, high: 22, ultra: 28 }
+// How many of one body may stand near at once, and how far apart. More bodies to choose from means fewer of each.
+export const copiesOf = (bodies: number) => (bodies >= 9 ? 2 : 3)
+const APART = 5
 const cloth = [0x995442, 0x457079, 0xa78045, 0x586743, 0x754662, 0x525b82]
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -41,12 +46,14 @@ export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
   return extras
 }
 
-export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number) {
+export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, walks: (id: string) => boolean = () => false) {
   if (!limit) return []
+  const copies = copiesOf(new Set(extras.map(e => e.id)).size)
+  const spread = copies < 3 ? APART : 2.8
   const candidates: Extra[] = []
   for (const e of extras) {
     const p = e.person
-    if (!visible(p) || p.walk) continue
+    if (!visible(p) || (p.walk && !walks(e.id))) continue
     let d = Infinity
     for (const hero of party) d = Math.min(d, distance(p, hero))
     if (d < 0.85) continue
@@ -63,7 +70,7 @@ export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | nul
   for (const e of candidates.sort((a, b) => score(a) - score(b))) {
     // The scattered crowd and the gate line can occupy the same patch of ground.
     const n = counts.get(e.id) ?? 0
-    if (n >= 3 || chosen.some(c => distance(c.person, e.person) < (c.id === e.id ? 2.8 : 0.68))) continue
+    if (n >= copies || chosen.some(c => distance(c.person, e.person) < (c.id === e.id ? spread : 0.68))) continue
     chosen.push(e)
     counts.set(e.id, n + 1)
     if (chosen.length === limit) break
@@ -71,20 +78,21 @@ export function nearbyExtras(extras: Extra[], party: Point[], focus: Point | nul
   return chosen
 }
 
-async function loadBody(id: string, level: number): Promise<Body> {
+async function loadBody(id: string, level: number, pace?: number): Promise<Body> {
   const { scene: root, animations } = await loadModel(served(`${figureFolder(id)}/lod${level}.glb`))
   const idle = animations.find(c => c.name === "Idle")
   if (!idle?.duration) {
     disposePropObject(root)
     throw new Error(`Missing Idle for ${id}`)
   }
+  const walk = pace ? animations.find(c => c.name === "Walk" && c.duration > 0) : undefined
   const mixer = new THREE.AnimationMixer(root)
   mixer.clipAction(idle).play()
   mixer.update(0)
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root, true)
   mixer.uncacheRoot(root)
-  return { root, idle, floor: box.min.y, height: box.max.y - box.min.y }
+  return { root, idle, walk, stride: walk && pace ? walk.duration * pace : 0, floor: box.min.y, height: box.max.y - box.min.y }
 }
 
 // Geometry and maps belong to the source. A slot owns just its pose and clothes.
@@ -92,6 +100,9 @@ class Slot {
   root: THREE.Object3D
   private mixer: THREE.AnimationMixer
   private action: THREE.AnimationAction
+  private walking?: THREE.AnimationAction
+  private stepped = 0
+  private from = new THREE.Vector2()
   private dye = new THREE.Color()
   private fit = new THREE.Vector3()
   private materials: THREE.Material[] = []
@@ -101,6 +112,7 @@ class Slot {
     this.root = clone(body.root)
     this.mixer = new THREE.AnimationMixer(this.root)
     this.action = this.mixer.clipAction(body.idle).play()
+    if (body.walk) this.walking = this.mixer.clipAction(body.walk).play().setEffectiveWeight(0)
     const dress = (src: THREE.Material) => {
       const m = stageMaterial(src.clone(), shared, "crowd-cloth", shader => {
         shader.uniforms.uDye = { value: this.dye }
@@ -142,6 +154,16 @@ class Slot {
       this.phase = timing.time
     }
     // Keep the same pose when the person changes detail or returns to view in a different slot.
+    const on = p.walk && this.walking ? 1 : 0
+    this.action.setEffectiveWeight(1 - on)
+    if (this.walking) {
+      this.walking.setEffectiveWeight(on)
+      // The feet go by the ground covered, so they never slide. A slot given to someone else starts from where they are.
+      const gone = Math.hypot(p.x - this.from.x, p.z - this.from.y)
+      if (gone < 1) this.stepped += gone / scale
+      this.from.set(p.x, p.z)
+      this.walking.time = (this.stepped / this.body.stride) * this.body.walk!.duration % this.body.walk!.duration
+    }
     this.action.time = (this.phase + time * this.action.timeScale) % this.body.idle.duration
     this.mixer.update(0)
   }
@@ -165,14 +187,14 @@ export class CrowdModels {
   private extras: Extra[]
   private disposed = false
   private elapsed = 0
-  private party: Point[] = []
+  private cast: Point[] = []
   private shadowMatrix = new THREE.Matrix4()
   private shadows = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0, alphaMap: contactTexture(), transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     Math.max(...Object.values(crowdLimits))
   )
-  constructor(people: CrowdPerson[], figures: CrowdFigures, private shared: SharedUniforms) {
+  constructor(people: CrowdPerson[], private figures: CrowdFigures, private shared: SharedUniforms) {
     this.group.name = "crowd-figures"
     if (figures.length && figures.every(f => f.mirrored === false)) this.group.userData.noMirror = true
     this.shadows.count = 0
@@ -184,7 +206,7 @@ export class CrowdModels {
     const ids = new Set(this.extras.map(e => e.id))
     await Promise.all([...ids].flatMap(id => [1, 2].map(async level => {
       try {
-        const body = await loadBody(id, level)
+        const body = await loadBody(id, level, this.figures.find(f => f.id === id)?.walk)
         if (this.disposed) disposePropObject(body.root)
         else this.bodies.set(`${id}/${level}`, body)
       } catch {
@@ -193,10 +215,13 @@ export class CrowdModels {
     })))
     this.extras = this.extras.filter(e => this.bodies.has(e.id + "/1") || this.bodies.has(e.id + "/2"))
   }
-  update(party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, dt: number) {
+  update(party: Point[], focus: Point | null, visible: (p: CrowdPerson) => boolean, limit: number, dt: number, cast: Point[] = party) {
     this.elapsed += dt
-    this.party = limit ? party : []
-    const selected = nearbyExtras(this.extras, party, focus, visible, limit)
+    this.cast = limit ? cast : []
+    // Nobody of the crowd stands in someone the story is about.
+    const free = (p: CrowdPerson) => visible(p) && !cast.some(c => distance(p, c) < 0.85)
+    const walks = (id: string) => !!(this.bodies.get(id + "/1") ?? this.bodies.get(id + "/2"))?.walk
+    const selected = nearbyExtras(this.extras, party, focus, free, limit, walks)
     const used = new Map<Body, number>()
     this.active.clear()
     for (const e of selected) {
@@ -223,7 +248,7 @@ export class CrowdModels {
   }
   // A flat bystander must not cut through a hero or a model on a neighbouring mark.
   overlaps(p: CrowdPerson) {
-    for (const c of this.party) if (distance(p, c) < 0.85) return true
+    for (const c of this.cast) if (distance(p, c) < 0.85) return true
     for (const other of this.active.keys()) {
       if (Math.abs(p.y - other.y) < 0.5 && distance(p, other) < 0.68) return true
     }
