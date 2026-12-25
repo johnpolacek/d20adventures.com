@@ -148,6 +148,8 @@ const image = z
     shadow: z.boolean().optional(),
     // `mirrored: false` is left out of still water's reflection: what grows on the near bank, which it never shows.
     mirrored: z.literal(false).optional(),
+    // A level floor so polished the room shows in it, 0..1. The stage draws a reflection for it where the tier has one.
+    polish: unit.optional(),
   })
   .strict()
 const cloth = z

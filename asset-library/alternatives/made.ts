@@ -16,11 +16,14 @@ export interface Made {
 }
 export const MADE: Record<string, () => Promise<Made>> = {
   quayside: async () => (await import("./quayside")).QUAYSIDE,
+  "blackthorn-ballroom": async () => (await import("./blackthorn-ballroom")).BALLROOM,
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
 const CHOICES: Record<string, Built> = {
   "kordavos-riverfront": { currentLabel: "Codex 6", previousId: "codex-6", description: "The eastern quay in low gold light", look: async () => (await import("./quayside")).QUAY_LOOK },
+  "blackthorn-ballroom": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball by candlelight, under a gilded arcade", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
+  "blackthorn-ballroom-drake": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball, with the drake on the stage", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]

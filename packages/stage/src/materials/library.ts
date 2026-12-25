@@ -6,6 +6,7 @@ import type { MaterialSpec } from "../spec/set"
 import type { SharedUniforms } from "./atmosphere"
 import { bannerTexture } from "./heraldry"
 import { grass, meadow, rock, water } from "./nature"
+import { polished } from "./polish"
 import { burlap, card, cloth, decal, fire, foliage, glow, masonry, metal, mist, orb, plain, seededGlass, TextureBank, tatters, wood } from "./surfaces"
 
 export interface MaterialLibrary {
@@ -113,6 +114,7 @@ export function createMaterialLibrary(specs: Record<string, MaterialSpec>, share
           ...(s.glow ? { emissive: new THREE.Color("#ffffff"), emissiveMap: map, emissiveIntensity: s.glow } : {}),
         }, s)
         if (s.glow || s.shadow === false) m.userData.noShadow = true
+        if (s.polish) polished(m, ctx.shared, s.polish)
         break
       }
       case "cloth": {

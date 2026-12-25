@@ -160,3 +160,20 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `quay-hessian.webp`, `quay-hessian-normal.webp` | [`hessian_230`](https://polyhaven.com/a/hessian_230) | Colormass and Rico Cilliers |
 | `quay-sky.webp` | [`sunflowers_puresky`](https://polyhaven.com/a/sunflowers_puresky) | Sergej Majboroda and Jarod Guest |
 | `quay-carving.webp`, `quay-relief.webp`, with their `-normal` maps | Drawn | D20 Adventures |
+
+## Opus 5.6's Blackthorn mansion
+
+`scripts/stage-textures-blackthorn.mjs` makes these. The cloth and wood are from Poly Haven and the marbles from ambientCG, CC0 1.0. The carvings and paintings are photographs from the Metropolitan Museum of Art's Open Access collection, CC0 1.0.
+
+| File | From | By |
+|---|---|---|
+| `bk-damask.webp`, `bk-damask-normal.webp` | [`floral_jacquard`](https://polyhaven.com/a/floral_jacquard) | Colormass and Rico Cilliers |
+| `bk-velvet.webp`, `bk-velvet-normal.webp` | [`velour_velvet`](https://polyhaven.com/a/velour_velvet) | Colormass and Rico Cilliers |
+| `bk-walnut.webp`, `bk-walnut-normal.webp` | [`dark_wood`](https://polyhaven.com/a/dark_wood) | Dario Barresi, Dimitrios Savva and Rico Cilliers |
+| `bk-carving*.webp`, the vine row of `bk-mould*.webp` and `bk-gilt.webp` | [Panel with flaming torch, bow and quiver](https://www.metmuseum.org/art/collection/search/189431), [Panel with attributes of music](https://www.metmuseum.org/art/collection/search/238927), [Panel](https://www.metmuseum.org/art/collection/search/189314), [Panel](https://www.metmuseum.org/art/collection/search/189505), [Panel model](https://www.metmuseum.org/art/collection/search/189448), [Pair of friezes](https://www.metmuseum.org/art/collection/search/190376), [Pilaster](https://www.metmuseum.org/art/collection/search/189378), [Chest front](https://www.metmuseum.org/art/collection/search/188956), gilded | Unnamed carvers, 16th to 18th century |
+| `bk-canvas.webp`, `bk-ceiling.webp` | [Allegory of the Planets and Continents](https://www.metmuseum.org/art/collection/search/437790), [The Apotheosis of the Spanish Monarchy](https://www.metmuseum.org/art/collection/search/437791) and [a second study for it](https://www.metmuseum.org/art/collection/search/437792), [The Triumph of Marius](https://www.metmuseum.org/art/collection/search/437788), [The Battle of Vercellae](https://www.metmuseum.org/art/collection/search/437794), [The Capture of Carthage](https://www.metmuseum.org/art/collection/search/437795) | Giovanni Battista Tiepolo |
+| `bk-canvas.webp` | [Wolf and Fox Hunt](https://www.metmuseum.org/art/collection/search/437536), [A Forest at Dawn with a Deer Hunt](https://www.metmuseum.org/art/collection/search/437526) | Peter Paul Rubens |
+| `bk-canvas.webp` | [The Trojan Women Setting Fire to Their Fleet](https://www.metmuseum.org/art/collection/search/435908) | Claude Lorrain |
+| `bk-canvas.webp` | [The Mouth of a Cave](https://www.metmuseum.org/art/collection/search/437470), [The Bathing Pool](https://www.metmuseum.org/art/collection/search/437473) | Hubert Robert |
+| `bk-marble.webp`, `bk-breccia.webp` | [Marble 020](https://ambientcg.com/a/Marble020) and [Marble 007](https://ambientcg.com/a/Marble007) | ambientCG |
+| `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
