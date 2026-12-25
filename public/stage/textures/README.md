@@ -203,3 +203,7 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `dock-deck.webp`, `dock-deck-normal.webp` | [`blue_painted_planks`](https://polyhaven.com/a/blue_painted_planks), its paint turned green and worn through | Rob Tuytel |
 
 The ship’s carving, `dock-carving.webp` and `dock-carving-normal.webp`, is drawn from nothing by `scripts/stage-textures-carving.mjs`.
+
+## Opus 5.6's lower city
+
+The marked stone, `lane-mark.webp` and `lane-mark-normal.webp`, is drawn from nothing by `scripts/stage-textures-lanes.mjs`.

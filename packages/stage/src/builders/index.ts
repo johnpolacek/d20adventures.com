@@ -24,6 +24,7 @@ import { FAIR } from "./fair"
 import { GREENWOOD } from "./greenwood"
 import { HIGHROAD } from "./highroad"
 import { QUAYSHIPS } from "./quayships"
+import { LANES } from "./lanes"
 import { QUAYSIDE } from "./quayside"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
@@ -103,6 +104,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...QUAYSHIPS,
   ...QUAYSIDE,
   ...DOCKSIDE,
+  ...LANES,
   ...WYRM,
   ...SERPENT,
   ...BLACKTHORN,
