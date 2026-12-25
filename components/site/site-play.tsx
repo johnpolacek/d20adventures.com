@@ -17,6 +17,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
+import { useWholeTable } from "@/lib/context/use-whole-table"
 import { DEMO_LIMIT_MESSAGE, demoLimitReached } from "@/lib/demo-limit"
 import { sendFeedback } from "@/lib/feedback/client"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
@@ -49,10 +50,10 @@ export function SitePlay({
   readOnly?: boolean
 }) {
   const { watch, refused, renew } = useWatch(adventureId, true)
-  const live = useQuery(api.watch.siteTable, watch ? { watch } : "skip")
+  const live = useQuery(api.watch.siteTable, watch ? { watch, recent: true } : "skip")
   const [activity, setActivity] = useState<Activity>({ kind: "idle" })
   const [error, setError] = useState<string | null>(null)
-  const table = live?.status === "ok" ? live : null
+  const table = useWholeTable(live?.status === "ok" ? live : null, watch)
   const userId = table?.userId
   const save = useMemo<Save | null>(
     () =>

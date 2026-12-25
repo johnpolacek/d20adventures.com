@@ -1,8 +1,9 @@
 import { v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { filterVotesForViewer, publicSuggestionsForViewer } from "../packages/gm-core/src/host/conversation-votes"
-import { filterTableForViewer, filterTurnForViewer, viewerScope } from "../packages/gm-core/src/host/private-view"
+import { filterTableForViewer, filterTurnForViewer, type ViewerScope, viewerScope } from "../packages/gm-core/src/host/private-view"
 import { TABLE_CHAT_LINES, tableChatLine } from "../packages/gm-core/src/host/table"
+import type { Doc } from "./_generated/dataModel"
 import { mutation, type QueryCtx, query } from "./_generated/server"
 import { answersOf, recentJobsOf, recentVotesOf, touchHostPresence } from "./hosting"
 import { serverMutation } from "./serverSecret"
@@ -49,6 +50,36 @@ async function ticketed(ctx: QueryCtx, watch: string) {
   return { status: "ok" as const, adventure, userId: ticket.userId, admin }
 }
 
+// The turns a live table carries. A page that asks for `recent` gets the current turn and the one before it, whose last
+// beats land as the next begins, and asks `pastTurns` once for the rest. A page loaded before that was so gets them all.
+async function tableTurns(ctx: QueryCtx, adventure: Doc<"adventures">, recent: boolean | undefined) {
+  const turns = () => ctx.db.query("turns")
+  const current = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+  if (!recent)
+    return {
+      current,
+      rows: await turns()
+        .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id))
+        .order("asc")
+        .collect(),
+    }
+  if (!current) return { current, rows: [] }
+  const [before, from] = await Promise.all([
+    turns()
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id).lt("order", current.order))
+      .order("desc")
+      .first(),
+    turns()
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id).gte("order", current.order))
+      .order("asc")
+      .collect(),
+  ])
+  return { current, rows: before ? [before, ...from] : from }
+}
+
+// What decides which of a turn's beats a viewer sees. A page asks for its past turns again when this changes.
+const viewerKeyOf = (viewer: ViewerScope) => (viewer.observer ? "observer" : [...viewer.mine].sort().join(","))
+
 // These are the only functions a browser calls directly: the ticket is its proof.
 export const turn = query({
   args: { watch: v.string() },
@@ -63,28 +94,21 @@ export const turn = query({
 })
 
 // A game the site's GM runs, as its stage reads it: the adventure, which holds the spotlight and what the party
-// learned, its current turn, and all turns of the adventure in order (for kept-turn playback, round stepping, map
-// trail, and the Story tab of the Journal).
+// learned, its current turn, and its turns in order (for kept-turn playback, round stepping, map trail, and the Story tab
+// of the Journal).
 export const siteTable = query({
-  args: { watch: v.string() },
-  handler: async (ctx, { watch }) => {
+  args: { watch: v.string(), recent: v.optional(v.boolean()) },
+  handler: async (ctx, { watch, recent }) => {
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (adventure.host) return { status: "denied" as const }
-    const rawTurns = await ctx.db
-      .query("turns")
-      .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id))
-      .order("asc")
-      .collect()
-    const rawTurn = adventure.currentTurnId
-      ? (rawTurns.find((t) => t._id === adventure.currentTurnId) ?? (await ctx.db.get(adventure.currentTurnId)))
-      : null
+    const { current: rawTurn, rows: rawTurns } = await tableTurns(ctx, adventure, recent)
     const filtered = filterTableForViewer({ adventure, turn: rawTurn }, userId, { observer: found.admin })
     const turns = rawTurns
       .map((t) => (t._id === rawTurn?._id ? filtered.turn : filterTurnForViewer(t, filtered.viewer)))
       .filter((t): t is NonNullable<typeof t> => t !== null)
-    return { status: "ok" as const, adventure: filtered.adventure, turn: filtered.turn, turns, userId }
+    return { status: "ok" as const, adventure: filtered.adventure, turn: filtered.turn, turns, viewerKey: viewerKeyOf(filtered.viewer), userId }
   },
 })
 
@@ -93,18 +117,14 @@ export const siteTable = query({
 // follow (and a cached one would report wrongly), so it gives when the host's app was last seen and the page judges
 // that by its own clock.
 export const hostedTable = query({
-  args: { watch: v.string() },
-  handler: async (ctx, { watch }) => {
+  args: { watch: v.string(), recent: v.optional(v.boolean()) },
+  handler: async (ctx, { watch, recent }) => {
     const found = await ticketed(ctx, watch)
     if (found.status !== "ok") return found
     const { adventure, userId } = found
     if (!adventure.host) return { status: "denied" as const }
-    const [rawTurns, rawJobs, messages] = await Promise.all([
-      ctx.db
-        .query("turns")
-        .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id))
-        .order("asc")
-        .collect(),
+    const [{ current: rawTurn, rows: rawTurns }, rawJobs, messages] = await Promise.all([
+      tableTurns(ctx, adventure, recent),
       recentJobsOf(ctx, adventure._id),
       ctx.db
         .query("chat_messages")
@@ -112,9 +132,6 @@ export const hostedTable = query({
         .order("desc")
         .take(TABLE_CHAT_LINES),
     ])
-    const rawTurn = adventure.currentTurnId
-      ? (rawTurns.find((t) => t._id === adventure.currentTurnId) ?? (await ctx.db.get(adventure.currentTurnId)))
-      : null
     const rawVotes = rawTurn ? await recentVotesOf(ctx, adventure._id, rawTurn._id) : []
     const filtered = filterTableForViewer({ adventure, turn: rawTurn, jobs: rawJobs }, userId, { observer: found.admin })
     const turns = rawTurns
@@ -125,6 +142,7 @@ export const hostedTable = query({
       adventure: filtered.adventure,
       turn: filtered.turn,
       turns,
+      viewerKey: viewerKeyOf(filtered.viewer),
       answers: found.admin ? [] : await answersOf(ctx, adventure._id, userId),
       jobs: filtered.jobs ?? [],
       votes: filterVotesForViewer(rawVotes, filtered.viewer, rawTurn),
@@ -132,6 +150,25 @@ export const hostedTable = query({
       chat: messages.reverse().map(tableChatLine),
       userId,
     }
+  },
+})
+
+// The turns of a table before the ones its live result carries, for a page to ask for once and keep: a turn is never
+// written after the game has left it (`assertCurrentTurn`).
+export const pastTurns = query({
+  args: { watch: v.string(), from: v.number(), before: v.number() },
+  handler: async (ctx, { watch, from, before }) => {
+    const found = await ticketed(ctx, watch)
+    if (found.status !== "ok") return found
+    const { adventure, userId } = found
+    const current = adventure.currentTurnId ? await ctx.db.get(adventure.currentTurnId) : null
+    const viewer = viewerScope(adventure, current, userId, { observer: found.admin })
+    const rows = await ctx.db
+      .query("turns")
+      .withIndex("by_adventure_order", (q) => q.eq("adventureId", adventure._id).gte("order", from).lt("order", before))
+      .order("asc")
+      .collect()
+    return { status: "ok" as const, adventureId: adventure._id, viewerKey: viewerKeyOf(viewer), turns: rows.map((t) => filterTurnForViewer(t, viewer)) }
   },
 })
 

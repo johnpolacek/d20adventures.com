@@ -20,6 +20,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { useJournal } from "@/lib/context/use-journal"
 import { useWatch } from "@/lib/context/use-watch"
+import { useWholeTable } from "@/lib/context/use-whole-table"
 import { sendFeedback } from "@/lib/feedback/client"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
@@ -58,7 +59,7 @@ function useNow(ms: number) {
 // the turn, the GM's work or the chat changes. Actions queue for the host's app, which runs the GM.
 export function HostedPlay({ adventureId, readOnly = false }: { adventureId: string; readOnly?: boolean }) {
   const { watch, refused, renew, clockOffset } = useWatch(adventureId, true)
-  const live = useQuery(api.watch.hostedTable, watch ? { watch } : "skip")
+  const live = useQuery(api.watch.hostedTable, watch ? { watch, recent: true } : "skip")
   const presence = useQuery(api.watch.hostPresence, watch ? { watch } : "skip")
   // A chat line just sent shows at once, until the table comes again with it.
   const [sentChat, setSentChat] = useState<ChatLine[] | null>(null)
@@ -68,7 +69,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
   const [error, setError] = useState<string | null>(null)
   const shownFailure = useRef<string | null>(null)
   const now = useNow(ONLINE_CHECK_MS)
-  const table = live?.status === "ok" ? live : null
+  const table = useWholeTable(live?.status === "ok" ? live : null, watch)
   const seenAt = presence?.status === "ok" ? presence.seenAt : (table?.adventure.host as { seenAt?: number } | undefined)?.seenAt ?? null
   const online = table ? hostSeenOnline(seenAt, now + clockOffset) : false
   const state = useMemo<State | null>(
