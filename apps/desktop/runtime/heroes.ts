@@ -210,11 +210,13 @@ export type KeptHero = { sheet: Sheet }
 // Checks a new game's party against the adventure and resolves each hero's sheet. Premades come from the adventure.
 // Roster heroes are copied in, so later roster changes never alter a running adventure.
 // A premade whose levels the player holds comes with the rules sheet those levels left, `kept`.
-export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kept: Record<string, KeptHero> = {}) {
+// With `anyone`, for a drop-in, the party may hold a premade of any of those adventures and any roster hero, in any
+// number, and nobody comes with an arrival.
+export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kept: Record<string, KeptHero> = {}, anyone?: Packs) {
   const m = pack.artifacts.manifest
   const [min, max] = [m.minPlayers ?? 1, m.maxPlayers ?? choices.length]
   if (new Set(choices.map((c) => c.id)).size !== choices.length) throw new Error("A hero can join the party only once.")
-  if (choices.length < min || choices.length > max) throw new Error(min === max ? `${m.title} needs ${min} ${min === 1 ? "hero" : "heroes"}.` : `${m.title} needs ${min} to ${max} heroes.`)
+  if (!anyone && (choices.length < min || choices.length > max)) throw new Error(min === max ? `${m.title} needs ${min} ${min === 1 ? "hero" : "heroes"}.` : `${m.title} needs ${min} to ${max} heroes.`)
   const sheets: Record<string, PCTemplate> = {}
   // The paragraphs that show created heroes in the opening scene.
   const arrivals: Record<string, string> = {}
@@ -238,16 +240,21 @@ export function partyFor(pack: Pack, choices: PartyChoice[], roster: Hero[], kep
       }
       continue
     }
+    const visitor = Object.values(anyone ?? {}).find((p) => p.artifacts.characterSheets.premadeCharacters[choice.id])
+    if (visitor) {
+      sheets[choice.id] = visitor.artifacts.characterSheets.premadeCharacters[choice.id].sheet
+      continue
+    }
     const hero = roster.find((h) => h.id === choice.id)
     if (!hero) throw new Error("That hero is not in your roster.")
     if (!playableHero(hero)) throw new Error(`${hero.name} has no rules sheet.`)
     const options = expandedCharacterOptions(m.availableCharacterOptions)
-    if (!options) throw new Error(`${m.title} is played with its own heroes.`)
-    if (!options.races.includes(hero.race) || !options.archetypes.includes(hero.archetype))
+    if (!anyone && !options) throw new Error(`${m.title} is played with its own heroes.`)
+    if (!anyone && options && (!options.races.includes(hero.race) || !options.archetypes.includes(hero.archetype)))
       throw new Error(`${hero.name} cannot join ${m.title}. It allows ${options.races.join(", ")} heroes who are ${options.archetypes.join(", ")}.`)
     const { figure, painted: art, arrivals: byAdventure, ...sheet } = hero
     // Why they came goes on their background, and what others see of them on their appearance.
-    const arrival = byAdventure?.[m.adventureId]
+    const arrival = anyone ? undefined : byAdventure?.[m.adventureId]
     if (arrival) arrivals[hero.id] = arrival.intro
     sheets[hero.id] = withArrival(sheet, arrival)
     figures[hero.id] = figure

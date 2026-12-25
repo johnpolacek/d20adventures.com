@@ -98,7 +98,7 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   const scratch = mkdtempSync(join(tmpdir(), "d20-session-"))
   const m = localLlm(provider, scratch, (patch) => applyCharacterUpdates(store.current().characters, patch.characterUpdates), true, modelName, true, { effort, onCall: gmMeter.onCall, onSchema: gmMeter.onSchema })
   const step = async (command: GameCommand) => {
-    await game(store, packs, m.llm)(command)
+    await game(store, packs, m.llm, { dropIn: true })(command)
   }
   // Past the scripted replies, the hero takes the first reply the game offers, as the playtests did.
   const offered = async (turnId: string, characterId: string, name: string) => {
@@ -111,7 +111,7 @@ async function play(probe: Probe, packs: Packs, dir: string, rounds: number, log
   }
   try {
     const { party } = adventureList(packs).find((a) => a.id === probe.adventure)!
-    await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: probe.adventure, party: party.map((id) => ({ id, ai: id !== (probe.hero ?? party[0]) && !probe.others })) })
+    await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), adventure: probe.adventure, dropIn: { encounter: probe.encounter, strangers: true }, party: party.map((id) => ({ id, ai: id !== (probe.hero ?? party[0]) && !probe.others })) })
     seed(store, probe)
     const start = store.current().order
     let replies = 0
@@ -179,9 +179,7 @@ async function main() {
   if (provider === "claude" && judge.provider === "claude") process.env.D20_GM_TRACE ??= JUDGE_TRACE
   const out = opt("--out") ? resolve(opt("--out")!) : mkdtempSync(join(tmpdir(), `scene-probe-${id}-`))
   const pack = loadPack(probe.adventure)
-  const started = structuredClone(pack)
-  started.artifacts.manifest.startEncounterId = probe.encounter
-  const packs: Packs = { [probe.adventure]: started }
+  const packs: Packs = { [probe.adventure]: pack }
   say(`Probe ${id} (${suite}): ${runs} runs of up to ${rounds} rounds in ${probe.encounter}. Saves in ${out}`)
   const results = await Promise.all(
     Array.from({ length: runs }, async (_, i) => {

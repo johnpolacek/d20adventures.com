@@ -301,7 +301,7 @@ async function main() {
       try {
         if ("kind" in command && ["heroConcept", "heroDraft", "saveHero", "deleteHero", "paintHero", "art"].includes(command.kind))
           hero = await heroCommand(command as HeroCommand, store, packs, model.llm, { data: dirname(savePath), scratch })
-        else await game(store, packs, model.llm)(command as GameCommand)
+        else await game(store, packs, model.llm, { dropIn: process.env.D20_DEV_BUILD === "1" })(command as GameCommand)
       } catch (cmdError) {
         if (["start", "reply", "roll", "continue", "react", "banter"].includes(cmdKindRaw)) {
           const msg = cmdError instanceof Error ? cmdError.message : String(cmdError)

@@ -25,7 +25,12 @@ const option = (name: string) => {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
 }
-const play = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--audio") ?? "the-midnight-summons"
+const play = args.find((a, i) => !a.startsWith("--") && !["--audio", "--spec", "--save"].includes(args[i - 1])) ?? "the-midnight-summons"
+// A play written out as JSON by scripts/drop.ts or scripts/record-replay.ts, and the save a replay reads.
+const spec = option("--spec")
+const save = option("--save")
+// Played by a person: the recording ends when they quit the app.
+const byHand = Boolean(spec && JSON.parse(spec).hand)
 const audioName = flag("--no-audio") ? null : (option("--audio") ?? "BlackHole 2ch")
 const fullscreen = flag("--fullscreen")
 const keepRaw = flag("--keep-raw")
@@ -260,6 +265,7 @@ async function main() {
   for (const f of readdirSync(data)) if (f !== "models" && f !== "files") rmSync(join(data, f), { recursive: true, force: true })
   const installed = join(homedir(), "Library/Application Support/com.d20adventures.desktop/models")
   if (!existsSync(join(data, "models")) && existsSync(installed)) cpSync(installed, join(data, "models"), { recursive: true })
+  if (save) cpSync(save, join(data, "adventure.sqlite"))
   rmSync(marks, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
 
@@ -301,7 +307,7 @@ async function main() {
     detached: true,
     env: {
       ...process.env,
-      VITE_D20_AUTOPILOT: play,
+      VITE_D20_AUTOPILOT: spec ?? play,
       VITE_D20_AUTOPILOT_WINDOWED: targetRect ? "1" : "0",
       D20_DATA_DIR: data,
       D20_AUTOPILOT_DIR: marks,
@@ -310,8 +316,10 @@ async function main() {
   app.stdout?.pipe(log)
   app.stderr?.pipe(log)
   let running = true
+  let stoppedAt = 0
   app.on("exit", () => {
     running = false
+    stoppedAt = Date.now()
   })
   // The screen and the sound are recorded by two ffmpeg processes. In one, encoding the full screen held up the audio
   // queue, and dropped pieces of the sound left clicks all through the narration.
@@ -375,7 +383,8 @@ async function main() {
     say(`saved ${final}`)
     prunePlaythroughs()
   } catch (e) {
-    say(String(e instanceof Error ? e.message : e))
+    if (byHand && stoppedAt) say("the app was quit, so the recording is over")
+    else say(String(e instanceof Error ? e.message : e))
     say(`app log: ${join(base, "app.log")}`)
     await stopRecording()
     stopApp(app)
@@ -384,8 +393,9 @@ async function main() {
     if (start && existsSync(raw)) {
       try {
         const turn = existsSync(join(marks, "turn.json")) ? JSON.parse(readFileSync(join(marks, "turn.json"), "utf8")) : null
-        const until = turn?.at ? (turn.at - start) / 1000 + 5 : undefined
-        const partial = final.replace(/\.mp4$/, "-partial.mp4")
+        // By hand, up to a second before the app closed, so the desktop behind it is never in the video.
+        const until = byHand && stoppedAt ? (stoppedAt - start) / 1000 - 1 : turn?.at ? (turn.at - start) / 1000 + 5 : undefined
+        const partial = byHand ? final : final.replace(/\.mp4$/, "-partial.mp4")
         const crop = screenGeom && logicalCrop ? physicalCrop(raw, screenGeom, logicalCrop) : null
         cutVideo(raw, sound ? rawSound : null, soundLate, flag("--keep-waits") ? [] : cuts(turn?.spans ?? [], start), partial, { until, crop, keepRaw })
         say(`saved what was recorded, ${partial}`)

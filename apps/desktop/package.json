@@ -28,6 +28,8 @@
     "climb:loop": "tsx scripts/climb-loop.ts",
     "narrator:names": "tsx scripts/narrator-names.ts",
     "record:playthrough": "tsx scripts/record-playthrough.ts",
+    "record:replay": "tsx scripts/record-replay.ts",
+    "drop": "tsx scripts/drop.ts",
     "tauri": "tauri"
   },
   "dependencies": {

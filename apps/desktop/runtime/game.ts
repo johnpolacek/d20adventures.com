@@ -30,6 +30,7 @@ import type { RuntimeArtifacts } from "@d20/gm-core/wiki-adventures/types"
 import { z } from "zod"
 import { scenePlaces } from "./scenes-node"
 import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
+import { dropInEncounter, dropInFlags, dropInHeroes, dropInSchema, withRoad } from "./drop-in"
 import { encounterFloor } from "./floor"
 import { checkProviderModel, desktopProviders, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
@@ -104,6 +105,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
       continues: z.boolean().optional(),
       // Difficulty mode for this run (defaults to "balanced").
       difficulty: difficultyModeSchema.optional(),
+      // Development only: begins at any encounter, with heroes of any adventure (see drop-in.ts).
+      dropIn: dropInSchema.optional(),
     })
     .superRefine(checkProviderModel),
   z.object({
@@ -240,14 +243,16 @@ export async function suggestFor(save: Save, packs: Packs, llm: Llm, turn: Save[
     }
   )
 }
-export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?: GmMeter }) {
+export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?: GmMeter; dropIn?: boolean }) {
   const packFor = (plan: string) => {
     const pack = packs[plan]
     if (!pack) throw new Error("This adventure is not installed.")
     return pack
   }
+  // A dropped-in game's pack, with the road that led there in its premise.
+  const onRoad = (plan: string) => withRoad(packFor(plan), store.state?.adventure.planId === plan ? store.state.road : undefined)
   // The saved adventure's pack as the GM reads it, with the story so far in its premise.
-  const told = (plan: string) => withStory(packFor(plan), store.state?.adventure.planId === plan ? store.state.story : undefined)
+  const told = (plan: string) => withStory(onRoad(plan), store.state?.adventure.planId === plan ? store.state.story : undefined)
   const content: Content = {
     isWikiAdventure: (setting, plan) => plan in packs && (!setting || packs[plan].artifacts.manifest.settingId === setting),
     loadWikiRuntime: async (_setting, plan) => told(plan),
@@ -257,7 +262,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     places: async (encounter) => scenePlaces(encounter),
     floor: encounterFloor,
     // Of the story so far, only the chapters this hero lived.
-    heroPremise: async (_setting, plan, hero) => premiseWithStory(packFor(plan).artifacts.manifest.premise, store.state?.adventure.planId === plan ? store.state.story : undefined, hero),
+    heroPremise: async (_setting, plan, hero) => premiseWithStory(onRoad(plan).artifacts.manifest.premise, store.state?.adventure.planId === plan ? store.state.story : undefined, hero),
   }
   // Some inherited web services recover failed inference with default prose or no roll.
   // Desktop must preserve a retryable checkpoint instead of committing that fallback.
@@ -370,26 +375,31 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       return store.state
     }
     if (command.kind === "start") {
+      const { dropIn } = command
+      if (dropIn && !opts?.dropIn) throw new Error("Drop In works only in a development build.")
       if (store.state && !command.replace) throw new Error("An adventure is already saved. Continue it.")
       const plan = command.adventure ?? "welcome-to-kordavos"
       const { artifacts } = packFor(plan)
       const id = randomUUID(),
         turnId = randomUUID()
       const choices = command.party ?? suggestedParty(plan, artifacts.manifest.premadeCharacterIds, artifacts.manifest.premadeCharacterIds.length).map((id) => ({ id, ai: false }))
-      // Checked before any arrival is written.
-      partyFor(packFor(plan), choices, store.heroes(), store.kept())
-      await writeArrivals(
-        packFor(plan),
-        choices.map((c) => c.id),
-        store,
-        llm
-      )
-      const party = partyFor(packFor(plan), choices, store.heroes(), store.kept())
-      const before = command.continues ? store.state : null
+      // Checked before any arrival is written. Heroes who drop in come as they were made, past any arrival.
+      const partyNow = () => (dropIn ? partyFor(packFor(plan), choices, store.heroes(), {}, packs) : partyFor(packFor(plan), choices, store.heroes(), store.kept()))
+      partyNow()
+      if (!dropIn)
+        await writeArrivals(
+          packFor(plan),
+          choices.map((c) => c.id),
+          store,
+          llm
+        )
+      const party = partyNow()
+      const before = command.continues && !dropIn ? store.state : null
       const prevManifest = before ? packs[before.adventure.planId]?.artifacts.manifest : undefined
       const story = storyInto(plan, before, prevManifest?.nextAdventureId, prevManifest?.worldFlags)
       let initialWorldState = seedWorldStateFromChapters(story)
-      const encounter = openingEncounter(artifacts, initialWorldState)
+      if (dropIn) initialWorldState = dropInFlags(artifacts, initialWorldState, dropIn)
+      const encounter = dropIn ? dropInEncounter(artifacts, dropIn) : openingEncounter(artifacts, initialWorldState)
       if (encounter.onEnter) {
         initialWorldState = applyWorldEffects(initialWorldState, encounter.onEnter)
       }
@@ -408,18 +418,20 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         difficulty,
         isFinalEncounter: isLocalWikiFinalEncounter(artifacts, encounter.id),
       })
-      const characters = floor ? placeCharacters(built, floor) : built
+      const ready = dropIn ? dropInHeroes(built, artifacts, encounter, floor, dropIn.level) : built
+      const characters = floor ? placeCharacters(ready, floor) : ready
       const carriedPack = before && story ? carryGear(characters, before) : undefined
       const initialPartyPack = carriedPack ?? seedPartyPackFromChapters(story)
       // Where the heroes start as strangers, those who come on together from the adventure just finished know each
       // other's names. Heroes of older chapters may never have met.
       const last = story?.at(-1)
-      const met =
-        artifacts.manifest.strangers && last
-          ? namesMetBefore(
-              [last.heroes.map((h) => h.id)],
-              characters.filter((c) => c.type === "pc")
-            )
+      const heroes = characters.filter((c) => c.type === "pc")
+      const met = dropIn
+        ? dropIn.strangers
+          ? []
+          : namesMetBefore([heroes.map((h) => h.id)], heroes)
+        : artifacts.manifest.strangers && last
+          ? namesMetBefore([last.heroes.map((h) => h.id)], heroes)
           : []
       const startTransitions = encounter.transitions.filter((t) => evaluateCondition(initialWorldState, t.requires))
       const startHotspots = activeHotspots(encounter.hotspots, startTransitions, initialWorldState)
@@ -431,6 +443,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         figures: party.figures,
         painted: party.painted,
         ...(story ? { story } : {}),
+        ...(dropIn?.story ? { road: dropIn.story } : {}),
         ...(difficulty !== "balanced" ? { difficulty } : {}),
         ...(honour ? { honour } : {}),
         adventure: {

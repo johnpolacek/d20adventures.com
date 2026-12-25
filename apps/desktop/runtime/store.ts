@@ -46,6 +46,8 @@ export type Save = {
   painted?: string[]
   // The adventures this playthrough finished before this one, oldest first. See story.ts.
   story?: Chapter[]
+  // How the heroes came to where a dropped-in game began, for the GM. See drop-in.ts.
+  road?: string
   // Active difficulty mode (default "balanced") and Honour Mode failure state.
   difficulty?: DifficultyMode
   honour?: HonourState

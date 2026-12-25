@@ -1,6 +1,6 @@
 # D20 Adventures hype trailer
 
-Opened 2026-12-24. Status: preparing. John reshaped the cut on 2026-12-25 and asked that nothing be built or recorded until he says go. The last video, [The Midnight Summons](midnight-summons-video.md), showed one adventure in two minutes. This one sells the whole game in 60 seconds.
+Opened 2026-12-24. Status: John said go on 2026-12-25. Drop In and the replay recorder are built, and the takes wait for enough free memory on the Mac. The last video, [The Midnight Summons](midnight-summons-video.md), showed one adventure in two minutes. This one sells the whole game in 60 seconds.
 
 ## The idea
 

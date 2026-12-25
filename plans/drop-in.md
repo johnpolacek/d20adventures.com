@@ -1,6 +1,6 @@
 # Drop In
 
-Opened 2026-12-25. Status: plan, nothing built. Start any encounter with any heroes and play it, for testing and for recording.
+Opened 2026-12-25. Status: the start and the command are built, with recording. The Drop In screen is not. Start any encounter with any heroes and play it, for testing and for recording.
 
 Example: the drake fight with Thalbern, Lyra and Poppen, everyone at full health, in one command or a few clicks. Today that takes playing about 20 turns first.
 
@@ -24,10 +24,11 @@ So the work is one shared way to start, and two ways to reach it.
 | `flags` | What happened before, as world flags | The adventure’s own opening flags |
 | `story` | A line or two the GM is told about the road here | None |
 | `strangers` | The heroes have not met | False, they know each other’s names |
+| `level` | The level the heroes play at | The encounter’s own, or the adventure’s |
 
 The runtime builds the opening turn at that encounter with the code that builds the first one now, so its floor, NPCs, variants and `onEnter` all apply. From then on it is a normal game: real GM, real rules, real saves.
 
-**Any heroes.** A drop-in party may hold a premade from any adventure or a hero from the roster, in any mix. It skips the adventure’s player limits and its list of races and classes, up to the 8 seats `start` allows. Heroes come at the adventure’s level, at full health, with their own gear. Each is played by the person or by the AI.
+**Any heroes.** A drop-in party may hold a premade from any adventure or a hero from the roster, in any mix. It skips the adventure’s player limits and its list of races and classes, up to the places the scene has to stand them, 6 at the drake. Heroes come at the adventure’s level, at full health, with their own gear. Each is played by the person or by the AI.
 
 **Development only.** The runtime refuses `dropIn` in a shipped build, so a player cannot skip the story or reach a paid adventure’s ending. A test holds that.
 
@@ -46,16 +47,16 @@ Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a go
 
 ## Order of work
 
-1. **The start.** `dropIn` in the runtime, with tests: it opens at the encounter, takes a mixed party, seeds flags, and is refused in a shipped build. `scene:probe` moves to it, so there is one way to do this.
-2. **The command.** `pnpm drop` in its own data folder. Prove it on the drake with Thalbern, Lyra and Poppen.
+1. **The start. Done.** `apps/desktop/runtime/drop-in.ts`, with tests: it opens at the encounter, takes a mixed party, seeds flags, and is refused in a shipped build. `scene:probe` uses it. Its lead hero now starts at the scene’s level, where before they were left a level behind.
+2. **The command. Built.** `pnpm drop` (`apps/desktop/scripts/drop.ts`), on port 1424 with its own data folder. Still to prove in the app, on the drake with Thalbern, Lyra and Poppen.
 3. **The screen.** Drop In in the dev app.
-4. **Recording.** `--record`, sharing the window and capture code of `record-playthrough.ts`.
+4. **Recording. Built, not yet run.** `--record` hands the drop to `record-playthrough.ts` and stops when the app is quit. `record:replay` records rounds of a save being read again, with no GM.
 
 Step 2 is enough to play the trailer’s fight. Step 4 is enough to record it.
 
 ## What to watch for
 
-- **Heroes a scene was not staged for.** The drake’s staging places Branka, Lyra, Poppen and Milos, not Thalbern. Check where he stands and whether the party shot frames him. The fix belongs in the shared placement, so every encounter gets it.
+- **Heroes a scene was not staged for.** Thalbern has his own place at the drake, in the party shot. In the other Kordavos scenes he takes a free place or the spare one.
 - **Scenes that lean on earlier ones.** Without history the GM knows only the adventure’s premise. `story` and `flags` cover most of it. A scene that needs more can copy turns from a save, as `scene:probe` does.
 - **Exits.** A dropped-in game plays on into the next encounter. Flags left unset may close some exits, as they would for a party that never did those things.
 - **Usage.** Each try is live play and spends GM usage. There are no scripted heroes unless `--ai` is set.

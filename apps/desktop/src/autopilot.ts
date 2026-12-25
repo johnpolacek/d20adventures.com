@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useRef, useState } from "react"
+import type { GameCommand } from "../runtime/game"
 
 // Development autopilot: the app plays an adventure on its own, as written below, for a recorded playthrough
 // (scripts/record-playthrough.ts). It is on only when the dev server is started with VITE_D20_AUTOPILOT naming a play.
@@ -27,6 +28,14 @@ type Play = {
   // `fallback` go unused, and the dice roll in turn from `rolls`.
   live?: boolean
   rolls?: number[]
+  // Rolls real dice instead of the numbers above.
+  random?: boolean
+  // A person plays by hand (scripts/drop.ts). The autopilot only starts the game and times the waits on the GM.
+  hand?: boolean
+  // Begins at an encounter of the adventure (runtime/drop-in.ts).
+  dropIn?: Extract<GameCommand, { kind: "start" }>["dropIn"]
+  // Reads the save in the data folder from its first round instead of starting a game (scripts/record-replay.ts).
+  watch?: boolean
 }
 
 const PLAYS: Record<string, Play> = {
@@ -75,7 +84,10 @@ const PLAYS: Record<string, Play> = {
   },
 }
 
-export const autopilot = PLAYS[import.meta.env.VITE_D20_AUTOPILOT ?? ""] ?? null
+// A play named above, or one written out as JSON by the script that started the app.
+const asked: string = import.meta.env.VITE_D20_AUTOPILOT ?? ""
+const BLANK: Play = { adventure: "", party: [], lines: {}, fallback: "", roll: 10, second: 10, maxReplies: 60, random: true }
+export const autopilot: Play | null = asked.startsWith("{") ? { ...BLANK, ...JSON.parse(asked) } : (PLAYS[asked] ?? null)
 
 // Nothing on screen asks for the viewer in a recording: the first-look tour and the first-time tips are taken as seen
 // (@d20/ui/stage/tips), and tooltips under the resting cursor stay hidden, as does the cursor.
@@ -83,9 +95,11 @@ if (autopilot && typeof document !== "undefined") {
   try {
     localStorage.setItem("d20-tips-seen", JSON.stringify(["all"]))
   } catch {}
-  const style = document.createElement("style")
-  style.textContent = `[role="tooltip"] { display: none !important } * { cursor: none !important }`
-  document.head.append(style)
+  if (!autopilot.hand) {
+    const style = document.createElement("style")
+    style.textContent = `[role="tooltip"] { display: none !important } * { cursor: none !important }`
+    document.head.append(style)
+  }
 }
 
 // Tells the recorder how far the playthrough has come: "ready" when the game is about to start, and "done" with the
@@ -188,8 +202,13 @@ export function useAutopilot(seat: Seat) {
   useEffect(() => {
     if (!autopilot || !free || pending.current || acted.current === key) return
     if (kind !== "hold" && kind !== "roll") return
-    pending.current = true
     const play = autopilot
+    // By hand, the waits so far are kept for the recorder each time the turn comes back to the player.
+    if (play.hand) {
+      acted.current = key
+      return void mark("turn", { key, spans: spans.current, at: Date.now() })
+    }
+    pending.current = true
     const still = () => now_.current.key === key && now_.current.free
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
     void (async () => {
@@ -199,8 +218,8 @@ export function useAutopilot(seat: Seat) {
           if (!still()) return log("roll dropped", key)
           acted.current = key
           const two = s.current.mode?.roll?.mode === "advantage" || s.current.mode?.roll?.mode === "disadvantage"
-          const next = () => (play.rolls?.length ? play.rolls[rolled.current++ % play.rolls.length] : play.roll)
-          const dice = play.rolls?.length ? (two ? [next(), next()] : [next()]) : two ? [play.roll, play.second] : [play.roll]
+          const next = () => (play.rolls?.length ? play.rolls[rolled.current++ % play.rolls.length] : 1 + Math.floor(Math.random() * 20))
+          const dice = play.rolls?.length || play.random ? (two ? [next(), next()] : [next()]) : two ? [play.roll, play.second] : [play.roll]
           log("roll", key, dice)
           await s.current.roll(dice)
           return
@@ -247,14 +266,14 @@ export function useAutopilot(seat: Seat) {
   }, [free, key, kind])
   const deferLevel = seat.deferLevel
   useEffect(() => {
-    if (!autopilot || !deferLevel) return
+    if (!autopilot || autopilot.hand || !deferLevel) return
     log("level", "deferring level-up bar")
     deferLevel()
   }, [deferLevel])
   const hitDiceSpent = useRef(new Set<string>())
   const hitDiceKey = seat.hitDice?.key
   useEffect(() => {
-    if (!autopilot || !hitDiceKey || hitDiceSpent.current.has(hitDiceKey)) return
+    if (!autopilot || autopilot.hand || !hitDiceKey || hitDiceSpent.current.has(hitDiceKey)) return
     hitDiceSpent.current.add(hitDiceKey)
     log("hit dice", hitDiceKey)
     void s.current.hitDice?.spend().catch((err) => log("hit dice failed", hitDiceKey, err instanceof Error ? err.message : String(err)))

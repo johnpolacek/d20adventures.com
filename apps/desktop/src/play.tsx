@@ -323,14 +323,19 @@ export function DesktopGame() {
     const play = autopilot
     void (async () => {
       const windowed = import.meta.env.VITE_D20_AUTOPILOT_WINDOWED === "1"
-      if (!windowed && !(await isFullscreen())) await toggleFullscreen()
+      if (play.hand && !windowed) {
+        // A reload of the window goes on with the fight instead of starting it over.
+        if (sessionStorage.getItem("d20-dropped")) return setUserRoute({ kind: "local_play" })
+        sessionStorage.setItem("d20-dropped", "1")
+      } else if (!windowed && !(await isFullscreen())) await toggleFullscreen()
       await mark("ready", {
         at: Date.now(),
         ...(windowed ? { frame: { x: window.screenX, y: window.screenY, width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio } } : {}),
       })
-      await new Promise((r) => setTimeout(r, 4000))
+      if (windowed || !play.hand) await new Promise((r) => setTimeout(r, 4000))
+      if (play.watch) return watch()
       const aiSet = new Set(play.ai ?? [])
-      const res = await invoke({ kind: "start", provider: provider as "claude", model: play.model ?? pickedModel, adventure: play.adventure, party: play.party.map((id) => ({ id, ai: aiSet.has(id) })), replace: true })
+      const res = await invoke({ kind: "start", provider: provider as "claude", model: play.model ?? pickedModel, adventure: play.adventure, party: play.party.map((id) => ({ id, ai: aiSet.has(id) })), replace: true, dropIn: play.dropIn })
       if (res?.state) setUserRoute({ kind: "local_play" })
       else await mark("done", { spans: [], problems: [res?.error ?? "The game did not start."], at: Date.now() })
     })()
