@@ -30,6 +30,7 @@ import { HIGHROAD } from "./highroad"
 import { QUAYSHIPS } from "./quayships"
 import { CELL } from "./cell"
 import { DEN } from "./hideout"
+import { TEMPLE } from "./temple"
 import { AUCTION } from "./auctionhall"
 import { MARKET } from "./nightmarket"
 import { LANES } from "./lanes"
@@ -116,6 +117,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...LANES,
   ...CELL,
   ...DEN,
+  ...TEMPLE,
   ...MARKET, ...AUCTION,
   ...WYRM,
   ...SERPENT,

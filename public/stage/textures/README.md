@@ -237,3 +237,7 @@ The painted stone, the carved band, the stained gold cloth and the smoke inside 
 ## Opus 5.6's auction hall
 
 The old map on the block, `auc-map`, is drawn from nothing by `scripts/stage-textures-auction.mjs`. Every other picture in the hall is credited above.
+
+## Opus 5.6's Forgotten Temple
+
+White marble dressed with a chisel, the same marble carved as oak bark and as an oak leaf, gold leaf, the painted heavens on the vault, leaded alabaster and a band of knotwork, `tpl-marble`, `tpl-bark`, `tpl-leaf`, `tpl-gilt`, `tpl-sky`, `tpl-alabaster` and `tpl-knot`, with a relief for the marble, bark, leaf and knotwork, are made by `scripts/stage-textures-temple.mjs`. All of it is drawn from nothing.

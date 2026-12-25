@@ -669,11 +669,11 @@ const agedMarble = (is: "wall" | "stone" | "floor"): Edit[] => [
  c *= pow(max(dot(texture2D(map, vMapUv).rgb, vec3(.333)), .05) / .6, -.45);
  // Water has run down from every ledge, and thins as it goes.
  float last = fairAt.z < -28.9 ? 3.36 : fairAt.y > 1.6 ? 7.36 : 1.56, down = last - fairAt.y;
- float run = texture2D(tCloth, q * vec2(.31, .034)).r * .55 + texture2D(tCloth, q * vec2(1.27, .10) + .4).r * .45, reach = .8 + 5.0 * texture2D(tCloth, vec2(q.x * .43, .2)).r;
- float dark = (1.0 - lying) * smoothstep(.57, .40, run) * (.14 + .70 * smoothstep(.0, .22, down) * smoothstep(reach, reach * .2, down));
- c *= mix(vec3(1.02), vec3(.44, .51, .52), dark); roughnessFactor = mix(roughnessFactor, .85, dark);` : is === "floor" ? `// Trodden bright down the middle, and grey with dust toward the walls and in the low places.
+ float run = texture2D(tCloth, q * vec2(.173, .021) + .2).r * .5 + texture2D(tCloth, vec2(q.x * .71 + .06 * texture2D(tCloth, q * .11).g, q.y * .063 + .4)).r * .3 + texture2D(tCloth, q * vec2(2.3, .12) + .7).r * .2, reach = .8 + 5.0 * texture2D(tCloth, vec2(q.x * .43, .2)).r;
+ float dark = (1.0 - lying) * smoothstep(.53, .38, run) * (.10 + .62 * smoothstep(.0, .22, down) * smoothstep(reach, reach * .2, down));
+ c *= mix(vec3(1.05), vec3(.46, .54, .57), dark); roughnessFactor = mix(roughnessFactor, .85, dark);` : is === "floor" ? `// Trodden bright down the middle, and grey with dust toward the walls and in the low places.
  float tread = smoothstep(4.2, 1.2, abs(fairAt.x)), dust = smoothstep(.62, .38, texture2D(tCloth, q * .13 + .7).r * .5 + texture2D(tCloth, q * .61).r * .3 + texture2D(tCloth, q * 2.7).r * .2);
- c *= mix(.94, 1.12, tread) * mix(1.0, .74, dust * (1.0 - .55 * tread)); roughnessFactor = mix(mix(.52, .26, tread), .8, dust * (1.0 - .5 * tread));` : ""}
+ c *= .93 + .14 * smoothstep(.3, .7, texture2D(tCloth, q * 7.3).r); c *= mix(.94, 1.12, tread) * mix(1.0, .74, dust * (1.0 - .55 * tread)); roughnessFactor = mix(mix(.52, .22 + .3 * texture2D(tCloth, q * 1.9 + .2).r, tread), .8, dust * (1.0 - .5 * tread));` : ""}
  diffuseColor.rgb = c; }`],
   [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.34, .38, .40));"],
 ]
@@ -694,14 +694,14 @@ const templeLeaf: Edit[] = [
 const darkWay: Edit[] = [
   [COMMON, PARS],
   [MAP, `${WORLD}\n#include <map_fragment>`],
-  ["#include <dithering_fragment>", "gl_FragColor.rgb *= .22;\n#include <dithering_fragment>"],
+  ["#include <dithering_fragment>", "gl_FragColor.rgb *= .4;\n#include <dithering_fragment>"],
 ]
 // The same stone carved into trunks, leaves and plaits, sooty in stretches.
 const carvedMarble: Edit[] = [
   [COMMON, PARS],
   [MAP, `${WORLD}\n#include <map_fragment>`],
   [ROUGH, "#include <roughnessmap_fragment>\n{ float soot = smoothstep(.46, .62, texture2D(tCloth, vec2(fairAt.x + fairAt.z * .83, fairAt.y * .3) * .43).r); diffuseColor.rgb *= mix(vec3(1.06), vec3(.74, .79, .81), soot); }"],
-  [AFTER, "#include <aomap_fragment>\n// Full sun on white stone comes up to white and goes no further.\nvec3 lit = reflectedLight.directDiffuse; reflectedLight.directDiffuse = lit / (1.0 + .8 * max(lit.r, max(lit.g, lit.b)));\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.22, .25, .26));"],
+  [AFTER, "#include <aomap_fragment>\n// Full sun on white stone comes up to white and goes no further. Up a trunk of the left row it thins out before it is cut off.\nvec3 lit = reflectedLight.directDiffuse; float most = max(lit.r, max(lit.g, lit.b)), high = smoothstep(.45, 2.5, fairAt.y) * (1.0 - smoothstep(4.3, 5.2, fairAt.y)) * step(fairAt.x, -3.4), low = mix(.16, .032, high), over = max(0.0, most - low);\nreflectedLight.directDiffuse = lit * (min(most, low) + over * (1.0 - high) / (1.0 + .8 * over)) / max(most, .0001); reflectedLight.directSpecular *= 1.0 - .9 * high;\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.22, .25, .26));"],
 ]
 // A harbour by day: blue-green under the sky, with the gilded ship thrown back in it in broken gold bars, wherever the eye
 // stands.
