@@ -19,6 +19,8 @@ export const MADE: Record<string, () => Promise<Made>> = {
   docks: async () => (await import("./docks")).DOCKS,
   "serpent-tavern": async () => (await import("./serpent-tavern")).SERPENT_TAVERN,
   "blackthorn-ballroom": async () => (await import("./blackthorn-ballroom")).BALLROOM,
+  "blackthorn-stair-hall": async () => (await import("./blackthorn-house")).STAIR_HALL,
+  "blackthorn-corridor": async () => (await import("./blackthorn-house")).CORRIDOR,
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
@@ -29,6 +31,8 @@ const CHOICES: Record<string, Built> = {
   "silver-serpent-tavern": { currentLabel: "Codex 6", previousId: "codex-6", description: "A full house in a broken-up ship, late at night", look: async () => (await import("./serpent-tavern")).SERPENT_LOOK },
   "blackthorn-ballroom": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball by candlelight, under a gilded arcade", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
   "blackthorn-ballroom-drake": { currentLabel: "Masquerade", previousId: "masquerade", description: "The masked ball, with the drake on the stage", look: async () => (await import("./blackthorn-ballroom")).BALL_LOOK },
+  "blackthorn-stair-hall": { currentLabel: "Masquerade", previousId: "masquerade", description: "A cold marble hall, its flights rising into the dark", look: async () => (await import("./blackthorn-house")).HALL_LOOK },
+  "blackthorn-corridor": { currentLabel: "Masquerade", previousId: "masquerade", description: "Old painted panelling by sconce light, and a door carved with boughs", look: async () => (await import("./blackthorn-house")).CORRIDOR_LOOK },
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]

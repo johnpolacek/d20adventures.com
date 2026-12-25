@@ -1,10 +1,10 @@
 // The textures of Opus 5.6's Blackthorn mansion (public/stage/textures/bk-*): veined marble, damask, velvet, walnut, running
 // mouldings, gilded carving, painted canvases and the ball's banners.
 //
-//   node scripts/stage-textures-blackthorn.mjs <folder> [only these: marble stucco night cloth wood mould gilt carving canvas ceiling banner]
+//   node scripts/stage-textures-blackthorn.mjs <folder> [only these: marble stucco night cloth wood mould gilt carving canvas ceiling banner smoke patina parquet runner]
 //
 // The folder holds 1K Poly Haven maps (CC0) as <name>-diff.jpg and <name>-nor.jpg, ambientCG's 2K Marble007 and Marble020
-// (CC0) as marble007.jpg and marble020.jpg, and photographs from the Metropolitan
+// (CC0) as marble007.jpg and marble020.jpg, Marble009 (CC0) as marble009.jpg, and photographs from the Metropolitan
 // Museum's Open Access collection (CC0) under the names used below. public/stage/textures/README.md credits each.
 // Limewash, mouldings and banners are worked out here.
 import path from "node:path"
@@ -348,4 +348,90 @@ if (want("banner")) {
   // Woven: threads across it, and the dye uneven.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = 0.86 + 0.1 * ((x + (y % 4 < 2 ? 0 : 2)) % 4 < 2 ? 1 : 0) + 0.22 * (cloud(x / W, y / H, 6, 401) - 0.5); for (let q = 0; q < 3; q++) base[(y * W + x) * 3 + q] = clamp(base[(y * W + x) * 3 + q] * k) }
   await save("bk-banner", base, W, H, 86)
+}
+
+// ── The house behind the ball ────────────────────────────────────────────────
+// Dark green marble, half undyed: its pale cells drawn out of the black, with slow drifts of light through it.
+if (want("smoke")) {
+  const N = 1024
+  const from = await rgb("marble009", N, N)
+  const px = Buffer.alloc(N * N * 3)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 3
+    const [u, v] = [x / N, y / N]
+    const drift = step(0.36, 0.7, cloud(u + (cloud(u, v, 3, 701) - 0.5) * 0.4, v + (cloud(u, v, 3, 711) - 0.5) * 0.4, 3, 721, 5))
+    const l = (from[i] + from[i + 1] + from[i + 2]) / 3
+    const g = (26 + 238 * (l / 150) ** 0.72) * (0.55 + 0.75 * drift)
+    for (let k = 0; k < 3; k++) px[i + k] = clamp(g * [0.9, 1, 1][k] * mix(1, from[i + k] / Math.max(6, l), 0.45))
+  }
+  await save("bk-smoke", px, N, N, 86)
+}
+// Painted panelling a hundred years old: grey green, run with damp, dark where hands and smoke have been, with a little of
+// its leaf still on it. The streaks and the flaking are a photograph's.
+if (want("patina")) {
+  const N = 1024
+  const from = await rgb("blue_plaster_weathered-diff", N, N)
+  const [px, slick] = [Buffer.alloc(N * N * 3), Buffer.alloc(N * N * 3)]
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 3
+    const [u, v] = [x / N, y / N]
+    const [wu, wv] = [u + (cloud(u, v, 5, 801) - 0.5) * 0.2, v + (cloud(u, v, 5, 811) - 0.5) * 0.2]
+    const l = (from[i] + from[i + 1] + from[i + 2]) / 3
+    const run = cloud(wu, wv * 0.25 + 0.1, 12, 831, 3)
+    const stain = step(0.44, 0.7, cloud(wu, wv, 3, 841, 6)) * (0.6 + 0.8 * step(0.4, 0.6, run))
+    const leaf = step(0.66, 0.72, cloud(wu, wv, 60, 861, 4)) * step(0.54, 0.64, cloud(u, v, 4, 871, 3)) * step(152, 132, l)
+    // The photograph's own light and dark, drawn apart, with damp run down over it.
+    const g = Math.max(0.2, 0.72 + ((l - 146) / 146) * 2.3) * (1 - 0.4 * Math.min(1, stain)) * (0.78 + 0.44 * run)
+    const hue = [0, 1, 2].map((k) => mix(1, from[i + k] / l, 0.5))
+    const c = [g * 176 * hue[0] * 1.06, g * 182 * hue[1] * 0.98, g * 176 * hue[2]]
+    for (let k = 0; k < 3; k++) px[i + k] = clamp(mix(c[k], [206, 158, 82][k], leaf * 0.75))
+    // Damp lies on the whole paint in runs and leaves the flaked paint dull.
+    const wet = step(0.42, 0.66, cloud(wu, wv * 0.4 + 0.3, 5, 881, 5)) * step(118, 150, l)
+    slick.fill(clamp(255 * mix(0.85, 0.4, wet)), i, i + 3)
+  }
+  await save("bk-patina", px, N, N, 86)
+  await save("bk-patina-rough", slick, N, N, 82)
+  await sharp(file("blue_plaster_weathered-nor")).resize(N, N).webp({ quality: 84 }).toFile(`${OUT}/bk-patina-normal.webp`)
+}
+// Old herringbone, undyed.
+if (want("parquet")) await undyed("herringbone_parquet", "parquet", { gain: 1.25, base: 168, warm: [1.1, 0.98, 0.86] })
+// A long carpet, one repeat of it: a flowered border, and stars in a lattice. Woven, and worn down the middle.
+if (want("runner")) {
+  const [W, H] = [768, 1024]
+  const petal = (cx, cy, r, n, a, b, c) => `<g transform="translate(${cx} ${cy})">${Array.from({ length: n }, (_, i) => `<path d="M0 0C${r * 0.42} ${-r * 0.3} ${r * 0.34} ${-r * 0.86} 0 ${-r}C${-r * 0.34} ${-r * 0.86} ${-r * 0.42} ${-r * 0.3} 0 0Z" transform="rotate(${(i * 360) / n})" fill="${i % 2 ? a : b}" stroke="#d8b878" stroke-width="2"/>`).join("")}<circle r="${r * 0.24}" fill="${c}" stroke="#1a1420" stroke-width="2"/></g>`
+  const star = (cx, cy, r, fill, edge) => `<path transform="translate(${cx} ${cy})" d="M${Array.from({ length: 16 }, (_, i) => { const q = i % 2 ? r * 0.66 : r; const t = (i / 16) * Math.PI * 2; return `${(Math.sin(t) * q).toFixed(1)} ${(-Math.cos(t) * q).toFixed(1)}` }).join("L")}Z" fill="${fill}" stroke="${edge}" stroke-width="5"/>`
+  let g = `<rect width="${W}" height="${H}" fill="#131a30"/>`
+  for (const [x, w, c] of [[0, 14, "#0c0e1a"], [14, 8, "#c9a45a"], [22, 92, "#5c1118"], [114, 7, "#c9a45a"], [121, 22, "#101a33"], [143, 5, "#c9a45a"]]) g += `<rect x="${x}" width="${w}" height="${H}" fill="${c}"/><rect x="${W - x - w}" width="${w}" height="${H}" fill="${c}"/>`
+  for (const side of [0, 1]) {
+    const X = (x) => (side ? W - x : x)
+    for (let i = 0; i < 8; i++) {
+      const y = 64 + i * 128
+      g += petal(X(68), y, 36, 8, "#c8a25c", "#8c6a3a", "#1d2a4c")
+      g += `<path d="M${X(68)} ${y + 36}C${X(100)} ${y + 50} ${X(36)} ${y + 78} ${X(68)} ${y + 92}" fill="none" stroke="#b08a4a" stroke-width="5"/><path d="M${X(84)} ${y + 58}l${side ? 14 : -14} -9l2 15zM${X(52)} ${y + 72}l${side ? -14 : 14} -9l-2 15z" fill="#8fa07a"/>`
+    }
+    for (let i = 0; i < 32; i++) g += `<rect x="${X(132) - 6}" y="${16 + i * 32 - 6}" width="12" height="12" transform="rotate(45 ${X(132)} ${16 + i * 32})" fill="${i % 2 ? "#c9a45a" : "#7c2022"}"/>`
+  }
+  const [x0, x1] = [150, W - 150]
+  g += `<clipPath id="f"><rect x="${x0}" width="${x1 - x0}" height="${H}"/></clipPath><g clip-path="url(#f)">`
+  for (let i = -3; i < 12; i++) g += `<path d="M${x0 - 20} ${i * 128}L${x1 + 20} ${i * 128 + (x1 - x0 + 40)}M${x1 + 20} ${i * 128}L${x0 - 20} ${i * 128 + (x1 - x0 + 40)}" stroke="#33466e" stroke-width="4"/>`
+  for (const [cy, big] of [[0, 1], [512, 0], [1024, 1]]) {
+    for (const [r, a, b] of big ? [[188, "#4a0d14", "#c9a45a"], [150, "#131a30", "#a07c40"], [112, "#7a2320", "#d8b878"], [70, "#24345c", "#c9a45a"]] : [[156, "#24345c", "#c9a45a"], [118, "#5c1118", "#a07c40"], [78, "#131a30", "#d8b878"]]) g += star(W / 2, cy, r, a, b)
+    g += petal(W / 2, cy, big ? 58 : 64, 8, "#d3b06a", "#a5552f", "#e2cb94")
+    for (const i of [-1, 1]) g += petal(W / 2 + i * 190, cy, 34, 6, "#b8904c", "#7c2a22", "#e2cb94")
+  }
+  for (const y of [256, 768]) for (const i of [-1, 0, 1]) g += petal(W / 2 + i * 128, y, i ? 40 : 50, 8, i ? "#8fa07a" : "#c8a25c", "#7c2a22", "#e2cb94")
+  g += "</g>"
+  const drawn = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`)).removeAlpha().raw().toBuffer()
+  const px = Buffer.alloc(W * H * 3)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 3
+    const [u, v] = [x / W, y / H]
+    // The knots in rows, dyed in lots, and the pile trodden where people walk.
+    const knot = (0.72 + 0.4 * hash(x >> 1, y >> 1, 5)) * (y % 4 ? 1 : 0.84)
+    const lot = 0.9 + 0.2 * (cloud(u * 0.1, v, 24, 901, 2) - 0.5) * 2
+    const worn = (0.3 + 0.7 * step(0.4, 0.08, Math.abs(u - 0.5 + (cloud(u, v, 4, 911) - 0.5) * 0.3))) * step(0.34, 0.62, cloud(u, v, 7, 921, 5)) * 0.62
+    const l = (drawn[i] + drawn[i + 1] + drawn[i + 2]) / 3
+    for (let k = 0; k < 3; k++) px[i + k] = clamp(mix(mix(drawn[i + k], l * [1.12, 1, 0.86][k], 0.26), [150, 132, 108][k] * 0.5 + l * 0.3, worn) * knot * lot)
+  }
+  await save("bk-runner", px, W, H, 86)
 }

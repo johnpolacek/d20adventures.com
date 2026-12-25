@@ -163,7 +163,7 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 
 ## Opus 5.6's Blackthorn mansion
 
-`scripts/stage-textures-blackthorn.mjs` makes these. The cloth and wood are from Poly Haven and the marbles from ambientCG, CC0 1.0. The carvings and paintings are photographs from the Metropolitan Museum of Art's Open Access collection, CC0 1.0.
+`scripts/stage-textures-blackthorn.mjs` makes these. The cloth, wood and plaster are from Poly Haven and the marbles from ambientCG, CC0 1.0. The carvings and paintings are photographs from the Metropolitan Museum of Art's Open Access collection, CC0 1.0.
 
 | File | From | By |
 |---|---|---|
@@ -176,7 +176,10 @@ Every `wyrm-*.webp` is made by `scripts/stage-textures-wyrm.mjs`. The photograph
 | `bk-canvas.webp` | [The Trojan Women Setting Fire to Their Fleet](https://www.metmuseum.org/art/collection/search/435908) | Claude Lorrain |
 | `bk-canvas.webp` | [The Mouth of a Cave](https://www.metmuseum.org/art/collection/search/437470), [The Bathing Pool](https://www.metmuseum.org/art/collection/search/437473) | Hubert Robert |
 | `bk-marble.webp`, `bk-breccia.webp` | [Marble 020](https://ambientcg.com/a/Marble020) and [Marble 007](https://ambientcg.com/a/Marble007) | ambientCG |
-| `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
+| `bk-smoke.webp` | [Marble 009](https://ambientcg.com/a/Marble009) | ambientCG |
+| `bk-patina.webp`, `bk-patina-normal.webp`, `bk-patina-rough.webp` | [`blue_plaster_weathered`](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar |
+| `bk-parquet.webp`, `bk-parquet-normal.webp` | [`herringbone_parquet`](https://polyhaven.com/a/herringbone_parquet) | Jenelle van Heerden and Sergej Majboroda |
+| `bk-stucco.webp`, `bk-night.webp`, `bk-banner.webp`, `bk-runner.webp`, the rest of `bk-mould*.webp` | Drawn | D20 Adventures |
 
 ## Opus 5.6's Silver Serpent Tavern
 

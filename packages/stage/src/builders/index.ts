@@ -19,6 +19,7 @@ import { BERTH } from "./berth"
 import { DOCKSIDE } from "./dockside"
 import { ELDERWOOD } from "./elderwood"
 import { BLACKTHORN } from "./blackthorn"
+import { BLACKTHORN_HOUSE } from "./blackthorn-house"
 import { FAIR } from "./fair"
 import { GREENWOOD } from "./greenwood"
 import { HIGHROAD } from "./highroad"
@@ -105,6 +106,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...WYRM,
   ...SERPENT,
   ...BLACKTHORN,
+  ...BLACKTHORN_HOUSE,
   // woodland
   tree,
   fern,

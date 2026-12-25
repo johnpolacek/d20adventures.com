@@ -245,9 +245,9 @@ export function column(y: Yard, o: P3, R: number, height: number, { tone = PEACO
   capital(y, [x, high, zed], R * 0.88, cap, { fine })
 }
 // A flat pilaster on a wall, its shaft a carved strip.
-export function pilaster(y: Yard, o: P3, right: P3, w: number, height: number, { deep = 0.09, foot = 0.5, cap = w * 0.95, strip = true, tone = PORTORO }: { deep?: number; foot?: number; cap?: number; strip?: boolean; tone?: P3 } = {}) {
+export function pilaster(y: Yard, o: P3, right: P3, w: number, height: number, { deep = 0.09, foot = 0.5, cap = w * 0.95, strip = true, tone = PORTORO, of = "bkBreccia" }: { deep?: number; foot?: number; cap?: number; strip?: boolean; tone?: P3; of?: string } = {}) {
   const out = cross(right, UP)
-  const s = y.of("bkBreccia")
+  const s = y.of(of)
   const post = (a: number, b: number, half: number, d: number, k: P3) => {
     const p = (i: number, h: number, q: number): P3 => add(add(add(o, right, i * half), UP, h), out, q)
     s.quad(p(-1, a, d), p(1, a, d), p(1, b, d), p(-1, b, d), [0, a], [half * 2, a], [half * 2, b], [0, b], k)
@@ -281,16 +281,16 @@ export function pilaster(y: Yard, o: P3, right: P3, w: number, height: number, {
 }
 
 // ── Balustrades ──────────────────────────────────────────────────────────────
-export function balustrade(y: Yard, a: P3, b: P3, h: number, { every = 0.27, fine = true, tone = LEAF, rail = PORTORO }: { every?: number; fine?: boolean; tone?: P3; rail?: P3 } = {}) {
+export function balustrade(y: Yard, a: P3, b: P3, h: number, { every = 0.27, fine = true, tone = LEAF, rail = PORTORO, of = "bkGilt", sides = fine ? 9 : 6 }: { every?: number; fine?: boolean; tone?: P3; rail?: P3; of?: string; sides?: number } = {}) {
   const L = len(sub(b, a))
   const n = Math.max(1, Math.round(L / every))
-  const s = y.of("bkGilt")
+  const s = y.of(of)
   const [w, foot, top] = [0.07, 0.1, 0.11]
   const tall = h - foot - top
   const k = tall / 0.74
   const prof: P2[] = ([[0.045, 0], [0.045, 0.04], [0.026, 0.055], [0.022, 0.08], [0.05, 0.16], [0.064, 0.25], [0.05, 0.36], [0.026, 0.47], [0.02, 0.56], [0.036, 0.58], [0.036, 0.61], [0.024, 0.64], [0.044, 0.7], [0.044, 0.74]] as P2[]).map(([r, v]) => [r, v * k])
   const some = fine ? prof : [prof[0], prof[3], prof[5], prof[8], prof[10], prof[13]]
-  for (let i = 0; i < n; i++) turned(s, add(lerp3(a, b, (i + 0.5) / n), UP, foot), some, (f) => mul(tone, 0.45 + 0.65 * f), { sides: fine ? 9 : 6 })
+  for (let i = 0; i < n; i++) turned(s, add(lerp3(a, b, (i + 0.5) / n), UP, foot), some, (f) => mul(tone, 0.45 + 0.65 * f), { sides })
   const dir = unit(sub(b, a))
   for (const i of [-1, 1]) {
     const out = mul(cross(dir, UP), i)
@@ -474,7 +474,7 @@ export function archWindow(y: Yard, o: P3, right: P3, w: number, h: number, { de
 }
 
 // ── Crystal ──────────────────────────────────────────────────────────────────
-const drop = (s: Soup, o: P3, w: number, h: number, a: number) => {
+export const drop = (s: Soup, o: P3, w: number, h: number, a: number) => {
   // A cut drop: eight facets.
   const mid = Array.from({ length: 4 }, (_, i): P3 => [o[0] + Math.cos(a + (i * Math.PI) / 2) * w, o[1] - h * 0.62, o[2] + Math.sin(a + (i * Math.PI) / 2) * w])
   const foot = add(o, UP, -h)
