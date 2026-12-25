@@ -27,6 +27,7 @@ export const MADE: Record<string, () => Promise<Made>> = {
   "blackthorn-corridor": async () => (await import("./blackthorn-house")).CORRIDOR,
   "blackthorn-study": async () => (await import("./blackthorn-study")).STUDY,
   "blackthorn-wine-cellar": async () => (await import("./blackthorn-cellar")).CELLAR,
+  "blackthorn-grounds": async () => (await import("./blackthorn-court")).COURT,
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }
@@ -49,6 +50,7 @@ const CHOICES: Record<string, Built> = {
   "blackthorn-corridor": { currentLabel: "Masquerade", previousId: "masquerade", description: "Old painted panelling by sconce light, and a door carved with boughs", look: async () => (await import("./blackthorn-house")).CORRIDOR_LOOK },
   "blackthorn-study": { currentLabel: "Masquerade", previousId: "masquerade", description: "Red mahogany and old gilt by candlelight, with the moon in two tall windows", look: async () => (await import("./blackthorn-study")).STUDY_LOOK },
   "blackthorn-wine-cellar": { currentLabel: "Masquerade", previousId: "masquerade", description: "A long rough vault, its ribs lit gold, with casks and bottles down both sides", look: async () => (await import("./blackthorn-cellar")).CELLAR_LOOK },
+  "blackthorn-grounds": { currentLabel: "Codex 6", previousId: "codex-6", description: "A towered front in an amber dusk, and a frosted garden under a great cold moon", look: async () => (await import("./blackthorn-court")).COURT_LOOK },
 }
 export function madeFor(set: string) {
   const built = CHOICES[set.replace("realm-of-myr/", "")]

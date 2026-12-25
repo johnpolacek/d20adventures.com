@@ -583,7 +583,7 @@ if (want("moon")) {
   const R = 0.16
   const pits = Array.from({ length: 150 }, (_, i) => { const a = hash(i, 1, 3) * 6.283; const q = Math.sqrt(hash(i, 2, 3)) * 0.97; return [Math.cos(a) * q, Math.sin(a) * q, 0.012 + 0.075 * hash(i, 3, 3) ** 4, 0.4 + 0.6 * hash(i, 4, 3)] })
   const seas = [[-0.34, -0.36, 0.34], [0.2, -0.32, 0.24], [0.42, -0.1, 0.2], [-0.58, 0.06, 0.3], [0.62, 0.16, 0.16], [-0.2, 0.34, 0.2], [0.08, 0.04, 0.16]]
-  for (const [name, disc, sea0, glow] of [["bk-moon", [246, 253, 255], [104, 158, 190], [96, 190, 236]], ["bk-moon-cream", [255, 236, 168], [190, 142, 74], [176, 190, 116]]]) {
+  for (const [name, disc, sea0, glow] of [["bk-moon", [246, 253, 255], [104, 158, 190], [96, 190, 236]], ["bk-moon-cream", [255, 238, 176], [196, 152, 90], [112, 186, 158]]]) {
     const px = Buffer.alloc(N * N * 4)
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const [u, v] = [(x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5]
