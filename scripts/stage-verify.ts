@@ -17,6 +17,7 @@
 // --interior checks the running spots, room bounce, reflections and light count in furnished rooms.
 // --set=realm-of-myr/valkarr-forest-trail checks all registered stagings of a set. Use --look=play for the game,
 // --alternative=fable for its previous build. --min-fps=12 checks the measured frame rate in each shot.
+// It waits its turn on scripts/heavy-lock.mjs, so two sessions never draw at once on this 8 GB Mac.
 // It first deletes files in test-results older than a week (test-results-prune.ts).
 // Env: STAGE_BASE (http://localhost:3057), STAGE_CDP_PORT (9478), STAGE_OUT (test-results/stage-verify).
 // STAGE_ALTERNATIVE or --alternative also accepts a first preview's buildId before it enters play.
@@ -25,6 +26,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { alternativeFor, comparisonPreview } from "../asset-library/alternatives"
 import { LOOKS } from "../asset-library/looks"
+import { holdHeavyLock } from "./heavy-lock.mjs"
 import { pruneTestResults } from "./test-results-prune"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
@@ -147,6 +149,7 @@ async function main() {
   await send("Page.bringToFront")
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false })
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
+  await holdHeavyLock("stage-verify")
   await pruneTestResults()
   await mkdir(OUT, { recursive: true })
   let failures = 0

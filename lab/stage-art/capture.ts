@@ -7,10 +7,12 @@
 //   For gameplay reviews, --expect-build=<id> checks the live scene before saving any frames.
 //
 // Writes lab/stage-art/raw/captures/<name>-<shot>.png, and with --camera the shot's camera as <name>-<shot>.json.
+// It waits its turn on scripts/heavy-lock.mjs, as stage-verify does.
 // It first deletes captures older than a week (prune.ts), except those raw/captures/keep.txt names.
 
 import { mkdir, writeFile } from "node:fs/promises"
 import { speakerShot } from "../../packages/stage/src/director"
+import { holdHeavyLock } from "../../scripts/heavy-lock.mjs"
 import { pruneCaptures } from "./prune"
 
 const BASE = process.env.STAGE_BASE || "http://localhost:3057"
@@ -27,6 +29,7 @@ async function main() {
   const only = arg("shots")?.split(",")
   const expected = arg("expect-build")
   if (expected !== undefined && !expected.trim()) throw new Error("--expect-build needs a build id")
+  await holdHeavyLock("stage-capture")
   const tab = (await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json()) as { id: string; webSocketDebuggerUrl: string }
   const ws = new WebSocket(tab.webSocketDebuggerUrl)
   const closeTab = async () => {
