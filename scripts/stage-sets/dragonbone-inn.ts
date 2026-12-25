@@ -480,7 +480,7 @@ function staging(id: string, set: string, cast: Obj[], shots: Obj, shot: string,
 
 // The Dragonbone Inn: Bram greets the party just inside the front door of a crowded room. Beric and Eamon watch
 // from the barrel by the bar, not yet named.
-const DOOR: V2 = [0.6, 4.0]
+const JUST_INSIDE: V2 = [0.6, 4.0]
 const BRAM_WELCOME: V2 = [2.2, 3.95]
 const ARRIVING: [string, V2][] = [
   ["branka-stoneveil", [0.95, 3.6]],
@@ -493,11 +493,11 @@ staging(
   "dragonbone-inn",
   [
     ...party(ARRIVING, BRAM_WELCOME),
-    bram(BRAM_WELCOME, DOOR),
+    bram(BRAM_WELCOME, JUST_INSIDE),
     bard,
     ...PATRONS,
-    member("beric", "A scarred dockworker", "Dockworker", 1.86, "beric", [3.0, -0.95], DOOR),
-    member("eamon", "A spectacled scholar", "Scholar", 1.78, "eamon", [3.85, -0.9], DOOR),
+    member("beric", "A scarred dockworker", "Dockworker", 1.86, "beric", [3.0, -0.95], JUST_INSIDE),
+    member("eamon", "A spectacled scholar", "Scholar", 1.78, "eamon", [3.85, -0.9], JUST_INSIDE),
   ],
   {
     welcome: { position: [-1.9, 1.75, 2.0], target: [1.2, 1.2, 3.9], fov: 54, label: "Bram’s welcome" },
