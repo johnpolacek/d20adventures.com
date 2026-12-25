@@ -11,7 +11,7 @@ import { prunePlaythroughs } from "./playthrough-prune"
 // screen instead, or --keep-raw to keep the uncut recording and timing metadata for re-cutting.
 // The app runs from the dev server on a data folder of its own, so real saves are never touched. Time spent waiting on
 // the GM is cut from the video, leaving a beat at each side of the cut.
-// pnpm --dir apps/desktop record:playthrough [play] [--no-audio] [--audio "BlackHole 2ch"] [--keep-waits] [--fullscreen] [--keep-raw]
+// pnpm --dir apps/desktop record:playthrough [play] [--no-audio] [--audio "BlackHole 2ch"] [--keep-waits] [--fullscreen] [--keep-raw] [--seconds 60]
 // Sound is recorded from BlackHole (brew install --cask blackhole-2ch). For the run the Mac's output becomes a device
 // that plays to the speakers and BlackHole at once (scripts/audio-route.swift), and is put back after. The app runs on
 // its own port, so a dev app already open keeps running. The terminal needs Screen Recording access.
@@ -25,12 +25,14 @@ const option = (name: string) => {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
 }
-const play = args.find((a, i) => !a.startsWith("--") && !["--audio", "--spec", "--save"].includes(args[i - 1])) ?? "the-midnight-summons"
+const play = args.find((a, i) => !a.startsWith("--") && !["--audio", "--spec", "--save", "--seconds"].includes(args[i - 1])) ?? "the-midnight-summons"
 // A play written out as JSON by scripts/drop.ts or scripts/record-replay.ts, and the save a replay reads.
 const spec = option("--spec")
 const save = option("--save")
 // Played by a person: the recording ends when they quit the app.
 const byHand = Boolean(spec && JSON.parse(spec).hand)
+// Stops the recording after so many seconds, for one shot of a longer scene.
+const seconds = Number(option("--seconds") ?? 0)
 const audioName = flag("--no-audio") ? null : (option("--audio") ?? "BlackHole 2ch")
 const fullscreen = flag("--fullscreen")
 const keepRaw = flag("--keep-raw")
@@ -236,11 +238,17 @@ function stopApp(app: ChildProcess) {
   } catch {}
 }
 
+// A Swift tool beside this script, built when its source is newer.
+function swiftTool(name: string) {
+  const source = join(desktop, `scripts/${name}.swift`)
+  const tool = join(base, name)
+  if (!existsSync(tool) || statSync(tool).mtimeMs < statSync(source).mtimeMs) execFileSync("swiftc", ["-O", "-o", tool, source], { stdio: "inherit" })
+  return tool
+}
+
 // The Mac's output, sent to the speakers and BlackHole for the run. Returns how to put it back.
 function routeSound() {
-  const source = join(desktop, "scripts/audio-route.swift")
-  const tool = join(base, "audio-route")
-  if (!existsSync(tool) || statSync(tool).mtimeMs < statSync(source).mtimeMs) execFileSync("swiftc", ["-O", "-o", tool, source], { stdio: "inherit" })
+  const tool = swiftTool("audio-route")
   const previous = execFileSync(tool, ["start"]).toString().trim()
   let restored = false
   return () => {
@@ -249,6 +257,17 @@ function routeSound() {
     try {
       execFileSync(tool, ["stop", previous])
     } catch {}
+  }
+}
+
+// The pointer, moved to the screen's right edge. macOS draws one resting over the game whatever the page asks for, until
+// it next moves, and capture_cursor leaves it in.
+function parkPointer() {
+  const script = `ObjC.import("CoreGraphics"); const b = $.CGDisplayBounds($.CGMainDisplayID()); $.CGWarpMouseCursorPosition({ x: b.size.width - 2, y: Math.round(b.size.height * 0.6) })`
+  try {
+    execFileSync("osascript", ["-l", "JavaScript", "-e", script], { stdio: "ignore" })
+  } catch {
+    say("could not move the pointer, so it may show in the recording")
   }
 }
 
@@ -273,6 +292,7 @@ async function main() {
   // Held until this script exits.
   spawn("caffeinate", ["-d", "-i", "-w", String(process.pid)], { stdio: "ignore", detached: true }).unref()
   mkdirSync(base, { recursive: true })
+  const soundTool = sound ? swiftTool("audio-record") : null
   const restore = sound ? routeSound() : () => {}
   process.on("exit", restore)
 
@@ -321,16 +341,18 @@ async function main() {
     running = false
     stoppedAt = Date.now()
   })
-  // The screen and the sound are recorded by two ffmpeg processes. In one, encoding the full screen held up the audio
-  // queue, and dropped pieces of the sound left clicks all through the narration.
+  // The screen is recorded by ffmpeg and the sound by scripts/audio-record.swift. ffmpeg drops pieces of the sound on a
+  // busy Mac, which left clicks all through the narration and ran it ahead of the picture.
   const recorders: ChildProcess[] = []
-  const capture = (args: string[]) => {
-    const proc = spawn("ffmpeg", ["-hide_banner", "-y", ...args], { stdio: ["pipe", "ignore", "pipe"] })
+  const capture = (command: string, args: string[], capturing: string) => {
+    const proc = spawn(command, args, { stdio: ["pipe", "ignore", "pipe"] })
     recorders.push(proc)
-    // Recording starts when ffmpeg says it is capturing.
+    // Recording starts when the recorder says it is capturing.
     const started = new Promise<number>((done) => {
       proc.stderr!.on("data", (chunk: Buffer) => {
-        if (chunk.toString().includes("Press [q]")) done(Date.now())
+        const text = chunk.toString()
+        if (text.includes(capturing)) done(Date.now())
+        if (text.startsWith("lost ")) say(text.trim())
       })
       setTimeout(() => done(Date.now()), 8000)
     })
@@ -357,13 +379,18 @@ async function main() {
       logicalCrop = actualWindowBounds(WINDOW_TITLE, ready.frame ?? targetRect)
       say(`window bounds: ${logicalCrop.width}x${logicalCrop.height} at ${logicalCrop.x},${logicalCrop.y}`)
     }
+    if (!byHand) parkPointer()
     say("recording")
-    const video = capture(["-f", "avfoundation", "-capture_cursor", "0", "-framerate", "30", "-i", `${screen}:none`, "-c:v", "h264_videotoolbox", "-b:v", "20M", "-pix_fmt", "yuv420p", raw])
-    const audio = sound ? capture(["-thread_queue_size", "4096", "-f", "avfoundation", "-i", `none:${sound}`, "-c:a", "pcm_s16le", rawSound]) : null
+    const video = capture("ffmpeg", ["-hide_banner", "-y", "-f", "avfoundation", "-capture_cursor", "0", "-framerate", "30", "-i", `${screen}:none`, "-c:v", "h264_videotoolbox", "-b:v", "20M", "-pix_fmt", "yuv420p", raw], "Press [q]")
+    const audio = soundTool ? capture(soundTool, [audioName!, rawSound], "recording") : null
     start = await video.started
     // How much later the sound began than the picture, so the two line up.
     soundLate = audio ? ((await audio.started) - start) / 1000 : 0
-    const done: { spans: [number, number][]; problems: string[] } = await waitFor(join(marks, "done.json"), 150, () => running)
+    const done: { spans: [number, number][]; problems: string[] } = await waitFor(join(marks, "done.json"), seconds ? seconds / 60 : 150, () => running).catch((e) => {
+      if (!seconds || !running) throw e
+      const turn = join(marks, "turn.json")
+      return { spans: existsSync(turn) ? (JSON.parse(readFileSync(turn, "utf8")).spans ?? []) : [], problems: [] }
+    })
     await stopRecording()
     stopApp(app)
     restore()

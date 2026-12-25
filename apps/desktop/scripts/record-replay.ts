@@ -9,7 +9,7 @@ import { LocalStore } from "../runtime/store"
 import { readSave } from "./scene-judge"
 
 // Records rounds of a saved game being read again in the app, with no GM, so a shot can be taken as often as it needs.
-// pnpm --dir apps/desktop record:replay <save.sqlite> <name> --turns 0-1 [--archive 2] [--keep-raw] [--no-audio]
+// pnpm --dir apps/desktop record:replay <save.sqlite> <name> --turns 0-1 [--archive 2] [--keep-raw] [--no-audio] [--no-music] [--seconds 60]
 // --turns counts from 0, as the save lists them. --archive reads an archived adventure by its row instead of the one in
 // play. The save is only read: the app plays a copy that holds those rounds and is over, so nothing asks the GM.
 
@@ -42,7 +42,8 @@ const store = new LocalStore(copy)
 store.replace({ ...save, turns, adventure: { ...save.adventure, status: "completed", currentTurnId: end._id, currentEncounterId: end.encounterId } })
 store.close()
 const passed = args.filter((a) => ["--keep-raw", "--no-audio", "--fullscreen"].includes(a))
-const recorder = spawn("pnpm", ["exec", "tsx", "scripts/record-playthrough.ts", name, "--spec", JSON.stringify({ watch: true, adventure: save.adventure.planId }), "--save", copy, ...passed], { cwd: desktop, stdio: "inherit" })
+if (option("--seconds")) passed.push("--seconds", option("--seconds")!)
+const recorder = spawn("pnpm", ["exec", "tsx", "scripts/record-playthrough.ts", name, "--spec", JSON.stringify({ watch: true, quiet: args.includes("--no-music"), adventure: save.adventure.planId }), "--save", copy, ...passed], { cwd: desktop, stdio: "inherit" })
 recorder.on("exit", (code) => {
   rmSync(dir, { recursive: true, force: true })
   process.exit(code ?? 1)

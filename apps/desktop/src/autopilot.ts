@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useRef, useState } from "react"
+import { setVolume } from "@d20/ui/sound/settings"
 import type { GameCommand } from "../runtime/game"
 
 // Development autopilot: the app plays an adventure on its own, as written below, for a recorded playthrough
@@ -36,6 +37,8 @@ type Play = {
   dropIn?: Extract<GameCommand, { kind: "start" }>["dropIn"]
   // Reads the save in the data folder from its first round instead of starting a game (scripts/record-replay.ts).
   watch?: boolean
+  // Plays no music, so an edit can run one score under every take.
+  quiet?: boolean
 }
 
 const PLAYS: Record<string, Play> = {
@@ -95,6 +98,8 @@ if (autopilot && typeof document !== "undefined") {
   try {
     localStorage.setItem("d20-tips-seen", JSON.stringify(["all"]))
   } catch {}
+  // Set for every play, since the recorder's window remembers the last one's.
+  setVolume("music", autopilot.quiet ? 0 : 60)
   if (!autopilot.hand) {
     const style = document.createElement("style")
     style.textContent = `[role="tooltip"] { display: none !important } * { cursor: none !important }`

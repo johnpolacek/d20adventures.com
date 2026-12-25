@@ -8,10 +8,11 @@ import { dropSpec, type Drop } from "./drop-spec"
 
 // Drops into any encounter with any heroes and opens the game there (runtime/drop-in.ts).
 // pnpm drop <encounter or a name in drops.json> [--party thalbern,lyra,poppen] [--ai lyra] [--flag id=value] [--story "..."]
-//   [--level 3] [--strangers] [--model claude-opus-5-6] [--record] [--live]
+//   [--level 3] [--strangers] [--model claude-opus-5-6] [--record] [--live] [--no-music] [--seconds 600]
 // The game keeps its saves in a folder of its own, so real saves are never touched. Each drop archives the one before,
 // and Home lists it. --record opens the 16:9 window and records until the app is quit (record-playthrough.ts). With
-// --live too, the heroes' lines come from reply.json files instead of the keyboard (src/autopilot.ts).
+// --live too, the heroes' lines come from reply.json files instead of the keyboard (src/autopilot.ts), and --seconds
+// ends the recording.
 
 const args = process.argv.slice(2)
 const all = (name: string) => args.flatMap((a, i) => (a === name && args[i + 1] !== undefined ? [args[i + 1]] : []))
@@ -47,9 +48,9 @@ function main() {
     ...(Object.keys(flags).length ? { flags: { ...("flags" in preset ? preset.flags : {}), ...flags } } : {}),
   })
   const model = option("--model")
-  const play = JSON.stringify({ ...spec, ...(model ? { model } : {}), ...(args.includes("--live") ? { live: true } : { hand: true }) })
+  const play = JSON.stringify({ ...spec, ...(model ? { model } : {}), ...(args.includes("--live") ? { live: true } : { hand: true }), ...(args.includes("--no-music") ? { quiet: true } : {}) })
   if (args.includes("--record")) {
-    const recorder = spawn("pnpm", ["exec", "tsx", "scripts/record-playthrough.ts", name, "--spec", play], { cwd: desktop, stdio: "inherit" })
+    const recorder = spawn("pnpm", ["exec", "tsx", "scripts/record-playthrough.ts", name, "--spec", play, ...(option("--seconds") ? ["--seconds", option("--seconds")!] : [])], { cwd: desktop, stdio: "inherit" })
     recorder.on("exit", (code) => process.exit(code ?? 1))
     return
   }
