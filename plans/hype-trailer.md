@@ -1,6 +1,6 @@
 # D20 Adventures hype trailer
 
-Opened 2026-12-24. Status: John said go on 2026-12-25. The pier, gates and festival takes are recorded with `record:replay`. The drake fight waits for enough free memory on the Mac: free memory falls under 20% about a minute into some takes. The last video, [The Midnight Summons](midnight-summons-video.md), showed one adventure in two minutes. This one sells the whole game in 60 seconds.
+Opened 2026-12-24. Status: John said go on 2026-12-25. The pier, gates and festival takes are recorded with `record:replay`. The drake fight is recorded with `pnpm drop drake --record --live`. A rough cut of 60 seconds is ready for John to judge the pacing. Its festival has crowd shots only, and its clean shots are cropped to hide the interface, so they are soft until those takes are recorded again with the interface hidden. The last video, [The Midnight Summons](midnight-summons-video.md), showed one adventure in two minutes. This one sells the whole game in 60 seconds.
 
 ## The idea
 

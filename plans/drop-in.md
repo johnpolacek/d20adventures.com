@@ -50,7 +50,7 @@ Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a go
 1. **The start. Done.** `apps/desktop/runtime/drop-in.ts`, with tests: it opens at the encounter, takes a mixed party, seeds flags, and is refused in a shipped build. `scene:probe` uses it. Its lead hero now starts at the scene’s level, where before they were left a level behind.
 2. **The command. Built.** `pnpm drop` (`apps/desktop/scripts/drop.ts`), on port 1424 with its own data folder. Still to prove in the app, on the drake with Thalbern, Lyra and Poppen.
 3. **The screen.** Drop In in the dev app.
-4. **Recording. The replay works, `--record` is not yet run.** `--record` hands the drop to `record-playthrough.ts` and stops when the app is quit. `record:replay` records rounds of a save being read again, with no GM, and `--seconds 60` stops either one early.
+4. **Recording. Done.** `pnpm drop drake --record --live` recorded a whole fight. `--record` hands the drop to `record-playthrough.ts` and stops when the app is quit. `record:replay` records rounds of a save being read again, with no GM, and `--seconds 60` stops either one early.
 
 Step 2 is enough to play the trailer’s fight. Step 4 is enough to record it.
 
