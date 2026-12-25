@@ -32,14 +32,14 @@ Still failing: the crowd's smooth cloaks and bare centre in the ballroom, the gu
 
 ## Cost
 
-`scripts/stage-verify.ts`, every camera of all six encounters with the cast. Other work shared the Mac.
+`scripts/stage-verify.ts --interior`, every camera of all six encounters with the cast and motion. Measured again on 2026-12-25, when the room came down from twelve lights to the ten an interior may have. Other work shared the Mac.
 
 | Tier | Slowest | Most calls | Most triangles |
 |---|---|---|---|
-| Balanced | 26.7 fps, the ballroom with the lady and the bishop | 278 | 2.27M |
-| High | 19.9 fps, the ballroom during the song | 283 | 2.32M |
+| Balanced | 39.9 fps, the distraction | 278 | 2.27M |
+| High | 29.9 fps, the distraction | 283 | 2.32M |
 
-Light on every speaker is 50 or more. The ballroom view with the Blackthorns read 8.2 fps on High once, just after loading, and 29.0 when it was measured again. The same thing happened twice to other views earlier in the day. Guests far off are drawn in plainer bodies, and only one lamp throws true shadows, to stay inside 300 calls.
+Light on every speaker is 48 or more. The sky's light hardly came indoors, so it went, and one lamp under the great chandeliers does the work of two. The moon stays: without it a blind reader found the balcony and the stage's west aisle worse. With it, the room read as good as before in two views and better in four. Guests far off are drawn in plainer bodies, and only one lamp throws true shadows, to stay inside 300 calls.
 
 ## Remaining flaws
 

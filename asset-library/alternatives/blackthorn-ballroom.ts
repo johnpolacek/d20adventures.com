@@ -206,6 +206,8 @@ export const BALL_LOOK: Look = {
   shots: { wide: { iso: "6,14,15,55", isoat: "0,-9,1.6" } },
   tint: { "forest-drake": "#78a380" },
   atmosphere: {
+    // The room is held to ten lights, so the sky's light, which hardly comes indoors, is left out.
+    hemisphere: { intensity: 0 },
     sky: { horizon: "#223049", mid: "#111a2e", zenith: "#060a16", gain: 0.5, clouds: 0.3, stars: 0.7, moon: 2.6 },
     // Smoke that has caught the moon, so the far end stands off cool behind the gold.
     fog: { density: 0.022, color: "#1d2733", start: 9 },
@@ -224,15 +226,15 @@ export const BALL_LOOK: Look = {
       ],
       lights: [
         // Under the great lamps, level with the capitals: what gilds the arches and the tops of heads.
-        { at: [0, 6.2, 2], color: "#ffbd74", intensity: 19, distance: 15, decay: 1.4 },
-        { at: [0, 6.2, -9], color: "#ffbd74", intensity: 19, distance: 15, decay: 1.4 },
+        { at: [0, 6.4, -3.5], color: "#ffbd74", intensity: 36, distance: 20, decay: 1.4 },
         { at: [-7.7, 3.4, -2], color: "#ffb068", intensity: 9, distance: 9, decay: 1.4 },
         { at: [7.7, 3.4, -5], color: "#ffb068", intensity: 9, distance: 9, decay: 1.4 },
         // The far gallery's own candles, round a window full of the moon.
         { at: [0, 10.6, -21.6], color: "#ffb469", intensity: 20, distance: 12, decay: 1.4 },
+        // The moon over the balcony: on its tiles, up the door frame, and a glint on the polished floor inside.
         { at: [10.4, 3, -8], color: "#8ea8d8", intensity: 9, distance: 8, decay: 1.4 },
       ],
-      probe: { intensity: 0.8, reflections: true },
+      probe: { intensity: 0.88, reflections: true },
     },
   ],
 }
