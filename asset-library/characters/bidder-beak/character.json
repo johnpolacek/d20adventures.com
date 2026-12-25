@@ -1,0 +1,15 @@
+{
+  "id": "bidder-beak",
+  "name": "Bidder in a beaked mask",
+  "role": "Bidder at the silent auction",
+  "cast": [
+    "bidder-beak"
+  ],
+  "party": false,
+  "height": 1.84,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/bidder-beak/front.webp",
+    "back": "/asset-library/characters/bidder-beak/back.webp"
+  }
+}

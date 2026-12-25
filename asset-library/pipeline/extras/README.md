@@ -105,6 +105,7 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.meet` | For a bare forearm: over how many millimetres it narrows to the shared hand's own wrist |
 | `arm.join` | For a bare forearm that ends in the shared hand: its last so many millimetres go in under the hand’s skin, bend with it and share one colour with it, so no rim shows at the wrist. 30. The hand keeps its own colour beside a bracer or a sleeve |
 | `arm.deep`, `arm.young` | How much deeper than wide a sleeve is along its length, and how far the shared hand's veins are softened, 0 to 1 |
+| `arm.joint` | For a child, a halfling or a gnome: how many millimetres down the arm the shoulder turns. 90 at one metre tall. The arm's line is measured from its first row, which on a small body lies far inside the chest, and the arms then swing through it in Idle. The joint should lie some 0.88 of the way from the middle to the armpit, where every grown person’s is |
 | `arm.sink` | For bare forearms: the stub behind the shared hand's wrist is drawn in, `[from, to, how much]`, so its rim is not seen |
 | `arm.skin` | The point on the front picture the hands take their colour from. It must be a lit part of the back of the hand, not the shade beside the thumb |
 | `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}`. Steel is drawn in plates |

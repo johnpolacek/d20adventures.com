@@ -15,6 +15,7 @@ k = H / 1820.0
 zl = lambda u: (C["views"]["left"]["cx"] - u) * MM
 aS, aW = np.array([(CX - A["shoulder"][0]) * MM, Yr(A["shoulder"][1]), A["z"]]), np.array([(CX - A["wrist"][0]) * MM, Yr(A["wrist"][1]), A["z"]])
 T = unit(aW - aS)
+aS = aS + T * A.get("joint", 0)  # the arm's line is measured from its first row, which for a child lies far inside the chest
 LA = np.linalg.norm(aW - aS)
 EL = LA * A["elbow"]
 J = {
