@@ -95,7 +95,7 @@ node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-
 2. Run the checks above. Replay the route and control with the same settings. Compare the frames around the reveal and watch at normal speed. Check who is visible, when the light changes and how the move performs with ordinary resolution settings. Treat an unexplained control regression as a preservation failure. Keep this evidence separate from the blind art score.
 3. Capture again as `--name="$NAME-r1"` and so on, with the same flags. Inspect every camera and speaker view with the cast. Replay cuts and moves in story order. Look for repetition, flat surfaces, false scale, distracting motion and anything that gives away a reveal. Use `--glide=from,to,ms` with a distinct capture name to inspect a transition.
 4. Cut three crops per shot, the same rectangles from the live frame and the target: the nearest surface, the main prop, a light (covering the shot's critical features). Check the two pictures are the same size first.
-5. Hand them to the judge, plus the pairwise and preservation gates against `best`.
+5. From round 1, run the pairwise check against `best` first, alone. On `WORSE`, stop there: revert or fix, and start no other reader. On `SAME`, run the judge and skip preservation, since the round cannot be promoted. On `BETTER`, run the judge and preservation. On round 0, run the judge alone.
 6. If the round is `WORSE` or fails preservation, revert or fix the regression before moving on. Promote it to `best` only when pairwise is `BETTER` and preservation is `yes` (a `SAME` round does not replace `best`). Then fix the next gap the judge named, failing critical features and the lowest line first.
 
 ```sh
@@ -132,7 +132,7 @@ A fresh subagent each round, never a fork. Give it the file paths, the shot's fi
 
 ## Round-over-round gates
 
-From round 1 onward, run two small isolated checks in fresh subagents (separate from the main judge so neither contaminates the other):
+From round 1 onward, use up to two small isolated checks, in the order step 5 of a round gives, in fresh subagents (separate from the main judge so neither contaminates the other):
 
 ### 1. Pairwise check (`BETTER` / `WORSE` / `SAME`)
 
