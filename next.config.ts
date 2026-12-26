@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // Next.js cannot discover through static output-file tracing on its own.
   outputFileTracingIncludes: {
     "/*": ["./content/settings/realm-of-myr/**/*"],
+    "/api/desktop/install": ["./public/install.sh", "./public/install.ps1"],
   },
   // Studio and dev helpers call fs on process.cwd(), which otherwise pulls repo-wide
   // art, desktop, bench, lab, and static public folders into Vercel Serverless Functions.
@@ -71,6 +72,12 @@ const nextConfig: NextConfig = {
   // Local files win when present, so dev serves public/ as before.
   async rewrites() {
     const cdn = process.env.CLOUDFRONT_DOMAIN
+    // Route /install.sh and /install.ps1 before static public/ files so anonymous daily install counts work
+    // while keeping public/install.sh and public/install.ps1 as the canonical GitHub-readable scripts.
+    const beforeFiles = [
+      { source: "/install.sh", destination: "/api/desktop/install?platform=unix" },
+      { source: "/install.ps1", destination: "/api/desktop/install?platform=windows" },
+    ]
     // In development a figure or prop is the workspace's own copy (asset-library/, not in git), so the one just
     // built is the one that plays. One that is not here is sent for from the bucket (app/dev/assets/file).
     const own =
@@ -82,21 +89,23 @@ const nextConfig: NextConfig = {
         : []
     // Public host landing pages: d20adventures.com/@<handle> -> /host/<handle>.
     const hostRoutes = [{ source: "/@:handle", destination: "/host/:handle" }]
-    if (!cdn) return [...hostRoutes, ...own]
-    return [
-      ...hostRoutes,
-      ...own,
-      { source: "/stage/:path*", destination: `${cdn}/stage/:path*` },
-      { source: "/stage-lab/:path*", destination: `${cdn}/stage-lab/:path*` },
-      // The asset library's figures (`pnpm assets:sync`), which /settings/<setting>/assets loads.
-      { source: "/asset-library/:path*", destination: `${cdn}/asset-library/:path*` },
-      // Any image the deploy does not carry: the backgrounds, and old images kept only in the bucket.
-      { source: "/images/:path*", destination: `${cdn}/images/:path*` },
-      // Guests' heroes painted by a host's image CLI. Same origin, so the stage can read them as textures.
-      { source: "/hero-art/:path*", destination: `${cdn}/hero-art/:path*` },
-      // Heroes' 3D figures supplied or built by a game host (GLBs, figure.json, thumb.webp).
-      { source: "/hero-figures/:path*", destination: `${cdn}/hero-figures/:path*` },
-    ]
+    const afterFiles = !cdn
+      ? [...hostRoutes, ...own]
+      : [
+          ...hostRoutes,
+          ...own,
+          { source: "/stage/:path*", destination: `${cdn}/stage/:path*` },
+          { source: "/stage-lab/:path*", destination: `${cdn}/stage-lab/:path*` },
+          // The asset library's figures (`pnpm assets:sync`), which /settings/<setting>/assets loads.
+          { source: "/asset-library/:path*", destination: `${cdn}/asset-library/:path*` },
+          // Any image the deploy does not carry: the backgrounds, and old images kept only in the bucket.
+          { source: "/images/:path*", destination: `${cdn}/images/:path*` },
+          // Guests' heroes painted by a host's image CLI. Same origin, so the stage can read them as textures.
+          { source: "/hero-art/:path*", destination: `${cdn}/hero-art/:path*` },
+          // Heroes' 3D figures supplied or built by a game host (GLBs, figure.json, thumb.webp).
+          { source: "/hero-figures/:path*", destination: `${cdn}/hero-figures/:path*` },
+        ]
+    return { beforeFiles, afterFiles, fallback: [] }
   },
 }
 

@@ -802,9 +802,23 @@ export default defineSchema({
     firstSeenAt: v.number(),
     lastSeenAt: v.number(),
     sessionCount: v.number(),
+    launchCount: v.optional(v.number()),
+    detectedProviders: v.optional(v.array(v.string())),
   })
     .index("by_installation_id", ["installationId"])
     .index("by_synthetic_last_seen", ["isSynthetic", "lastSeenAt"]),
+
+  // Anonymous daily aggregate counters for desktop installer fetches and update version checks (zero PII).
+  desktopMetrics: defineTable({
+    day: v.string(),
+    kind: v.union(v.literal("install_script"), v.literal("version_check")),
+    platform: v.string(),
+    version: v.optional(v.string()),
+    count: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_key", ["day", "kind", "platform", "version"])
+    .index("by_day", ["day"]),
 
   // Pre-aggregated per-session statistics for the admin playtesting dashboard (real and synthetic kept separate).
   playtestSessions: defineTable({

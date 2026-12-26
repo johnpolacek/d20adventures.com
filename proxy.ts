@@ -11,7 +11,7 @@ export const config = {
   matcher: [
     "/account/:path*",
     "/admin/:path*",
-    "/api/((?!desktop/host/store$|desktop/host/[^/]+/jobs$|playtesting/(?:events|transcript|delete)$|cron/playtesting-purge$).*)",
+    "/api/((?!desktop/host/store$|desktop/host/[^/]+/jobs$|desktop/version$|desktop/install$|playtesting/(?:events|transcript|delete)$|cron/playtesting-purge$).*)",
     "/dev/:path*",
     "/mailing-list",
     "/play/:path*",

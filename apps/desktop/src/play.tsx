@@ -284,6 +284,14 @@ export function DesktopGame() {
   useEffect(() => {
     void invoke({ kind: "load" })
   }, [invoke])
+  // Emit a lightweight launch heartbeat once providers & account state resolve (only sent when opted into statsAndDiagnostics).
+  useEffect(() => {
+    if (!loaded || !acct.ready || acct.state === null) return
+    telemetry.trackAppLaunch({
+      detectedProviders: providers,
+      linkedAccount: acct.state.linked === true,
+    })
+  }, [loaded, acct.ready, acct.state, providers, telemetry.trackAppLaunch])
   // Fetch painted art once for roster heroes, the saved party and the parties of archived saves.
   useEffect(() => {
     if (working || !loaded) return

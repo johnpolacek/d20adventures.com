@@ -10,6 +10,7 @@ import {
   parseReleaseTag,
   parseSemver,
   sanitizeReleaseUrl,
+  SITE_VERSION_URL,
   UNIX_INSTALL_COMMAND,
   WINDOWS_INSTALL_COMMAND,
 } from "./update"
@@ -91,10 +92,8 @@ test("sanitizeReleaseUrl enforces GitHub releases prefix and falls back safely",
   )
 })
 
-test("checkUpdate reports an available update and sends required GitHub headers and timeout signal", async () => {
-  let seenUrl = ""
-  let seenHeaders: Record<string, string> = {}
-  let hasSignal = false
+test("checkUpdate queries site version proxy first with platform/current params and timeout signal", async () => {
+  const seenCalls: Array<{ url: string; headers: Record<string, string>; hasSignal: boolean }> = []
   const fetchImpl = mockFetch(
     200,
     {
@@ -104,16 +103,19 @@ test("checkUpdate reports an available update and sends required GitHub headers 
       prerelease: false,
     },
     (url, init) => {
-      seenUrl = url
-      seenHeaders = (init?.headers ?? {}) as Record<string, string>
-      hasSignal = init?.signal instanceof AbortSignal
+      seenCalls.push({
+        url,
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        hasSignal: init?.signal instanceof AbortSignal,
+      })
     }
   )
   const result = await checkUpdate({ currentVersion: "0.1.7", platform: "darwin", fetchImpl })
-  assert.equal(seenUrl, GITHUB_LATEST_RELEASE_URL)
-  assert.equal(seenHeaders.Accept, "application/vnd.github+json")
-  assert.equal(seenHeaders["User-Agent"], "D20-Adventures-Desktop/0.1.7")
-  assert.equal(hasSignal, true)
+  assert.equal(seenCalls.length, 1)
+  assert.equal(seenCalls[0]?.url, `${SITE_VERSION_URL}?platform=darwin&current=0.1.7`)
+  assert.equal(seenCalls[0]?.headers.Accept, "application/json")
+  assert.equal(seenCalls[0]?.headers["User-Agent"], "D20-Adventures-Desktop/0.1.7")
+  assert.equal(seenCalls[0]?.hasSignal, true)
   assert.deepEqual(result, {
     currentVersion: "0.1.7",
     latestVersion: "0.1.8",
@@ -122,6 +124,35 @@ test("checkUpdate reports an available update and sends required GitHub headers 
     installCommand: UNIX_INSTALL_COMMAND,
     platform: "darwin",
   })
+})
+
+test("checkUpdate falls back to GitHub Releases API when site version proxy fails", async () => {
+  const seenCalls: Array<{ url: string; headers: Record<string, string> }> = []
+  const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = String(input)
+    seenCalls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> })
+    if (url.startsWith(SITE_VERSION_URL)) {
+      return new Response(JSON.stringify({ error: "unavailable" }), { status: 503 })
+    }
+    return new Response(
+      JSON.stringify({
+        tag_name: "desktop-v0.1.9",
+        html_url: "https://github.com/johnpolacek/d20adventures.com/releases/tag/desktop-v0.1.9",
+        draft: false,
+        prerelease: false,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    )
+  }) as typeof fetch
+
+  const result = await checkUpdate({ currentVersion: "0.1.7", platform: "darwin", fetchImpl })
+  assert.equal(seenCalls.length, 2)
+  assert.equal(seenCalls[0]?.url, `${SITE_VERSION_URL}?platform=darwin&current=0.1.7`)
+  assert.equal(seenCalls[1]?.url, GITHUB_LATEST_RELEASE_URL)
+  assert.equal(seenCalls[1]?.headers.Accept, "application/vnd.github+json")
+  assert.equal(seenCalls[1]?.headers["User-Agent"], "D20-Adventures-Desktop/0.1.7")
+  assert.equal(result.latestVersion, "0.1.9")
+  assert.equal(result.updateAvailable, true)
 })
 
 test("checkUpdate returns Windows PowerShell command on win32 and shell command on linux", async () => {

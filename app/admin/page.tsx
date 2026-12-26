@@ -21,6 +21,7 @@ import {
 import { getAdminUserIds, requireAdmin } from "@/lib/auth-utils"
 import { listQueue } from "@/lib/content-queue/store"
 import { convex } from "@/lib/convex/server"
+import { getDesktopReleaseDownloads, summarizeDesktopMetrics } from "@/lib/desktop/releases"
 import { listFeedback } from "@/lib/feedback/store"
 import { budgetToday } from "@/lib/gm-server/budget"
 import { cn } from "@d20/ui/utils"
@@ -104,6 +105,8 @@ const Unavailable = () => <Empty>Unavailable</Empty>
 
 const statusTone = { active: "accent", completed: "good", waitingForPlayers: "plain" } as const
 const statusLabel = { active: "Active", completed: "Completed", waitingForPlayers: "Waiting" } as const
+const soloStatusTone = { active: "accent", completed: "good", interrupted: "plain" } as const
+const soloStatusLabel = { active: "Active", completed: "Completed", interrupted: "Ended" } as const
 
 export default async function AdminPage() {
   const { isAdmin, requiresSetup, userId: adminUserId } = await requireAdmin()
@@ -126,17 +129,43 @@ export default async function AdminPage() {
   }
 
   const local = process.env.NODE_ENV === "development"
-  const [budget, rawGames, hostSummary, feedback, users] = await Promise.all([
+  const now = Date.now()
+  const since30dDay = new Date(now - 30 * DAY).toISOString().slice(0, 10)
+  const since7dDay = new Date(now - 7 * DAY).toISOString().slice(0, 10)
+
+  const [budget, rawGames, hostSummary, playtestingData, rawDesktopMetrics, releaseDownloads, feedback, users] = await Promise.all([
     budgetToday().catch(() => null),
     safe(getAllAdventuresAdmin),
     safe(() => convex.query(api.hosting.adminHostSummary, {})),
+    safe(() => convex.query(api.playtesting.adminDashboardData, { isSynthetic: false, sinceMs: 0, limit: 200 })),
+    safe(() => convex.query(api.playtesting.adminDesktopMetrics, { sinceDay: since30dDay, limit: 500 })),
+    safe(() => getDesktopReleaseDownloads()),
     safe(() => listFeedback()),
     safe(userStats),
   ])
 
-  const now = Date.now()
   const hiddenUserIds = getAdminUserIds()
   if (adminUserId) hiddenUserIds.add(adminUserId)
+
+  const linkedDevices = (hostSummary?.devices ?? []).filter((d) => !hiddenUserIds.has(d.userId))
+  const activeDevicesWeek = linkedDevices.filter((d) => (d.lastSeenAt ?? d.createdAt) > now - 7 * DAY).length
+
+  const soloSessions = playtestingData?.sessions ?? null
+  const optedInInstalls = playtestingData?.installations ?? null
+  const soloThisWeek = soloSessions?.filter((s) => s.lastEventAt > now - 7 * DAY).length ?? 0
+  const soloRecent = soloSessions?.slice(0, 6) ?? null
+  const desktopMetrics = rawDesktopMetrics ? summarizeDesktopMetrics(rawDesktopMetrics, since7dDay) : null
+
+  const detectedProviders = new Map<string, number>()
+  for (const inst of optedInInstalls ?? []) {
+    for (const provider of inst.detectedProviders ?? []) {
+      detectedProviders.set(provider, (detectedProviders.get(provider) ?? 0) + 1)
+    }
+  }
+  const providerSummary = Array.from(detectedProviders.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => `${name} ${count}`)
+    .join(" · ")
 
   const presenceMap = new Map((hostSummary?.presence ?? []).map((row) => [row.adventureId, row.seenAt]))
   const jobsMap = new Map<string, AdminHostJobRollup>((hostSummary?.jobs ?? []).map((row) => [row.adventureId, row]))
@@ -181,8 +210,22 @@ export default async function AdminPage() {
 
       <div className="up-stats">
         <Stat
+          href="/admin/playtesting"
+          label="Solo Desktop"
+          value={soloSessions ? soloSessions.length : "–"}
+          sub={
+            soloSessions && (
+              <>
+                <span className="up-good">{soloThisWeek} this week</span>
+                {optedInInstalls ? ` · ${optedInInstalls.length} opted-in` : ""}
+                {releaseDownloads ? ` · ${releaseDownloads.totalDownloads} dl` : ""}
+              </>
+            )
+          }
+        />
+        <Stat
           href="/admin/adventures"
-          label="Hosted Played"
+          label="Hosted Multiplayer"
           value={hostedPlayed ? hostedPlayed.length : "–"}
           sub={
             hostedPlayed && (
@@ -197,8 +240,18 @@ export default async function AdminPage() {
             )
           }
         />
-        <Stat href="/admin/users" label="Players" value={users?.count ?? "–"} sub={users && <><span className="up-good">+{users.week}</span> this week</>} />
-        <Stat href="/admin/feedback" label="Avg Rating" value={feedback ? average : "–"} sub={feedback && `from ${rated.length} ratings`} />
+        <Stat
+          href="/admin/users"
+          label="Players"
+          value={users?.count ?? "–"}
+          sub={
+            users && (
+              <>
+                <span className="up-good">+{users.week}</span> this week · {linkedDevices.length} linked
+              </>
+            )
+          }
+        />
         <Stat href="#budget" label="AI Spend Today" value={budget ? `$${budget.usd.toFixed(2)}` : "–"}>
           {budget && (
             <div className="up-meter">
@@ -232,22 +285,32 @@ export default async function AdminPage() {
           <Panel title="Latest Feedback" href="/admin/feedback">
             {!feedback ? (
               <Unavailable />
-            ) : notes.length === 0 ? (
-              <Empty>No feedback yet</Empty>
             ) : (
-              <ul className="up-list">
-                {notes.slice(0, 3).map((note) => (
-                  <li key={note.id}>
-                    <div className="!block">
-                      <p className="up-small">
-                        {note.rating !== undefined && <span className="mr-1.5 tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(note.rating) + "☆".repeat(Math.max(0, 5 - note.rating))}</span>}
-                        {note.context.plan ? formatSlugTitle(note.context.plan) : note.kind === "ending" ? "Ending" : "General"} · {ago(note.createdAt, now)}
-                      </p>
-                      <p className="mt-1 line-clamp-2">{note.message}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <div className="flex items-center justify-between gap-2 border-b px-5 py-2 text-xs" style={{ borderColor: "var(--up-line)" }}>
+                  <span className="up-small">Avg rating</span>
+                  <span className="font-mono font-medium">
+                    {average}★ <span className="up-small font-normal">({rated.length} ratings)</span>
+                  </span>
+                </div>
+                {notes.length === 0 ? (
+                  <Empty>No feedback yet</Empty>
+                ) : (
+                  <ul className="up-list">
+                    {notes.slice(0, 3).map((note) => (
+                      <li key={note.id}>
+                        <div className="!block">
+                          <p className="up-small">
+                            {note.rating !== undefined && <span className="mr-1.5 tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(note.rating) + "☆".repeat(Math.max(0, 5 - note.rating))}</span>}
+                            {note.context.plan ? formatSlugTitle(note.context.plan) : note.kind === "ending" ? "Ending" : "General"} · {ago(note.createdAt, now)}
+                          </p>
+                          <p className="mt-1 line-clamp-2">{note.message}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             )}
           </Panel>
 
@@ -256,20 +319,133 @@ export default async function AdminPage() {
           </Panel>
         </div>
 
-        <Panel title="Hosted Games" href="/admin/adventures" action="All Games" className={local ? "lg:order-3 lg:col-span-2" : "lg:order-1"}>
+        <Panel
+          id="desktop-app"
+          title="Desktop App & Solo Play"
+          href="/admin/playtesting"
+          action="Open Playtesting"
+          className={local ? "lg:order-3 lg:col-span-2" : "lg:order-1"}
+        >
+          <div className="grid grid-cols-2 gap-3 border-b px-5 py-3.5 sm:grid-cols-4" style={{ borderColor: "var(--up-line)" }}>
+            <div>
+              <p className="up-label !mb-0.5">GitHub Downloads</p>
+              <p className="font-mono text-lg font-medium">{releaseDownloads ? releaseDownloads.totalDownloads : "–"}</p>
+              <p className="up-small !text-xs">
+                {releaseDownloads
+                  ? `Mac ${releaseDownloads.byPlatform.mac} · Win ${releaseDownloads.byPlatform.windows} · Linux ${releaseDownloads.byPlatform.linux}`
+                  : "Unavailable"}
+              </p>
+            </div>
+            <div>
+              <p className="up-label !mb-0.5">Installer Runs (30d)</p>
+              <p className="font-mono text-lg font-medium">{desktopMetrics ? desktopMetrics.installTotal : "–"}</p>
+              <p className="up-small !text-xs">
+                {desktopMetrics ? `${desktopMetrics.installWeek} in last 7d` : "Unavailable"}
+                {releaseDownloads?.latest ? ` · v${releaseDownloads.latest.version}` : ""}
+              </p>
+            </div>
+            <div>
+              <p className="up-label !mb-0.5">Update Pings (30d)</p>
+              <p className="font-mono text-lg font-medium">{desktopMetrics ? desktopMetrics.versionChecksTotal : "–"}</p>
+              <p className="up-small !text-xs">{desktopMetrics ? `${desktopMetrics.versionChecksWeek} in last 7d` : "Unavailable"}</p>
+            </div>
+            <div>
+              <p className="up-label !mb-0.5">Linked &amp; Opted-In</p>
+              <p className="font-mono text-lg font-medium">
+                <Link href="/admin/adventures#linked-devices" className="up-link">
+                  {linkedDevices.length}
+                </Link>
+                <span className="up-small font-normal"> / </span>
+                <span>{optedInInstalls ? optedInInstalls.length : "–"}</span>
+              </p>
+              <p className="up-small !text-xs">
+                {providerSummary || `${activeDevicesWeek} linked active/wk`}
+              </p>
+            </div>
+          </div>
+
+          {!soloRecent ? (
+            <Unavailable />
+          ) : soloRecent.length === 0 ? (
+            <div className="up-panel-body">
+              <Empty>No opted-in solo desktop sessions yet.</Empty>
+            </div>
+          ) : (
+            <div className="up-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Adventure</th>
+                    <th>AI</th>
+                    <th>Progress</th>
+                    <th align="right">Last Played</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {soloRecent.map((session) => {
+                    const status = (session.status in soloStatusTone ? session.status : "active") as keyof typeof soloStatusTone
+                    return (
+                      <tr key={session.sessionId}>
+                        <td>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link className="up-link font-medium" href={`/admin/playtesting/${encodeURIComponent(session.sessionId)}`}>
+                              {formatSlugTitle(session.adventureId)}
+                            </Link>
+                            {session.hasTranscript && <Pill tone="accent">Transcript</Pill>}
+                            {session.errorCount > 0 && (
+                              <Pill tone="bad">
+                                {session.errorCount} {session.errorCount === 1 ? "err" : "errs"}
+                              </Pill>
+                            )}
+                          </div>
+                          <div className="up-small !text-xs">
+                            v{session.appVersion} · {session.os}/{session.arch}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap text-xs">
+                          <span>{session.provider}</span>
+                          {session.model && <span className="up-small"> · {session.model}</span>}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-xs">R{session.rounds}</span>
+                            <Pill tone={soloStatusTone[status]}>{soloStatusLabel[status]}</Pill>
+                          </div>
+                        </td>
+                        <td align="right" className="whitespace-nowrap">
+                          {ago(session.lastEventAt, now)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Hosted Multiplayer Games" href="/admin/adventures" action="All Games" className="lg:order-4 lg:col-span-2">
           {!hostedShown ? (
             <Unavailable />
           ) : hostedShown.length === 0 ? (
             <div className="up-panel-body">
-              <Empty>No hosted games from other players yet.</Empty>
-              {demoGames && demoGames.length > 0 && (
-                <p className="up-small mt-2 text-center">
-                  {demoGames.length} browser demo {demoGames.length === 1 ? "game" : "games"} ({demoThisWeek} this week) ·{" "}
-                  <Link href="/admin/adventures?view=demo" className="up-link">
-                    View Browser Demo
-                  </Link>
-                </p>
-              )}
+              <Empty>No multiplayer hosted games from other players yet.</Empty>
+              <p className="up-small mt-2 text-center">
+                Solo local desktop games run offline on the player&apos;s Mac/PC and appear in{" "}
+                <Link href="/admin/playtesting" className="up-link">
+                  Playtesting
+                </Link>{" "}
+                when opted in.
+                {demoGames && demoGames.length > 0 && (
+                  <>
+                    {" "}
+                    · {demoGames.length} browser demo {demoGames.length === 1 ? "game" : "games"} ({demoThisWeek} this week) ·{" "}
+                    <Link href="/admin/adventures?view=demo" className="up-link">
+                      View Browser Demo
+                    </Link>
+                  </>
+                )}
+              </p>
             </div>
           ) : (
             <>

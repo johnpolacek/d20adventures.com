@@ -13,6 +13,7 @@ import {
   sanitizeText,
   sanitizeTranscriptForRegression,
   sanitizeTranscriptForUpload,
+  playtestEventSchema,
   sharedTranscriptSchema,
   transcriptToBenchEntries,
   transcriptToSampledRounds,
@@ -357,4 +358,31 @@ test("transcript validation refuses multiplayer, strips private beats, and adapt
   assert.equal(regression.characters[1]!.name, "Captain Thalbern")
   assert.ok(!JSON.stringify(regression).includes("Alice Hero"))
   assert.ok(!JSON.stringify(regression).includes("inst_test_0001"))
+})
+
+test("playtestEventSchema accepts app_launched heartbeat with detectedProviders and linkedAccount", () => {
+  const valid = playtestEventSchema.safeParse({
+    eventId: "ev_launch_0001",
+    sessionId: "diag_launch_0001",
+    seq: 1,
+    ts: 1_760_000_000_000,
+    type: "app_launched",
+    data: {
+      detectedProviders: ["claude", "codex"],
+      linkedAccount: true,
+    },
+  })
+  assert.equal(valid.success, true)
+
+  const invalid = playtestEventSchema.safeParse({
+    eventId: "ev_launch_0002",
+    sessionId: "diag_launch_0001",
+    seq: 2,
+    ts: 1_760_000_000_000,
+    type: "app_launched",
+    data: {
+      detectedProviders: "claude",
+    },
+  })
+  assert.equal(invalid.success, false)
 })

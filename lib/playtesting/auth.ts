@@ -93,6 +93,8 @@ export function summarizePlaytestEvent(event: PlaytestEvent): string {
       return `[${event.data.category}] ${event.data.code}: ${event.data.message.slice(0, 120)}`
     case "feedback_linked":
       return `Linked ${event.data.kind} feedback${event.data.rating ? ` (${event.data.rating}/5)` : ""}`
+    case "app_launched":
+      return `App launched (${event.data.detectedProviders.length ? event.data.detectedProviders.join(", ") : "no CLI detected"})${event.data.linkedAccount ? " · linked" : ""}`
   }
 }
 

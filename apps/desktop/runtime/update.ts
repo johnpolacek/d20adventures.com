@@ -16,8 +16,11 @@ export type CheckUpdateOptions = {
   platform?: string
   fetchImpl?: typeof fetch
   timeoutMs?: number
+  versionUrl?: string
+  fallbackUrl?: string
 }
 
+export const SITE_VERSION_URL = "https://d20adventures.com/api/desktop/version"
 export const GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/johnpolacek/d20adventures.com/releases/latest"
 export const GITHUB_RELEASES_PREFIX = "https://github.com/johnpolacek/d20adventures.com/releases/"
 export const RELEASE_TAG_PREFIX = "desktop-v"
@@ -81,6 +84,37 @@ export function sanitizeReleaseUrl(rawUrl: unknown, tagName: string): string {
   return `${GITHUB_RELEASES_PREFIX}tag/${encodeURIComponent(tagName)}`
 }
 
+type ParsedRelease = {
+  latestVersion: string
+  releaseUrl: string
+}
+
+async function fetchLatestRelease(
+  url: string,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<ParsedRelease | null> {
+  try {
+    const res = await fetchImpl(url, {
+      headers,
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { tag_name?: unknown; html_url?: unknown; draft?: unknown; prerelease?: unknown } | null
+    if (!data || typeof data !== "object" || data.draft === true || data.prerelease === true) return null
+    const latestVersion = parseReleaseTag(data.tag_name)
+    if (!latestVersion) return null
+    const tagName = String(data.tag_name)
+    return {
+      latestVersion,
+      releaseUrl: sanitizeReleaseUrl(data.html_url, tagName),
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function checkUpdate(options: CheckUpdateOptions = {}): Promise<UpdateCheckResult> {
   const currentVersion = options.currentVersion?.trim() || pkg.version
   const platform = normalizePlatform(options.platform)
@@ -95,29 +129,32 @@ export async function checkUpdate(options: CheckUpdateOptions = {}): Promise<Upd
   }
   const fetchImpl = options.fetchImpl ?? fetch
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  try {
-    const res = await fetchImpl(GITHUB_LATEST_RELEASE_URL, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": `D20-Adventures-Desktop/${currentVersion}`,
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-    if (!res.ok) return fallback
-    const data = (await res.json()) as { tag_name?: unknown; html_url?: unknown; draft?: unknown; prerelease?: unknown } | null
-    if (!data || typeof data !== "object" || data.draft === true || data.prerelease === true) return fallback
-    const latestVersion = parseReleaseTag(data.tag_name)
-    if (!latestVersion) return fallback
-    const tagName = String(data.tag_name)
-    return {
-      currentVersion,
-      latestVersion,
-      updateAvailable: isNewerVersion(latestVersion, currentVersion),
-      releaseUrl: sanitizeReleaseUrl(data.html_url, tagName),
-      installCommand,
-      platform,
-    }
-  } catch {
-    return fallback
+  const userAgent = `D20-Adventures-Desktop/${currentVersion}`
+  const primaryBase = options.versionUrl ?? SITE_VERSION_URL
+  const primaryUrl = `${primaryBase}?platform=${encodeURIComponent(platform)}&current=${encodeURIComponent(currentVersion)}`
+  const fallbackUrl = options.fallbackUrl ?? GITHUB_LATEST_RELEASE_URL
+
+  const parsed =
+    (await fetchLatestRelease(
+      primaryUrl,
+      { Accept: "application/json", "User-Agent": userAgent },
+      fetchImpl,
+      timeoutMs
+    )) ??
+    (await fetchLatestRelease(
+      fallbackUrl,
+      { Accept: "application/vnd.github+json", "User-Agent": userAgent },
+      fetchImpl,
+      timeoutMs
+    ))
+
+  if (!parsed) return fallback
+  return {
+    currentVersion,
+    latestVersion: parsed.latestVersion,
+    updateAvailable: isNewerVersion(parsed.latestVersion, currentVersion),
+    releaseUrl: parsed.releaseUrl,
+    installCommand,
+    platform,
   }
 }

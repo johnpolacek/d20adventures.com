@@ -346,3 +346,25 @@ test("IP extraction resists spoofed X-Forwarded-For and transcript route authori
   const s3Idx = transcriptRoute.indexOf("savePlaytestTranscript(")
   assert.ok(authIdx > 0 && s3Idx > 0 && authIdx < s3Idx, "authorizeTranscriptUpload must run before savePlaytestTranscript")
 })
+
+test("summarizePlaytestEvent formats app_launched with detected providers and link status", () => {
+  const linked = summarizePlaytestEvent({
+    eventId: "ev_launch_1",
+    sessionId: "diag_launch_1",
+    seq: 1,
+    ts: 1_760_500_000_000,
+    type: "app_launched",
+    data: { detectedProviders: ["claude", "codex"], linkedAccount: true },
+  })
+  assert.equal(linked, "App launched (claude, codex) · linked")
+
+  const none = summarizePlaytestEvent({
+    eventId: "ev_launch_2",
+    sessionId: "diag_launch_2",
+    seq: 1,
+    ts: 1_760_500_000_000,
+    type: "app_launched",
+    data: { detectedProviders: [], linkedAccount: false },
+  })
+  assert.equal(none, "App launched (no CLI detected)")
+})

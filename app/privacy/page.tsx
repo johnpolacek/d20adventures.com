@@ -36,6 +36,9 @@ const sections: LegalSection[] = [
           <strong>Sponsorships:</strong> the display name, optional link or message, and payment confirmation if you sponsor the web demo. Card details go straight to our payment processor and aren’t stored by us.
         </li>
         <li>
+          <strong>Anonymous desktop download &amp; version counts:</strong> when you run our installer script (<code>install.sh</code> or <code>install.ps1</code>) or when the desktop app checks for updates, we increment an anonymous daily counter by platform and app version. We do not store your IP address, account ID, installation ID, or any personal identifier with those counts.
+        </li>
+        <li>
           <strong>Basic tech data:</strong> such as your IP address and browser, kept by the services that host the site.
         </li>
       </ul>
@@ -123,7 +126,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 20, 2026"
+      updated="December 26, 2026"
       intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />

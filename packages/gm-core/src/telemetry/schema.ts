@@ -264,6 +264,14 @@ export const playtestEventSchema = z.discriminatedUnion("type", [
       rating: z.number().int().min(1).max(5).optional(),
     }),
   }),
+  z.object({
+    ...baseEvent,
+    type: z.literal("app_launched"),
+    data: z.object({
+      detectedProviders: z.array(shortLabel).max(12).default([]),
+      linkedAccount: z.boolean().optional(),
+    }),
+  }),
 ])
 export type PlaytestEvent = z.infer<typeof playtestEventSchema>
 

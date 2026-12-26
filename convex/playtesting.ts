@@ -181,11 +181,47 @@ export const ingestEventBatch = serverMutation({
     let accepted = 0
     let deduped = 0
     let newSessions = 0
+    let launchIncrements = 0
+    let latestDetectedProviders: string[] | undefined
 
     // Sort chronologically so session rollups fold in order even if a batch arrives out of order.
     const sorted = [...args.events].sort((a, b) => a.ts - b.ts || a.seq - b.seq)
-    const bySession = new Map<string, typeof sorted>()
-    for (const ev of sorted) {
+    const launchEvents = sorted.filter((ev) => ev.type === "app_launched")
+    const sessionSorted = sorted.filter((ev) => ev.type !== "app_launched")
+
+    for (const ev of launchEvents) {
+      const exists = await ctx.db
+        .query("playtestEvents")
+        .withIndex("by_event_id", (q) => q.eq("eventId", ev.eventId))
+        .unique()
+      if (exists) {
+        deduped++
+        continue
+      }
+      const data = safeParseJson(ev.payloadJson)
+      if (Array.isArray(data.detectedProviders)) {
+        latestDetectedProviders = data.detectedProviders
+          .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+          .slice(0, 12)
+      }
+      await ctx.db.insert("playtestEvents", {
+        eventId: ev.eventId,
+        sessionId: ev.sessionId,
+        installationId: args.installationId,
+        isSynthetic: args.isSynthetic,
+        seq: ev.seq,
+        ts: ev.ts,
+        type: ev.type,
+        summary: ev.summary,
+        payloadJson: ev.payloadJson,
+        expiresAt: now + EVENTS_RETENTION_MS,
+      })
+      launchIncrements++
+      accepted++
+    }
+
+    const bySession = new Map<string, typeof sessionSorted>()
+    for (const ev of sessionSorted) {
       const list = bySession.get(ev.sessionId) ?? []
       list.push(ev)
       bySession.set(ev.sessionId, list)
@@ -600,9 +636,12 @@ export const ingestEventBatch = serverMutation({
       })
     }
 
-    if (newSessions > 0) {
+    if (newSessions > 0 || launchIncrements > 0 || latestDetectedProviders !== undefined) {
       await ctx.db.patch("playtestInstallations", installRes.doc._id, {
-        sessionCount: installRes.doc.sessionCount + newSessions,
+        ...(newSessions > 0 ? { sessionCount: installRes.doc.sessionCount + newSessions } : {}),
+        ...(launchIncrements > 0 ? { launchCount: (installRes.doc.launchCount ?? 0) + launchIncrements } : {}),
+        ...(latestDetectedProviders !== undefined ? { detectedProviders: latestDetectedProviders } : {}),
+        lastSeenAt: Math.max(installRes.doc.lastSeenAt, now),
       })
     }
 
@@ -975,7 +1014,7 @@ export const adminDashboardData = serverQuery({
     const limit = Math.min(args.limit ?? 500, 1000)
     const since = args.sinceMs ?? 0
 
-    const [sessions, errors, realSample, syntheticSample] = await Promise.all([
+    const [sessions, errors, installations, realSample, syntheticSample] = await Promise.all([
       ctx.db
         .query("playtestSessions")
         .withIndex("by_synthetic_started", (q) =>
@@ -991,6 +1030,13 @@ export const adminDashboardData = serverQuery({
         .order("desc")
         .take(limit * 2),
       ctx.db
+        .query("playtestInstallations")
+        .withIndex("by_synthetic_last_seen", (q) =>
+          since > 0 ? q.eq("isSynthetic", args.isSynthetic).gte("lastSeenAt", since) : q.eq("isSynthetic", args.isSynthetic)
+        )
+        .order("desc")
+        .take(limit),
+      ctx.db
         .query("playtestSessions")
         .withIndex("by_synthetic_started", (q) => q.eq("isSynthetic", false))
         .take(1),
@@ -1003,7 +1049,20 @@ export const adminDashboardData = serverQuery({
     return {
       sessions,
       errors,
-      hasRealData: realSample.length > 0,
+      installations: installations.map((inst) => ({
+        installationId: inst.installationId,
+        appVersion: inst.appVersion,
+        os: inst.os,
+        osVersion: inst.osVersion,
+        arch: inst.arch,
+        gpuRenderer: inst.gpuRenderer,
+        firstSeenAt: inst.firstSeenAt,
+        lastSeenAt: inst.lastSeenAt,
+        sessionCount: inst.sessionCount,
+        launchCount: inst.launchCount ?? 0,
+        detectedProviders: inst.detectedProviders ?? [],
+      })),
+      hasRealData: realSample.length > 0 || (!args.isSynthetic && installations.length > 0),
       hasSyntheticData: syntheticSample.length > 0,
     }
   },
@@ -1055,5 +1114,64 @@ export const adminSessionDetail = serverQuery({
         hasTranscript: s.hasTranscript,
       })),
     }
+  },
+})
+
+/**
+ * Increments a daily anonymous desktop aggregate counter (installer script fetch or version check). Zero PII.
+ */
+export const recordDesktopMetric = serverMutation({
+  args: {
+    day: v.string(),
+    kind: v.union(v.literal("install_script"), v.literal("version_check")),
+    platform: v.string(),
+    version: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now()
+    const existing = await ctx.db
+      .query("desktopMetrics")
+      .withIndex("by_key", (q) =>
+        q.eq("day", args.day).eq("kind", args.kind).eq("platform", args.platform).eq("version", args.version)
+      )
+      .unique()
+    if (existing) {
+      await ctx.db.patch("desktopMetrics", existing._id, {
+        count: existing.count + 1,
+        updatedAt: now,
+      })
+      return { count: existing.count + 1 }
+    }
+    await ctx.db.insert("desktopMetrics", {
+      day: args.day,
+      kind: args.kind,
+      platform: args.platform,
+      ...(args.version ? { version: args.version } : {}),
+      count: 1,
+      updatedAt: now,
+    })
+    return { count: 1 }
+  },
+})
+
+/**
+ * Reads recent daily anonymous desktop metrics for the admin dashboard.
+ */
+export const adminDesktopMetrics = serverQuery({
+  args: {
+    sinceDay: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const sinceDay = args.sinceDay ?? ""
+    const limit = Math.min(args.limit ?? 500, 1000)
+    const rows = sinceDay
+      ? await ctx.db
+          .query("desktopMetrics")
+          .withIndex("by_day", (q) => q.gte("day", sinceDay))
+          .order("desc")
+          .take(limit)
+      : await ctx.db.query("desktopMetrics").withIndex("by_day").order("desc").take(limit)
+    return rows
   },
 })

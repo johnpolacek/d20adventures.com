@@ -254,6 +254,7 @@ export type PlaytestingHook = {
     stageMotion?: boolean
   }) => void
   trackFeedbackLinked: (args: { feedbackId: string; kind: "general" | "ending"; rating?: number }) => void
+  trackAppLaunch: (args: { detectedProviders: string[]; linkedAccount?: boolean }) => void
   endSession: (reason: EndReason) => void
 }
 
@@ -298,6 +299,8 @@ export function usePlaytesting(): PlaytestingHook {
   const sessionRef = useRef<ActiveSessionTracker | null>(null)
   const appDiagSessionIdRef = useRef<string | null>(null)
   const appDiagSeqRef = useRef(0)
+  const launchSentRef = useRef(false)
+  const pendingLaunchRef = useRef<{ detectedProviders: string[]; linkedAccount?: boolean } | null>(null)
   const bootDiagnosticsRef = useRef<DiagnosticEntry[]>([])
   const pendingEventsRef = useRef<PlaytestEvent[]>([])
   const gpuRef = useRef<string | undefined>(undefined)
@@ -439,6 +442,34 @@ export function usePlaytesting(): PlaytestingHook {
     [pushToRuntime]
   )
 
+  const emitAppLaunch = useCallback(
+    (payload: { detectedProviders: string[]; linkedAccount?: boolean }) => {
+      if (launchSentRef.current) return
+      pendingLaunchRef.current = payload
+      if (!readyRef.current || !prefsRef.current.statsAndDiagnostics) return
+      launchSentRef.current = true
+      pendingLaunchRef.current = null
+      const detectedProviders = Array.from(
+        new Set(payload.detectedProviders.map((p) => p.trim()).filter(Boolean))
+      ).slice(0, 16)
+      const sessionId = (appDiagSessionIdRef.current ??= randomId("diag"))
+      const seq = ++appDiagSeqRef.current
+      pendingEventsRef.current.push({
+        eventId: randomId("ev"),
+        sessionId,
+        seq,
+        ts: Date.now(),
+        type: "app_launched",
+        data: {
+          detectedProviders,
+          ...(payload.linkedAccount !== undefined ? { linkedAccount: payload.linkedAccount } : {}),
+        },
+      })
+      pushToRuntime({ flush: true })
+    },
+    [pushToRuntime]
+  )
+
   // Initial state load + crash recovery flush on startup.
   useEffect(() => {
     let live = true
@@ -452,6 +483,9 @@ export function usePlaytesting(): PlaytestingHook {
         const early = bootDiagnosticsRef.current.splice(0)
         if (res.preferences.statsAndDiagnostics) {
           for (const entry of early) forwardDiagnostic(entry)
+          if (pendingLaunchRef.current && !launchSentRef.current) {
+            emitAppLaunch(pendingLaunchRef.current)
+          }
         }
         if ((res.preferences.statsAndDiagnostics && res.queue.pendingEvents > 0) || (res.preferences.transcripts && res.queue.pendingTranscripts > 0)) {
           void playtesting({
@@ -474,7 +508,7 @@ export function usePlaytesting(): PlaytestingHook {
     return () => {
       live = false
     }
-  }, [applyState, forwardDiagnostic])
+  }, [applyState, emitAppLaunch, forwardDiagnostic])
 
   // Forward local diagnostic buffer entries into opt-in telemetry ONLY when statsAndDiagnostics is ON.
   useEffect(() => {
@@ -846,6 +880,7 @@ export function usePlaytesting(): PlaytestingHook {
       if (!next.statsAndDiagnostics) {
         pendingEventsRef.current = []
         bootDiagnosticsRef.current = []
+        pendingLaunchRef.current = null
         appDiagSessionIdRef.current = null
         appDiagSeqRef.current = 0
       }
@@ -857,11 +892,14 @@ export function usePlaytesting(): PlaytestingHook {
       })
       if (res && "preferences" in res) {
         applyState(res)
+        if (res.preferences.statsAndDiagnostics && pendingLaunchRef.current && !launchSentRef.current) {
+          emitAppLaunch(pendingLaunchRef.current)
+        }
       }
     } finally {
       setSavingPrefs(false)
     }
-  }, [applyState])
+  }, [applyState, emitAppLaunch])
 
   const flushNow = useCallback(async () => {
     setFlushing(true)
@@ -884,6 +922,8 @@ export function usePlaytesting(): PlaytestingHook {
     try {
       pendingEventsRef.current = []
       bootDiagnosticsRef.current = []
+      pendingLaunchRef.current = null
+      launchSentRef.current = false
       appDiagSessionIdRef.current = null
       appDiagSeqRef.current = 0
       const res = await playtesting({ kind: "playtestingDeleteData", disableConsent: true })
@@ -926,6 +966,7 @@ export function usePlaytesting(): PlaytestingHook {
     trackAction,
     trackSettingsChange,
     trackFeedbackLinked,
+    trackAppLaunch: emitAppLaunch,
     endSession,
   }
 }
