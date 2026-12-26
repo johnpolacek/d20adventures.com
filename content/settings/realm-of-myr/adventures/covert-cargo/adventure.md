@@ -13,6 +13,35 @@ premadeCharacters:
 nextAdventure: "welcome-to-kordavos"
 playerDeath: false
 strangers: true
+relationships:
+  - actor: "1749159962941"
+    with: "npcs-1749181492795"
+    standing: "Blackthorn agent who hired her"
+    note: "Hired Lyra to inspect the Valkaran relic aboard the tug"
+    symmetric: false
+  - actor: "npcs-1749181492795"
+    with: "1749159962941"
+    standing: "hired scholar inspecting the crate"
+    symmetric: false
+  - actor: "1749159962941"
+    with: "npcs-1749163978757"
+    standing: "Blackthorn enforcer escorting her"
+    symmetric: false
+  - actor: "npcs-1749163978757"
+    with: "1749159962941"
+    standing: "hired scholar inspecting the crate"
+    symmetric: false
+  - actor: "npcs-1749181492795"
+    with: "npcs-1749163978757"
+    standing: "House Blackthorn partner"
+  - actor: "npcs-1749184389465"
+    with: "npcs-1749243869357"
+    standing: "Faelendar guard"
+    symmetric: false
+  - actor: "npcs-1749243869357"
+    with: "npcs-1749184389465"
+    standing: "Faelendar leader"
+    symmetric: false
 worldFlags:
   cargo.caseStolen:
     type: "boolean"

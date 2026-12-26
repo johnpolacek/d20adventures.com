@@ -3,7 +3,7 @@ import test from "node:test"
 import { suggestActions } from "../../src/services/ai-pc-turn-service"
 import { askGM } from "../../src/services/ask-gm"
 import { buildNpcActionContext } from "../../src/services/npc-turn-generation-service"
-import { type RelationshipDecl, relationshipsFor, relationshipsNote, relationshipTag } from "../../src/story/relationships"
+import { carriedCompanionRelationships, mergeRelationships, type RelationshipDecl, relationshipsFor, relationshipsNote, relationshipTag } from "../../src/story/relationships"
 import type { TurnCharacter } from "../../src/types/adventure"
 
 const RELS: RelationshipDecl[] = [
@@ -99,4 +99,33 @@ test("suggestActions and buildNpcActionContext project structured relationships 
   const parsed = JSON.parse(askPrompt)
   assert.equal(parsed.knownRelationships?.[0]?.name, "Wollandora")
   assert.equal(parsed.knownRelationships?.[0]?.standing, "trusted old friend")
+})
+
+test("carriedCompanionRelationships derives pairwise bonds for heroes continuing from the prior chapter only", () => {
+  // Solo prior chapter (Midnight Summons) produces no companion pairs.
+  assert.deepEqual(
+    carriedCompanionRelationships([{ title: "The Midnight Summons", heroes: [{ id: "thalbern" }] }]),
+    []
+  )
+  // Three heroes finishing Covert Cargo together become symmetric traveling companions in Welcome to Kordavos.
+  const carried = carriedCompanionRelationships(
+    [
+      { title: "The Midnight Summons", heroes: [{ id: "thalbern" }] },
+      { title: "Covert Cargo", heroes: [{ id: "lyra" }, { id: "poppen" }, { id: "thalbern" }], partyName: "River Watch" },
+    ]
+  )
+  assert.equal(carried.length, 3)
+  assert.equal(relationshipTag(carried, "thalbern", "lyra"), "traveling companion from Covert Cargo")
+  assert.equal(relationshipTag(carried, "lyra", "poppen"), "traveling companion from Covert Cargo")
+  assert.equal(relationshipTag(carried, "thalbern", "branka-stoneveil"), undefined)
+  assert.equal(carried[0].note, "Member of River Watch")
+
+  // mergeRelationships lets authored entries win over dynamic pairs without duplicates.
+  const merged = mergeRelationships(
+    [{ actor: "lyra", with: "poppen", standing: "old partner" }],
+    carried
+  )
+  assert.equal(merged?.length, 3)
+  assert.equal(relationshipTag(merged, "lyra", "poppen"), "old partner")
+  assert.equal(relationshipTag(merged, "thalbern", "lyra"), "traveling companion from Covert Cargo")
 })

@@ -305,6 +305,13 @@ test("heroes who come on together from Covert Cargo already know each other at t
         { id: THALBERN, ai: true },
       ],
     })
+    // In Covert Cargo, Lyra knows Silas and Reinhard who hired her; Poppen and Thalbern do not.
+    const lyraPier = await suggestFor(store, LYRA)
+    assert.match(lyraPier, /Silas \(Blackthorn agent who hired her\)/)
+    assert.match(lyraPier, /Reinhard \(Blackthorn enforcer escorting her\)/)
+    const thalbernPier = await turnOf(store, THALBERN)
+    assert.doesNotMatch(thalbernPier, /Blackthorn agent who hired her/)
+    assert.doesNotMatch(thalbernPier, /KNOWN RELATIONSHIPS/)
     // Finish Covert Cargo via the Marquis Road.
     for (const nextEncounterId of ["the-fake", "battle-on-the-boat", "the-crate", "return-to-the-city"]) {
       for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
@@ -346,7 +353,12 @@ test("heroes who come on together from Covert Cargo already know each other at t
     )
     const prompt = await turnOf(store, POPPEN)
     assert.match(prompt, /NAMES POPPEN QUICKFOOT HAS NOT HEARD: Branka Stoneveil\./)
-    assert.ok(!/Lyra Silvanus \(a hero played by a person\) \(a stranger/.test(prompt), "Poppen knows Lyra")
+    assert.match(prompt, /Lyra Silvanus \(traveling companion from Covert Cargo\) \(a hero played by a person\)/)
+    assert.match(prompt, /KNOWN RELATIONSHIPS \(Poppen Quickfoot already knows these people; they are NOT strangers\):\n- Lyra Silvanus: traveling companion from Covert Cargo\./)
+    assert.ok(!/Branka Stoneveil: traveling companion/.test(prompt), "newly met Branka stays a stranger")
+    const lyraSuggest = await suggestFor(store, LYRA)
+    assert.match(lyraSuggest, /Poppen Quickfoot \(traveling companion from Covert Cargo\)/)
+    assert.match(lyraSuggest, /Branka Stoneveil \(a stranger, name not yet heard\)/)
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

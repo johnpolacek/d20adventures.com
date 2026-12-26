@@ -1,5 +1,6 @@
 import { clonePartyPack, isPartyPackEmpty, type PartyPack } from "@d20/gm-core/sheet/party-pack"
 import { isName } from "@d20/gm-core/story/knowledge"
+import { carriedCompanionRelationships, mergeRelationships } from "@d20/gm-core/story/relationships"
 import { carryWorldState, isWorldStateEmpty, mergeWorldState, type WorldFlagDecl, type WorldState } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Pack } from "./game"
@@ -129,9 +130,14 @@ export function storyNote(story: Chapter[] | undefined, hero?: string): string {
 // The adventure's premise with the story so far added, which is how every prompt that carries one gets the other.
 export const premiseWithStory = (premise: string | undefined, story: Chapter[] | undefined, hero?: string) => [premise?.trim(), storyNote(story, hero)].filter(Boolean).join("\n\n") || undefined
 
-export function withStory(pack: Pack, story: Chapter[] | undefined): Pack {
+export function withStory(pack: Pack, story: Chapter[] | undefined, partyName?: string): Pack {
   if (!story?.length) return pack
-  const manifest = { ...pack.artifacts.manifest, premise: premiseWithStory(pack.artifacts.manifest.premise, story) }
+  const relationships = mergeRelationships(pack.artifacts.manifest.relationships, carriedCompanionRelationships(story, partyName))
+  const manifest = {
+    ...pack.artifacts.manifest,
+    premise: premiseWithStory(pack.artifacts.manifest.premise, story),
+    ...(relationships?.length ? { relationships } : {}),
+  }
   return { ...pack, artifacts: { ...pack.artifacts, manifest } }
 }
 

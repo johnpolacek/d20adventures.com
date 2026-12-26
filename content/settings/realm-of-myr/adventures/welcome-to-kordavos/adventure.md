@@ -156,6 +156,61 @@ factions:
     name: "House Raskov"
   - id: "city-watch"
     name: "Kordavos City Watch"
+relationships:
+  - actor: "astrid-blackthorn"
+    with: "thaddeus-blackthorn"
+    standing: "older brother and head of House Blackthorn"
+    note: "Astrid is Thaddeus's younger sister, never his daughter"
+    symmetric: false
+  - actor: "thaddeus-blackthorn"
+    with: "astrid-blackthorn"
+    standing: "younger sister"
+    note: "Thaddeus is Astrid's older brother, never her father"
+    symmetric: false
+  - actor: "elara"
+    with: "joran-antonov"
+    standing: "missing younger brother"
+    note: "Son of murdered scholar Mikhail Antonov"
+    symmetric: false
+  - actor: "joran-antonov"
+    with: "elara"
+    standing: "older sister"
+    symmetric: false
+  - actor: "bram"
+    with: "elara"
+    standing: "trusted friend who supplies the Dragonbone Inn"
+  - actor: "bram"
+    with: "joran-antonov"
+    standing: "Elara's quiet brother"
+    note: "Bram knows him only from carrying Elara's orders in, nothing of his secret life"
+    symmetric: false
+  - actor: "silverhand"
+    with: "aldith"
+    standing: "loyal half-orc bodyguard"
+    symmetric: false
+  - actor: "aldith"
+    with: "silverhand"
+    standing: "employer and leader"
+    symmetric: false
+  - actor: "silverhand"
+    with: "kaelen"
+    standing: "trusted scout and mage"
+    symmetric: false
+  - actor: "kaelen"
+    with: "silverhand"
+    standing: "employer and leader"
+    symmetric: false
+  - actor: "silverhand"
+    with: "silverhand-representative"
+    standing: "trusted agent"
+    symmetric: false
+  - actor: "silverhand-representative"
+    with: "silverhand"
+    standing: "employer and leader"
+    symmetric: false
+  - actor: "sister-danica"
+    with: "eldrin-varokich"
+    standing: "fellow scholar at the Old Grand Library"
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/march-of-davos/80383e3f-940a-41a7-89d5-90b605b6c646.png?t=1750364631668"
 ---
 
@@ -183,7 +238,7 @@ The heroes come to the gates of Kordavos alone on a fresh start. Each is on thei
 
 Heroes who come on together from the adventure just before this one, as the story so far tells, already know each other and arrive together.
 
-Garlan and the city guard know none of the heroes.
+Garlan and the city guard know none of the heroes. Visible heritage and dress can still be recognized on sight (such as the Stoneveil gate-ward sigil or Wayfinder robes of Thyra), without revealing anyone's name before it is given.
 
 ## Hero Hooks
 

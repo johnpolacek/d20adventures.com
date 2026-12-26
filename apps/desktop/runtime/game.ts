@@ -22,6 +22,7 @@ import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { slotFlags, slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { withArrivals } from "@d20/gm-core/story/authored"
 import { namesMetBefore } from "@d20/gm-core/story/names"
+import { carriedCompanionRelationships, mergeRelationships } from "@d20/gm-core/story/relationships"
 import { introTurn } from "@d20/gm-core/story/turn"
 import { d20sFor } from "@d20/gm-core/utils/game-utils"
 import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "@d20/gm-core/wiki-adventures/characters"
@@ -240,7 +241,7 @@ export async function suggestFor(save: Save, packs: Packs, llm: Llm, turn: Save[
       lately,
       inCombat: modeOf(turn) === "combat",
       urgent: encounter?.roundBudget !== undefined && encounter.roundBudget <= 2,
-      relationships: manifest?.relationships,
+      relationships: mergeRelationships(manifest?.relationships, carriedCompanionRelationships(save.story, save.adventure.partyName)),
     }
   )
 }
@@ -252,8 +253,13 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
   }
   // A dropped-in game's pack, with the road that led there in its premise.
   const onRoad = (plan: string) => withRoad(packFor(plan), store.state?.adventure.planId === plan ? store.state.road : undefined)
-  // The saved adventure's pack as the GM reads it, with the story so far in its premise.
-  const told = (plan: string) => withStory(onRoad(plan), store.state?.adventure.planId === plan ? store.state.story : undefined)
+  // The saved adventure's pack as the GM reads it, with the story so far in its premise and carried companion bonds.
+  const told = (plan: string) =>
+    withStory(
+      onRoad(plan),
+      store.state?.adventure.planId === plan ? store.state.story : undefined,
+      store.state?.adventure.planId === plan ? store.state.adventure.partyName : undefined
+    )
   const content: Content = {
     isWikiAdventure: (setting, plan) => plan in packs && (!setting || packs[plan].artifacts.manifest.settingId === setting),
     loadWikiRuntime: async (_setting, plan) => told(plan),

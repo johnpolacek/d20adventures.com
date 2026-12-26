@@ -1,4 +1,5 @@
 import { askGM } from "@d20/gm-core/services/ask-gm"
+import { carriedCompanionRelationships, mergeRelationships } from "@d20/gm-core/story/relationships"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
@@ -213,7 +214,7 @@ async function main() {
             worldObjects: save.adventure.worldObjects,
             worldState: save.adventure.worldState,
             lighting: enc?.lighting,
-            relationships: manifest?.relationships,
+            relationships: mergeRelationships(manifest?.relationships, carriedCompanionRelationships(save.story, save.adventure.partyName)),
             chapters: save.story,
             knowledge: save.adventure.knowledge,
             worldFlags: manifest?.worldFlags,
