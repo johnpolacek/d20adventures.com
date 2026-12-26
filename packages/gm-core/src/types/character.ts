@@ -85,7 +85,7 @@ export const baseCharacterSchema = z.object({
   race: z.string(),
   gender: z.string().optional(),
   // Optional voice id authored on an NPC/premade or chosen for a hero: a Kokoro voice (e.g. "bf_isabella", "am_fenrir"),
-  // or for an NPC one altered after it speaks (e.g. "fx_possessed"). All are in packages/ui/src/sound/voices.ts.
+  // or for an NPC one altered after it speaks (e.g. "fx_masked"). All are in packages/ui/src/sound/voices.ts.
   voice: z.string().optional(),
   // The people of Myr a hero comes from, by id (../character/peoples): "valkaran". Flavor only.
   people: z.string().optional(),

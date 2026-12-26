@@ -72,7 +72,7 @@ export function isKokoroVoice(value: unknown): value is KokoroVoiceId {
 // A Kokoro voice altered after it has spoken (altered.ts), for someone who should not sound like a person in the next
 // room. Never given to anyone by itself: a sheet names one in `voice`.
 export const ALTERED_VOICES = [
-  { id: "fx_possessed", label: "Possessed", base: "am_fenrir" },
+  { id: "fx_masked", label: "Masked", base: "am_onyx" },
   { id: "fx_whisper", label: "Whisper", base: "af_nicole" },
 ] as const satisfies readonly { id: string; label: string; base: KokoroVoiceId }[]
 export type AlteredVoiceId = (typeof ALTERED_VOICES)[number]["id"]

@@ -1,14 +1,14 @@
 import { type AlteredVoiceId, alteredVoice, type KokoroVoiceId } from "./voices"
 
-// The altered voices: a Kokoro voice made into something Kokoro cannot say by itself, such as a cultist who sounds like
-// more than one person. Each engine calls this on the speech it has made, away from the page's thread, so the desktop
+// The altered voices: a Kokoro voice made into something Kokoro cannot say by itself, such as someone speaking
+// from behind a mask. Each engine calls this on the speech it has made, away from the page's thread, so the desktop
 // app, the website and a hosted game's guests hear the same.
 
 type Layer = {
   // How far the pitch is moved: under 1 is lower. The words do not get longer by it.
   pitch: number
   gain: number
-  // How long after the first it speaks, so the layers are heard as several throats and not as one.
+  // How long after the first it speaks, so the layers are not heard as one throat.
   late?: number
   // Nothing much above this many Hz is kept, for a layer felt more than heard.
   dull?: number
@@ -17,14 +17,15 @@ type Layer = {
 type Recipe = { layers: Layer[]; slow?: number; hall: number }
 
 const RECIPES: Record<AlteredVoiceId, Recipe> = {
-  fx_possessed: {
+  // The Covenant's: a low voice through a wooden mask, its edge taken off and its chest left in.
+  fx_masked: {
     layers: [
-      { pitch: 0.74, gain: 1 },
-      { pitch: 0.56, gain: 0.75, late: 0.014, dull: 2600 },
-      { pitch: 0.92, gain: 0.18, late: 0.026 },
+      { pitch: 0.84, gain: 1, dull: 2300 },
+      { pitch: 0.84, gain: 0.22 },
+      { pitch: 0.84, gain: 0.35, late: 0.004, dull: 700 },
     ],
-    slow: 1.1,
-    hall: 0.32,
+    slow: 1.06,
+    hall: 0.22,
   },
   fx_whisper: { layers: [{ pitch: 1, gain: 1 }], hall: 0.25 },
 }

@@ -7,7 +7,7 @@ const RATE = 24000
 // Two seconds of a buzz at 110 Hz with a pause in the middle, as speech has.
 const speech = Float32Array.from({ length: RATE * 2 }, (_, i) => {
   if (Math.abs(i - RATE) < RATE * 0.15) return 0
-  return 0.12 * Array.from({ length: 12 }, (_, h) => Math.sin((2 * Math.PI * 110 * (h + 1) * i) / RATE) / (h + 1)).reduce((a, b) => a + b, 0)
+  return 0.12 * Array.from({ length: 30 }, (_, h) => Math.sin((2 * Math.PI * 110 * (h + 1) * i) / RATE) / (h + 1)).reduce((a, b) => a + b, 0)
 })
 const loudness = (x: Float32Array) => {
   const said = x.filter((v) => Math.abs(v) >= 0.01)
@@ -41,17 +41,19 @@ test("every altered voice speaks from a real one and stays clean, as loud and ne
   }
 })
 
-test("the possessed voice is lower, with a deeper one under it", () => {
-  const middle = alterSpeech(speech, RATE, "fx_possessed").subarray(RATE * 0.2, RATE * 0.8)
-  assert.ok(tone(middle, 81.4) > 3 * tone(middle, 110), "it is not lower")
-  assert.ok(tone(middle, 61.6) > tone(middle, 110), "nothing speaks under it")
+test("the masked voice is lower and duller, as if through wood", () => {
+  const middle = alterSpeech(speech, RATE, "fx_masked").subarray(RATE * 0.2, RATE * 0.8)
+  const before = speech.subarray(RATE * 0.2, RATE * 0.8)
+  assert.ok(tone(middle, 92.4) > 3 * tone(middle, 110), "it is not lower")
+  // A high overtone against the first, beside the same two before.
+  assert.ok(tone(middle, 92.4 * 29) / tone(middle, 92.4) < 0.7 * (tone(before, 110 * 29) / tone(before, 110)), "it is as bright as before")
 })
 
 test("an altered voice is only ever given by a sheet", () => {
-  assert.equal(isKokoroVoice("fx_possessed"), false)
-  assert.ok(isVoice("fx_possessed"))
+  assert.equal(isKokoroVoice("fx_masked"), false)
+  assert.ok(isVoice("fx_masked"))
   assert.ok(CASTABLE_VOICES.every((v) => !v.id.startsWith("fx_")))
-  const cast = assignCastVoices([{ id: "cultist", voice: "fx_possessed" }, { id: "guard" }], "bf_emma")
-  assert.equal(cast.get("cultist"), "fx_possessed")
+  const cast = assignCastVoices([{ id: "cultist", voice: "fx_masked" }, { id: "guard" }], "bf_emma")
+  assert.equal(cast.get("cultist"), "fx_masked")
   assert.ok(isKokoroVoice(cast.get("guard")))
 })
