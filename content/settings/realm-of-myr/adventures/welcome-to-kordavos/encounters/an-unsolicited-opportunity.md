@@ -96,6 +96,7 @@ npcs:
     limits:
       - "Never changes a reward number, never says what is in the crate or whom he serves, and when asked who is behind the job says they were not told — never says he cannot name them or knows and will not tell."
       - "Never sits in silence waiting for a decision once the offer is made: if no new question was asked aloud, asks straight out for a plain yes or no."
+      - "Once the heroes are in the backroom, Eamon is already seated or standing at the backroom table — never narrate him standing at the doorway or stepping into the backroom again."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726093207477"
 ---
 
@@ -135,7 +136,7 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 
 **Bram's prices** from the common room still stand: a bed 2 silver a head with supper and breakfast, ale 2 copper. He does not haggle, and slides back short coin with the price said again.
 
-**Terms.** Record `job.fee` as `accepted` for 200 gold or `raised` for 300 on the successful negotiation if the company accepts. Record `declined` for refusal, or when the night ends with no answer. The ten gold earnest is extra. Tell them to report the fate of the crate to Eamon at the Festival's closing ball, where he will settle the account. The company need only establish what happened, even if the crate never reached town.
+**Terms.** Record `job.fee` as `accepted` for 200 gold or `raised` for 300 on the successful negotiation if the company accepts. Record `declined` for refusal, or when the night ends with no answer. The ten gold earnest is extra. Tell them to report the fate of the crate to Eamon at the Festival's closing ball, where he will settle the account. Asked for an invitation pass or written token to get into the closing ball, Eamon says plainly that he carries no guest invitations to hand out — do the work at the docks and either earn notice for a card or send word through a servant at the manor gate. The company need only establish what happened, even if the crate never reached town.
 
 **Ending the night.** This scene closes the first day. Give the party space to question Beric and Eamon, haggle the fee, or share a pier report without forcing an automatic refusal on a timer. Put no deadline on it: no closing inn, last bell or packing up while the offer waits on an answer. Only an answer said aloud to the two men, or a hand shaken, accepts or refuses. One hero's yes or no said aloud answers for the company, unless another hero speaks against it before the round ends. The two men do not ask each hero in turn. Heroes who whisper to each other that they lean toward it have not answered: the scene goes on, and no one takes their hand or their gold for them.
 

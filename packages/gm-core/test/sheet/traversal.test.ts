@@ -463,3 +463,65 @@ test("Small hero can climb waist-high 3.6 ft boat railing and reachableArea incl
   const area = reachableArea(cabinWithWindowAndDoor(), hero(7.5, 0), 30, [])
   assert.ok(area.cells.some((c) => c.x >= 12.5 && Math.abs(c.y) <= 2.5), "cells inside cabin should be reachable through open window")
 })
+
+test("explicit crawlspace crossing whose destination is the portal hotspot succeeds via crawl or drop", () => {
+  const cellFloor: EncounterFloor = {
+    solids: [
+      { kind: "rect", x: -12.3, y: 2.3, halfWidth: 0.5, halfDepth: 15.6, turn: 0 },
+      { kind: "rect", x: 12.3, y: 2.3, halfWidth: 0.5, halfDepth: 15.6, turn: 0 },
+      { kind: "rect", x: 0, y: -1.8, halfWidth: 11.8, halfDepth: 0.25, turn: 0 },
+      { kind: "rect", x: 0, y: 18.2, halfWidth: 11.8, halfDepth: 0.5, turn: 0 },
+    ],
+    doors: [],
+    places: [{ id: "drainGrate", label: "Loose Sewer Drain Grate", at: { x: -9.3, y: 14.7 } }],
+    links: [
+      {
+        id: "sewer-drain-grate",
+        label: "Loose Sewer Drain Grate",
+        kind: "crawlspace",
+        from: { x: -9.3, y: 14.7, z: 0 },
+        to: { x: -9.3, y: 16.7, z: -4.9 },
+        bidirectional: true,
+        width: 2.1,
+        clearance: 2.1,
+        maxSize: "Small",
+        methods: ["crawl", "squeeze"],
+        cost: { kind: "crawl" },
+        state: "open",
+        animation: "crawl",
+      },
+    ],
+    cast: [],
+    party: [],
+    spare: [],
+  }
+
+  // Hero standing 11 ft away clicks drainGrate (destination === link.from) and asks to crawl through sewer-drain-grate.
+  const crawl = solveTraversal({
+    floor: cellFloor,
+    mover: halfling(-2, 7),
+    others: [],
+    destination: { x: -9.3, y: 14.7 },
+    budget: 25,
+    constraint: { viaLinkId: "sewer-drain-grate", method: "crawl", routeIntent: "explicit" },
+  })
+  assert.equal(crawl.ok, true)
+  assert.equal(crawl.blocked, false)
+  assert.equal(crawl.reachable, true)
+  assert.deepEqual(crawl.usedLinkIds, ["sewer-drain-grate"])
+  assert.equal(crawl.endpoint.z, -4.9)
+
+  // Descending crawlspace also accepts "drop" without rejecting the method.
+  const drop = solveTraversal({
+    floor: cellFloor,
+    mover: halfling(-2, 7),
+    others: [],
+    destination: { x: -9.3, y: 14.7 },
+    budget: 25,
+    constraint: { viaLinkId: "sewer-drain-grate", method: "drop", routeIntent: "explicit" },
+  })
+  assert.equal(drop.ok, true)
+  assert.equal(drop.blocked, false)
+  assert.equal(drop.reachable, true)
+  assert.equal(drop.endpoint.z, -4.9)
+})

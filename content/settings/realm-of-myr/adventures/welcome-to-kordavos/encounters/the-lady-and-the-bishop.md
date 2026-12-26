@@ -42,12 +42,15 @@ npcs:
   - id: "seraphina-valtor"
     side: "none"
     behavior: "Courteous and probing. Tests whether these strangers will defend Blackthorn interests or stand with dispossessed families. Offers an introduction to the old clans if receptive."
+    limits:
+      - "Both she and Bishop Nicolai lowered their masks on arrival and hold them in hand while speaking; never describe them peering through mask slits or tilting worn masks until they raise them again as they slip away into the crowd."
   - id: "bishop-nicolai"
     side: "none"
     behavior: "Grave and watchful at Seraphina's side. Speaks of Valkaran heritage and steps in when she needs support."
     limits:
       - "Denies any tie to the Covenant and says nothing of what lies beneath the city."
       - "Never show him glancing to Seraphina for a nod or waiting on her permission before speaking unless a hero succeeds on a DC 15 Insight check first."
+      - "He lowered his mask on arrival and holds it in hand while speaking; never describe him wearing or tilting a mask on his face until he raises it again as they leave."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726609502768"
 ---
 

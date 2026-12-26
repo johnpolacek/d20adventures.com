@@ -408,3 +408,66 @@ test("passiveScan and evaluateHazardAction do not spot a trap concealed behind a
   assert.equal(afterSecretFound.detectedTraps.length, 1)
   assert.equal(trapStatusOf(afterSecretFound.state, "the-wine-cellar", gatedEncounter.traps![0]), "detected")
 })
+
+test("passiveScan spots a secret without auto-pocketing its revealsLoot on entry", () => {
+  const hero = halflingRogue({ copper: 0 })
+  const secretWithLoot: EncounterHazards = {
+    secrets: [
+      {
+        id: "tapestry-hidden-door",
+        label: "Hidden Study Behind the Wall Tapestry",
+        detectDc: 13,
+        detectSkills: ["perception", "investigation"],
+        revealsLoot: [{ id: "thaddeus-study-coin", copper: 2500 }],
+        summary: "Concealed drawer with 25 gp inside the hidden study.",
+      },
+    ],
+  }
+  const scanned = passiveScan({
+    encounterId: "thaddeus-blackthorns-private-chambers",
+    encounter: secretWithLoot,
+    characters: [hero],
+    lighting: "bright",
+  })
+  assert.equal(scanned.foundSecrets.length, 1)
+  assert.equal(scanned.loot.length, 0)
+  assert.equal(scanned.lootAwards.length, 0)
+})
+
+test("hazardsAfterRoll trap-spring reports that a guarded lock remains locked", () => {
+  const hero = halflingRogue()
+  const enc: EncounterHazards = {
+    traps: [
+      {
+        id: "desk-lightning-ward",
+        label: "Mahogany Desk Lightning Ward",
+        detectDc: 10,
+        detectSkills: ["arcana", "perception"],
+        disarmDc: 15,
+        trigger: "tamper",
+        effect: { save: "dex", dc: 15, damage: { dice: "1d4", type: "lightning", halfOnSuccess: false }, alertGuard: true },
+      },
+    ],
+    locks: [
+      {
+        id: "desk-drawer-lock",
+        label: "Thaddeus's Warded Desk Drawer",
+        dc: 15,
+        forceDc: 15,
+        trapId: "desk-lightning-ward",
+      },
+    ],
+  }
+  const after = hazardsAfterRoll({
+    encounterId: "thaddeus-blackthorns-private-chambers",
+    encounter: enc,
+    hazard: { kind: "trap-spring", id: "desk-lightning-ward", action: "spring" },
+    characters: [hero],
+    rollerId: hero.id,
+    result: { total: 16, success: true },
+    d20: () => 12,
+    roll: () => 2,
+  })
+  assert.equal(after.state.traps["thaddeus-blackthorns-private-chambers:desk-lightning-ward"], "sprung")
+  assert.match(after.facts[0] ?? "", /remains locked until unlocked with a key, picked, or forced/)
+})

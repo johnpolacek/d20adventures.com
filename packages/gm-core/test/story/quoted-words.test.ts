@@ -39,3 +39,9 @@ test("initials marked on a thing are not said by whoever picks it up", () => {
   const { beats } = cleanStoryWithStats([{ kind: "action", who: "cassia", text }], scene, { step: "reply", character: "cassia" })
   assert.deepEqual(beats.map((b) => [b.kind, b.text]), [["action", text]])
 })
+
+test("a company name written inline in an action stays in the action rather than becoming speech", () => {
+  const text = 'Bram grins, writes "Garlan\'s Strays" and an eight-mark surety debt in the gate book, and waves them through.'
+  const { beats } = cleanStoryWithStats([{ kind: "action", who: "bram", text }], scene, { step: "npc", character: "bram" })
+  assert.deepEqual(beats.map((b) => [b.kind, b.text]), [["action", text]])
+})

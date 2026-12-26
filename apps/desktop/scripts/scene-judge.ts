@@ -416,6 +416,13 @@ async function main() {
     return
   }
   const each = judgeCost() ?? probeCost()
+  const pinned = pinnedJudge()
+  const judgeProvider = opt("--provider")
+  const judge = {
+    provider: judgeProvider ?? pinned.provider,
+    model: opt("--model") ?? (judgeProvider ? undefined : pinned.model),
+    effort: opt("--effort") ?? (judgeProvider ? undefined : pinned.effort),
+  }
   if (coherenceMode) {
     await usageGate(
       `sequence coherence judge: ${rounds.length} rounds of ${save.adventure.title} (1 sequence call)`,
@@ -423,7 +430,6 @@ async function main() {
     )
     process.env.D20_GM_TRACE ??= JUDGE_TRACE
     say(`Judging NPC behavioral coherence across ${rounds.length} rounds of ${save.adventure.title}`)
-    const judge = pinnedJudge()
     const verdict = await judgeCoherenceSequence(artifacts, rounds, judge.provider, judge.model, judge.effort)
     printCoherenceVerdict(verdict)
     if (opt("--out")) writeFileSync(resolve(opt("--out")!), `${JSON.stringify(verdict, null, 2)}\n`)
@@ -435,7 +441,6 @@ async function main() {
   )
   process.env.D20_GM_TRACE ??= JUDGE_TRACE
   say(`Judging ${rounds.length} rounds of ${save.adventure.title}`)
-  const judge = pinnedJudge()
   const judged = await judgeRounds(artifacts, rounds, Number(opt("--jobs") ?? 4), printJudged, judge.provider, judge.model, judge.effort)
   const off = judged.filter((j) => "verdict" in j && offRails(j.verdict)).length
   const failed = judged.filter((j) => "error" in j).length

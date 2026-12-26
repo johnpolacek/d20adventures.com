@@ -48,6 +48,8 @@ npcs:
   - id: "blackthorn-guard"
     side: "none"
     behavior: "The two complacent guards outside Thaddeus's door, acting as one. Open to flattery, a small bribe or a good story. Raise the alarm if attacked."
+    limits:
+      - "Once bribed, bluffed, or charmed away from the door, they depart down the stairs immediately in that round and skip all later turns here — never show them still walking down the corridor on a later round once the hall has been described as empty."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726672244509"
 ---
 
@@ -69,7 +71,7 @@ Unlike the highly alert soldiers in the main hall, these guards appear more comp
 
 **Caught.** If the house guard catches the adventurers anywhere upstairs or below stairs, they do not march them about the house or search it with them. They escort them straight down to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
-**Getting past.** One check for the party: Persuasion or Deception, DC 10, or a bribe of 5 gold or more to each guard, which they take with no roll. On a failure they send the party back to the ball with a laugh and no alarm, and one more try is allowed. Attacking them raises the alarm and the Caught rule follows. Thaddeus's door is locked: thieves' tools at DC 15, or a DC 15 Strength check that the guards hear if they are still there.
+**Getting past.** One check for the party: Persuasion or Deception, DC 10, or a bribe of 5 gold or more to each guard, which they take with no roll. Once bribed, bluffed, or charmed away from the door, they walk downstairs immediately on that round — mark `blackthorn-guard` as `fled` at the end of that round so they leave the corridor for good and take no later turns. On a failure they send the party back to the ball with a laugh and no alarm, and one more try is allowed. Attacking them raises the alarm and the Caught rule follows. Thaddeus's door is locked: thieves' tools at DC 15, or a DC 15 Strength check that the guards hear if they are still there.
 
 Friendly Conversation: A well-timed conversation or compliment about the Masquerade could distract them further, offering the party a chance to slip by unnoticed.
 

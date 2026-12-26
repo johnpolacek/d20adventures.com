@@ -262,7 +262,8 @@ export function createAdventure(ports: GmPorts) {
     // or Action already spent — NEVER silently substitute another route, NEVER spend movement or resources, and NEVER
     // end the hero's turn! Post a private advisory beat so the player sees the explanation + alternatives and can revise.
     if (primary.kind === "ruling" && primary.ruling.revise) {
-      const altSuffix = primary.ruling.alternatives?.length ? ` Alternatives: ${primary.ruling.alternatives.join(" · ")}.` : ""
+      const hasInlineAlt = primary.ruling.text.includes("Alternative:")
+      const altSuffix = !hasInlineAlt && primary.ruling.alternatives?.length ? ` Alternatives: ${primary.ruling.alternatives.join(" · ")}.` : ""
       const advisory: StoryBeat = {
         kind: "feature",
         private: true,

@@ -113,6 +113,9 @@ const valued = new Set([
   "--provider",
   "--model",
   "--effort",
+  "--judge-provider",
+  "--judge-model",
+  "--judge-effort",
   "--budget",
   "--max-calls",
   "--session",
@@ -136,6 +139,9 @@ const provider = (opt("--provider") ?? "claude") as "claude" | "codex" | "grok" 
 const modelName = opt("--model")
 // The GM's effort, where an eval compares levels. The app's own effort otherwise.
 const effort = opt("--effort")
+const judgeProvider = opt("--judge-provider")
+const judgeModel = opt("--judge-model")
+const judgeEffort = opt("--judge-effort")
 const personaOpt = opt("--persona")
 const goalOpt = opt("--goal")
 const persona: PlaytestPersona | undefined = personaOpt
@@ -586,7 +592,12 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const finalPack = packs[finalStage.adventure]
   let judgedRounds: Judged[] | undefined
   if (runJudge && ended !== "budget cap reached" && store.state && finalPack) {
-    const judge = pinnedJudge()
+    const pinned = pinnedJudge()
+    const judge = {
+      provider: judgeProvider ?? pinned.provider,
+      model: judgeModel ?? (judgeProvider ? undefined : pinned.model),
+      effort: judgeEffort ?? (judgeProvider ? undefined : pinned.effort),
+    }
     const roundsToJudge = seededFromOrder !== undefined ? roundsOf(store.state).filter((r) => r.order >= seededFromOrder!) : roundsOf(store.state)
     judgedRounds = await judgeRounds(finalPack.artifacts, roundsToJudge, 3, undefined, judge.provider, judge.model, judge.effort)
   }
@@ -790,6 +801,9 @@ async function main() {
     ...(difficultyOpt ? ["--difficulty", difficultyOpt] : []),
     ...(opt("--dice") ? ["--dice", diceMode] : []),
     ...(runJudge ? ["--judge"] : []),
+    ...(judgeProvider ? ["--judge-provider", judgeProvider] : []),
+    ...(judgeModel ? ["--judge-model", judgeModel] : []),
+    ...(judgeEffort ? ["--judge-effort", judgeEffort] : []),
     ...(argv.includes("--auto-level") ? ["--auto-level"] : []),
     ...(argv.includes("--no-auto-level") ? ["--no-auto-level"] : []),
   ]

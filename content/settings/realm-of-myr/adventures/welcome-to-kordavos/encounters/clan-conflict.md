@@ -130,7 +130,7 @@ Onlookers back away, leaving a circle around the two sides.
 
 ## GM Notes
 
-The Valtor Clan, led by Larya, views the Blackthorn Clan member Barok and his followers as disrespectful intruders threatening their traditional way of life. Barok's people hung an Asterian banner over the Valkaran harvest altar for the Asterian parade, and the Valtors mean to tear it down. Before it went up, the altar held only harvest sheaves, as it does every year. Barok picked the spot himself for its place on the parade route. No one ordered it, and he says so if asked.
+The Valtor Clan, led by Larya, views the Blackthorn Clan member Barok and his followers as disrespectful intruders threatening their traditional way of life. Barok's people hung an Asterian banner over the Valkaran harvest altar for the Asterian parade, and the Valtors mean to tear it down. When asked what the dishonor he shouted about was, Barok growls that Larya's kin called his crew "Asterian dogs" and "thugs" in front of the festival square and tried to haul down the banner his men raised for the parade. Before it went up, the altar held only harvest sheaves, as it does every year. Barok picked the spot himself for its place on the parade route. No one ordered it, and he says so if asked.
 
 Barok and his group have embraced the Asterian way of life and the Blackthorns pay them. They see the Valtor clan as archaic and obstructive. They have gained power and wealth since the Asterians' arrival and plan to keep doing so.
 

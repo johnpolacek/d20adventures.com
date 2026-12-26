@@ -1535,8 +1535,17 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
         hasItem: (id) => moverHasItem(args.mover, id, args.hasItem),
         hasAbility,
       })
+      const descendingDrop =
+        constraint.method === "drop" &&
+        link.kind === "crawlspace" &&
+        Math.abs((link.to.z ?? 0) - (link.from.z ?? 0)) > 0.5
       if (why) blockedReasons.push(why)
-      else if (constraint.method && !link.methods.includes(constraint.method) && !(constraint.method === "squeeze" && linkSizeFit(env.moverSize, link.maxSize) === "squeeze")) {
+      else if (
+        constraint.method &&
+        !link.methods.includes(constraint.method) &&
+        !(constraint.method === "squeeze" && linkSizeFit(env.moverSize, link.maxSize) === "squeeze") &&
+        !descendingDrop
+      ) {
         blockedReasons.push(`${link.label} cannot be crossed by ${constraint.method} (supports: ${link.methods.join(", ")}).`)
       } else {
         usable.push(link)
@@ -1660,15 +1669,26 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
         })
 
         // After-leg from exit -> goal (or if destination is already within stopShort of exit with clear sight, cost 0!).
+        // When a hero targets a portal hotspot whose place sits at the link's entry or midpoint (e.g. a floor drain grate
+        // whose link drops into a sewer culvert), crossing from entry -> exit completes the traversal with no return leg.
         const goalDistFromExit = between(exit, args.destination)
         const alreadyInReachAtExit =
           stopShort > 0 &&
           goalDistFromExit <= stopShort + TOLERANCE &&
           coverBetween(env.playFloor.solids, { at: exit, size: env.moverSize }, { at: args.destination }, [], "space", env.playFloor.levels) !== "total"
+        const segDx = exit.x - entry.x
+        const segDy = exit.y - entry.y
+        const segLenSq = segDx * segDx + segDy * segDy
+        const tProj = segLenSq > 1e-6 ? Math.max(0, Math.min(1, ((args.destination.x - entry.x) * segDx + (args.destination.y - entry.y) * segDy) / segLenSq)) : 0
+        const distToLinkSeg2D = Math.hypot(args.destination.x - (entry.x + tProj * segDx), args.destination.y - (entry.y + tProj * segDy))
+        const destinationIsPortal =
+          stopShort === 0 &&
+          !args.targetId &&
+          (between(entry, args.destination) <= 3.5 || (distToLinkSeg2D <= 2.5 && Math.sqrt(segLenSq) <= 18))
         let afterSteps: PlanStep[] = []
         let afterCost = 0
         let finalGoal = exit
-        if (!alreadyInReachAtExit && between(exit, args.destination) > 0.5) {
+        if (!alreadyInReachAtExit && !destinationIsPortal && between(exit, args.destination) > 0.5) {
           const exitGoals = resolveApproachGoals(env, exit, args.destination, stopShort, usedSwimApproach)
           const maxAfterCost = Number.isFinite(bestCompleteCost) ? Math.max(5, bestCompleteCost - approachCost) : undefined
           let afterRoute = findShortestGraphRoute({

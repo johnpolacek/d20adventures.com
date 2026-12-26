@@ -187,10 +187,7 @@ export function passiveScan(args: {
     next.secrets[hazardKey(args.encounterId, secret.id)] = "found"
     foundSecrets.push(secret)
     if (secret.revealsFlag) setFlags[secret.revealsFlag] = true
-    if (secret.revealsLoot?.length) {
-      loot.push(...secret.revealsLoot)
-      for (const entry of secret.revealsLoot) lootAwards.push({ recipientId: spotter.hero.id, entry })
-    }
+    // Passive Perception only spots a hidden feature on entry — it never auto-pockets concealed loot before a hero inspects or takes it.
     const text = `${spotter.hero.name} notices ${secret.label} (Passive Perception ${spotter.pp} vs DC ${secret.detectDc}). ${secret.summary}`
     beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", text })
     facts.push(text)
@@ -690,10 +687,14 @@ export function hazardsAfterRoll<T extends HazardCharacter>(args: {
     const trap = encounter.traps?.find((t) => t.id === hazard.id)
     if (!trap) return same
     if (!trap.resets) state.traps[hazardKey(encounterId, trap.id)] = "sprung"
+    const guardedLock = encounter.locks?.find((l) => l.trapId === trap.id && lockStatusOf(state, encounterId, l.id) === "locked")
+    const lockNote = guardedLock
+      ? ` ${guardedLock.label} remains locked until unlocked with a key, picked${guardedLock.forceDc !== undefined ? ", or forced" : ", or opened by magic"}.`
+      : ""
     return {
       ...same,
       state,
-      facts: [`${trap.label} discharges${trap.resets ? " and resets" : " and is now spent"}.`],
+      facts: [`${trap.label} discharges${trap.resets ? " and resets" : " and is now spent"}.${lockNote}`],
       alertGuard: Boolean(trap.effect.alertGuard),
     }
   }

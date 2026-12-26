@@ -22,6 +22,8 @@ npcs:
   - id: "eamon"
     side: "party"
     behavior: "Hangs back and casts Magic Missile at the rogues. Does not touch the fuse until a hero has tried to snuff it. After that, may try once a turn with his own Arcana roll, DC 15."
+    limits:
+      - "Never treats the fuse as burning or snuffs a burning spark until a saboteur's beat has actually lit the fuse (settled fact `fuse-burning`); while the fuse is still unlit, targets the saboteurs with Magic Missile."
   - id: "covenant-rogue"
     behavior: "Guards the fuse-lighter from behind the pillars with crossbow and short blade."
   - id: "covenant-rogue-2"
@@ -47,7 +49,7 @@ Then torchlight flickers ahead, with low, urgent voices.
 
 This is a "Ticking Clock" encounter. The primary goal is to stop the explosion.
 
-- **The Fuse:** The fuse will detonate at the end of the 3rd round. 
+- **The Fuse:** The fuse begins **unlit** at the start of Round 1 — a saboteur must actually light it on their turn before the 3-round detonation clock starts (`fuse-burning`). Once lit, it detonates at the end of its 3rd burning round. Never advance the fuse or narrate it burning if no saboteur has lit it yet.
 - **The Saboteurs:** 2 Covenant Rogues and 2 Cultists. They will prioritize defending the fuse-lighter.
 - **Disarming:** A character can use an action to make a **DC 15 Sleight of Hand** or **Arcana** check to snuff the fuse. Using water or *Mage Hand* can also work creatively.
 

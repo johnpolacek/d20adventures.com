@@ -146,11 +146,13 @@ export function evaluatePropAction(args: {
       return { kind: "ruling", ruling: { name: "Already Open", text: `${prop.label} is already open.` } }
     }
     if (st.locked && !hasKey) {
+      const lock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
+      const ways = !lock || lock.forceDc !== undefined ? "unlock it with a key, pick the lock, or force it open" : "unlock it with a key, pick the lock, or use magic"
       return {
         kind: "ruling",
         ruling: {
           name: "Locked",
-          text: `${prop.label} is locked — ${actorName} must unlock it with a key, pick the lock, or force it open first.`,
+          text: `${prop.label} is locked — ${actorName} must ${ways} first.`,
         },
       }
     }
@@ -197,11 +199,13 @@ export function evaluatePropAction(args: {
       return { kind: "ruling", ruling: { name: "Already Unlocked", text: `${prop.label} is already unlocked.` } }
     }
     if (!hasKey) {
+      const lock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
+      const ways = !lock || lock.forceDc !== undefined ? "picking or forcing the lock" : "picking the lock or using magic"
       return {
         kind: "ruling",
         ruling: {
           name: "Locked",
-          text: `${actorName} does not carry the key for ${prop.label} — try picking or forcing the lock instead.`,
+          text: `${actorName} does not carry the key for ${prop.label} — try ${ways} instead.`,
         },
       }
     }
@@ -216,11 +220,13 @@ export function evaluatePropAction(args: {
       return { kind: "ruling", ruling: { name: "Already Looted", text: `${prop.label} has already been emptied.` } }
     }
     if ((prop.kind === "chest" || prop.kind === "door") && st.locked && !hasKey) {
+      const lock = prop.lockId ? encounter.locks?.find((l) => l.id === prop.lockId) : undefined
+      const ways = !lock || lock.forceDc !== undefined ? "unlock, pick, or force it open" : "unlock, pick, or open it with magic"
       return {
         kind: "ruling",
         ruling: {
           name: "Locked",
-          text: `${prop.label} is locked — ${actorName} must unlock, pick, or force it open before looting it.`,
+          text: `${prop.label} is locked — ${actorName} must ${ways} before looting it.`,
         },
       }
     }

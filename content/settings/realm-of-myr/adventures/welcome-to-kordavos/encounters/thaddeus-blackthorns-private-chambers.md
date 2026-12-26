@@ -104,20 +104,26 @@ locks:
     label: "Thaddeus's Warded Desk Drawer"
     hotspotId: "desk"
     dc: 15
+    forceDc: 15
     keyItemIds: ["thaddeus-onyx-key"]
     trapId: "desk-lightning-ward"
-    note: "Intricate rune-lined lock guarding Thaddeus's black-leather ledger. Opens safely with Thaddeus's Onyx Key (bypassing the lightning ward) or Thieves' Tools DC 15 once the ward is disarmed."
+    note: "Intricate rune-lined lock guarding Thaddeus's black-leather ledger. Opens safely with Thaddeus's Onyx Key (bypassing the lightning ward), Thieves' Tools DC 15, or Strength/Athletics DC 15 (triggering the ward first if not disarmed)."
 secrets:
   - id: "tapestry-hidden-door"
     label: "Hidden Study Behind the Wall Tapestry"
     hotspotId: "tapestry"
     detectDc: 13
     detectSkills: ["perception", "investigation"]
-    revealsLoot:
-      - id: "thaddeus-study-coin"
-        copper: 2500
     summary: "Behind the heavy tapestry lies a narrow private study holding a cot, Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin."
 props:
+  - id: "private-study-drawer"
+    label: "Concealed Study Drawer"
+    kind: "chest"
+    hotspotId: "tapestry"
+    note: "Inside the hidden study behind the heavy tapestry. Use loot only when a hero explicitly enters the study and searches or takes the coin."
+    loot:
+      - id: "thaddeus-study-coin"
+        copper: 2500
   - id: "sword-case"
     label: "Wall-mounted sword case"
     kind: "chest"
@@ -171,7 +177,7 @@ A glass case on the wall holds a sword in a scabbard of Valkaran symbols. A seco
 
 ## GM Notes
 
-The ornate long sword is lightly enchanted to slightly increase accuracy and damage. Only a hero who explicitly takes the sword gets it. Resolve that as looting the sword case. The warded mahogany desk drawer holds Thaddeus's black-leather ledger and a pouch of 15 gp (`thaddeus-desk-purse`). The small study behind the tapestry holds a narrow cot, a washstand, a shelf of Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin (only taken if a hero explicitly searches or takes it) — nothing of the Oath Stone or the Covenant.
+The ornate long sword is lightly enchanted to slightly increase accuracy and damage. Only a hero who explicitly takes the sword gets it. Resolve that as looting the sword case. The glass curio cabinet (`cabinet`) is latched with a simple brass clasp — unwarded and unlocked, opening quietly with no check — holding uncut trade gems, ornate ceremonial daggers, and a small carved wooden Valkaran idol (none magical, no key, and no hidden compartment). The shelves of scrolls and sealed letters bearing Blackthorn and Asterian crests hold only routine trade manifests, harbor tax receipts, and formal Asterian court greetings — nothing incriminating on the Key or the Oath Stone. The warded mahogany desk drawer holds Thaddeus's black-leather ledger and a pouch of 15 gp (`thaddeus-desk-purse`). The small study behind the tapestry holds a narrow cot, a washstand, a shelf of Asterian law books, and a concealed drawer with 25 gp in Blackthorn coin (only taken if a hero explicitly searches or takes it) — nothing of the Oath Stone or the Covenant.
 
 **Staying together.** Keep the party moving through one wing at a time; a hero who wants to keep watch at the chamber door or brace the latch while companions search the desk does so honestly within the scene rather than being turned back by an invented servant.
 
@@ -187,7 +193,7 @@ The imposing desk in the center of the room is immaculately organized, with a fe
 
 Upon closer inspection, it’s clear that the lock has been custom-designed, crafted by a master locksmith—perhaps even with arcane assistance. The keyhole is lined with faint engravings, barely visible to the untrained eye, and small runes subtly glow when tampered with. This mechanism is a blend of mechanical precision and magical security.
 
-The lock on Thaddeus's desk is no ordinary mechanism. **Using Thaddeus's Onyx Key (`thaddeus-onyx-key`, if lifted from his belt in `the-blackthorns`) unlocks the drawer immediately with no roll and suppresses the lightning ward cleanly.** Without the key, Detect Magic, or an Arcana check of DC 10, shows the ward. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check. Forcing or picking the drawer without the key or disarming the ward triggers it, and so does a failed disarm. If the trap is triggered, everyone at the lock makes a DC 15 Dexterity saving throw:
+The lock on Thaddeus's desk is no ordinary mechanism. **Using Thaddeus's Onyx Key (`thaddeus-onyx-key`, if lifted from his belt in `the-blackthorns`) unlocks the drawer immediately with no roll and suppresses the lightning ward cleanly.** Without the key, Detect Magic, or an Arcana check of DC 10, shows the ward. Disarming it takes thieves' tools or Dispel Magic, with a DC 15 check. Forcing or picking the drawer without the key or disarming the ward triggers the lightning ward first (and surviving the Dexterity save discharges the ward without unlocking the drawer yet). Once the ward is disarmed or spent, the lock opens to Thieves' Tools DC 15, Strength/Athletics DC 15 to smash or pry the bolt free, or a damaging spell aimed at the lock bolt (such as *Acid Arrow* or *Shatter*, which breaks the bolt open cleanly after the ward is gone, though loud spells alert the corridor guards). If the trap is triggered, everyone at the lock makes a DC 15 Dexterity saving throw:
 
 Without warning, an arc of blue lightning crackles and surges from the metal components, leaping out toward anyone standing near. The room is briefly illuminated by an arcane electrical discharge, casting long, jagged shadows on the walls.
 
