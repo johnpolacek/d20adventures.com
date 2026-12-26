@@ -12,6 +12,10 @@
     {"id":"bidder-silver","height":1.76,"walk":0.79,"kinds":["woman","merchant","pilgrim"],"masked":true},
     {"id":"bidder-veiled","height":1.69,"walk":0.75,"kinds":["woman","merchant","pilgrim"],"masked":true},
     {"id":"bidder-young-noble","height":1.78,"walk":0.84,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"guest-sun","height":1.84,"walk":0.91,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"guest-swan","height":1.72,"walk":0.79,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"guest-oak","height":1.77,"walk":0.88,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"guest-wolf","height":1.77,"walk":0.8,"kinds":["woman","merchant","pilgrim"],"masked":true},
     {"id":"raskov-guard","height":1.85,"walk":0.93,"kinds":["soldier"],"uniform":true}
   ]
 }

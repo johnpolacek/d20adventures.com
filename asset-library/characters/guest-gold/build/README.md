@@ -1,6 +1,6 @@
 # Gentleman in a sun mask
 
-The guest in gold at the masquerade in Welcome to Kordavos, one figure for two people. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
+The guest in gold at the masquerade in Welcome to Kordavos, one figure for one person. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
 
 The front was painted from their own card, `public/stage/fixtures/welcome-to-kordavos/guest-gold-front.webp`, and the other views from that.
 
@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
-Plays `guest-gold` and `guest-gold-2` in `a-distraction`, `death-to-the-murderer`, `inside-the-ball`, `the-blackthorns` and `the-speech`.
+Plays `guest-gold` in `a-distraction`, `death-to-the-murderer`, `inside-the-ball`, `the-blackthorns` and `the-speech`.
 
 To build again:
 
@@ -40,7 +40,6 @@ Two blind judges scored them beside `townsman`, a figure from a paid model maker
 
 Known faults:
 
-- The two are the same figure.
 - The rays of the sun mask are one flat plate.
 - The mask is painted on the face, not a piece of its own.
 - The face does not move in speech.

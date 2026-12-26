@@ -614,7 +614,7 @@ test("the festival and the standoff share their street without moving the crowd 
       assert.ok(played.flags.crowdFigures!.length >= 18)
       assert.equal((await builtPlay(base, {}, look)).flags.crowdFigures, undefined)
     } else {
-      assert.equal(look.crowdFigures?.length, 21)
+      assert.equal(look.crowdFigures?.length, 31)
     }
     assert.deepEqual(after.materials.table, before.materials.table)
     const stall = after.objects.find((part) => part.id === "karim-stall")

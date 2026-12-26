@@ -19,6 +19,16 @@
     {"id":"urchin-b","height":0.95,"walk":0.37,"kinds":["child"]},
     {"id":"patron-farmer","height":1.76,"walk":0.93,"kinds":["traveler","porter","packer"]},
     {"id":"patron-merchant","height":1.74,"walk":0.82,"kinds":["merchant"]},
+    {"id":"old-fisherman","height":1.64,"walk":0.79,"kinds":["porter","traveler","pilgrim"]},
+    {"id":"old-joiner","height":1.8,"walk":0.89,"kinds":["merchant","packer","traveler"]},
+    {"id":"old-widow","height":1.71,"walk":0.84,"kinds":["woman","merchant","pilgrim"]},
+    {"id":"old-weaver","height":1.62,"walk":0.79,"kinds":["woman","merchant","pilgrim"]},
+    {"id":"goose-girl","height":1.44,"walk":0.63,"kinds":["child"]},
+    {"id":"carter-boy","height":1.27,"walk":0.55,"kinds":["child"]},
+    {"id":"shepherd-boy","height":1.15,"walk":0.48,"kinds":["child"]},
+    {"id":"watch-recruit","height":1.83,"walk":0.91,"kinds":["soldier"],"uniform":true},
+    {"id":"watch-mailed","height":1.96,"walk":0.98,"kinds":["soldier"],"uniform":true},
+    {"id":"watch-redbeard","height":1.84,"walk":0.93,"kinds":["soldier"],"uniform":true},
     {"id":"guard","height":1.8,"walk":0.8,"kinds":["soldier"],"uniform":true},
     {"id":"blackthorn-guard","height":2.06,"walk":0.86,"kinds":["knight"],"uniform":true}
   ]

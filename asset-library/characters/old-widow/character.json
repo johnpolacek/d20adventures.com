@@ -1,0 +1,13 @@
+{
+  "id": "old-widow",
+  "name": "Old widow",
+  "role": "Woman of the town",
+  "cast": [],
+  "party": false,
+  "height": 1.71,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/old-widow/front.webp",
+    "back": "/asset-library/characters/old-widow/back.webp"
+  }
+}

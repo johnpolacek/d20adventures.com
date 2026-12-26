@@ -113,7 +113,8 @@ export async function oneDraw(doc: Document): Promise<string | null> {
     const to = new Uint16Array(from.getCount() * 2)
     for (let i = 0; i < from.getCount(); i++) {
       const [u, v] = from.getElement(i, [0, 0])
-      if (Math.min(u, v) < -0.001 || Math.max(u, v) > 1.001) return `${prim.getMaterial()?.getName()} repeats its picture`
+      const over = RIM / 2 / tile.size // a thing cut out close may reach a dot or two past its picture, which the rim carries on
+      if (Math.min(u, v) < -over || Math.max(u, v) > 1 + over) return `${prim.getMaterial()?.getName()} repeats its picture`
       to[2 * i] = Math.round((65535 * (tile.x + u * tile.size)) / width)
       to[2 * i + 1] = Math.round((65535 * (tile.y + v * tile.size)) / height)
     }

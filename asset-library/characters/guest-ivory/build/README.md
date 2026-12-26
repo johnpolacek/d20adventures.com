@@ -1,6 +1,6 @@
 # Lady in ivory
 
-The guest in ivory at the masquerade in Welcome to Kordavos, one figure for three people. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
+The guest in ivory at the masquerade in Welcome to Kordavos, one figure for one person. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
 
 The front was painted from their own card, `public/stage/fixtures/welcome-to-kordavos/guest-ivory-front.webp`, and the other views from that.
 
@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
-Plays `guest-ivory`, `guest-ivory-3` and `guest-ivory-6` in `a-distraction`, `death-to-the-murderer`, `inside-the-ball`, `the-blackthorns` and `the-speech`.
+Plays `guest-ivory` in `a-distraction`, `death-to-the-murderer`, `inside-the-ball`, `the-blackthorns` and `the-speech`.
 
 To build again:
 
@@ -40,7 +40,6 @@ Two blind judges scored them beside `townswoman`, with names hidden and the orde
 
 Known faults:
 
-- The three are the same figure.
 - The veil is made solid, not see-through.
 - The shoes are blocky under the hem.
 - The hands are smooth close up, and the grip on the fan is loose.

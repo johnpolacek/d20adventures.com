@@ -258,12 +258,12 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Played look for `blackthorn-ballroom` ([shared interior plan for encounters 28 to 38](blackthorn-interiors.md), [Masquerade review and camera sheets](../asset-library/scorecards/environment-review.md#blackthorn-mansion-interiors-17-december-2026))
 - [x] Figure: A lady in ivory `guest-ivory` ([made for nothing](../asset-library/characters/guest-ivory/build/README.md))
 - [x] Figure: A gentleman in a sun mask `guest-gold` ([made for nothing](../asset-library/characters/guest-gold/build/README.md))
-- [x] Figure: A gentleman in a sun mask `guest-gold-2` ([made for nothing](../asset-library/characters/guest-gold/build/README.md))
-- [x] Figure: A lady in ivory `guest-ivory-3` ([made for nothing](../asset-library/characters/guest-ivory/build/README.md))
-- [x] Figure: A gentleman in a raven mask `guest-raven-4` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
-- [x] Figure: A lady in a crimson cloak `guest-crimson-5` ([made for nothing](../asset-library/characters/guest-crimson/build/README.md))
-- [x] Figure: A lady in ivory `guest-ivory-6` ([made for nothing](../asset-library/characters/guest-ivory/build/README.md))
-- [x] Figure: A gentleman in a raven mask `guest-raven-7` ([made for nothing](../asset-library/characters/guest-raven/build/README.md))
+- [x] Figure: A young man in an oak leaf mask `guest-oak` ([made for nothing](../asset-library/characters/guest-oak/build/README.md))
+- [x] Figure: An old lady in a swan mask `guest-swan` ([made for nothing](../asset-library/characters/guest-swan/build/README.md))
+- [x] Figure: A star reader in a gold mask `guest-sun` ([made for nothing](../asset-library/characters/guest-sun/build/README.md))
+- [x] Figure: A lady in a wolf mask `guest-wolf` ([made for nothing](../asset-library/characters/guest-wolf/build/README.md))
+- [x] Figure: An elf in a silver mask `bidder-silver` ([made for nothing](../asset-library/characters/bidder-silver/build/README.md))
+- [x] Figure: A young nobleman in a feathered mask `bidder-young-noble` ([made for nothing](../asset-library/characters/bidder-young-noble/build/README.md))
 - Figures from earlier: A lady in a crimson cloak, A gentleman in a raven mask
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/inside-the-ball&look=play`
 

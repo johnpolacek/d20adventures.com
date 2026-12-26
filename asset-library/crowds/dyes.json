@@ -35,5 +35,16 @@
   "bidder-noblewoman": [0.05, 0.62],
   "bidder-silver": [0.05, 0.84],
   "bidder-veiled": [0.05, 0.87],
-  "bidder-young-noble": [0.35, 0.86]
+  "bidder-young-noble": [0.35, 0.86],
+  "guest-sun": [0.105, 0.86],
+  "guest-swan": [0.1, 0.855],
+  "guest-oak": [0.08, 0.855],
+  "guest-wolf": [0.08, 0.78],
+  "old-widow": [0.13, 0.8],
+  "old-weaver": [0.09, 0.84],
+  "old-joiner": [0.26, 0.86],
+  "old-fisherman": [0.36, 0.835],
+  "goose-girl": [0.2, 0.84],
+  "carter-boy": [0.2, 0.815],
+  "shepherd-boy": [0.2, 0.81]
 }

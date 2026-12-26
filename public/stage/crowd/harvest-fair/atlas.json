@@ -9,7 +9,7 @@
    "vMax": 1,
    "aspect": 0.44336,
    "back": {
-    "layer": 21,
+    "layer": 31,
     "uMax": 0.9043,
     "vMax": 1,
     "aspect": 0.45215,
@@ -25,7 +25,7 @@
    "vMax": 1,
    "aspect": 0.44531,
    "back": {
-    "layer": 22,
+    "layer": 32,
     "uMax": 0.91211,
     "vMax": 1,
     "aspect": 0.45605,
@@ -41,7 +41,7 @@
    "vMax": 1,
    "aspect": 0.45117,
    "back": {
-    "layer": 23,
+    "layer": 33,
     "uMax": 0.92578,
     "vMax": 1,
     "aspect": 0.46289,
@@ -57,7 +57,7 @@
    "vMax": 1,
    "aspect": 0.46973,
    "back": {
-    "layer": 24,
+    "layer": 34,
     "uMax": 0.96289,
     "vMax": 1,
     "aspect": 0.48145,
@@ -73,7 +73,7 @@
    "vMax": 1,
    "aspect": 0.40625,
    "back": {
-    "layer": 25,
+    "layer": 35,
     "uMax": 0.83203,
     "vMax": 1,
     "aspect": 0.41602,
@@ -89,7 +89,7 @@
    "vMax": 1,
    "aspect": 0.38574,
    "back": {
-    "layer": 26,
+    "layer": 36,
     "uMax": 0.77344,
     "vMax": 1,
     "aspect": 0.38672,
@@ -105,7 +105,7 @@
    "vMax": 1,
    "aspect": 0.41504,
    "back": {
-    "layer": 27,
+    "layer": 37,
     "uMax": 0.84766,
     "vMax": 1,
     "aspect": 0.42383,
@@ -121,7 +121,7 @@
    "vMax": 1,
    "aspect": 0.4082,
    "back": {
-    "layer": 28,
+    "layer": 38,
     "uMax": 0.83203,
     "vMax": 1,
     "aspect": 0.41602,
@@ -137,7 +137,7 @@
    "vMax": 1,
    "aspect": 0.41211,
    "back": {
-    "layer": 29,
+    "layer": 39,
     "uMax": 0.83984,
     "vMax": 1,
     "aspect": 0.41992,
@@ -153,7 +153,7 @@
    "vMax": 1,
    "aspect": 0.42383,
    "back": {
-    "layer": 30,
+    "layer": 40,
     "uMax": 0.85352,
     "vMax": 1,
     "aspect": 0.42676,
@@ -169,7 +169,7 @@
    "vMax": 1,
    "aspect": 0.4375,
    "back": {
-    "layer": 31,
+    "layer": 41,
     "uMax": 0.88281,
     "vMax": 1,
     "aspect": 0.44141,
@@ -185,7 +185,7 @@
    "vMax": 1,
    "aspect": 0.33496,
    "back": {
-    "layer": 32,
+    "layer": 42,
     "uMax": 0.67383,
     "vMax": 1,
     "aspect": 0.33691,
@@ -201,7 +201,7 @@
    "vMax": 1,
    "aspect": 0.37012,
    "back": {
-    "layer": 33,
+    "layer": 43,
     "uMax": 0.74414,
     "vMax": 1,
     "aspect": 0.37207,
@@ -217,7 +217,7 @@
    "vMax": 1,
    "aspect": 0.39355,
    "back": {
-    "layer": 34,
+    "layer": 44,
     "uMax": 0.7832,
     "vMax": 1,
     "aspect": 0.3916,
@@ -233,7 +233,7 @@
    "vMax": 1,
    "aspect": 0.375,
    "back": {
-    "layer": 35,
+    "layer": 45,
     "uMax": 0.75586,
     "vMax": 1,
     "aspect": 0.37793,
@@ -249,7 +249,7 @@
    "vMax": 1,
    "aspect": 0.39355,
    "back": {
-    "layer": 36,
+    "layer": 46,
     "uMax": 0.79883,
     "vMax": 1,
     "aspect": 0.39941,
@@ -265,7 +265,7 @@
    "vMax": 1,
    "aspect": 0.45313,
    "back": {
-    "layer": 37,
+    "layer": 47,
     "uMax": 0.91992,
     "vMax": 1,
     "aspect": 0.45996,
@@ -281,7 +281,7 @@
    "vMax": 1,
    "aspect": 0.39551,
    "back": {
-    "layer": 38,
+    "layer": 48,
     "uMax": 0.8125,
     "vMax": 1,
     "aspect": 0.40625,
@@ -297,7 +297,7 @@
    "vMax": 0.91602,
    "aspect": 0.54584,
    "back": {
-    "layer": 39,
+    "layer": 49,
     "uMax": 1,
     "vMax": 0.91211,
     "aspect": 0.54818,
@@ -305,15 +305,175 @@
    }
   },
   {
+   "id": "old-fisherman",
+   "body": 1.64,
+   "frac": 1,
+   "layer": 19,
+   "uMax": 0.76953,
+   "vMax": 1,
+   "aspect": 0.38477,
+   "back": {
+    "layer": 50,
+    "uMax": 0.79297,
+    "vMax": 1,
+    "aspect": 0.39648,
+    "frac": 1
+   }
+  },
+  {
+   "id": "old-joiner",
+   "body": 1.8,
+   "frac": 1,
+   "layer": 20,
+   "uMax": 0.78516,
+   "vMax": 1,
+   "aspect": 0.39258,
+   "back": {
+    "layer": 51,
+    "uMax": 0.80664,
+    "vMax": 1,
+    "aspect": 0.40332,
+    "frac": 1
+   }
+  },
+  {
+   "id": "old-widow",
+   "body": 1.71,
+   "frac": 1,
+   "layer": 21,
+   "uMax": 0.65625,
+   "vMax": 1,
+   "aspect": 0.32813,
+   "back": {
+    "layer": 52,
+    "uMax": 0.65625,
+    "vMax": 1,
+    "aspect": 0.32813,
+    "frac": 1
+   }
+  },
+  {
+   "id": "old-weaver",
+   "body": 1.62,
+   "frac": 1,
+   "layer": 22,
+   "uMax": 0.64648,
+   "vMax": 1,
+   "aspect": 0.32324,
+   "back": {
+    "layer": 53,
+    "uMax": 0.65234,
+    "vMax": 1,
+    "aspect": 0.32617,
+    "frac": 1
+   }
+  },
+  {
+   "id": "goose-girl",
+   "body": 1.44,
+   "frac": 1,
+   "layer": 23,
+   "uMax": 0.76563,
+   "vMax": 1,
+   "aspect": 0.38281,
+   "back": {
+    "layer": 54,
+    "uMax": 0.76758,
+    "vMax": 1,
+    "aspect": 0.38379,
+    "frac": 1
+   }
+  },
+  {
+   "id": "carter-boy",
+   "body": 1.27,
+   "frac": 1,
+   "layer": 24,
+   "uMax": 0.72461,
+   "vMax": 1,
+   "aspect": 0.3623,
+   "back": {
+    "layer": 55,
+    "uMax": 0.74609,
+    "vMax": 1,
+    "aspect": 0.37305,
+    "frac": 1
+   }
+  },
+  {
+   "id": "shepherd-boy",
+   "body": 1.15,
+   "frac": 1,
+   "layer": 25,
+   "uMax": 0.74805,
+   "vMax": 1,
+   "aspect": 0.37402,
+   "back": {
+    "layer": 56,
+    "uMax": 0.75781,
+    "vMax": 1,
+    "aspect": 0.37891,
+    "frac": 1
+   }
+  },
+  {
+   "id": "watch-recruit",
+   "body": 1.83,
+   "frac": 1,
+   "layer": 26,
+   "uMax": 0.72852,
+   "vMax": 1,
+   "aspect": 0.36426,
+   "back": {
+    "layer": 57,
+    "uMax": 0.74805,
+    "vMax": 1,
+    "aspect": 0.37402,
+    "frac": 1
+   }
+  },
+  {
+   "id": "watch-mailed",
+   "body": 1.96,
+   "frac": 1,
+   "layer": 27,
+   "uMax": 0.83594,
+   "vMax": 1,
+   "aspect": 0.41797,
+   "back": {
+    "layer": 58,
+    "uMax": 0.83984,
+    "vMax": 1,
+    "aspect": 0.41992,
+    "frac": 1
+   }
+  },
+  {
+   "id": "watch-redbeard",
+   "body": 1.84,
+   "frac": 1,
+   "layer": 28,
+   "uMax": 0.89258,
+   "vMax": 1,
+   "aspect": 0.44629,
+   "back": {
+    "layer": 59,
+    "uMax": 0.89844,
+    "vMax": 1,
+    "aspect": 0.44922,
+    "frac": 1
+   }
+  },
+  {
    "id": "guard",
    "body": 1.8,
    "frac": 1,
-   "layer": 19,
+   "layer": 29,
    "uMax": 0.91406,
    "vMax": 1,
    "aspect": 0.45703,
    "back": {
-    "layer": 40,
+    "layer": 60,
     "uMax": 0.93164,
     "vMax": 1,
     "aspect": 0.46582,
@@ -324,12 +484,12 @@
    "id": "blackthorn-guard",
    "body": 2.06,
    "frac": 1,
-   "layer": 20,
+   "layer": 30,
    "uMax": 0.81641,
    "vMax": 1,
    "aspect": 0.4082,
    "back": {
-    "layer": 41,
+    "layer": 61,
     "uMax": 0.84766,
     "vMax": 1,
     "aspect": 0.42383,
@@ -345,7 +505,9 @@
    "oak-warden": 1,
    "patron-traveller": 1,
    "patron-sailor": 1,
-   "patron-farmer": 1
+   "patron-farmer": 1,
+   "old-fisherman": 1,
+   "old-joiner": 1
   },
   "porter": {
    "townsman": 1,
@@ -353,7 +515,8 @@
    "teamster": 1,
    "patron-sailor": 1,
    "dockworker-b": 1,
-   "patron-farmer": 1
+   "patron-farmer": 1,
+   "old-fisherman": 1
   },
   "merchant": {
    "townsman": 1,
@@ -361,14 +524,18 @@
    "townswoman": 1,
    "reader-scholar": 1,
    "festival-dyer": 1,
-   "patron-merchant": 1
+   "patron-merchant": 1,
+   "old-joiner": 1,
+   "old-widow": 1,
+   "old-weaver": 1
   },
   "packer": {
    "teamster-tunic": 1,
    "teamster": 1,
    "merchant": 1,
    "dockworker-b": 1,
-   "patron-farmer": 1
+   "patron-farmer": 1,
+   "old-joiner": 1
   },
   "woman": {
    "townswoman": 1,
@@ -377,7 +544,9 @@
    "dockworker-b": 1,
    "festival-dyer": 1,
    "festival-dancer": 1,
-   "festival-grandmother": 1
+   "festival-grandmother": 1,
+   "old-widow": 1,
+   "old-weaver": 1
   },
   "pilgrim": {
    "townswoman": 1,
@@ -385,14 +554,23 @@
    "oak-warden": 1,
    "patron-traveller": 1,
    "reader-scholar": 1,
-   "festival-grandmother": 1
+   "festival-grandmother": 1,
+   "old-fisherman": 1,
+   "old-widow": 1,
+   "old-weaver": 1
   },
   "child": {
    "festival-girl": 1,
    "urchin-a": 1,
-   "urchin-b": 1
+   "urchin-b": 1,
+   "goose-girl": 1,
+   "carter-boy": 1,
+   "shepherd-boy": 1
   },
   "soldier": {
+   "watch-recruit": 1,
+   "watch-mailed": 1,
+   "watch-redbeard": 1,
    "guard": 1
   },
   "knight": {
@@ -404,5 +582,5 @@
   1024
  ],
  "cols": 4,
- "rows": 6
+ "rows": 8
 }

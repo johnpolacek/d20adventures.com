@@ -4,9 +4,7 @@
     "name": "Gentleman in a raven mask",
     "role": "Guest at the masquerade",
     "cast": [
-      "guest-raven",
-      "guest-raven-4",
-      "guest-raven-7"
+      "guest-raven"
     ],
     "made": "2026-12-24",
     "speed": {

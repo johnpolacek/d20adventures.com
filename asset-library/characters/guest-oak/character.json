@@ -1,0 +1,15 @@
+{
+  "id": "guest-oak",
+  "name": "Young man in an oak leaf mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-oak"
+  ],
+  "party": false,
+  "height": 1.77,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-oak/front.webp",
+    "back": "/asset-library/characters/guest-oak/back.webp"
+  }
+}

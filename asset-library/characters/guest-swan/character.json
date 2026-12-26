@@ -1,0 +1,15 @@
+{
+  "id": "guest-swan",
+  "name": "Old lady in a swan mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-swan"
+  ],
+  "party": false,
+  "height": 1.72,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-swan/front.webp",
+    "back": "/asset-library/characters/guest-swan/back.webp"
+  }
+}

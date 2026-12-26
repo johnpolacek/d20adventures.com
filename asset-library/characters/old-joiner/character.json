@@ -1,0 +1,13 @@
+{
+  "id": "old-joiner",
+  "name": "Old joiner",
+  "role": "Craftsman of the town",
+  "cast": [],
+  "party": false,
+  "height": 1.8,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/old-joiner/front.webp",
+    "back": "/asset-library/characters/old-joiner/back.webp"
+  }
+}

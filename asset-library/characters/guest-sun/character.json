@@ -1,0 +1,15 @@
+{
+  "id": "guest-sun",
+  "name": "Star reader in a sun mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-sun"
+  ],
+  "party": false,
+  "height": 1.84,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-sun/front.webp",
+    "back": "/asset-library/characters/guest-sun/back.webp"
+  }
+}

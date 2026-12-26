@@ -1,6 +1,6 @@
 # Gentleman in a raven mask
 
-The guest in the raven mask at the masquerade in Welcome to Kordavos, one figure for three people. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
+The guest in the raven mask at the masquerade in Welcome to Kordavos, one figure for one person. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
 
 The front was painted from their own card, `public/stage/fixtures/welcome-to-kordavos/guest-raven-front.webp`, and the other views from that.
 
@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
-Plays `guest-raven`, `guest-raven-4` and `guest-raven-7` in `a-distraction`, `entry-to-the-ball`, `inside-the-ball` and `the-lady-and-the-bishop`.
+Plays `guest-raven` in `a-distraction`, `entry-to-the-ball`, `inside-the-ball` and `the-lady-and-the-bishop`.
 
 To build again:
 
@@ -40,7 +40,6 @@ Two blind judges scored them beside `townsman`, a figure from a paid model maker
 
 Known faults:
 
-- The three are the same figure.
 - The hands are paler than the wrists and smooth close up.
 - The coat has long painted streaks down its back.
 - The face does not move in speech.

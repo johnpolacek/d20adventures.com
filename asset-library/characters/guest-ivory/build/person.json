@@ -4,9 +4,7 @@
     "name": "Lady in ivory",
     "role": "Guest at the masquerade",
     "cast": [
-      "guest-ivory",
-      "guest-ivory-3",
-      "guest-ivory-6"
+      "guest-ivory"
     ],
     "made": "2026-12-24",
     "speed": {

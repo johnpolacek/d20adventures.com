@@ -1,0 +1,15 @@
+{
+  "id": "guest-wolf",
+  "name": "Lady in a wolf mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-wolf"
+  ],
+  "party": false,
+  "height": 1.77,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/guest-wolf/front.webp",
+    "back": "/asset-library/characters/guest-wolf/back.webp"
+  }
+}

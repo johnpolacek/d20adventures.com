@@ -7,8 +7,8 @@ John picked the design. The front was painted from the words in `prompts/front.t
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `lod0.glb` | 53,000 | 2.64 MB | 4096 | `4238496369bdb47172a8d616bed53d5248a3a109ef2c5496eaf1413041eced62` |
-| `lod1.glb` | 19,700 | 0.99 MB | 2048 | `2af1ea314b61314e9de5569478ff82aef4e8c74bc7fed43aef85c7ba43000655` |
-| `lod2.glb` | 5,839 | 0.35 MB | 512 | `2c4c63d25ac2854ed6dbc455e55906a75c6990cddf9bb63a37227200205d0290` |
+| `lod1.glb` | 19,700 | 1.27 MB | 2048 | `408bc032ed9b8759594771fecd5dd9294ac9de2b5c5d00b6ecce0030d93f0309` |
+| `lod2.glb` | 5,839 | 0.39 MB | 512 | `d6b76e8a9307ca4ec3b4b20feb44b699c7653a0091df66a334ecc613a0b4b6a7` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
@@ -37,7 +37,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/watch-redbe
 | Arms | 17 over a limit, at the shoulders in most clips |
 | Legs | 2 over a limit: a 27.4° kink where Run repeats and the hips go 12.1 cm below the ground in Fall |
 | In the game light | Looked at near and far, from four sides, in Idle, Walk, Run, Hit and Talk |
-| In play | Not yet seen in a crowd |
+| In play | Seen in the crowds of The Gates of Kordavos and Vengeance of the Blackthorn |
 
 Two blind judges scored him beside `townsman`, a figure from a paid model maker, with names hidden and the order swapped. The first put him ahead, 68% sure, with 7.5, 6.5, 7, 6, 7 for face, body, clothes, hands and finish against 6.5, 7.5, 6.5, 6.5, 6.5. The second put him ahead, 75% sure, with 8, 6.5, 7, 6, 7 against 6, 7, 6.5, 6, 6.
 

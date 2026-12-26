@@ -1,0 +1,67 @@
+{
+  "id": "guest-sun",
+  "name": "Star reader in a sun mask",
+  "role": "Guest at the masquerade",
+  "cast": [
+    "guest-sun"
+  ],
+  "party": false,
+  "height": 1.84,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 55999,
+    "cost": 0,
+    "made": "2026-12-25",
+    "built": "2026-12-25"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.91
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.68
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 55999,
+      "megabytes": 2.42,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20600,
+      "megabytes": 1.15,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 6090,
+      "megabytes": 0.4,
+      "texture": 512
+    }
+  ]
+}

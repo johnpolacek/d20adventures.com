@@ -1,0 +1,13 @@
+{
+  "id": "old-weaver",
+  "name": "Old weaver",
+  "role": "Woman of the town",
+  "cast": [],
+  "party": false,
+  "height": 1.62,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/old-weaver/front.webp",
+    "back": "/asset-library/characters/old-weaver/back.webp"
+  }
+}

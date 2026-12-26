@@ -235,7 +235,7 @@ Other names mend other places, each with a shared prompt of its own:
 | Name | What it mends |
 |---|---|
 | `neck-left`, `neck-right` | The jaw, the underside of a beard, the neck and the collar from beside them. With a hood, its rim too. Give these to everyone |
-| `chin` | The chin and the throat of someone with no beard, from ahead and a little below. The shade painted under a chin otherwise lands on it and looks like stubble. For every woman and child |
+| `chin` | The chin and the throat of someone with no beard, from ahead and a little below. The shade painted under a chin otherwise lands on it and looks like stubble. For every woman and child. If it leaves specks or a change of tone at the side of the neck, give it `"r": [30, 48]` |
 | `crown` | The top of the hair from above, which no picture sees. For everyone with bare hair, never for a hat, a hood or a bald head |
 | `nape` | Long hair behind the neck, from behind: a band under a hat’s brim, a grey patch by a ponytail |
 | `skirt-front`, `skirt-back`, `skirt-left`, `skirt-right` | A long gown or robe from the waist down, painted again as real cloth in place of streaks. Say its colour in `prompts/touch-skirt-front.txt` and the other three |

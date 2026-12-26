@@ -3,8 +3,7 @@
   "name": "Lady in a crimson cloak",
   "role": "Guest at the masquerade",
   "cast": [
-    "guest-crimson",
-    "guest-crimson-5"
+    "guest-crimson"
   ],
   "party": false,
   "height": 1.68,

@@ -42,11 +42,15 @@ const guest = (id: string, at: V2, facing: Facing) => {
     "guest-ivory": ["A lady in ivory", 1.72],
     "guest-raven": ["A gentleman in a raven mask", 1.85],
     "guest-gold": ["A gentleman in a sun mask", 1.76],
+    "guest-oak": ["A young man in an oak leaf mask", 1.77],
+    "guest-swan": ["An old lady in a swan mask", 1.72],
+    "guest-sun": ["A star reader in a gold mask", 1.84],
+    "guest-wolf": ["A lady in a wolf mask", 1.77],
+    "bidder-silver": ["An elf in a silver mask", 1.76],
+    "bidder-young-noble": ["A young nobleman in a feathered mask", 1.78],
   }
   return member(id, look[id][0], "Masked guest", look[id][1], id, at, facing)
 }
-// The same four costumes again, further off, so the near floor is full of masks rather than the crowd's plain figures.
-const moreGuests = (spots: [string, V2, Facing][]) => spots.map(([g, at, facing], i) => ({ ...guest(g, at, facing), id: `${g}-${i + 2}` }))
 const astridBall = (at: V2, facing: Facing) => member("astrid-blackthorn", "Lady Astrid Blackthorn", "Lady of the house", 1.78, "astrid-ball", at, facing)
 const thaddeus = (at: V2, facing: Facing, extra: Obj = {}) => member("thaddeus-blackthorn", "Lord Thaddeus Blackthorn", "Lord of the house", 1.88, "thaddeus-blackthorn", at, facing, extra)
 
@@ -318,14 +322,12 @@ const GUESTS = [
   guest("guest-raven", [-1.6, 0.6], [-2.6, 1.2]),
   guest("guest-ivory", [2.6, -0.8], [3.4, 0.2]),
   guest("guest-gold", [3.4, 0.2], [2.6, -0.8]),
-  ...moreGuests([
-    ["guest-gold", [-4.4, -2.6], [-3.6, -3.4]],
-    ["guest-ivory", [-3.6, -3.4], [-4.4, -2.6]],
-    ["guest-raven", [1.2, -4.8], [0.4, -5.4]],
-    ["guest-crimson", [0.4, -5.4], [1.2, -4.8]],
-    ["guest-ivory", [4.6, -6.4], [0, -20]],
-    ["guest-raven", [-1.8, -7.6], [0, -20]],
-  ]),
+  guest("guest-oak", [-4.4, -2.6], [-3.6, -3.4]),
+  guest("guest-swan", [-3.6, -3.4], [-4.4, -2.6]),
+  guest("guest-sun", [1.2, -4.8], [0.4, -5.4]),
+  guest("guest-wolf", [0.4, -5.4], [1.2, -4.8]),
+  guest("bidder-silver", [4.6, -6.4], [0, -20]),
+  guest("bidder-young-noble", [-1.8, -7.6], [0, -20]),
 ]
 staging(
   "inside-the-ball",

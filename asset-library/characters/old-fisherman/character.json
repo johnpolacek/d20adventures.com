@@ -1,0 +1,13 @@
+{
+  "id": "old-fisherman",
+  "name": "Old fisherman",
+  "role": "Man of the river, in the town and on the quay",
+  "cast": [],
+  "party": false,
+  "height": 1.64,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/old-fisherman/front.webp",
+    "back": "/asset-library/characters/old-fisherman/back.webp"
+  }
+}

@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Seated.
 
-Plays `bidder-young-noble` in `a-relic-of-old-valkara` (sitting), `the-auction-begins` (sitting) and `the-winning-bid` (sitting).
+Plays `bidder-young-noble` in `a-relic-of-old-valkara` (sitting), `the-auction-begins` (sitting), `the-winning-bid` (sitting), `inside-the-ball` and `a-distraction`.
 
 To build again:
 

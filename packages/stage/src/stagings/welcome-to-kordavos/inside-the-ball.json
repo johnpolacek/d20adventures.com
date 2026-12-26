@@ -157,90 +157,90 @@
       ]
     },
     {
-      "id": "guest-gold-2",
-      "name": "A gentleman in a sun mask",
+      "id": "guest-oak",
+      "name": "A young man in an oak leaf mask",
+      "role": "Masked guest",
+      "height": 1.77,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/guest-oak-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/guest-oak-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-oak-portrait.jpg"
+      },
+      "at": [
+        -4.4,
+        -2.6
+      ],
+      "facing": [
+        -3.6,
+        -3.4
+      ]
+    },
+    {
+      "id": "guest-swan",
+      "name": "An old lady in a swan mask",
+      "role": "Masked guest",
+      "height": 1.72,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/guest-swan-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/guest-swan-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-swan-portrait.jpg"
+      },
+      "at": [
+        -3.6,
+        -3.4
+      ],
+      "facing": [
+        -4.4,
+        -2.6
+      ]
+    },
+    {
+      "id": "guest-sun",
+      "name": "A star reader in a gold mask",
+      "role": "Masked guest",
+      "height": 1.84,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/guest-sun-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/guest-sun-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-sun-portrait.jpg"
+      },
+      "at": [
+        1.2,
+        -4.8
+      ],
+      "facing": [
+        0.4,
+        -5.4
+      ]
+    },
+    {
+      "id": "guest-wolf",
+      "name": "A lady in a wolf mask",
+      "role": "Masked guest",
+      "height": 1.77,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/guest-wolf-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/guest-wolf-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-wolf-portrait.jpg"
+      },
+      "at": [
+        0.4,
+        -5.4
+      ],
+      "facing": [
+        1.2,
+        -4.8
+      ]
+    },
+    {
+      "id": "bidder-silver",
+      "name": "An elf in a silver mask",
       "role": "Masked guest",
       "height": 1.76,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-gold-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-gold-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-gold-portrait.jpg"
-      },
-      "at": [
-        -4.4,
-        -2.6
-      ],
-      "facing": [
-        -3.6,
-        -3.4
-      ]
-    },
-    {
-      "id": "guest-ivory-3",
-      "name": "A lady in ivory",
-      "role": "Masked guest",
-      "height": 1.72,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-ivory-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-ivory-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-ivory-portrait.jpg"
-      },
-      "at": [
-        -3.6,
-        -3.4
-      ],
-      "facing": [
-        -4.4,
-        -2.6
-      ]
-    },
-    {
-      "id": "guest-raven-4",
-      "name": "A gentleman in a raven mask",
-      "role": "Masked guest",
-      "height": 1.85,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-raven-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-raven-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-raven-portrait.jpg"
-      },
-      "at": [
-        1.2,
-        -4.8
-      ],
-      "facing": [
-        0.4,
-        -5.4
-      ]
-    },
-    {
-      "id": "guest-crimson-5",
-      "name": "A lady in a crimson cloak",
-      "role": "Masked guest",
-      "height": 1.68,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-crimson-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-crimson-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-crimson-portrait.jpg"
-      },
-      "at": [
-        0.4,
-        -5.4
-      ],
-      "facing": [
-        1.2,
-        -4.8
-      ]
-    },
-    {
-      "id": "guest-ivory-6",
-      "name": "A lady in ivory",
-      "role": "Masked guest",
-      "height": 1.72,
-      "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-ivory-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-ivory-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-ivory-portrait.jpg"
+        "front": "/stage/fixtures/welcome-to-kordavos/bidder-silver-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/bidder-silver-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/bidder-silver-portrait.jpg"
       },
       "at": [
         4.6,
@@ -252,14 +252,14 @@
       ]
     },
     {
-      "id": "guest-raven-7",
-      "name": "A gentleman in a raven mask",
+      "id": "bidder-young-noble",
+      "name": "A young nobleman in a feathered mask",
       "role": "Masked guest",
-      "height": 1.85,
+      "height": 1.78,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/guest-raven-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/guest-raven-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/guest-raven-portrait.jpg"
+        "front": "/stage/fixtures/welcome-to-kordavos/bidder-young-noble-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/bidder-young-noble-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/bidder-young-noble-portrait.jpg"
       },
       "at": [
         -1.8,

@@ -11,10 +11,10 @@ Who fills each scene of Welcome to Kordavos, what is still missing, and which th
 
 | Who | For | Status | Thread |
 | --- | --- | --- | --- |
-| Watch guards: `watch-recruit`, `watch-mailed`, `watch-redbeard` | The Gates, Vengeance of the Blackthorn | Built, waiting for John's look | City Watch crowd figures |
-| Children: `carter-boy`, `goose-girl`, `shepherd-boy` | Every town crowd | Built, waiting for John's look | Kordavos children figures |
-| Four masked guests | Inside the Ball, A Distraction: 10 guests on the cast share 4 bodies | John picked `guest-sun`, `guest-swan`, `guest-oak` and `guest-wolf`. Being painted and built | Kordavos crowds and scene figures, 2026-12-25 |
-| Old men, old women | Town and river crowds: `reader-scholar` and `festival-grandmother` are the only two | John picked `old-fisherman`, `old-joiner`, `old-widow` and `old-weaver`. Being painted and built | Kordavos crowds and scene figures, 2026-12-25 |
+| Watch guards: `watch-recruit`, `watch-mailed`, `watch-redbeard` | The Gates, Vengeance of the Blackthorn | Done 2026-12-25. In the town crowd | City Watch crowd figures |
+| Children: `carter-boy`, `goose-girl`, `shepherd-boy` | Every town crowd | Done 2026-12-25. In the town and river crowds | Kordavos children figures |
+| Four masked guests | Inside the Ball, A Distraction: 10 guests on the cast share 4 bodies | Done 2026-12-25. `guest-sun`, `guest-swan`, `guest-oak` and `guest-wolf` are in both crowds and take four repeats on the cast. `bidder-silver` and `bidder-young-noble` take the other two | Kordavos crowds and scene figures, 2026-12-25 |
+| Old men, old women | Town and river crowds: `reader-scholar` and `festival-grandmother` are the only two | Done 2026-12-25. `old-fisherman`, `old-joiner`, `old-widow` and `old-weaver` are in both crowds | Kordavos crowds and scene figures, 2026-12-25 |
 | Masked bidders | The three auction scenes: townsfolk in aprons stood in the gallery | Done 2026-12-25. Twelve masked figures we had fill the gallery, in dyed clothes. Nobody new was painted | Kordavos crowds and scene figures, 2026-12-25 |
 
 The candidates are in `~/Desktop/d20-asset-library/kordavos-crowd-candidates`.

@@ -4,8 +4,7 @@
     "name": "Lady in a crimson cloak",
     "role": "Guest at the masquerade",
     "cast": [
-      "guest-crimson",
-      "guest-crimson-5"
+      "guest-crimson"
     ],
     "made": "2026-12-24",
     "speed": {

@@ -7,8 +7,8 @@ John chose the design from pictures. There was no card before, so the front was 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `lod0.glb` | 53,000 | 2.44 MB | 4096 | `d4d7f61927894bba672f34f22e184cee9d3549805c28539a28d492e288d8544d` |
-| `lod1.glb` | 19,699 | 0.95 MB | 2048 | `40ad9ef5ed76e3965fd9bc3ba783336465f9b723071c9a142b81830b49ca603d` |
-| `lod2.glb` | 5,839 | 0.36 MB | 512 | `4d4ff760b1e9879d717d2a90f623e0ff01d77383be06b8c135bbaddcab13ece6` |
+| `lod1.glb` | 19,699 | 1.20 MB | 2048 | `da489cc41e16acd0b0c39cbbba3d0a33f89f5767b85cb7fea988bc20eb0da41f` |
+| `lod2.glb` | 5,839 | 0.38 MB | 512 | `7f2a70dcadcf4f6ed8089e441459701ea2b2124dc52dc617342c60a22a2c0bd0` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall. The feet keep pace at 0.63 m/s in Walk.
 
@@ -35,7 +35,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/goose-girl/
 | Arms | 14 over a limit, most of them at the shoulders. `festival-girl` has 13 |
 | Legs | 6 over a limit, a 19.1° kink where Run repeats and Fall 7.6 cm under the ground among them |
 | Head against the pictures | Within 0.2 mm from the front and 0.3 mm from the side, at the middle of all places measured |
-| Under the game's light | Seen near, far and moving on the asset page, not yet in a crowd |
+| Under the game's light | Seen near, far and moving on the asset page, and in the crowds of The Harvest Festival and Clan Conflict |
 
 One blind judge scored the three children of Kordavos beside `festival-girl`, with names hidden and the order drawn by lot. This one came first of four, 80% sure: 9, 8, 8, 6, 8 for face, body, clothes, hands and finish. `festival-girl` came third with 7, 7, 8, 5, 6. The judge said all four pass in a crowd.
 

@@ -21,6 +21,13 @@
     {"id":"festival-girl","height":1.29,"walk":0.55,"kinds":["child"]},
     {"id":"urchin-a","height":0.95,"walk":0.37,"kinds":["child"]},
     {"id":"urchin-b","height":0.95,"walk":0.37,"kinds":["child"]},
+    {"id":"old-fisherman","height":1.64,"walk":0.79,"kinds":["porter","traveler","pilgrim"]},
+    {"id":"old-joiner","height":1.8,"walk":0.89,"kinds":["merchant","packer","traveler"]},
+    {"id":"old-widow","height":1.71,"walk":0.84,"kinds":["woman","merchant","pilgrim"]},
+    {"id":"old-weaver","height":1.62,"walk":0.79,"kinds":["woman","merchant","pilgrim"]},
+    {"id":"goose-girl","height":1.44,"walk":0.63,"kinds":["child"]},
+    {"id":"carter-boy","height":1.27,"walk":0.55,"kinds":["child"]},
+    {"id":"shepherd-boy","height":1.15,"walk":0.48,"kinds":["child"]},
     {"id":"raskov-guard","height":1.85,"walk":0.93,"kinds":["soldier"],"uniform":true}
   ]
 }

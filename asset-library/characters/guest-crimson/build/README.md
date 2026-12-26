@@ -1,6 +1,6 @@
 # Lady in a crimson cloak
 
-The guest in crimson at the masquerade in Welcome to Kordavos, one figure for two people. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
+The guest in crimson at the masquerade in Welcome to Kordavos, one figure for one person. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
 
 The front was painted from their own card, `public/stage/fixtures/welcome-to-kordavos/guest-crimson-front.webp`, and the other views from that.
 
@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
-Plays `guest-crimson` and `guest-crimson-5` in `a-distraction`, `entry-to-the-ball`, `inside-the-ball` and `the-lady-and-the-bishop`.
+Plays `guest-crimson` in `a-distraction`, `entry-to-the-ball`, `inside-the-ball` and `the-lady-and-the-bishop`.
 
 To build again:
 
@@ -40,7 +40,6 @@ Two blind judges scored them beside `townswoman`, with names hidden and the orde
 
 Known faults:
 
-- The two are the same figure.
 - Her gloves are smooth clay close up, with no seams.
 - The closed fan is a plain flat piece in a loose grip.
 - A pale edge of skin shows on top of the cape beside her neck.

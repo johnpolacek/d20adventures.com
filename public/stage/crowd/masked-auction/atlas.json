@@ -9,7 +9,7 @@
    "vMax": 1,
    "aspect": 0.48438,
    "back": {
-    "layer": 13,
+    "layer": 17,
     "uMax": 0.94727,
     "vMax": 1,
     "aspect": 0.47363,
@@ -25,7 +25,7 @@
    "vMax": 1,
    "aspect": 0.49512,
    "back": {
-    "layer": 14,
+    "layer": 18,
     "uMax": 1,
     "vMax": 0.99805,
     "aspect": 0.50098,
@@ -41,7 +41,7 @@
    "vMax": 1,
    "aspect": 0.38281,
    "back": {
-    "layer": 15,
+    "layer": 19,
     "uMax": 0.75,
     "vMax": 1,
     "aspect": 0.375,
@@ -57,7 +57,7 @@
    "vMax": 1,
    "aspect": 0.40625,
    "back": {
-    "layer": 16,
+    "layer": 20,
     "uMax": 0.81445,
     "vMax": 1,
     "aspect": 0.40723,
@@ -73,7 +73,7 @@
    "vMax": 1,
    "aspect": 0.40723,
    "back": {
-    "layer": 17,
+    "layer": 21,
     "uMax": 0.81836,
     "vMax": 1,
     "aspect": 0.40918,
@@ -89,7 +89,7 @@
    "vMax": 1,
    "aspect": 0.32422,
    "back": {
-    "layer": 18,
+    "layer": 22,
     "uMax": 0.65234,
     "vMax": 1,
     "aspect": 0.32617,
@@ -105,7 +105,7 @@
    "vMax": 1,
    "aspect": 0.37891,
    "back": {
-    "layer": 19,
+    "layer": 23,
     "uMax": 0.75977,
     "vMax": 1,
     "aspect": 0.37988,
@@ -121,7 +121,7 @@
    "vMax": 1,
    "aspect": 0.46094,
    "back": {
-    "layer": 20,
+    "layer": 24,
     "uMax": 0.92578,
     "vMax": 1,
     "aspect": 0.46289,
@@ -137,7 +137,7 @@
    "vMax": 1,
    "aspect": 0.38965,
    "back": {
-    "layer": 21,
+    "layer": 25,
     "uMax": 0.77344,
     "vMax": 1,
     "aspect": 0.38672,
@@ -153,7 +153,7 @@
    "vMax": 1,
    "aspect": 0.30371,
    "back": {
-    "layer": 22,
+    "layer": 26,
     "uMax": 0.60938,
     "vMax": 1,
     "aspect": 0.30469,
@@ -169,7 +169,7 @@
    "vMax": 1,
    "aspect": 0.30762,
    "back": {
-    "layer": 23,
+    "layer": 27,
     "uMax": 0.61523,
     "vMax": 1,
     "aspect": 0.30762,
@@ -185,7 +185,7 @@
    "vMax": 1,
    "aspect": 0.48535,
    "back": {
-    "layer": 24,
+    "layer": 28,
     "uMax": 1,
     "vMax": 0.97168,
     "aspect": 0.51457,
@@ -193,15 +193,79 @@
    }
   },
   {
+   "id": "guest-sun",
+   "body": 1.84,
+   "frac": 1,
+   "layer": 12,
+   "uMax": 0.75586,
+   "vMax": 1,
+   "aspect": 0.37793,
+   "back": {
+    "layer": 29,
+    "uMax": 0.76172,
+    "vMax": 1,
+    "aspect": 0.38086,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-swan",
+   "body": 1.72,
+   "frac": 1,
+   "layer": 13,
+   "uMax": 0.68945,
+   "vMax": 1,
+   "aspect": 0.34473,
+   "back": {
+    "layer": 30,
+    "uMax": 0.69141,
+    "vMax": 1,
+    "aspect": 0.3457,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-oak",
+   "body": 1.77,
+   "frac": 1,
+   "layer": 14,
+   "uMax": 0.76172,
+   "vMax": 1,
+   "aspect": 0.38086,
+   "back": {
+    "layer": 31,
+    "uMax": 0.7832,
+    "vMax": 1,
+    "aspect": 0.3916,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-wolf",
+   "body": 1.77,
+   "frac": 1,
+   "layer": 15,
+   "uMax": 0.67383,
+   "vMax": 1,
+   "aspect": 0.33691,
+   "back": {
+    "layer": 32,
+    "uMax": 0.67578,
+    "vMax": 1,
+    "aspect": 0.33789,
+    "frac": 1
+   }
+  },
+  {
    "id": "raskov-guard",
    "body": 1.85,
    "frac": 1,
-   "layer": 12,
+   "layer": 16,
    "uMax": 0.81641,
    "vMax": 1,
    "aspect": 0.4082,
    "back": {
-    "layer": 25,
+    "layer": 33,
     "uMax": 0.82227,
     "vMax": 1,
     "aspect": 0.41113,
@@ -216,7 +280,9 @@
    "bidder-blue": 1,
    "bidder-noblewoman": 1,
    "bidder-silver": 1,
-   "bidder-veiled": 1
+   "bidder-veiled": 1,
+   "guest-swan": 1,
+   "guest-wolf": 1
   },
   "merchant": {
    "guest-crimson": 1,
@@ -230,7 +296,11 @@
    "bidder-noblewoman": 1,
    "bidder-silver": 1,
    "bidder-veiled": 1,
-   "bidder-young-noble": 1
+   "bidder-young-noble": 1,
+   "guest-sun": 1,
+   "guest-swan": 1,
+   "guest-oak": 1,
+   "guest-wolf": 1
   },
   "pilgrim": {
    "guest-crimson": 1,
@@ -244,7 +314,11 @@
    "bidder-noblewoman": 1,
    "bidder-silver": 1,
    "bidder-veiled": 1,
-   "bidder-young-noble": 1
+   "bidder-young-noble": 1,
+   "guest-sun": 1,
+   "guest-swan": 1,
+   "guest-oak": 1,
+   "guest-wolf": 1
   },
   "traveler": {
    "guest-gold": 1,
@@ -252,7 +326,9 @@
    "bidder-beak": 1,
    "bidder-collector": 1,
    "bidder-merchant": 1,
-   "bidder-young-noble": 1
+   "bidder-young-noble": 1,
+   "guest-sun": 1,
+   "guest-oak": 1
   },
   "soldier": {
    "raskov-guard": 1
@@ -263,5 +339,5 @@
   1024
  ],
  "cols": 4,
- "rows": 4
+ "rows": 5
 }
