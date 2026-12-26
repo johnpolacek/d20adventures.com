@@ -38,6 +38,7 @@ hotspots:
     prompt: "Examine the iron-barred cell door, bargain with Captain Toma Kral for release, or test its brass tumbler lock"
     note: "Paying bail, talking Toma Kral down, picking the watchhouse lock (Thieves' Tools DC 15), or using Toma's cell key returns the party to where they were arrested (or back toward the Dragonbone Inn)."
     to: "the-dragonbone-inn"
+  # One grate with two ways out. Only one is ever offered: the inn before the docks are done, the Lower Districts after.
   - id: "drainGrate"
     at: [-2.84, 4.47]
     radius: 1.15
@@ -45,13 +46,27 @@ hotspots:
     kind: "exit"
     label: "Loose Sewer Drain Grate"
     prompt: "Lift the rusted drain grate and drop into the hidden sewer tunnel"
-    note: "A rusted iron grate wedged over a narrow drainage culvert leading out to the alley behind the Dragonbone Inn (before the docks) or straight into the Lower Districts (after the docks)."
-    to:
-      - "the-dragonbone-inn"
-      - "welcome-to-the-lower-districts"
+    note: "A rusted iron grate wedged over a narrow drainage culvert leading out to the alley behind the Dragonbone Inn."
+    to: "the-dragonbone-inn"
     hidden: true
     requires:
-      flag: "watchhouse.foundDrain"
+      all:
+        - flag: "watchhouse.foundDrain"
+        - notFlag: "docks.completed"
+  - id: "drainGrate"
+    at: [-2.84, 4.47]
+    radius: 1.15
+    height: 0.12
+    kind: "exit"
+    label: "Loose Sewer Drain Grate"
+    prompt: "Lift the rusted drain grate and drop into the hidden sewer tunnel"
+    note: "A rusted iron grate wedged over a narrow drainage culvert leading straight into the Lower Districts."
+    to: "welcome-to-the-lower-districts"
+    hidden: true
+    requires:
+      all:
+        - flag: "watchhouse.foundDrain"
+        - flag: "docks.completed"
 npcs:
   - id: "captain-toma-kral"
     side: "none"

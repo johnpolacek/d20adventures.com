@@ -409,11 +409,11 @@ export function SceneInspectorView({
                     Clickable Stage Hotspots ({encounter.hotspots.length})
                   </h3>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {encounter.hotspots.map((hs) => {
+                    {encounter.hotspots.map((hs, index) => {
                       const active = activeHotspotId === hs.id
                       return (
                         <button
-                          key={hs.id}
+                          key={`${hs.id}-${index}`}
                           type="button"
                           onClick={() => {
                             setActiveHotspotId(active ? null : hs.id)
@@ -830,11 +830,11 @@ function StudioFloorplanSvg({
         ))}
 
         {/* Hotspots */}
-        {hotspots.map((hs) => {
+        {hotspots.map((hs, index) => {
           const active = activeHotspotId === hs.id
           return (
             <g
-              key={hs.id}
+              key={`${hs.id}-${index}`}
               onClick={() => onSelectHotspot(active ? null : hs.id)}
               className="cursor-pointer"
             >

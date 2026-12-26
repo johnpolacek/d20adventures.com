@@ -359,10 +359,10 @@ function main() {
     cellBefore.map((h) => [h.id, h.kind, h.to]),
     [["cellDoor", "exit", "the-dragonbone-inn"]]
   )
-  // The drain comes up behind the inn until the docks are done, and reaches the Lower Districts only after.
+  // The drain comes up behind the inn until the docks are done, and only in the Lower Districts after.
   for (const [docksDone, drainTo] of [
     [false, "the-dragonbone-inn"],
-    [true, "the-dragonbone-inn or welcome-to-the-lower-districts"],
+    [true, "welcome-to-the-lower-districts"],
   ] as const) {
     const world = { flags: { "watchhouse.foundDrain": true, ...(docksDone ? { "docks.completed": true } : {}) } }
     const legal = watchhouse.transitions.filter((t) => evaluateCondition(world, t.requires))
