@@ -20,7 +20,7 @@ type Point = { x: number; z: number }
 // `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
 type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number; draws: number; triangles: number }
 type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null }
-export const crowdLimits = { mobile: 6, balanced: 40, high: 40, ultra: 48 }
+export const crowdLimits = { mobile: 6, balanced: 60, high: 60, ultra: 60 }
 // The draw calls a frame may hold, a little under the budget of 300. The crowd takes what the rest of the scene leaves.
 const FRAME_CALLS = 285
 const CROWD_CALLS = [12, 170]
