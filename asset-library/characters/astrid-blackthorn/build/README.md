@@ -6,11 +6,11 @@ The front was painted from her own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 62,000 | 2.15 MB | 4096 | `5fa26f3043307b7295eb6a2a65d7b9d852cc83ce958cb35977cecadce1aa7f47` |
-| `lod1.glb` | 22,399 | 0.90 MB | 2048 | `c2b64332b047d54cf445296d73e6a57a10368ba069df52a784c7cc37d65738d7` |
-| `lod2.glb` | 6,585 | 0.40 MB | 512 | `1213a61c6db1a035546d94e87846241d2c28dfe545748eee235b86e84bd93119` |
+| `lod0.glb` | 62,000 | 2.18 MB | 4096 | `92bc8b646354102cf23a60d06e7bb1de41546f95beccf68d4f08c8c279cf2df9` |
+| `lod1.glb` | 22,399 | 1.15 MB | 2048 | `dd8febad6506566d9d8269c81aad042f22affdc731a99a2251b4ac2535a03e26` |
+| `lod2.glb` | 6,585 | 0.45 MB | 512 | `0f039bbd4224a7f1dff7c10da9e85eb00a7fe678566ce9e82a0c4ad0b0a3afb2` |
 
-Clips: Idle, Walk, Talk, Run, Hit, Fall.
+Clips: Idle, Walk, Talk, Run, Hit, Fall, Combat Idle. Built again 2026-12-26 for Combat Idle, which also made `lod1` and `lod2` one draw each.
 
 Plays `astrid-blackthorn` in `a-distraction`, `an-invitation`, `big-empty`, `final-confrontation`, `forgotten-temple`, `into-the-catacombs`, `the-aftermath`, `the-beast-escapes`, `the-blackthorns`, `the-dust-settles`, `the-hunt-for-the-assassin`, `the-sealed-door`, `through-the-labyrinth` and `vengeance-of-the-blackthorn`.
 
@@ -28,7 +28,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/astrid-blac
 | --- | --- |
 | Mesh | Fails, 187 of 3,815 sampled faces folded. `townsman` has 142 of 3,930 |
 | Weights | Passes |
-| Clips | Passes, 6 clips |
+| Clips | Passes, 7 clips |
 | Weapons | Passes, with no weapon clips to check |
 | Review | Passes |
 | Arms | 6 over a limit, at the shoulders in most clips, as `merchant` and Barok are |

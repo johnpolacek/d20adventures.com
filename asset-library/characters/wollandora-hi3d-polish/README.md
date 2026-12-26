@@ -30,6 +30,12 @@ node --import tsx build.mjs
 node --import tsx verify.mjs
 ```
 
+`stance.mjs` adds Combat Idle to the exports on disk and changes nothing else in them. Run it after a build, or alone. The originals have since been given hair and new levels, so `build.mjs` stops at its hash check until it is given the ones it was made from. To make the stance again, run it on exports that lack the clip.
+
+```sh
+node --import tsx stance.mjs
+```
+
 The build checks the original hashes before fitting the landmarks. As elsewhere on the shelf the generated GLBs stay local. With the website running on port 3000, run the paired review from the repository root.
 
 ```sh

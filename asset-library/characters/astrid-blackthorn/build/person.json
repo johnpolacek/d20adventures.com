@@ -827,6 +827,9 @@
       ]
     }
   ],
+  "clips": {
+    "Combat Idle": "m2m/fighting-idle"
+  },
   "gear": [
     {
       "name": "sword",

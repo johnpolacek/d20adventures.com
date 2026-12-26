@@ -23,6 +23,7 @@
   "face": "close",
   "borrowed": {
     "Idle": "ual1:Idle_Loop",
+    "Combat Idle": "m2m/fighting-idle",
     "Walk": "m2m/walk-female",
     "Sneak": "ual1:Crouch_Fwd_Loop",
     "Run": "ual1:Jog_Fwd_Loop",
