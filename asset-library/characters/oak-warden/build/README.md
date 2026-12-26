@@ -9,8 +9,8 @@ He stands in the crowd across Welcome to Kordavos (`asset-library/crowds.ts`). H
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `lod0.glb` | 53,000 | 3.05 MB | 4096 | `23bfe8e6da095356b0c68278206af998745b5904be79a2071d123d9b665c6577` |
-| `lod1.glb` | 19,699 | 1.15 MB | 2048 | `2dca94385c14551cfa6dbeb34cbdd51de2c87f7067c82ee9c07077599ab0f2a5` |
-| `lod2.glb` | 5,840 | 0.36 MB | 512 | `7543ab8908fe681c2e838b58d39d379fd7981b018a9962caba21492f9da25e9a` |
+| `lod1.glb` | 19,699 | 1.39 MB | 2048 | `ac4dc2f8310116aa8847c703164ae97878964b5643ce56b941397379431d2302` |
+| `lod2.glb` | 5,840 | 0.40 MB | 512 | `0dbb281ad3504d191ac582785d4f58ec5ab37a15f6d50894d7844d28ebc11448` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 

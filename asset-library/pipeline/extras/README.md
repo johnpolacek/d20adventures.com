@@ -214,7 +214,7 @@ It takes 5 to 10 minutes on a busy 8 GB Mac. After a change, start later with `m
 6. `bake.py` lays the pictures on. Cloth that no picture saw is carried round from the front and back.
 7. `rig.py` sets 52 bones, shares the points among them, and adds the shared hands in the person's own skin tone.
 8. `view.py` draws every side of the body and the head to `<work>/view-body.png` and `view-head.png`.
-9. `moves.ts` puts on Idle, Walk, Talk, Run, Hit and Fall, and packs three levels. `shelf.py` registers them.
+9. `moves.ts` puts on Idle, Walk, Talk, Run, Hit and Fall, and packs three levels. In `lod1` and `lod2` it then makes the body, hands, gear and cloth one piece with one picture (`one-draw.ts`), so a person in a crowd is one draw call. `lod0` keeps its pieces. `shelf.py` registers them.
 
 For quick rounds use `FINE=2.2 KEEP=46000 SIZE=2048 LEVELS=1`, up to the rig.
 

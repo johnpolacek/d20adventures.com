@@ -7,8 +7,8 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `lod0.glb` | 65,000 | 2.49 MB | 4096 | `b79f7a16177ad1d4be7e8711364c262753fd272ebd2de8b205bb831161b7702a` |
-| `lod1.glb` | 23,800 | 1.03 MB | 2048 | `0f5a2f01bd3ac50e7249940027c9ab2bdd992ff8b588e85ce7a251edb7cb25ad` |
-| `lod2.glb` | 6,989 | 0.42 MB | 512 | `7225a1a112734e0ae08f89bf7176f24ffd33a42d06582f15de5c5d869fcb042e` |
+| `lod1.glb` | 23,800 | 1.31 MB | 2048 | `3604580a5bf2a46c685960fe0d440e84497feabf34d398eedcb2c51d8051ff28` |
+| `lod2.glb` | 6,989 | 0.46 MB | 512 | `d1c12b7b001a886d2781ee1182c4187c921efcf340a565609c37f9f1c69712d2` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 

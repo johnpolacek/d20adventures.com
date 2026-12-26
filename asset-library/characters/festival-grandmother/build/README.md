@@ -7,8 +7,8 @@ John chose her from a written idea. She has no card, so the front was painted fr
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `lod0.glb` | 56,000 | 2.77 MB | 4096 | `2100bbb11e3f77557205afe116ee059526cd1c0edff9d479a4552f55e351cb85` |
-| `lod1.glb` | 20,599 | 0.97 MB | 2048 | `a8184becbf44158d77789833600c2dd3e54aacaa4fc2f332b695ff2fcf398e8d` |
-| `lod2.glb` | 6,090 | 0.37 MB | 512 | `46febce394d1b2d90fe7f544ce31147b07a42f384317d57ac90a666d2aefb563` |
+| `lod1.glb` | 20,599 | 1.21 MB | 2048 | `ee4b42d24737251915f259a94e167c558772d236c2155faade4f6cb06d1fc2e4` |
+| `lod2.glb` | 6,090 | 0.40 MB | 512 | `24a82b9d3a003348407eea4bd73dccda8388bd923da0bf5a0090ae049d3d197d` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 

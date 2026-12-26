@@ -17,6 +17,7 @@
 
 import { existsSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
+import { apart } from "./extras/one-draw"
 import { gltfIO } from "./gltf"
 import { angle, type Mat, mul, posed, skinPoint } from "./pose"
 
@@ -236,7 +237,7 @@ async function checkFigure(id: string, only: Set<string> | null): Promise<Figure
   if (!pick) return null
 
   const io = await gltfIO()
-  const doc = await io.read(`${dir}/${pick.file}`)
+  const doc = apart(await io.read(`${dir}/${pick.file}`))
   const skin = doc.getRoot().listSkins()[0]
   const prim = doc
     .getRoot()

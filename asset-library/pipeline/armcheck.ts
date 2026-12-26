@@ -27,6 +27,7 @@
 
 import { readFile } from "node:fs/promises"
 import { type Accessor, type Animation, type Node } from "@gltf-transform/core"
+import { apart } from "./extras/one-draw"
 import { gltfIO } from "./gltf"
 import { pinch, pinchLines } from "./pinch"
 import { angle, elbowTwist, mul, posed as sampleClip, positionsAt, skinPoint } from "./pose"
@@ -47,7 +48,7 @@ async function main() {
   const lod = Number(process.argv.find((a) => a.startsWith("--lod="))?.slice(6) ?? 0)
   const { lods } = JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as { lods: { file: string }[] }
   if (!lods[lod]) throw new Error(`No LOD ${lod} for ${id}`)
-  const doc = await io.read(`${dir}/${lods[lod].file}`)
+  const doc = apart(await io.read(`${dir}/${lods[lod].file}`))
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin.listJoints()
   const bind = skin.getInverseBindMatrices()

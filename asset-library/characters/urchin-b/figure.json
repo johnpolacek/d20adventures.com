@@ -54,13 +54,13 @@
     {
       "file": "lod1.glb",
       "triangles": 20600,
-      "megabytes": 0.8,
+      "megabytes": 1.02,
       "texture": 2048
     },
     {
       "file": "lod2.glb",
       "triangles": 6090,
-      "megabytes": 0.36,
+      "megabytes": 0.38,
       "texture": 512
     }
   ]

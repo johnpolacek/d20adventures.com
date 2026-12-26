@@ -19,6 +19,7 @@
 // A foot is planted while it is within 3 cm of the lowest it goes in the clip.
 
 import { readFile } from "node:fs/promises"
+import { apart } from "./extras/one-draw"
 import { gltfIO } from "./gltf"
 import { type Gaits, gaitSpeed, plantedSpans } from "./gait"
 import { pinch, pinchLines } from "./pinch"
@@ -110,7 +111,7 @@ async function main() {
   const figure = JSON.parse(await readFile(`${dir}/figure.json`, "utf8")) as Figure
   // The lightest copy: the same bones and clips, and fewer points to pose for the floor.
   const file = figure.lods[figure.lods.length - 1].file
-  const doc = await (await gltfIO()).read(`${dir}/${file}`)
+  const doc = apart(await (await gltfIO()).read(`${dir}/${file}`))
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin?.listJoints() ?? []
   const bind = skin?.getInverseBindMatrices()

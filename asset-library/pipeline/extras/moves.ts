@@ -8,6 +8,7 @@ import { gltfIO, readUnpacked } from "../gltf"
 import { type Part, retarget } from "../retarget"
 import { plant } from "../../characters/thalbern-opus/build/pose"
 import { positionsAt, posed, mul, skinPoint } from "../pose"
+import { oneDrawFile } from "./one-draw"
 import { lay, type Pose } from "./pose"
 
 const CLIPS: Record<string, string> = {
@@ -84,6 +85,7 @@ async function main() {
     await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: 14, quantizeTexcoord: 12 }))
     const file = `${folder}/lod${level}.glb`
     await io.write(file, doc)
+    if (level > 0) await oneDrawFile(file)
     console.log(file, prims.map((p) => `${p.getMaterial()?.getName()} ${size(p)}`).join(", "), ((await stat(file)).size / 1e6).toFixed(2), "MB")
   }
 }
