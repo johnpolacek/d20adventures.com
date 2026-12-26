@@ -2,13 +2,15 @@
 
 The cultists of the Covenant in the catacombs in Welcome to Kordavos, one figure for both. Made by [the guide for extras](../../../pipeline/extras/README.md). Claude Opus 5.6 wrote every step, 2026-12-24. They cost no money.
 
+On 2026-12-26 the candle was painted again, taller and slimmer, and put in a closed fist. It had stood on an open palm, balanced on the fingertips.
+
 The front was painted from their own card, `public/stage/fixtures/welcome-to-kordavos/covenant-cultist-front.webp`, and the other views from that.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 59,000 | 2.28 MB | 4096 | `1285ca1e079b57c71234fe08bbfcfb4da1f27ddcf7219c4fa99a69a72119c8ca` |
-| `lod1.glb` | 21,499 | 0.94 MB | 2048 | `0ba5e7751360d674c1394e76aede6451eecde6c4de0f43a50c3b095f0efad432` |
-| `lod2.glb` | 6,340 | 0.39 MB | 512 | `08c1ca7ce2e3117b207d689682d726f8ec47a18964a70f369d9fe2780f895969` |
+| `lod0.glb` | 59,000 | 2.27 MB | 4096 | `4dc923a41a4dd43b3d444f31d8f7b18dfab2fce05d43c2eca139fed9a4c3a4c5` |
+| `lod1.glb` | 21,499 | 1.17 MB | 2048 | `3c29d0acbc11193cba85ccf63cfe8bb33c8bdbca16266fdc58693bd6a3c8c83e` |
+| `lod2.glb` | 6,340 | 0.42 MB | 512 | `b863c8d91570c4a6b09c7596f26da5fd78fd9509a364a8780062f00c4c67a628` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
@@ -26,7 +28,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/covenant-cu
 
 | Check | Result |
 | --- | --- |
-| Mesh | Fails, 127 of 3,617 sampled faces folded. `townsman` has 142 of 3,930 |
+| Mesh | Fails, 114 of 3,616 sampled faces folded. `townsman` has 142 of 3,930 |
 | Weights | Passes |
 | Clips | Passes, 6 clips |
 | Weapons | Passes, with no weapon clips to check |
