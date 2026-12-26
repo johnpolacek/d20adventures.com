@@ -355,8 +355,8 @@ export class Crowd {
     party: { x: number; z: number }[]
     cast: { x: number; z: number }[]
     limit: number
-    // The draw calls of the last frame.
-    calls: number
+    // What the last frame drew.
+    frame: { calls: number; triangles: number }
     dt: number
   }) {
     const cards = this.cards
@@ -383,7 +383,7 @@ export class Crowd {
         this.ball.radius = p.s
         return (p.x - cp.x) ** 2 + (p.y + 1.1 - cp.y) ** 2 + (p.z - cp.z) ** 2 > 1.21 && this.frustum.intersectsSphere(this.ball)
       }
-      this.models.update(cp, nearby.party, visible, off ? 0 : nearby.limit, nearby.calls, nearby.dt, nearby.cast)
+      this.models.update(cp, nearby.party, visible, off ? 0 : nearby.limit, nearby.frame, nearby.dt, nearby.cast)
     }
     const planes = this.frustum.planes
     for (const p of this.people) {

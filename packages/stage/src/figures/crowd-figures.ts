@@ -18,26 +18,30 @@ import { contactTexture } from "./standees"
 export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true | "always" }[]
 type Point = { x: number; z: number }
 // `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
-type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number; draws: number }
+type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number; draws: number; triangles: number }
 type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null }
 export const crowdLimits = { mobile: 6, balanced: 40, high: 40, ultra: 48 }
 // The draw calls a frame may hold, a little under the budget of 300. The crowd takes what the rest of the scene leaves.
 const FRAME_CALLS = 285
 const CROWD_CALLS = [12, 170]
-// How many of the crowd's meshes the frame has room for. Each may be drawn several times, for a shadow or a reflection, and
+// The same for triangles, under the budget of 2.5 million. At the least a dozen light models stand.
+const FRAME_TRIANGLES = 2_480_000
+const CROWD_TRIANGLES = [80_000, Infinity]
+// How many of the crowd's meshes, or of their triangles, the frame has room for. Each may be drawn several times, for a shadow or a reflection, and
 // some of those passes run only every other frame, so the dearest of the last few frames counts. The answer holds until it
 // is well off, or whoever stands at its edge would flicker between flat and model.
 export class CrowdBudget {
   private frames: { scene: number; times: number }[] = []
   private held = Infinity
+  constructor(private frame = FRAME_CALLS, private crowd = CROWD_CALLS, private sway = 6) {}
   // `calls` is the last frame's draw calls, of which `drawn` were the crowd's `meshes`.
   next(calls: number, drawn: number, meshes: number) {
     this.frames.push({ scene: calls - drawn, times: meshes ? Math.max(1, drawn / meshes) : 1 })
     if (this.frames.length > 6) this.frames.shift()
     const scene = Math.max(...this.frames.map(f => f.scene))
     const times = Math.max(...this.frames.map(f => f.times))
-    const room = Math.min(CROWD_CALLS[1], Math.max(CROWD_CALLS[0], FRAME_CALLS - scene)) / times
-    if (!(Math.abs(room - this.held) < 6)) this.held = room
+    const room = Math.min(this.crowd[1], Math.max(this.crowd[0], this.frame - scene)) / times
+    if (!(Math.abs(room - this.held) < this.sway)) this.held = room
     return this.held
   }
 }
@@ -90,8 +94,8 @@ export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
   return extras
 }
 
-// Who stands as a model: the nearest to the lens, as many as the tier and the frame's draw calls allow.
-export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, body: { walks?: (id: string) => boolean; draws?: (id: string) => number; budget?: number } = {}) {
+// Who stands as a model: the nearest to the lens, as many as the tier and the frame's draw calls and triangles allow.
+export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, body: { walks?: (id: string) => boolean; draws?: (id: string) => number; budget?: number; triangles?: (e: Extra) => number; triangleBudget?: number } = {}) {
   if (!limit) return []
   const candidates: Extra[] = []
   for (const e of extras) {
@@ -107,16 +111,20 @@ export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party:
   const score = (e: Extra) => e.distance - (e.person.vis === "model" ? 0.5 : 0)
   const chosen: Extra[] = []
   let left = body.budget ?? Infinity
+  let leftTriangles = body.triangleBudget ?? Infinity
   for (const e of candidates.sort((a, b) => score(a) - score(b))) {
     // The scattered crowd and the gate line can occupy the same patch of ground.
     if (chosen.some(c => distance(c.person, e.person) < 0.68 && Math.abs(c.person.y - e.person.y) < 0.5)) continue
     left -= body.draws?.(e.id) ?? 1
-    if (left < 0) break
+    leftTriangles -= body.triangles?.(e) ?? 0
+    if (left < 0 || leftTriangles < 0) break
     chosen.push(e)
     if (chosen.length === limit) break
   }
   return chosen
 }
+
+const trianglesOf = (m: THREE.Mesh) => (m.geometry.index ?? m.geometry.attributes.position).count / 3
 
 async function loadBody(id: string, level: number, pace?: number): Promise<Body> {
   const { scene: root, animations } = await loadModel(served(`${figureFolder(id)}/lod${level}.glb`))
@@ -132,9 +140,13 @@ async function loadBody(id: string, level: number, pace?: number): Promise<Body>
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root, true)
   mixer.uncacheRoot(root)
-  let draws = 0
-  root.traverse(o => { if (o instanceof THREE.Mesh) draws += Array.isArray(o.material) ? o.material.length : 1 })
-  return { draws, root, idle, walk, stride: walk && pace ? walk.duration * pace : 0, floor: box.min.y, height: box.max.y - box.min.y }
+  let draws = 0, triangles = 0
+  root.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return
+    draws += Array.isArray(o.material) ? o.material.length : 1
+    triangles += trianglesOf(o)
+  })
+  return { draws, triangles, root, idle, walk, stride: walk && pace ? walk.duration * pace : 0, floor: box.min.y, height: box.max.y - box.min.y }
 }
 
 // Geometry and maps belong to the source. A slot owns just its pose and clothes.
@@ -151,7 +163,7 @@ class Slot {
   private materials: THREE.Material[] = []
   private seed = -1
   private phase = 0
-  constructor(readonly body: Body, shared: SharedUniforms, tally: () => void) {
+  constructor(readonly body: Body, shared: SharedUniforms, tally: (triangles: number) => void) {
     this.root = clone(body.root)
     this.mixer = new THREE.AnimationMixer(this.root)
     this.action = this.mixer.clipAction(body.idle).play()
@@ -179,8 +191,8 @@ class Slot {
       if (!(o instanceof THREE.Mesh)) return
       o.frustumCulled = false
       o.receiveShadow = true
-      o.onBeforeRender = tally
-      o.onBeforeShadow = tally
+      const triangles = trianglesOf(o)
+      o.onBeforeRender = o.onBeforeShadow = () => tally(triangles)
       o.material = Array.isArray(o.material) ? o.material.map(dress) : dress(o.material)
     })
   }
@@ -233,6 +245,7 @@ export class CrowdModels {
   private slots = new Map<Body, Slot[]>()
   private asked = new Set<string>()
   private room = new CrowdBudget()
+  private triangleRoom = new CrowdBudget(FRAME_TRIANGLES, CROWD_TRIANGLES, 15_000)
   private extras: Extra[]
   // Who each person is, and what they wear, for the card that stands for them further off.
   readonly bodyOf = new Map<CrowdPerson, { id: string; height: number; dye: number | null }>()
@@ -272,27 +285,35 @@ export class CrowdModels {
     await Promise.all([...new Set(this.extras.map(e => e.id))].map(id => this.fetch(id, 2)))
     this.extras = this.extras.filter(e => this.bodies.has(e.id + "/2"))
   }
-  // The draw calls the crowd has taken since `update`, every pass counted.
+  // The draw calls the crowd has taken since `update`, every pass counted, and their triangles.
   drawn = 0
+  private drawnTriangles = 0
   // How many meshes stand.
   get meshes() {
     let n = 0
     for (const slot of this.active.values()) if (slot.root.visible) n += slot.body.draws
     return n
   }
-  update(eye: THREE.Vector3, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, calls: number, dt: number, cast: Point[] = party) {
-    const budget = this.room.next(calls, this.drawn, this.meshes)
-    this.drawn = 0
+  private get triangles() {
+    let n = 0
+    for (const slot of this.active.values()) if (slot.root.visible) n += slot.body.triangles
+    return n
+  }
+  update(eye: THREE.Vector3, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, frame: { calls: number; triangles: number }, dt: number, cast: Point[] = party) {
+    const budget = this.room.next(frame.calls, this.drawn, this.meshes)
+    const triangleBudget = this.triangleRoom.next(frame.triangles, this.drawnTriangles, this.triangles)
+    this.drawn = this.drawnTriangles = 0
     this.elapsed += dt
     this.cast = limit ? cast : []
     // Nobody of the crowd stands in someone the story is about.
     const free = (p: CrowdPerson) => visible(p) && !cast.some(c => distance(p, c) < 0.85)
     const light = (id: string) => this.bodies.get(id + "/2")
-    const selected = nearbyExtras(this.extras, eye, party, free, limit, { walks: id => !!light(id)?.walk, draws: id => light(id)?.draws ?? 1, budget })
+    const close = (e: Extra) => e.distance <= CLOSE + (this.active.get(e.person)?.body === this.bodies.get(e.id + "/1") ? 0.5 : 0)
+    const bodyFor = (e: Extra) => (close(e) && this.bodies.get(e.id + "/1")) || light(e.id)!
+    const selected = nearbyExtras(this.extras, eye, party, free, limit, { walks: id => !!light(id)?.walk, draws: id => light(id)?.draws ?? 1, budget, triangles: e => bodyFor(e).triangles, triangleBudget })
     const wants = selected.map(e => {
-      const close = e.distance <= CLOSE + (this.active.get(e.person)?.body === this.bodies.get(e.id + "/1") ? 0.5 : 0)
-      if (close) void this.fetch(e.id, 1)
-      return { e, body: (close && this.bodies.get(e.id + "/1")) || light(e.id)! }
+      if (close(e)) void this.fetch(e.id, 1)
+      return { e, body: bodyFor(e) }
     })
     // Everybody keeps the slot they had, so their steps carry on. The rest take what is free.
     const before = new Map(this.active)
@@ -310,7 +331,10 @@ export class CrowdModels {
         const pool = this.slots.get(body) ?? []
         slot = pool.find(s => !taken.has(s))
         if (!slot) {
-          slot = new Slot(body, this.shared, () => { this.drawn++ })
+          slot = new Slot(body, this.shared, (triangles) => {
+            this.drawn++
+            this.drawnTriangles += triangles
+          })
           pool.push(slot)
           this.slots.set(body, pool)
         }

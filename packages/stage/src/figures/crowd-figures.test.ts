@@ -51,6 +51,9 @@ test("models never overlap and stop at the frame's draw calls", () => {
   const pick = (budget?: number) => nearbyExtras(extras, lens, [], () => true, 12, { draws: () => 3, budget }).map(e => e.person.x)
   assert.deepEqual(pick(), [1, 3, 5, 9, 12])
   assert.deepEqual(pick(10), [1, 3, 5])
+  // Whoever stands close has the full model, and it counts for more.
+  const heavy = (triangleBudget: number) => nearbyExtras(extras, lens, [], () => true, 12, { triangles: e => (e.distance < 4 ? 20_000 : 6_000), triangleBudget }).map(e => e.person.x)
+  assert.deepEqual(heavy(47_000), [1, 3, 5])
 })
 
 test("the room for models holds still while a pass runs every other frame", () => {
