@@ -133,7 +133,7 @@ The head of the key is set with a dark, glimmering onyx stone, subtly enchanted 
 
 NPCs: Thaddeus Blackthorn
 
-**Pace.** Give the party space to trade barbs with Thaddeus, inspect the display case, or attempt to lift `thaddeus-onyx-key` before he wraps up his offer. Once Thaddeus delivers his offer and the conversation concludes, he and Astrid excuse themselves to other guests (`the-lady-and-the-bishop`).
+**Pace.** Give the party space to trade barbs with Thaddeus, inspect the display case, or attempt to lift `thaddeus-onyx-key` before he wraps up his offer. Once Thaddeus delivers his closing warning (`"Consider my offer, but don't delay too long..."`) and the exchange wraps up, he excuses himself to other guests right away on his next beat rather than lingering silently by the window (`the-lady-and-the-bishop`).
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Trade polished barbs with Thaddeus Blackthorn and read his reaction to Lady Astrid (Insight or Persuasion DC 14). **Sneak:** Keep quiet beside a pillar (Stealth DC 12) to catch what Thaddeus murmurs to his aides, or try lifting `thaddeus-onyx-key` off his belt (Sleight of Hand DC 17). **Fight:** Attacking Lord Thaddeus in his own ballroom brings every house guard down on the party at once.
 

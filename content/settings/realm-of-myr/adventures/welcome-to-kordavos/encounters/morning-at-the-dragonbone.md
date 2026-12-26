@@ -109,7 +109,7 @@ She produces a small leather scrollcase. “This was Joran’s. He left these sk
 - He never said whom he met at the Silver Serpent, and came home smelling of the river.
 - She has no coin. Bram's free lodging is the only reward.
 
-- **The Clues**: The scrollcase contains sketches of Valkaran runes and references to a "Key of Ilmarin." Successful Arcana or History checks reveal these are ancient Valkaran and Elvish symbols.
+- **The Clues**: The scrollcase is plain worn leather with no trap, catch, or false bottom; inside are only Joran's coded sketches of Valkaran runes and references to a "Key of Ilmarin." Successful Arcana or History checks reveal these are ancient Valkaran and Elvish symbols. Elara's supply orders are plain innkeeper delivery lists (flour, lamp oil, and dried stores for the Dragonbone) with no dock marks, seals, or clues.
 - **The Father**: Mikhail Antonov was a scholar murdered while tracing old land deeds. Elara knows her brother was following his research. She thinks someone took him. She has no idea what he has chosen to become.
 - **Bram** knows what he knew last night. The figures in the dark corners are dock smugglers and card sharps, known to him by face, not name. He knows Joran as Elara's quiet brother, who sometimes carried her orders in. He knows nothing of Joran's whereabouts or what he did.
 - **A letter for Danica**: if a hero carries a sealed letter for Sister Danica, Bram or Elara tells them she keeps the Old Grand Library.

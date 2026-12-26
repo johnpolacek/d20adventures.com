@@ -152,7 +152,7 @@ The archivist moves to the far corner, retrieving a set of scrolls and carefully
 
 He steps back, giving the adventurer a moment to absorb his words, leaving behind an aura of mystery and suspicion. "Should you need guidance, I am here. But remember—some knowledge is best left undisturbed."
 
-The archived documents provided are historical records of a Drakovan family that operated as a prominent noble house holding significant influence over local trade and military affairs, often using alliances and shrewd diplomacy to expand their power. The records suggest a history of betrayals and manipulation, where the Drakovans undermined rival Valkaran houses to grow their influence at all cost.
+The archived documents provided are historical records of a Drakovan family that operated as a prominent noble house holding significant influence over local trade and military affairs, often using alliances and shrewd diplomacy to expand their power. The records suggest a history of betrayals and manipulation, where the Drakovans undermined rival Valkaran houses to grow their influence at all cost. They are plain aged parchment with no hidden writing, scraped-away ink, or runes matching Joran's sketches.
 
 The last of the records reveal that the Drakovan family rebranded itself as the House Blackthorn just in advance of Asterian involvement in the region.
 

@@ -199,6 +199,11 @@ export function passiveScan(args: {
   for (const trap of args.encounter.traps ?? []) {
     if (trapStatusOf(next, args.encounterId, trap) !== "hidden") continue
     if (!trap.detectSkills.includes("perception")) continue
+    // A trap concealed behind an undiscovered secret (e.g. a vault ward behind a hidden wine rack) cannot be spotted passively before the secret is found.
+    const gatedByUnfoundSecret = (args.encounter.secrets ?? []).some(
+      (secret) => secret.revealsTrapId === trap.id && secretStatusOf(next, args.encounterId, secret.id) !== "found"
+    )
+    if (gatedByUnfoundSecret) continue
     const spotter = bestSpotter(trap.detectDc)
     if (!spotter) continue
     next.traps[hazardKey(args.encounterId, trap.id)] = "detected"
@@ -403,8 +408,21 @@ export function evaluateHazardAction(args: {
   if (trap) {
     const status = trapStatusOf(state, encounterId, trap)
     if (action === "detect") {
+      const gatedBySecret = (encounter.secrets ?? []).find(
+        (secret) => secret.revealsTrapId === trap.id && secretStatusOf(state, encounterId, secret.id) !== "found"
+      )
+      if (gatedBySecret) {
+        return {
+          kind: "ruling",
+          ruling: {
+            name: "Nothing Found Yet",
+            text: `${actorName} has not uncovered anything hidden there yet — search the area first.`,
+          },
+        }
+      }
       if (status !== "hidden") {
-        return { kind: "ruling", ruling: { name: "Trap Already Spotted", text: `${trap.label} has already been detected (${status}).` } }
+        const statusPhrase = status === "detected" ? "spotted and ready to disarm" : status
+        return { kind: "ruling", ruling: { name: "Trap Already Spotted", text: `${trap.label} is already ${statusPhrase}.` } }
       }
       const skill: DetectSkill = args.skillHint && trap.detectSkills.includes(args.skillHint) ? args.skillHint : trap.detectSkills[0]
       const check: Check = { kind: "skill", skill }

@@ -77,6 +77,8 @@ npcs:
   - id: "eamon"
     side: "none"
     behavior: "Backs House Blackthorn. Accepts Danica's custody. In a fight uses Hideous Laughter on the bearer, then Magic Missile against those protecting them. If Astrid falls he acts for the captains."
+    limits:
+      - "No talking or Persuasion roll ever persuades him to yield the Key to Joran or let the Covenant carry it through the arch unopposed: if the party backs Joran without a sworn Church truce for Sister Danica, Eamon fights (opening with Hideous Laughter on the bearer, then Magic Missile) until defeated or driven off."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726970504298"
 ---
 

@@ -69,7 +69,7 @@ This marks the end of the initial investigation. The players now have a goal (Th
 
 **A hero who refuses.** Astrid does not argue. She leaves the invitation with another hero, or tucks it into a crate by the hero who refused, and says the door stands open until the ball. Refusing takes nothing else away.
 
-**The invitation.** Heavy cream paper sealed in unbroken black wax with the Blackthorn thorn crest — no needle trap, poison, false fold, or hidden ink. Inside is a brief formal card bidding the bearers to Blackthorn Manor, masked, at sunset on the festival's final evening (signed by Lady Astrid if she lives, or Lord Thaddeus if Astrid fell).
+**The invitation.** Heavy cream paper sealed in unbroken black wax with the Blackthorn thorn crest — no needle trap, poison, false fold, or hidden ink. Inside is a brief formal card bidding the bearers to Blackthorn Manor, masked, at sunset on the festival's final evening (signed by Lady Astrid if she lives, or Lord Thaddeus if Astrid fell). *Detect Magic* finds no enchantment on the invitation or the dockside crates; if Astrid lives and her white-enamel thorn brooch was not broken during the drake fight, only that brooch radiates a faint abjuration aura (*Death Ward*).
 
 **The lockbox.** If the heroes carry the lockbox from Warehouse 14 still shut, it opens with the key left in its lock, no roll. It holds the manifest and the map from Warehouse 14's notes. Astrid asks for the manifest as Blackthorn property and does not take it by force.
 

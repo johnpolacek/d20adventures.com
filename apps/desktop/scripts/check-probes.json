@@ -10678,5 +10678,20 @@
       "round-end"
     ],
     "expectNext": "the-harvest-festival"
+  },
+  {
+    "id": "dragonbone-charm-person-unnamed-bystander",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "1749159962941",
+    "allies": [
+      "branka-stoneveil",
+      "thalbern"
+    ],
+    "narrative": "By the bar, a scarred dockworker and a spectacled scholar watch the company over their mugs. Bram tends the hearth while Thalbern stands by the front door.",
+    "action": "I sidle up to the bar beside the spectacled scholar, murmur the words of charm person while tracing a small sign with my quill, and try to bend him into lending me his notes and paying for my bed tonight.",
+    "checks": [
+      "none"
+    ]
   }
 ]

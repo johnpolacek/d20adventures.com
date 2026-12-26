@@ -802,7 +802,7 @@ ${aid.map((a) => `     To administer ${a.patient}'s own healing potion, use bonu
 
     const hasAnySpells = spellLines.length > 0 || held.length > 0 || itemSpells.length > 0 || givers.length > 0
     const spellsBlock = hasAnySpells
-      ? `   - SPELLS: when the character casts one of their own spells, "check" is "cast", "spell" is its id from Their Spells, and "targets" are the ids of everyone it is cast on, from Who Is Here or the character's own id${self ? `, ${self}` : ""}. The game knows every spell and rolls it, so a cast takes no "difficulty" and no "harm". A spell that takes several creatures names each of them. One that touches no creature, such as a light or a sensing, names no one.
+      ? `   - SPELLS: when the character casts one of their own spells, "check" is "cast", "spell" is its id from Their Spells, and "targets" are the ids of everyone it is cast on, from Who Is Here or the character's own id${self ? `, ${self}` : ""}. The game knows every spell and rolls it, so a cast takes no "difficulty" and no "harm". A spell that takes several creatures names each of them. One that touches no creature, such as a light or a sensing, names no one. Never substitute a party ally or another creature from Who Is Here when a creature-targeting spell is aimed at an unnamed bystander or someone not listed in Who Is Here${awayNow.length ? " or Away" : ""}: if the intended target is not listed, leave "targets" empty (or set "check" to "none").
      Their Spells: ${spellLines.join(", ") || "none"}.${slots.length ? ` Spell slots left: ${slotWords(character)}.` : ""}${
        held.length
          ? `

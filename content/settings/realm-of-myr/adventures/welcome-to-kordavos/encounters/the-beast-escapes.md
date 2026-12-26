@@ -18,7 +18,7 @@ npcs:
   - id: "forest-drake"
     behavior: "Confused and enraged. When its Poison Breath is ready and two or more of its foes stand before it, breathes on them. Otherwise rends the nearest. Takes to the warehouse roofs if pressed."
     limits:
-      - "Uses Poison Breath only when two or more foes stand in its cone; against a single target, uses Rend instead."
+      - "Aims Poison Breath at two or more foes when they stand clustered together; against a lone isolated target, uses Rend instead."
   - id: "astrid-blackthorn"
     deathWard: true
     side: "party"
@@ -54,7 +54,8 @@ This is a high-action combat encounter. The Forest Drake is confused and aggress
 
 **Checks.** The drake fights by its stat block. Every blow against it is an attack roll, and every net and spell lands only on a roll.
 - Bloodied, at half its hit points or fewer, it is bleeding and slowed, and looks to the roofs. At 0 hit points it is dead.
-- Heavy cargo nets lie by the crane. Throwing one over it is Athletics DC 15 and leaves it Restrained. Pinning a netted drake is Athletics DC 15. Two nets on it, or a net pinned, hold it.
+- Heavy cargo nets lie by the crane (the crane itself carries no hanging load or drop-line). Throwing a net over the drake is Athletics DC 15 and leaves it Restrained (on its turn, a single unpinned net can be torn free with a Strength/Athletics DC 15 check). Pinning a netted drake is Athletics DC 15. Two nets on it, or a net pinned, hold it.
+- Shoving the drake toward the harbor edge uses normal Shove rules; if forced into the harbor water, it splashes in unharmed and immediately beats its wings clear onto a warehouse roof or back onto the quay on its next turn.
 - Chains or ropes hold it on the check's success. A spell that leaves it Restrained or Incapacitated, such as Entangle or Sleep, holds it while the spell lasts.
 - A spell or trick that leaves it Prone or Blinded, such as Grease, lets the next net land with no roll.
 - Dockworkers caught on the quay run when a hero tells them to, no roll. Astrid shields the rest.

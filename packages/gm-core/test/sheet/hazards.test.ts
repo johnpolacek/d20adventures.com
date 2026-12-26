@@ -344,3 +344,67 @@ test("awardHazardLoot grants copper, pack entries, and magic items revealed by s
   assert.equal(granted.beats[0]?.kind, "feature")
   if (granted.beats[0]?.kind === "feature") assert.equal(granted.beats[0].text, "Yeva Softstep pockets 10 gp.")
 })
+
+test("passiveScan and evaluateHazardAction do not spot a trap concealed behind an undiscovered secret", () => {
+  const gatedEncounter: EncounterHazards = {
+    secrets: [
+      {
+        id: "hidden-alcove-latch",
+        label: "Hidden Bottle-Latch Behind Far Wine Rack",
+        hotspotId: "farRack",
+        detectDc: 15,
+        detectSkills: ["perception", "investigation"],
+        revealsLockId: "vault-lock",
+        revealsTrapId: "vault-lightning-ward",
+        summary: "Conceals the warded vault door.",
+      },
+    ],
+    traps: [
+      {
+        id: "vault-lightning-ward",
+        label: "Vault Lock Lightning Ward",
+        hotspotId: "farRack",
+        hidden: true,
+        detectDc: 10,
+        detectSkills: ["arcana", "perception"],
+        detectMagic: true,
+        disarmDc: 15,
+        disarmTool: "thieves-tools",
+        trigger: "tamper",
+        springOnFailedDisarm: true,
+        effect: { save: "dex", dc: 15, damage: { dice: "1d4", type: "lightning", halfOnSuccess: false } },
+      },
+    ],
+  }
+  const hero = halflingRogue() // PP 15 in bright, PP 10 in dim
+  const beforeFound = passiveScan({
+    encounterId: "the-wine-cellar",
+    encounter: gatedEncounter,
+    characters: [hero],
+    lighting: "dim",
+  })
+  assert.equal(beforeFound.foundSecrets.length, 0)
+  assert.equal(beforeFound.detectedTraps.length, 0)
+  assert.equal(trapStatusOf(beforeFound.state, "the-wine-cellar", gatedEncounter.traps![0]), "hidden")
+
+  const prematureDetect = evaluateHazardAction({
+    encounterId: "the-wine-cellar",
+    encounter: gatedEncounter,
+    state: beforeFound.state,
+    character: hero,
+    hazardId: "vault-lightning-ward",
+    action: "detect",
+  })
+  assert.equal(prematureDetect.kind, "ruling")
+  if (prematureDetect.kind === "ruling") assert.equal(prematureDetect.ruling.name, "Nothing Found Yet")
+
+  const afterSecretFound = passiveScan({
+    encounterId: "the-wine-cellar",
+    encounter: gatedEncounter,
+    state: { secrets: { "the-wine-cellar:hidden-alcove-latch": "found" } },
+    characters: [hero],
+    lighting: "dim",
+  })
+  assert.equal(afterSecretFound.detectedTraps.length, 1)
+  assert.equal(trapStatusOf(afterSecretFound.state, "the-wine-cellar", gatedEncounter.traps![0]), "detected")
+})

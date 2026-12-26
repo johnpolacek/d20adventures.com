@@ -77,9 +77,9 @@ It would make the perfect distraction for anyone wishing to slip away.
 
 ## GM Notes
 
-The song is long, but not endless. It gives time to search one or two rooms of the house with care, not all of them. Heroes who slip away go together, as one party. If Astrid sees them go she gestures a guard after them. He loses them in the press.
+The song is long, but not endless. It gives time to search one or two rooms of the house with care, not all of them. Heroes who slip away go together, as one party — if the human heroes slip out through the grand doors into the side passage while a companion is still distracting the crowd in the ballroom, that companion slips out behind them at the end of the same round so the party never stays split across rooms and the scene transitions straight to `through-the-halls`. If Astrid sees them go she gestures a guard after them. He loses them in the press.
 
-**The curtain.** At the far side of the ballroom a tall velvet curtain hides Thaddeus's surprise, the caged Forest Drake, which he unveils in his speech. Two house guards stand before it and turn every guest away with a polite word. No one gets behind it, opens it or works its lock before the speech, and a guest who tries is steered back into the crowd.
+**The curtain & service doors.** At the far side of the ballroom a tall velvet curtain hides Thaddeus's surprise, the caged Forest Drake, which he unveils in his speech. Two house guards stand before the velvet curtain and turn every guest away with a polite word (while separate guards watch the service doors). No one gets behind the curtain, opens it or works its lock before the speech, and a guest who tries is steered back into the crowd.
 
 **The song and the lyre.** The lyre is fine elven heartwood and carries no enchantment, and the song is plain music, no spell. Detect Magic finds nothing on either. Aelindor does not stop or pause for any guest.
 
@@ -89,7 +89,7 @@ The song is long, but not endless. It gives time to search one or two rooms of t
 
 **What the curtain shows from outside (only if the drake was captured alive).** A tall shape the height of two men, and now and then a low rumble or the scrape of claws on iron. Detect Magic finds no magic behind it. Detect Evil and Good finds no fiend, undead or celestial there, only a living beast.
 
-**Beyond the ballroom doors.** A lone house guard watches the main stairwell in the dim outer hall, while the side passage into `through-the-halls` lies open out of his sight while Aelindor's song holds the ballroom.
+**Beyond the ballroom doors.** From the grand doors, no downward cellar stairs are visible — only a dim outer hall where a lone house guard watches the main stairwell, and a quiet, unguarded side passage out of his sight that leads straight into `through-the-halls` (with no doors or servants along the short passage itself). Do not play extra rounds wandering the side passage: as soon as the party steps into it, transition to `through-the-halls`.
 
 Give the party a clear choice without cutting off their planning: slip out into the mansion's private wings (`through-the-halls`, starting the shared 8-round `mansion-song` clock) OR choose to stay in the ballroom listening until Aelindor's song finishes and Thaddeus takes the stage (`the-speech`).
 

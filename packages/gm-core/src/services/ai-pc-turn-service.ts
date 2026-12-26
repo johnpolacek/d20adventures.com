@@ -520,7 +520,8 @@ export function createAiPcTurnService(ports: GmPorts) {
       })
       // A spell or feature with nothing to throw goes the same way as a roll: the companion's turn resolves it just below.
       const primary = primaryReadingOf(reading)
-      const visibleBeats = primary.kind === "ruling" ? beats.filter((b) => b.kind !== "action") : beats
+      const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
+      const visibleBeats = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name) ? beats.filter((b) => b.kind !== "action") : beats
       const rollRequirement =
         primary.kind === "roll" ? primary.roll : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : null
 

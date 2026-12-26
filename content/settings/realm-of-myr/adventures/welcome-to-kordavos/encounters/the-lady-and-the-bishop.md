@@ -47,6 +47,7 @@ npcs:
     behavior: "Grave and watchful at Seraphina's side. Speaks of Valkaran heritage and steps in when she needs support."
     limits:
       - "Denies any tie to the Covenant and says nothing of what lies beneath the city."
+      - "Never show him glancing to Seraphina for a nod or waiting on her permission before speaking unless a hero succeeds on a DC 15 Insight check first."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726609502768"
 ---
 
@@ -88,7 +89,7 @@ Two masked figures approach through the crowd, an elegant woman and a tall man i
 
 **A claim to hold the Key.** Seraphina lets the bluff pass. “And whose door would you open first?” She offers no price and never asks where it is. She volunteers that the governor keeps the watch payroll behind the best wards in the city and that soldiers with hungry children remember who pays them.
 
-**Pace.** Seraphina asks her question about the widow once and gives the party room to answer and read Bishop Nicolai's body language without cutting off an active debate on a timer. Once their exchange wraps up, a crystal chime rings from the stage as Lady Astrid (or the house steward if Astrid died) calls for quiet, and Seraphina and the bishop excuse themselves into the crowd (`a-distraction`). They keep to the far side of the hall among Valtor friends and are not approached again before the speech.
+**Pace.** Seraphina asks her question about the widow once and gives the party room to answer and read Bishop Nicolai's body language without cutting off an active debate on a timer. Throughout this talk, two house guards still hold the ballroom service doors and no guest slips out yet. Once their exchange wraps up, a crystal chime rings from the stage as Lady Astrid (or the house steward if Astrid died) calls for quiet, and Seraphina and the bishop excuse themselves into the crowd (`a-distraction`). They keep to the far side of the hall among Valtor friends and are not approached again before the speech.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Press Seraphina Valtor and Bishop Nicolai on their hidden agendas (Insight or Persuasion DC 14) to win their cautious trust. **Sneak:** Stand near the alcove curtains (Stealth DC 13) to catch what they murmur to one another before approaching. **Fight:** Starting a fight with a Valtor noblewoman and a senior bishop ends the ball in scandal and brings the guards.
 

@@ -137,7 +137,7 @@ This encounter is a combat-focused scene that transitions into a discovery phase
 
 - **Alaric** is a capable rogue. He uses the crates for cover and attempts to flank players.
 - **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.
-- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. 
+- **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. Outside the shed doors, the quay yard holds only stacked trade crates, coiled mooring lines, and a lone unladen timber dock crane — no water barrels, oil casks, or suspended crane loads.
 
 If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo for House Blackthorn until its agent came for it (he was never given an exact hour — only told to expect word once the square quiets), and was paid in Blackthorn silver. He has never heard of Joran Antonov and denies knowing him if asked. A clerk offered him Raskov coin for a look inside, saying only that “the Lady” would pay. He refused. He never saw her. Some 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his weapon again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
 

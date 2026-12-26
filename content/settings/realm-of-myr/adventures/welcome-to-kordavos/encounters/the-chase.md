@@ -62,7 +62,7 @@ The ballroom is in chaos behind the party. Below the moonlit balcony, the dark w
 
 ## GM Notes
 
-The assassin is already down beneath the grate and gone before Round 1 begins. Never present him as still visible in the hedges or catchable in the garden — the trail leads straight to the warded grate.
+The assassin is already down beneath the grate and gone before Round 1 begins. Never present him as still visible in the hedges or catchable in the garden — the trail leads straight to the warded grate. Searching the garden hedges or gravel finds only hurried footprints straight to the grate: no cloak scrap, blood drop, or Cowl token was dropped, and no found item answers the grate's ward.
 
 Legacy stages:
 
@@ -70,7 +70,7 @@ Legacy stages:
 
 Anyone who reaches the grate finds it sealed tight by arcane runes etched into its iron, pulsing faintly beneath the ivy with a low hum of magic.
 
-Mundane prying, brute force, plain thieves' tools, and non-spell skill checks (Arcana, Performance, Religion, bardic humming, or prayers) cannot break the ward or open the grate — the mortal Valkaran warding script reads *"Shut to all but the Cowl"* (no god's work and no Church seal), and only a real cast spell or Astrid/Eamon's arrival unseals it. **Genuine magical solutions work immediately:**
+Mundane prying, brute force, plain thieves' tools, non-spell skill checks (Arcana, Performance, Religion, bardic humming, or prayers), and damaging or heating spells (such as *Heat Metal* or *Fire Bolt*) cannot break the ward or open the grate — the mortal Valkaran warding script reads *"Shut to all but the Cowl"* (no god's work and no Church seal), leaving the warded iron cool and sealed against anything except *Dispel Magic*, *Knock*, *Misty Step* (or teleport/gaseous form past the bars), or Astrid/Eamon's arrival. **Genuine magical solutions work immediately:**
 - ***Dispel Magic* (DC 15 spellcasting ability check):** Unravels the Valkaran ward cleanly and swings the grate open. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin` (Astrid and/or Eamon hurry down right behind them, impressed).
 - ***Knock*:** Suppresses the arcane seal for 10 minutes with a loud echoing chime that alerts the Covenant below just as Eamon's unraveling does. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 - ***Misty Step* (or a teleport/gaseous form squeezing past the iron bars):** Puts a hero onto the stone stair landing just beneath the grate, where an unwarded interior latch flips the grate open for the rest of the party. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.

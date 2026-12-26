@@ -291,8 +291,12 @@ export function createAdventure(ports: GmPorts) {
     // parallel writeReply action prose that narrated the refused strike/cast as happening — keep spoken lines and let
     // the ruling beat tell what happened instead of contradicting it. If the hero still moved before coming up short,
     // record a brief factual move beat so their movement is visible in the story.
+    // Keep writeReply action prose on informational hazard notices (where the hero genuinely inspected/approached an
+    // already-spotted trap, secret, or unlocked door) while stripping contradicted action prose on refused strikes/casts.
+    const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
+    const stripActionForRuling = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name)
     const movedShort: StoryBeat[] =
-      primary.kind === "ruling" && reading.move && reading.move.feet > 0
+      stripActionForRuling && reading.move && reading.move.feet > 0
         ? [
             {
               kind: "action",
@@ -305,7 +309,7 @@ export function createAdventure(ports: GmPorts) {
             },
           ]
         : []
-    const visibleStory = primary.kind === "ruling" ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
+    const visibleStory = stripActionForRuling ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
     const by = { step: "reply" as const, character: characterId }
     // Preserve departure choices ("gate", "river", "row") and explicit "stay" even when the hero also casts a spell or
     // rolls a check; only refused actions drop roadAction, and paid card readings stay plain non-combat turns.
