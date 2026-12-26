@@ -3286,6 +3286,8 @@ export function StagePlay(props: {
   const nook = compact ? "bottom-[118px] left-8 w-[min(460px,45vw)]" : "bottom-[84px] left-8 w-[min(460px,35vw)]"
   const journalUnreadAny = journalNew.quests || journalNew.lore
   const rewindLabel = reading && paragraph === 0 && roundBefore ? "Previous round" : "Rewind turn"
+  // A stage still coming in, or a game not yet begun, shows Loading and no way to step through the turn.
+  const underLoading = Boolean(scene && !storyFallback && (!files.ready || opening))
   const canRewind = canReadTurn && !held && !opening && (!reading || paragraph > 0 || Boolean(roundBefore))
   const rewindTurn = () => {
     if (reading) {
@@ -3365,22 +3367,24 @@ export function StagePlay(props: {
         </>
       }
       beforeViews={
-        <Tip label={rewindLabel}>
-          <Button
-            variant="ghost"
-            size={compact ? "xs" : "icon"}
-            type="button"
-            aria-label={rewindLabel}
-            disabled={!canRewind}
-            onClick={rewindTurn}
-            className={cn(
-              "shrink-0 rounded-hud border border-transparent text-[#bfc5b9] not-disabled:hover:bg-white/5 not-disabled:hover:text-white",
-              compact ? "h-7 w-7 min-h-0 px-0" : "h-9 w-9"
-            )}
-          >
-            <ChevronsLeft aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          </Button>
-        </Tip>
+        !underLoading && (
+          <Tip label={rewindLabel}>
+            <Button
+              variant="ghost"
+              size={compact ? "xs" : "icon"}
+              type="button"
+              aria-label={rewindLabel}
+              disabled={!canRewind}
+              onClick={rewindTurn}
+              className={cn(
+                "shrink-0 rounded-hud border border-transparent text-[#bfc5b9] not-disabled:hover:bg-white/5 not-disabled:hover:text-white",
+                compact ? "h-7 w-7 min-h-0 px-0" : "h-9 w-9"
+              )}
+            >
+              <ChevronsLeft aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            </Button>
+          </Tip>
+        )
       }
       hidden={hidden || !save || props.overlay || gating}
       docked={docked}
@@ -3477,7 +3481,7 @@ export function StagePlay(props: {
       }
     >
       {inviting && !opening && <VRInvite onEnter={enterHeadset} onDecline={() => setVrInvite(false)} />}
-      {scene && !storyFallback && (!files.ready || opening) && (
+      {underLoading && (
         <SceneLoading progress={files.ready ? null : files.progress} ready={gating && files.ready && Boolean(stage || stageError)} cover={gating}>
           {gating && narration.offer !== "pending" && (
             <NarratorOffer
