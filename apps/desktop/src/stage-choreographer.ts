@@ -186,6 +186,8 @@ export type ChoreographySnapshot = {
   staged: Map<number, StagedEffectEntry[]>
   sounded: Map<number, SoundedEntry[]>
   readied: string
+  // The cast members standing ready for a fight, by id, as JSON.
+  guarding: string
   inHand: string
   castOf: (characterId: string | undefined) => string | undefined
   // The focus moment going, as every player's camera frames it: `key` is the turn's and the moment's ids, so it frames
@@ -240,6 +242,7 @@ export type ChoreographerStage = Pick<
   | "reach"
   | "bodyCue"
   | "readyWeapon"
+  | "guard"
   | "route"
   | "sees"
   | "setDown"
@@ -448,6 +451,7 @@ export class StageChoreographer {
   private fxAbort: AbortController | null = null
 
   private lastReadied: string | null = null
+  private lastGuarding: string | null = null
   private lastInHand: string | null = null
   private lastTurnRing: string | null | undefined = undefined
 
@@ -566,7 +570,7 @@ export class StageChoreographer {
     this.latest = snap
 
     this.syncTurnRing(snap.ringedCastId)
-    this.syncEquipment(snap.readied, snap.inHand)
+    this.syncEquipment(snap.readied, snap.guarding, snap.inHand)
     this.syncEntrances(snap)
     this.syncExits(snap)
     this.syncHeroDown(snap)
@@ -650,7 +654,7 @@ export class StageChoreographer {
     this.stage.setTurn(ringedCastId)
   }
 
-  private syncEquipment(readied: string, inHand: string) {
+  private syncEquipment(readied: string, guarding: string, inHand: string) {
     if (this.lastReadied !== readied) {
       this.lastReadied = readied
       const kept = new Map<string, Ready | WeaponId>(readied ? JSON.parse(readied) : [])
@@ -658,6 +662,11 @@ export class StageChoreographer {
         const what = kept.get(c.id)
         this.stage.readyWeapon(c.id, what && what !== "away" ? what : null)
       }
+    }
+    if (this.lastGuarding !== guarding) {
+      this.lastGuarding = guarding
+      const ready = new Set<string>(guarding ? JSON.parse(guarding) : [])
+      for (const c of this.stage.cast) this.stage.guard(c.id, ready.has(c.id))
     }
     if (this.lastInHand !== inHand) {
       this.lastInHand = inHand

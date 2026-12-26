@@ -1,6 +1,6 @@
 import type { Ask } from "@d20/gm-core/ask"
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
-import { stageEquipment } from "./stage-equipment"
+import { fighters, stageEquipment } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -1407,7 +1407,7 @@ export function StagePlay(props: {
   // A weapon kept in hand, as Thalbern's arrow nocked in the thicket: the last one the story readied for each cast member
   // in this encounter, in its earlier turns and in this one as far as it has been read. One put away leaves the hand
   // empty, and so does a new encounter.
-  const readied = (() => {
+  const toldReady = (() => {
     if (!shown) return ""
     const out = new Map<string, Ready | WeaponId>()
     const take = (b: StoryBeat) => {
@@ -1500,6 +1500,17 @@ export function StagePlay(props: {
       const holder = castOf(src.carrierId)
       if (holder && !out.has(holder)) out.set(holder, src.handProp)
     }
+    return JSON.stringify([...out])
+  })()
+  // In a fight everyone in it stands ready, with their first weapon drawn unless the story has said what they hold or
+  // their hands are full.
+  const fighting = shown && inCombat(shown) && !closingNow ? fighters(shown.characters, castOf) : null
+  const guarding = JSON.stringify([...(fighting?.keys() ?? [])])
+  const readied = (() => {
+    if (!fighting) return toldReady
+    const out = new Map<string, Ready | WeaponId>(JSON.parse(toldReady))
+    const full = new Map<string, ObjectKind>(inHand ? JSON.parse(inHand) : [])
+    for (const [id, weapon] of fighting) if (weapon && !out.has(id) && !full.has(id)) out.set(id, weapon)
     return JSON.stringify([...out])
   })()
   // Walks the scene ties to the narration for someone already on stage, such as Thalbern on his way through the woods as
@@ -1701,6 +1712,7 @@ export function StagePlay(props: {
       staged,
       sounded,
       readied,
+      guarding,
       inHand,
       castOf,
       focus: focusShot,
@@ -1739,6 +1751,7 @@ export function StagePlay(props: {
     staged,
     sounded,
     readied,
+    guarding,
     inHand,
     castOf,
     replaySeq,

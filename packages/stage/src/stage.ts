@@ -3285,6 +3285,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   readyWeapon(id: string, what: "bow" | "blade" | WeaponId | null) {
     return this.models.ready(id, what)
   }
+  // Stand a figure ready for a fight, or easy again. A card shows nothing of it.
+  guard(id: string, on: boolean) {
+    this.models.guard(id, on)
+  }
   // A figure's move by its clip's name, such as a roar, turned toward a cast member or a place. Resolves to the seconds
   // until it lands, or null when the cast member is no figure or has no such clip.
   act(id: string, clip: string, toward?: string | [number, number]) {

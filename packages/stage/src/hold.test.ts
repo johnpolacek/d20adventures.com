@@ -246,6 +246,35 @@ test("a rig without attack clips switches grips, frees the support hand, and let
   stage.dispose()
 })
 
+test("a figure stands in Combat Idle through a fight, yields it to a walk and a sword, and stands easy after", () => {
+  const { root } = makeMixamoRig()
+  root.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.3), new THREE.MeshStandardMaterial()))
+  const actor = { id: "hero", height: 1.8, x: 0, z: 0, ry: 0, walk: 0 }
+  const stage = new Models([], {} as never, { down: new Set(), offstage: new Set(), low: new Set() } as never)
+  const camera = new THREE.PerspectiveCamera()
+  const tick = () => stage.update(0.5, true, camera)
+  const animations = ["Idle", "Walk", "Combat Idle", "Sword Idle"].map(name => new THREE.AnimationClip(name, 2, []))
+  stage.guard(actor.id, true)
+  stage["make"](actor as never, { model: "", idle: "Idle", walk: "Walk" }, { scene: root, animations }, null)
+  stage["on"] = true
+  const model = stage.items.get(actor.id)!
+  const weights = () => [model.idle, model.guardIdle, model.swordIdle].map(a => a!.getEffectiveWeight())
+  tick()
+  assert.deepEqual(weights(), [0, 1, 0])
+  actor.walk = 1
+  tick()
+  assert.deepEqual(weights(), [0, 0, 0])
+  actor.walk = 0
+  stage.ready(actor.id, "longsword")
+  tick()
+  assert.deepEqual(weights(), [0, 0, 1])
+  stage.ready(actor.id, null)
+  stage.guard(actor.id, false)
+  tick()
+  assert.deepEqual(weights(), [1, 0, 0])
+  stage.dispose()
+})
+
 test("gaze stays active during calm conversation and yields when a weapon is readied; authored Crouch replaces Idle", () => {
   const { root } = makeMixamoRig()
   const spine2 = root.getObjectByName("Spine2")!

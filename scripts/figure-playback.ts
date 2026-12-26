@@ -92,7 +92,8 @@ window.playFigure = async (id, person, arms, outfit) => {
         tick(0.32)
         const key = WEAPONS[item] === "bow" ? "bow" : item === "dagger" || item === "sling" ? item : "sword"
         const prop = m.armed?.weapons.get(key)?.group
-        if (!prop?.visible || m.readyId !== item || m.carried?.prop?.visible) throw Error(tag + " failed ready")
+        const own = item === "quarterstaff" && !!m.carried?.prop
+        if (!prop || (own ? !m.carried?.prop?.visible : !prop.visible || m.readyId !== item || m.carried?.prop?.visible)) throw Error(tag + " failed ready")
         if (BAKED_WEAPONS.some(w => w === item)) {
           const baked = prop.getObjectByName("weapon:" + item)
           for (let i = 0; i < 100 && !baked?.userData.baked; i++) await new Promise(resolve => setTimeout(resolve, 20))
@@ -106,7 +107,7 @@ window.playFigure = async (id, person, arms, outfit) => {
           const mm = Math.hypot(point.x, point.z) * 1000
           if (!(mm <= 10)) throw Error(tag + " at " + when + ": support grip off by " + mm.toFixed(1) + " mm")
         }
-        measure("ready")
+        if (!own) measure("ready")
         for (const thrown of throwable(item) ? [false, true] : [false]) {
           const at = models.attackWith(id, item, thrown)
           if (!at || !m.move || m.move.weapon !== item) throw Error(tag + " failed attack")
@@ -123,7 +124,7 @@ window.playFigure = async (id, person, arms, outfit) => {
             if (!Number.isFinite(pos.length()) || prop.visible !== (!thrown || time < at)) throw Error(tag + " lost grip or release")
           }
           tick(0.35)
-          if (m.move || (!thrown && !prop.visible)) throw Error(tag + " failed recovery")
+          if (m.move || (!thrown && !own && !prop.visible)) throw Error(tag + " failed recovery")
         }
         models.ready(id, null)
         tick(0.32)

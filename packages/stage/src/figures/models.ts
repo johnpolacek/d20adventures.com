@@ -144,6 +144,9 @@ interface Model {
   bowIdle: THREE.AnimationAction | null
   bowT: number
   swordIdle: THREE.AnimationAction | null
+  // The stance it keeps through a fight, and how far it is into it, 0 standing easy to 1 ready.
+  guardIdle: THREE.AnimationAction | null
+  guardT: number
   outfit?: ReturnType<typeof outfit>
   tool?: ReturnType<typeof handleTool>
   readyId?: WeaponId
@@ -261,6 +264,8 @@ export class Models {
   // The weapon each cast member keeps ready, for a figure that loads after it was asked.
   private gear = new Map<string, HandGear>()
   private readied = new Map<string, "bow" | "blade" | WeaponId>()
+  // Who stands ready for a fight.
+  private guarding = new Set<string>()
   // Body cues and eye contact survive asynchronous model loads.
   private cues = new Map<string, BodyCue>()
   bodyCue(id: string, cue: BodyCue | null) {
@@ -506,6 +511,10 @@ export class Models {
     }
     const swordIdle = hands ? action("Sword Idle", false) : null
     swordIdle?.setEffectiveWeight(0).setEffectiveTimeScale(timing.pace)
+    // Weapon in hand or not. A figure with no Combat Idle of its own stands as it does with a sword.
+    const combatIdle = action("Combat Idle", false)
+    combatIdle?.setEffectiveWeight(0).setEffectiveTimeScale(timing.pace)
+    if (combatIdle) combatIdle.time = timing.phase * combatIdle.getClip().duration
     const hit = action(spec.hit, true)
     const fall = action(spec.fall, true)
     const walk = action(spec.walk, false)
@@ -608,6 +617,8 @@ export class Models {
       bowIdle,
       bowT: 0,
       swordIdle,
+      guardIdle: combatIdle ?? swordIdle,
+      guardT: this.guarding.has(cast.id) ? 1 : 0,
       outfit: clothes,
       readyWeight: 0,
       hit,
@@ -873,6 +884,12 @@ export class Models {
     const selected = what && isWeapon(what) ? what : what ? gear?.filter(isWeapon).find(w => rangedWeapon(w) === (what === "bow")) : undefined
     if (!what && m.readyId) m.stowing = m.readyId
     if (what) m.stowing = undefined
+    // A figure modelled with a staff has it in hand already, and stands with it unless its own is a magic one.
+    if (selected === "quarterstaff" && m.carried?.prop && !this.gear.get(id)?.enchanted?.quarterstaff) {
+      m.readyId = undefined
+      m.ready = null
+      return true
+    }
     m.readyId = m.armed?.present ? selected : undefined
     if (m.readyId) {
       m.ready = weaponGripClip(m.readyId, false)
@@ -881,6 +898,11 @@ export class Models {
     const clip = what ? m.spec.moves?.[what === "bow" ? "ranged" : "melee"] : undefined
     m.ready = what === "bow" && m.bowIdle ? "Bow Idle" : clip && m.actions.has(clip) ? clip : null
     return !what || !!m.ready
+  }
+  // Stand ready for a fight, or easy again.
+  guard(id: string, on: boolean) {
+    if (on) this.guarding.add(id)
+    else this.guarding.delete(id)
   }
   // A flash, and the hit clip unless a move it makes instead answers the blow.
   hit(id: string, color: string, strength = 1, flinch = true) {
@@ -1011,7 +1033,6 @@ export class Models {
       if (!m.readyWeight || down) m.stowing = undefined
       const blade = m.readyId ?? m.stowing
       const swordWeight = !m.tool && m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
-      m.swordIdle?.setEffectiveWeight(swordWeight)
       const available = motion && !down && !m.fallT && !h && !m.move && !this.standees.offstage.has(c.id)
       const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
       const upright = !m.seat && !c.walking && !w
@@ -1032,7 +1053,15 @@ export class Models {
       }
       m.crouch?.setEffectiveWeight(crouchWeight)
       const fullPosture = (m.crouch && !m.crouchAdditive ? crouchWeight : 0) + (m.seat && !m.seatAdditive ? seatWeight : 0)
-      m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
+      const guard = this.guarding.has(c.id) && !m.tool && !down && !m.seat ? 1 : 0
+      m.guardT = motion ? THREE.MathUtils.clamp(guard, m.guardT - dt * 3, m.guardT + dt * 3) : guard
+      // Low takes it over, and what is left of standing once a weapon's own stance and a gesture have theirs.
+      const guardWeight = m.guardIdle
+        ? Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) * THREE.MathUtils.smoothstep(m.guardT, 0, 1) * (1 - m.lowT)
+        : 0
+      if (m.guardIdle !== m.swordIdle) m.guardIdle?.setEffectiveWeight(guardWeight)
+      m.swordIdle?.setEffectiveWeight(swordWeight + (m.guardIdle === m.swordIdle ? guardWeight : 0))
+      m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) - guardWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),

@@ -23,20 +23,34 @@
   "clips": [
     "Idle",
     "Walk",
+    "Sneak",
+    "Run",
+    "Sprint",
     "Swing",
+    "Sling",
     "Dodge",
     "Sidestep",
     "Hit",
     "Fall",
-    "Sneak",
-    "Run",
-    "Sprint",
-    "Sling",
     "Stab",
-    "Throw"
+    "Throw",
+    "Combat Idle"
   ],
   "motion": {
-    "face": { "mouth": [2.5,36,28], "eyes": [1,80,55,13,5.7] },
+    "face": {
+      "mouth": [
+        2.5,
+        36,
+        28
+      ],
+      "eyes": [
+        1,
+        80,
+        55,
+        13,
+        5.7
+      ]
+    },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",
@@ -77,19 +91,19 @@
     {
       "file": "lod0.glb",
       "triangles": 199296,
-      "megabytes": 4.05,
+      "megabytes": 4.27,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19994,
-      "megabytes": 0.9,
+      "megabytes": 0.96,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 5986,
-      "megabytes": 0.56,
+      "megabytes": 0.61,
       "texture": 512
     }
   ]

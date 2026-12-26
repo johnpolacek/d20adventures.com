@@ -75,6 +75,7 @@ function mockStage() {
     isLow: (id) => low.has(id),
     isOnStage: (id) => onStage.has(id),
     keepObject: () => {},
+    guard: () => {},
     moveCast: async (id, to) => {
       moved.push({ id, to: to as [number, number] })
       const c = cast.find((m) => m.id === id)
@@ -169,6 +170,7 @@ function baseSnapshot(overrides: Partial<ChoreographySnapshot> = {}): Choreograp
     staged: new Map(),
     sounded: new Map(),
     readied: "",
+    guarding: "",
     inHand: "",
     castOf: (id) => id,
     ...overrides,
