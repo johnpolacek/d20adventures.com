@@ -3792,7 +3792,7 @@
         -9.2,
         -21.6
       ],
-      "label": "the shadowy stall of elven goods"
+      "label": "the shadowy corner stall"
     },
     "braziers": {
       "at": [
@@ -3906,7 +3906,7 @@
         -22.6
       ],
       "fov": 50,
-      "label": "The elven goods"
+      "label": "The corner stall"
     },
     "auction": {
       "position": [

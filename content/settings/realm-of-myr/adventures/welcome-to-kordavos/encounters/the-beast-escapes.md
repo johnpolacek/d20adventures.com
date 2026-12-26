@@ -76,6 +76,8 @@ During the fight, characters with a **DC 15 Perception** notice the Drake's cage
 
 **Approaches (Talk / Sneak / Fight) & Avoid Fight:** **Talk / Avoid Fight:** Work with Lady Astrid to herd or calm the frightened Forest Drake with raw dockside fish, Animal Handling (DC 15, or DC 12 under *Speak with Animals*), or a controlled flare of light to drive it safely back toward the timber yard without slaying it. **Sneak / Avoid Fight:** Flank around the stacked barrels (Stealth DC 13) to drop a cargo net or slam the alley gate shut before the drake reaches the Lower Districts. **Fight:** Battle the drake beside Astrid until it is subdued or driven off.
 
+**What the dockworkers saw.** Nobody near the hold. They heard a hiss and a crack below, and then the doors blew out. A hero may drag a fallen friend clear at half pace.
+
 ## Transitions
 
 - To [[encounter:the-aftermath]] once the Forest Drake is subdued or driven off, or the third round ends.

@@ -57,7 +57,7 @@ Then, from an alcove behind the altar, a low, bitter laugh breaks the silence.
 
 ## GM Notes
 
-Eamon translates the silver runes for the party automatically. No Arcana check or other roll is needed. The chiselled line is lost.
+Eamon translates the silver runes for the party automatically. No Arcana check or other roll is needed. The chiselled line is lost: no stroke survives, no magic brings it back, and the cuts give no clue to who made them or when. The runes count the six signs but never show or name them. Nobody here knows more, and Eamon says so the first time he is asked.
 
 This room serves as the threshold to the final encounter. Its floor, pillars and altar hold no trap, plate or wire. The ripples of heat and the silver runes indicate the powerful artifacts that were once kept here. The laughter belongs to Joran, who has already reached the sanctum. He stands in a narrow alcove in the wall behind the altar, where the starlight does not reach. The alcove is never found empty. As soon as anyone approaches the altar, calls to him or looks behind it, the scene ends and Final Confrontation begins with Joran stepping out. Do not play Joran in this scene: no NPC turn shows him or speaks for him.
 

@@ -55,6 +55,8 @@ npcs:
     side: "none"
     focus: true
     behavior: "Hot-headed and prideful, with a strong sense of loyalty to his people. Wants the Asterian banner left over the altar for the parade, and an apology from Larya for calling his crew thugs. Takes a fair offer that lets him save face before his crew."
+    limits:
+      - "Draws and swings the mace at his belt. He carries no blade."
   - id: "larya-halloway"
     side: "none"
     focus: true
@@ -130,7 +132,7 @@ Onlookers back away, leaving a circle around the two sides.
 
 ## GM Notes
 
-The Valtor Clan, led by Larya, views the Blackthorn Clan member Barok and his followers as disrespectful intruders threatening their traditional way of life. Barok's people hung an Asterian banner over the Valkaran harvest altar for the Asterian parade, and the Valtors mean to tear it down. When asked what the dishonor he shouted about was, Barok growls that Larya's kin called his crew "Asterian dogs" and "thugs" in front of the festival square and tried to haul down the banner his men raised for the parade. Before it went up, the altar held only harvest sheaves, as it does every year. Barok picked the spot himself for its place on the parade route. No one ordered it, and he says so if asked.
+The Valtor Clan, led by Larya, views the Blackthorn Clan member Barok and his followers as disrespectful intruders threatening their traditional way of life. Barok's people hung an Asterian banner over the Valkaran harvest altar for the Asterian parade, and the Valtors mean to tear it down. When asked what the dishonor he shouted about was, Barok growls that Larya's kin called his crew "Asterian dogs" and "thugs" in front of the festival square and tried to haul down the banner his men raised for the parade. Before it went up, the altar held only harvest sheaves, as it does every year. Barok picked the spot himself for its place on the parade route. No one ordered it, and he says so if asked. Nobody asked the temple's leave either, and an onlooker or either leader may say so.
 
 Barok and his group have embraced the Asterian way of life and the Blackthorns pay them. They see the Valtor clan as archaic and obstructive. They have gained power and wealth since the Asterians' arrival and plan to keep doing so.
 
@@ -165,7 +167,7 @@ Barok and his group have embraced the Asterian way of life and the Blackthorns p
 **When a hero has drawn blood.** If a hero has hurt someone here with a weapon or a harmful spell, the watch does not let it go with a warning. At the end of that round the squad pushes in between the two sides, the brawl stops, and the watch sergeant rings the hero with cudgels and orders the weapon down (record the settled fact `watch-here`). Stop there and keep the scene open one more round, so the hero can answer. On their turns in that round Barok and Larya each say one thing to the hero or the sergeant and lead their people out of the square. No one starts the quarrel again.
 - The hero puts the weapon down or does as told: one stern warning, their name marked in the gate book, and the scene closes toward the inn.
 - The hero argues their way clear: Persuasion or Deception DC 15. A failure leaves them the choice to yield or resist. If the one they hurt says aloud that they press no charge, the check is made with Advantage, but the weapon still goes down.
-- The hero refuses, swings at the watch or runs: one check, Athletics or Acrobatics DC 20, never an attack roll, for there are too many cudgels. On a failure they are borne down without further harm and marched to `kordavos-watchhouse-cell` with their company, and the scene closes. On a success they break through the ring into the crowd, and the scene closes toward the inn.
+- The hero refuses, swings at the watch or runs: one check, Athletics or Acrobatics DC 20, never an attack roll, for there are too many cudgels. On a failure they are borne down without further harm and marched to `kordavos-watchhouse-cell` with their company, and the scene closes. That failure settles it for the whole company: a friend who pulls at the watch after it makes no check, and is taken along with them. On a success they break through the ring into the crowd, and the scene closes toward the inn.
 - A companion who also drew blood puts their weapon down when told.
 - The outcome is `"watch-intervened"` each way. The watch have no character sheets and are told in narration.
 

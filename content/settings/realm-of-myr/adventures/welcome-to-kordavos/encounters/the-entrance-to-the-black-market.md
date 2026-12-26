@@ -82,6 +82,12 @@ If they simply attack, Garrick whistles for reinforcements from behind the curta
 
 **Guarding the door.** A hero who shoves past Garrick without passing a check or spell finds two henchmen stepping out through the curtain to block the doorway. Garrick whistles them back only for the passphrase, a 10 gp bribe, a passed check, or successful magic. Garrick carries a 10 gp bribe purse on his belt (which a skilled thief can lift on Sleight of Hand DC 14), while his long dagger sits strapped tightly in plain view and cannot be lifted unfelt while he faces the party. Garrick knows nothing of Joran and says nothing of Silverhand. He only keeps the door.
 
+**Holding Garrick.** A hero who grapples Garrick or drags him off the threshold clears it for that moment only. If he can still whistle, the two henchmen step out and fill the doorway. If his mouth is stopped in the same round (Athletics DC 15), no one comes, and the way in is open while he is held. The henchmen take orders from Garrick alone, and stay put without them. A spell that roots or binds him where he stands (*Entangle*, *Web*) is the same as a hold: his men still fill the doorway if he whistles, and he does not give up the door to be let loose. If the spell catches all who stand in the doorway, the way in is open while it lasts. A grab that misses costs one cold warning.
+
+**No other way in.** The court has no side door, hatch or low window. Garrick takes a gem or trinket worth 10 gold or more in place of coin, and nothing on a promise.
+
+**Buyers at the door.** Now and then a hooded buyer comes to the curtain and gives the passphrase under his breath. Perception DC 15 catches all of it. Asked for it, a buyer will not say it in Garrick's sight. Coin or Persuasion DC 13 wins it out of his hearing, in the lane. After three failed tries at the door, bring one such buyer, once.
+
 ## Transitions
 
 - To [[encounter:labyrinthine-stalls]] when Garrick lets the party through (passphrase, 10 gp bribe, or DC 15 social check), they bypass him by stealth or magic, or they defeat/incapacitate the door guard.

@@ -79,6 +79,8 @@ If the heroes caused a scene during the bidding, Silverhand lets it pass. He gla
 
 This is the moment for the players to decide whether to follow Silverhand or leave the map alone. If they shadow him too closely, they risk being spotted. A tail spotted inside the hall gets one long look from Silverhand and nothing more: he starts no trouble under the auctioneer's roof, takes no excuse and gives no warning, and he leaves on schedule with his guards alert. If they decide the smuggler's map is not their fight and turn back toward the Dragonbone Inn or the masquerade ball preparations instead, honor that choice cleanly and transition to `the-ambush` as the Covenant strikes on their way out of the Lower Districts.
 
+A hero who stands in the side exit is asked once, coldly, to move. If they stay, the two guards shoulder them aside without a blow, with an Athletics check at DC 15 to hold the doorway a moment longer. Silverhand answers no question here.
+
 The auctioneer names no buyers and gives no addresses. Give the party space to weigh their options without forcing them out after an arbitrary timer.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Quiz nearby brokers or the auctioneer's runner (Persuasion or Insight DC 13) on where Silverhand's buyers stash won lots, or decide to leave the map alone and head back to prepare for the ball (`the-ambush`). **Sneak:** Slip out the rear curtain immediately behind Silverhand's entourage (Stealth DC 13) to get a clean head start on `shadowing-silverhand`. **Fight:** Lunging for the map on the auction floor turns the whole room's armed guards against the party at once.

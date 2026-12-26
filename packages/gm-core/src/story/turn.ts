@@ -215,7 +215,10 @@ export function castBeats(
     // Daylight, Fog Cloud) with no direct creature effect, names no targets.
     const rule = spell.id ? spellRule(spell.id) : undefined
     const casterAura = Boolean(rule?.held?.byCaster && !cast.saves.length && !cast.conditions.length && !cast.harm.length && !spell.damage?.length && !spell.healing)
-    const on = casterAura || (cast.targets.length === 1 && cast.targets[0] === caster.id) ? [] : cast.targets
+    // A caster standing in an area whose spell spares them (Entangle) makes no save with the rest and is not named.
+    const spared = cast.saves.length > 0 && !saved.has(caster.id) && ![...cast.harm, ...cast.conditions].some((change) => change.target === caster.id)
+    const reached = spared ? cast.targets.filter((id) => id !== caster.id) : cast.targets
+    const on = casterAura || (reached.length === 1 && reached[0] === caster.id) ? [] : reached
     const point = floor?.at && floor.to
       ? { x: (floor.at.x + floor.to.x) / 2, y: (floor.at.y + floor.to.y) / 2 }
       : floor?.aim ?? floor?.at

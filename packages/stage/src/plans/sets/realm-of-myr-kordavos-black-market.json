@@ -85,7 +85,7 @@
     { "id": "curios", "label": "the cackling peddler's tent of curiosities", "x": 5.6, "z": -10.9 },
     { "id": "doorway", "label": "the curtained doorway", "x": 0, "z": 7.5 },
     { "id": "eastLane", "label": "the turn to the east lane", "x": 4, "z": -11.45 },
-    { "id": "elven", "label": "the shadowy stall of elven goods", "x": -9.2, "z": -21.6 },
+    { "id": "elven", "label": "the shadowy corner stall", "x": -9.2, "z": -21.6 },
     { "id": "grendar", "label": "the first stall, heaped with gold", "x": 0.5, "z": 1.2 },
     { "id": "inside", "label": "inside the curtain", "x": 0, "z": 4.2 },
     { "id": "potions", "label": "the potion stall", "x": 1, "z": -6.8 },

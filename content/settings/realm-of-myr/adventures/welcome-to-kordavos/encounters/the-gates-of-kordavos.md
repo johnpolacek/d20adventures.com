@@ -102,6 +102,8 @@ Returning companions already know each other. Ask whom they will vouch for and m
 - Oskar Venn behind them, who has stood here since dawn, trades road gossip, and has opinions about the watch and the uninspected Blackthorn wagons.
 - The iron gate brazier beside the line sits heavy and bolted on flagstones — it cannot be casually tipped without drawing the guards. If a hero inspects the brazier, wagons, or gate posts, state plainly what they see rather than leaving the check unanswered. Under a wagon's canvas are roped crates, nailed shut and stamped with the Blackthorn crest, and nothing to say what is in them. A hero who lifts a canvas in plain sight is waved off by the driver.
 - A guard pulling a nervous traveler out of the line to search his pack.
+- The two banners over the arch, one Asterian and one Valkaran. The governor's men hung them together for the Festival. Folk in the line shrug at it.
+- Yeva's half rune is old Valkaran work, and no one in this scene knows it. Oskar says so if he is shown it.
 
 The people in the line — Oskar included — have no character sheets. Tell what they do and say in narration.
 

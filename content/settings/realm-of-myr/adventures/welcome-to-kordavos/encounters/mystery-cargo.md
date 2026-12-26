@@ -131,7 +131,7 @@ Following the directions from the quay, the adventurers find Warehouse 14, a she
 
 ## GM Notes
 
-This encounter is a combat-focused scene that transitions into a discovery phase. Alaric and the men with him will fight if the players don't leave immediately. Who stands with him depends on whether the river crate arrived: Silas and Reinhard, who brought it, or his 3 hired thugs if it was lost.
+This encounter is a combat-focused scene that transitions into a discovery phase. A hero who looks the watchers over sees, with no roll up close or Perception DC 15 from the dark, clean boots, no rope scars and sword calluses: these are no dockhands. Alaric and the men with him will fight if the players don't leave immediately. Who stands with him depends on whether the river crate arrived: Silas and Reinhard, who brought it, or his 3 hired thugs if it was lost.
 
 ### The Warehouse Skirmish
 
@@ -139,7 +139,7 @@ This encounter is a combat-focused scene that transitions into a discovery phase
 - **The Thugs** are simple mercenaries hired by the Blackthorn Clan to guard this specific shipment.
 - **The Environment:** The warehouse is filled with crates. These can be used as difficult terrain or cover. Outside the shed doors, the quay yard holds only stacked trade crates, coiled mooring lines, and a lone unladen timber dock crane — no water barrels, oil casks, or suspended crane loads.
 
-If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo for House Blackthorn until its agent came for it (he was never given an exact hour — only told to expect word once the square quiets), and was paid in Blackthorn silver. He has never heard of Joran Antonov and denies knowing him if asked. A clerk offered him Raskov coin for a look inside, saying only that “the Lady” would pay. He refused. He never saw her. Some 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his weapon again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
+If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender in exchange for his life. He reveals he was told to hold the cargo for House Blackthorn until its agent came for it (he was never given an exact hour — only told to expect word once the square quiets), and was paid in Blackthorn silver. He has never heard of Joran Antonov and denies knowing him if asked. A clerk offered him Raskov coin for a look inside, saying only that “the Lady” would pay. He refused. The clerk was a plain young man with ink on his cuffs, and gave no name. Alaric never saw the Lady. Some 'cowl-wearing freaks' have been sniffing around. Asked what they look like, he says: dark undyed cloaks with deep hoods, faces never shown, no badge or colours, and they move in twos at night and speak little. A surrendered Alaric is the heroes' prisoner. Alaric never takes up his weapon again once he surrenders. He lets it fall, reaches for nothing, and does as the heroes say for the rest of the scene. Taken outside, he slips away in the panic over the drake and is gone.
 
 ### The Discovery
 

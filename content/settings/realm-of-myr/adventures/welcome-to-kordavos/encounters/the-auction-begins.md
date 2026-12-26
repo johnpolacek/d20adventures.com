@@ -71,6 +71,8 @@ The dagger and horn are fine work and nothing more. Detect Magic finds no aura o
 
 A hero may bid on the dagger or horn with coin they carry. The auctioneer asks to see it before the gavel falls.
 
+No lot is handled or opened before it is called. The map's case is plain black leather with no mark or seal. The auctioneer has never had the Key of Ilmarin on the block and does not know who holds it.
+
 Once the party has spotted Silverhand or finished bidding on / watching the first two lots sell, the auctioneer steps up and calls the third lot (`a-relic-of-old-valkara`).
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Chat quietly with neighboring bidders (Insight or Persuasion DC 13) to identify Silverhand's bidder before the main lot comes up. **Sneak:** Take a shadowed seat near the rear curtain (Stealth DC 12) to watch the room unnoticed. **Fight:** Disrupting the auction with steel clears the hall and sends the Valkaran map straight out the back door.

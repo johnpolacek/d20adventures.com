@@ -10693,5 +10693,66 @@
     "checks": [
       "none"
     ]
+  },
+  {
+    "id": "prop-loot-then-sneak",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "branka-stoneveil",
+    "hazards": {
+      "locks": {
+        "thaddeus-blackthorns-private-chambers:desk-drawer-lock": "unlocked"
+      },
+      "traps": {
+        "thaddeus-blackthorns-private-chambers:desk-lightning-ward": "disarmed"
+      }
+    },
+    "narrative": "Thick grey fog fills the doorway. A house guard gropes along the corridor wall a few paces off. The ledger and a coin pouch lie in the broken desk drawer.",
+    "action": "Branka snatches the black ledger and the coin pouch from the broken drawer, stuffs both under her breastplate, then keeps low in the fog and tries to creep out the doorway past the groping guard without him noticing.",
+    "checks": [
+      "stealth",
+      "hide"
+    ],
+    "stakes": []
+  },
+  {
+    "id": "prop-door-then-persuade",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "branka-stoneveil",
+    "hazards": {
+      "locks": {
+        "thaddeus-blackthorns-private-chambers:desk-drawer-lock": "unlocked"
+      },
+      "traps": {
+        "thaddeus-blackthorns-private-chambers:desk-lightning-ward": "disarmed"
+      }
+    },
+    "narrative": "Branka stands in the narrow study behind the tapestry, its door shut. Beyond it two house guards fill the chamber doorway and demand the company come down and answer to Lady Astrid.",
+    "action": "Branka opens the study door, walks up to the two guards and tries to persuade them to walk the company down to the speech as guests, unbound and with their weapons, instead of arresting them.",
+    "checks": [
+      "persuasion"
+    ],
+    "stakes": []
+  },
+  {
+    "id": "prop-loot-alone-no-roll",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "branka-stoneveil",
+    "hazards": {
+      "locks": {
+        "thaddeus-blackthorns-private-chambers:desk-drawer-lock": "unlocked"
+      },
+      "traps": {
+        "thaddeus-blackthorns-private-chambers:desk-lightning-ward": "disarmed"
+      }
+    },
+    "narrative": "The chambers are quiet and the corridor outside is empty. The ledger and a coin pouch lie in the broken desk drawer, its ward spent.",
+    "action": "Branka takes the black ledger and the coin pouch out of the open desk drawer and tucks them under her breastplate.",
+    "checks": [
+      "none"
+    ],
+    "stakes": []
   }
 ]

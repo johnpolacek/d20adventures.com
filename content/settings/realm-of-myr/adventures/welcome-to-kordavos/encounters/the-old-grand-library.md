@@ -162,6 +162,8 @@ NPCs: Eldrin Varokich
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Ask Sister Danica and Eldrin Varokich politely about Joran's research (Persuasion or Religion DC 13) to unlock restricted shelves. **Sneak:** Slip past the reading desk into the locked stacks (Stealth DC 14) while the clerks sort scrolls. **Fight:** Drawing weapons inside the sacred library brings temple wardens and ruins the party's standing with the Church.
 
+**The main hall.** The brass globe by the entrance, the stained glass and the open stacks are only what they seem, worn by years of hands. Joran left no trace among them. His trail is in the archives and with Danica and Eldrin.
+
 ## Transitions
 
 - To [[encounter:the-silver-serpent-tavern]] when the players leave the library to head for the Silver Serpent Tavern.

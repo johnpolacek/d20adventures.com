@@ -97,6 +97,7 @@ A murmur ripples through the crowd, but no one dares to speak. The weight of the
 - Any bid from anyone else, he tops at once by five thousand: fifteen, twenty, and so on. Silverhand always wins the map.
 - The standing bid is the last one called. It never falls back to an earlier figure.
 - The heroes carry no such sums. A purse holds tens of gold, not thousands, and no hero has a pouch or note worth thousands. A hero who bids must show the coin, and the auctioneer refuses a bid they cannot show. A bluffed bid only makes the representative top it.
+- Silverhand has an account with the house, so his man shows no coin. The auctioneer says so to anyone who objects.
 
 **The map.** Neither the map nor its case carries any magic. Detect Magic finds nothing on them. The closed leather case bears plain brass clasps with no runes, crest, or maker's mark on the outside. The case stays shut until the lot is paid for. The auctioneer refuses any call to open it or let the room inspect it, and no hero sees more than the faded forest trails glimpsed at the unveiling.
 

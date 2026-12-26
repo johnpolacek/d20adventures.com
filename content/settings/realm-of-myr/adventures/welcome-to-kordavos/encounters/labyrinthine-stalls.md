@@ -256,6 +256,8 @@ A grizzled merchant dealing in enchanted trinkets leans in close when they ask a
 
 No merchant here has heard of Joran Antonov. Grendar's charms and Mizrith's trinkets carry no real magic. Detect Magic finds nothing on them.
 
+Rae the Scarred is a buyer here, not a hired blade. Asked to walk someone in, she laughs and says the curtain is open to all when the bell rings. The house never names its sellers, and nobody in the lanes knows them.
+
 Give the party space to browse the stalls, haggle with Grendar, Vera, Mizrith, and Vesk, and gather leads without cutting off active shopping on a hard timer. A hero who goes in before the bell finds rows of velvet seats half filled with masked buyers, an empty platform and nothing on show yet. They may take a seat, and the scene moves to `the-auction-begins` once the company joins them. Once they are ready to follow the crowd as the auction bell rings (or slip behind the velvet curtain), transition cleanly.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Haggle with black-market vendors or charm a broker (Persuasion DC 13) for rumors of Silverhand or early entry behind the auction curtain. **Sneak:** Weave quietly through the curtained aisles (Stealth DC 13) to spot Covenant couriers or slip straight into `a-relic-of-old-valkara`. **Fight:** Starting violence among armed smugglers shuts the stalls down in seconds and draws Garrick's enforcers.

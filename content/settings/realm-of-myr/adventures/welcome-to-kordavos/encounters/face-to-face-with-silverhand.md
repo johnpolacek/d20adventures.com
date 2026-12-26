@@ -128,6 +128,8 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 
 **Speak with Dead.** If Silverhand or any of his thugs fell and a hero casts *Speak with Dead* on the corpse, it gives up to five hollow answers from what it knew in life: *"Kazimir Raskov wears the silver hand"*, *"the new hand called Lev vanished with the iron key off the quay"*, *"the Cowl has eyes in every lane"*, and *"the boss is packing to leave Kordavos."* None of them ever knew Lev's true name.
 
+**Marks.** The shut map case and the crates along the walls carry no mark, seal or lettering.
+
 ## Transitions
 
 - To [[encounter:the-ambush]] when the meeting concludes and the party leaves the hideout, or after a clash inside ends with Silverhand escaped, subdued, or dead and the party heads back toward the inn.

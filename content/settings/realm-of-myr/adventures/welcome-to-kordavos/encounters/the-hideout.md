@@ -89,6 +89,8 @@ If the party simply knocks or hails Varchk openly after tailing Silverhand, Silv
 
 **Walking away.** If the party scouts the warehouse, decides not to walk into Silverhand's den, and retreats back up the lane toward the city streets, honor that decision and transition to `the-ambush`.
 
+**The quay side.** The wall over the water has only boarded windows, and no door, hatch or guard.
+
 ## Transitions
 
 - To [[encounter:face-to-face-with-silverhand]] when the party sneaks inside, talks or bribes their way past Varchk, asks to speak with Silverhand and is admitted, breaches the door after defeating the guards, or is genuinely subdued in combat and brought inside.

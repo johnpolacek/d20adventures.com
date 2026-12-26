@@ -357,10 +357,13 @@ function withUnknownSpell(character: Character, { named, ...read }: TurnReading,
   if (!named) return read
   const caster = character as Parameters<typeof spellsOf>[0]
   const known = spellsOf(caster).find((k) => k.spell.id === named.id)
-  if (!known) return { ...read, ruling: { name: "Not Their Spell", text: `${character.name} does not know ${named.name}. The spell is not cast.` } }
+  // A spell a hero cannot cast at all is refused before the turn is spent, as a second Action is: Wrenna, out of slots,
+  // lost her whole turn to a Cure Wounds beside a dying friend.
+  const again = "type" in character && character.type === "pc" ? { revise: true as const } : {}
+  if (!known) return { ...read, ruling: { name: "Not Their Spell", text: `${character.name} does not know ${named.name}. The spell is not cast.`, ...again } }
   // One they know and cannot pay for now: no slot left of its level or above, or One with Shadows in bright light.
   const cost = castCost(caster, named.id, false, undefined, false, false, sight)
-  if ("problem" in cost) return { ...read, ruling: { name: "Cannot Cast", text: `${cost.problem} The spell is not cast.` } }
+  if ("problem" in cost) return { ...read, ruling: { name: "Cannot Cast", text: `${cost.problem} The spell is not cast.`, ...again } }
   // A known 1-minute+ spell refused by the GM during a fight or urgent standoff still gets the engine's explicit ruling.
   const asActionFeature = !!known.given?.asAction || known.from === "pact-of-the-chain"
   const slow = !asActionFeature ? longCasting(known.spell) : undefined
@@ -1007,7 +1010,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
         ? `\n     When the hero tries to solve or inspect one of the listed puzzles, set "hazardId" to its id and "hazardAction" to "solve" (when answering a riddle, engaging sequence elements, fitting an item, or making a skill-challenge attempt) or "inspect" (when studying it for a hint). For a riddle, set "puzzleAnswer" to the exact word/phrase they answer. For a sequence, set "puzzleSequence" to the ordered list of element ids they engage. For a skill-challenge or inspect check, also set "check" to the matching skill they use. Never judge riddle answers or sequence order yourself — the engine checks them deterministically.`
         : ""
       const propGuide = hasProps
-        ? `\n     When the hero opens, closes, loots, locks, unlocks (with a key), pulls, or reads one of the listed doors, chests, levers, or books, set "hazardId" to its id and "hazardAction" to "open", "close", "loot", "lock", "unlock", "pull", or "read". The engine enforces locks, keys, traps on open/pull, one-time chest loot, and book text deterministically.`
+        ? `\n     When the hero opens, closes, loots, locks, unlocks (with a key), pulls, or reads one of the listed doors, chests, levers, or books, set "hazardId" to its id and "hazardAction" to "open", "close", "loot", "lock", "unlock", "pull", or "read". The engine enforces locks, keys, traps on open/pull, one-time chest loot, and book text deterministically. Handling the prop is never itself a check. When the same turn also tries something that needs one (creeping out past a guard after emptying a drawer, opening a door and then talking the guards round), set "check" and "difficulty" for that part as well.`
         : ""
       blocks.push(
         `${hw}\n     When the hero tries to detect/inspect, pick, force, or disarm one of the listed locks, traps, or secrets, set "hazardId" to its id and "hazardAction" to what they actually attempt ("detect", "pick", "force", or "disarm") — report the attempted "hazardId" and "hazardAction" even if a trap is still hidden, a ward protects the lock, or the hero lacks Thieves' Tools, so the engine springs wards, refuses missing tools or undetected traps, and sets the exact DC deterministically (do not switch a warded lock attempt to a bare saving throw or a tool-less pick attempt to "none").${puzzleGuide}${propGuide}`
@@ -1317,6 +1320,7 @@ Action: "${action}"
         | "ruling"
         | "choices"
         | "loud"
+        | "propAttempt"
         | "dropConcentration"
         | "fight"
         | "named"
@@ -1591,7 +1595,7 @@ Action: "${action}"
       // The Hide action goes into cover before its Stealth roll: to the place named, or the nearest cover in reach, out
       // of sight of the enemies who stand on the floor and can look (../sheet/moves `coverToHide`).
       const hide = pick.check === "hide" ? { from: others.filter((other) => areEnemies(other, character) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id) } : undefined
-      const moveFor = (close?: { target: string; reach: number }) =>
+      const walkFor = (ask: MoveAsk, close?: { target: string; reach: number }) =>
         activeMover && floor
           ? leaping && leap
             ? takeTeleport({
@@ -1605,6 +1609,21 @@ Action: "${action}"
               })
             : takeMove({ floor, mover: activeMover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting, hazards: options?.hazards, encounterId: options?.encounterId })
           : undefined
+      // Branka stepped in front of Ilya and swung at Barok: she stopped beside Ilya, 21 feet unspent, and her swing was
+      // refused as out of reach. One who goes to a friend and strikes or touches another goes on to that other, when
+      // their move gets them there.
+      const moveFor = (close?: { target: string; reach: number }) => {
+        const walked = walkFor(ask, close)
+        const target = close && onFloor.find((other) => other.id === close.target)
+        const beside = ask.to && ask.to !== close?.target && onFloor.some((other) => other.id === ask.to)
+        if (!close || !target || !beside || ask.at || ask.away || ask.jump || ask.spot || ask.feet || ask.constraint || !activeMover) return walked
+        const reaches = (move: Moved | undefined) =>
+          attackReach({ distance: feetBetween(move ? { ...activeMover, position: move.at } : activeMover, target) ?? 0, reach: close.reach }) !== "out"
+        if (reaches(walked)) return walked
+        const { to: _friend, ...rest } = ask
+        const onward = walkFor(rest, close)
+        return onward && reaches(onward) ? onward : walked
+      }
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move
         else delete also.move
@@ -1908,6 +1927,8 @@ Action: "${action}"
         const spellAimAt = aimedSpell && aimedSpell.spellId === spell.id ? aimedSpell.at : undefined
         const falls = !told && !idle && !!(spell.attack || spell.saves || spell.damage || spell.healing || spell.conditions || spellRule(spell.id)?.held?.away)
         if (falls && !chosen.length && !spellAimAt) {
+          // Charm Person on a pot-seller in the crowd has no one to save against it. Say so, or the player's cast goes unanswered.
+          if (!spell.damage && !spell.attack) also.ruling = { name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.`, ...("type" in character && character.type === "pc" ? { revise: true as const } : {}) }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "no one here to cast it on" })
           return { roll: null, ...also }
         }
@@ -2452,8 +2473,14 @@ Action: "${action}"
             return { roll: null, ...also }
           }
           if (propEval?.kind === "prop-attempt") {
-            console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, propAttempt: propEval.attempt })
-            return { roll: null, propAttempt: propEval.attempt, ...also }
+            // Handling the door or chest takes no roll, and the rest of the turn may still ask for one: Branka loots the
+            // drawer and then creeps out past the guard. The prop is handled first, and the check goes on below.
+            also.propAttempt = propEval.attempt
+            const rollsToo = pick.check === "hide" || pick.check === "search" || pick.check === "pickpocket" || (pick.check !== "none" && Boolean(pick.difficulty))
+            if (!rollsToo) {
+              console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, propAttempt: propEval.attempt })
+              return { roll: null, ...also }
+            }
           }
         }
       }

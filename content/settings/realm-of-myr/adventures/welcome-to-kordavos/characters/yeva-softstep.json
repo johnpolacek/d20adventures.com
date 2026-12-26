@@ -23,7 +23,7 @@
     },
     {
       "name": "Smuggler's Map of the Lower Districts",
-      "description": "A hand-drawn map marking shortcuts, cellar doors, and places to disappear in Kordavos."
+      "description": "A hand-drawn map marking shortcuts, cellar doors, and places to disappear. It covers the lanes behind the Docks and no farther, with no great houses, no hidden market and no names of owners."
     }
   ],
   "skills": ["Stealth", "Sleight of Hand", "Lockpicking", "Deception", "Acrobatics", "Streetwise (Kordavos)"],

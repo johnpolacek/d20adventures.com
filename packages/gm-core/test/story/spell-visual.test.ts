@@ -87,3 +87,17 @@ test("the story preserves an empty aiming point, separate from everyone caught i
   assert.deepEqual(beat.targets, ["one", "two"])
   assert.deepEqual(storyBeatSchema.parse(beat), beat)
 })
+
+test("a caster their own Entangle spares is not named among those it is cast on", () => {
+  const save = (target: string) => ({ target, ability: "str", natural: 9, dice: [9], mode: "normal", bonus: 2, total: 11, dc: 13, success: false }) as never
+  const names = { wrenna: "Wrenna", garrick: "Garrick", milos: "Milos" }
+  const beats = castBeats({ step: "roll", character: "wrenna" }, { id: "wrenna", name: "Wrenna" }, spellById.get("entangle")!, {
+    characters: [], targets: ["wrenna", "garrick", "milos"], harm: [], conditions: [], facts: [], saves: [save("garrick"), save("milos")],
+  }, names)
+  assert.equal(beats[0].text, "Wrenna casts Entangle on Garrick and Milos.")
+  // One caught in their own blast saves with the rest, and is named.
+  const caught = castBeats({ step: "roll", character: "wrenna" }, { id: "wrenna", name: "Wrenna" }, spellById.get("fireball")!, {
+    characters: [], targets: ["wrenna", "garrick"], harm: [], conditions: [], facts: [], saves: [save("wrenna"), save("garrick")],
+  }, names)
+  assert.equal(caught[0].text, "Wrenna casts Fireball on Wrenna and Garrick.")
+})

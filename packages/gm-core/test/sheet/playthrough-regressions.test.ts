@@ -5,6 +5,8 @@ import type { GmPorts, Llm } from "../../src/ports"
 import { recentHeroMoves, suggestActions, suggestionNarrative, visibleForStanding } from "../../src/services/ai-pc-turn-service"
 import { createNarrativeGenerationService } from "../../src/services/narrative-generation-service"
 import { createRollRequirementService } from "../../src/services/roll-requirement-service"
+import type { EncounterHazards } from "../../src/sheet/hazards-state"
+import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
 import { authoredStory } from "../../src/story/authored"
 import type { StoryBeat } from "../../src/story/beats"
@@ -53,6 +55,67 @@ test("readAction refuses 1-minute and ritual spells in urgent roundBudget <= 2 e
   assert.equal(relaxedRitual.ruling, undefined)
   assert.equal(relaxedRitual.cast?.cast.spell, "detect-magic")
   assert.equal(relaxedRitual.cast?.cast.ritual, true)
+})
+
+test("a charm cast on someone in the crowd is refused aloud, not dropped", async () => {
+  const pick: Record<string, unknown> = { check: "cast", spell: "charm-person", targets: [], fight: false }
+  const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as unknown as GmPorts)
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const read = await readAction("Lyra casts Charm Person on the pot-seller.", lyra, { encounterMode: "exploration", present: [lyra] })
+  assert.equal(read.cast, undefined)
+  assert.equal(read.ruling?.name, "No Target")
+  assert.equal(read.ruling?.revise, true)
+})
+
+test("a spell a hero cannot cast hands the turn back instead of spending it", async () => {
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const readFor = async (spellNamed: string, hero: TurnCharacter) => {
+    const pick: Record<string, unknown> = { check: "none", spellNamed, fight: true }
+    const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as unknown as GmPorts)
+    return (await readAction("Lyra casts it.", hero, { encounterMode: "combat", present: [hero] })).ruling
+  }
+  const unknown = await readFor("cure-wounds", lyra)
+  assert.equal(unknown?.name, "Not Their Spell")
+  assert.equal(unknown?.revise, true)
+  const npc = await readFor("cure-wounds", { ...lyra, type: "npc" } as TurnCharacter)
+  assert.equal(npc?.revise, undefined)
+})
+
+test("a hero who steps to a friend and strikes another goes on to the one struck", async () => {
+  // Branka steps in front of Ilya, 9 feet off, and swings at Barok, who stands 10 feet past where that walk ends.
+  const branka = JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", import.meta.url), "utf8")) as { sheet: Sheet }
+  const hero = pc("branka", "Branka", { sheet: branka.sheet, position: { x: 0, y: 0 } })
+  const ilya = pc("ilya", "Ilya", { position: { x: 0, y: 14 } })
+  const barok = { id: "barok", name: "Barok", type: "npc", statBlock: "tough", hitPoints: 32, healthPercent: 100, position: { x: 1, y: 19 } } as unknown as TurnCharacter
+  const floor = { places: [], solids: [], doors: [], water: [], walls: [] } as unknown as EncounterFloor
+  const strike = async (foe: TurnCharacter) => {
+    const pick: Record<string, unknown> = { check: "attack", weapon: "warhammer", target: "barok", moveTo: "ilya", fight: true }
+    const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as unknown as GmPorts)
+    return readAction("Branka steps in front of Ilya and swings at Barok.", hero, { encounterMode: "combat", floor, present: [hero, ilya, foe] })
+  }
+  const near = await strike(barok)
+  assert.equal(near.ruling, undefined)
+  assert.equal(near.roll?.rollType, "Warhammer")
+  // Out of her Speed altogether, she stops beside Ilya as she said, and the swing is refused.
+  const far = await strike({ ...barok, position: { x: 1, y: 60 } } as TurnCharacter)
+  assert.equal(far.ruling?.name, "Out Of Reach")
+  assert.equal(far.move?.feet, 9)
+})
+
+test("emptying a drawer and then creeping past a guard still asks for the Stealth roll", async () => {
+  const hero = pc("branka", "Branka")
+  const encounter = { props: [{ id: "drawer", label: "Desk Drawer", kind: "chest", loot: [{ id: "purse", copper: 100 }] }] } as unknown as EncounterHazards
+  const readFor = async (extra: Record<string, unknown>) => {
+    const pick: Record<string, unknown> = { hazardId: "drawer", hazardAction: "loot", fight: false, ...extra }
+    const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as unknown as GmPorts)
+    return readAction("Branka empties the drawer.", hero, { encounterMode: "exploration", present: [hero], encounterId: "study", encounter })
+  }
+  const both = await readFor({ check: "stealth", difficulty: "medium" })
+  assert.equal(both.propAttempt?.action, "loot")
+  assert.equal(both.roll?.rollType, "Stealth")
+  const alone = await readFor({ check: "none" })
+  assert.equal(alone.propAttempt?.action, "loot")
+  assert.equal(alone.roll, null)
 })
 
 test("a hero's question to a stallkeeper with no turn is left for the round's end to answer", () => {

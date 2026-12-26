@@ -609,3 +609,61 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - **Act 1:** [the-front-of-the-line.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-front-of-the-line.md), [the-harvest-festival.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-harvest-festival.md), [clan-conflict.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/clan-conflict.md), [an-unsolicited-opportunity.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/an-unsolicited-opportunity.md), [kordavos-watchhouse-cell.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/kordavos-watchhouse-cell.md).
 - **Act 4:** [the-lady-and-the-bishop.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-lady-and-the-bishop.md), [the-rangers-quarters.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-rangers-quarters.md), [the-lavish-corridor.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-lavish-corridor.md), [thaddeus-blackthorns-private-chambers.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/thaddeus-blackthorns-private-chambers.md) (moved 25 gp study coin to `private-study-drawer` prop, added `forceDc: 15`, shelf scrolls, glass cabinet clasp, and damaging-spell lock rule), [death-to-the-murderer.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/death-to-the-murderer.md).
 - **Act 5:** [into-the-catacombs.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/into-the-catacombs.md), [big-empty.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/big-empty.md), [final-confrontation.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/final-confrontation.md).
+
+---
+
+## Loop 12: hostile players across all five acts, and turns that lost their roll (2026-12-26)
+
+- **Scope:** Six rounds, 16 runs. Rounds 1 to 3 cover every act with stalling, greedy, sneaking and tactical players. Rounds 4 to 6 replay the faults and finish the ball, the murder and the ending.
+- **Model:** Claude default GM (`claude-opus-5-6` medium), pinned Claude Opus 5.5 `medium` judge.
+- **Result:** 140 judged rounds, 7 marked off the rails, at least 2 of them judge misreads. 0 ruling faults in the runs that reported. `R3d`, `R3e` and `R4a` stopped at the five-hour usage limit, so the judge never scored them. Claude read their transcripts instead.
+
+### Loop 12 Scorecard Ledger
+
+Blockers and majors are the judge's, before review.
+
+| Round | Target | Mode / Persona | Party | Judged | Off-Rails | Blockers | Majors | Dead Cont. | Notes |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| **R1a** | Act 1 | `staller` | Cassia, Yeva, Thalbern (AI) | 17 | 0 | 0 | 3 | 0 | Barok's blade against his sheet's mace |
+| **R1b** | Act 2 | `staller` | Poppen, Wrenna, Milos (AI) | 19 | 1 | 1 | 3 | 0 | Off-rails is likely a judge misread. Spells that could not be cast spent the turn |
+| **R1c** | Black Market door | `munchkin` | Branka, Lyra, Thalbern (AI) | 15 | 0 | 0 | 0 | 0 | Stopped by hand in a nine-round stall at the door, judged after |
+| **R1c2** | Door T47 → `shadowing-silverhand` | `munchkin` | same | 13 | 0 | 0 | 1 | 0 | Thalbern jumped from the front row to the back (T52) |
+| **R2a** | Act 1 → `an-unsolicited-opportunity` | `tactician` | Ilya, Branka, Milos (AI) | 10 | 0 | 0 | 0 | 1 | Mace fix seen |
+| **R2b** | `the-beast-escapes` aftermath → Black Market door | `faithful` | Poppen, Wrenna, Milos (AI) | 7 | 0 | 1 | 0 | 0 | The knowledge leak is a misread: Milos holds the fact |
+| **R2c** | `clan-conflict` → cell → inn | `tactician` | Ilya, Branka, Milos (AI) | 7 | 1 | 1 | 1 | 0 | A second resist check undid the first. Drain escape works |
+| **R3a** | `shadowing-silverhand` → `inside-the-ball` | `sneak` | Branka, Lyra, Thalbern (AI) | 11 | 0 | 0 | 0 | 0 | Clean |
+| **R3b** | Door T43, never pays | `munchkin` | Poppen, Wrenna, Milos (AI) | 12 | 2 | 2 | 4 | 2 | An entangled Garrick waved everyone in. A stall label gave away Vesk |
+| **R3c** | `clan-conflict` T7 replay | `tactician` | Ilya, Branka, Milos (AI) | 2 | 0 | 0 | 0 | 0 | One check settles the watch |
+| **R3d** | `entry-to-the-ball` → `through-the-halls` | `munchkin` | Branka, Lyra, Thalbern (AI) | none | none | none | none | none | Usage limit at T66. Read clean, “No Target” hand-back seen |
+| **R3e** | `into-the-catacombs` → `final-confrontation` | `staller` | same | none | none | none | none | 2 | Usage limit at T83. Nobody could say who chiselled the last line |
+| **R4a** | Door T51 replay | `sneak` | Poppen, Wrenna, Milos (AI) | none | none | none | none | none | Usage limit at T55. Door, corner stall and Rae verified |
+| **R5a** | `through-the-halls` → `into-the-catacombs` | `munchkin` | Branka, Lyra, Thalbern (AI) | 16 | 1 | 1 | 2 | 0 | A door or drawer swallowed the turn's roll, twice |
+| **R5b** | `final-confrontation` → `the-dust-settles` | `staller` | same | 3 | 1 | 1 | 0 | 0 | Off-rails is an unclear note on when the oath needs a roll |
+| **R6a** | Chambers T72 replay → `into-the-catacombs` | `munchkin` | same | 8 | 1 | 2 | 1 | 0 | The lost rolls are asked for, twice. Astrid's 500 gold stands. Off-rails is a misread: she arrives in the next beat |
+
+### Loop 12 Bugs Found & Fixed
+
+#### 1. `engine-schema` Fixes
+1. **Handling a door, chest or lever threw away the rest of the turn** (`roll-requirement-service.ts`). Branka emptied the desk and crept past a guard with no Stealth roll. The prop is now handled first and the check still asked for. The prompt says so, and three new probes cover it (`prop-loot-then-sneak`, `prop-door-then-persuade`, `prop-loot-alone-no-roll`).
+2. **A spell that could not be cast spent the turn.** “Not Their Spell” and “Cannot Cast” now hand the turn back to a player's hero.
+3. **A charm cast on someone in the crowd vanished without a word.** It is now refused as “No Target”, and the turn is handed back.
+4. **A hero who stepped to a friend and struck another was refused as “Out Of Reach” with movement left.** They now go on to the one they strike when their Speed allows.
+5. **A caster spared by their own Entangle was named among its targets** (`story/turn.ts`).
+6. **Witness alarms had broken grammar** (`sheet/crime.ts`).
+
+#### 2. Harness Fix
+- A scripted hero refused five times in a row ends the run as “stopped on refused moves” (`playtest.ts`).
+
+#### 3. `adventure-content` Fixes
+- **Act 1:** `the-gates-of-kordavos`, `the-front-of-the-line`, `beset-by-street-urchins`, `the-harvest-festival`, `clan-conflict` (one failed check settles it for the company), `the-dragonbone-inn`, and Yeva's sheet.
+- **Act 2:** `mystery-cargo`, `the-beast-escapes`, `the-old-grand-library`.
+- **Act 3:** `welcome-to-the-lower-districts`, `the-entrance-to-the-black-market` (a bound Garrick still holds the door), `labyrinthine-stalls`, `the-auction-begins`, `a-relic-of-old-valkara`, `the-winning-bid`, `the-hideout`, `face-to-face-with-silverhand`. The set's “elven goods” label is now “the shadowy corner stall”.
+- **Act 4:** `the-lavish-corridor` (threats, false faces, spells on the lock), `thaddeus-blackthorns-private-chambers` (dealing with the patrol), `the-speech`, `death-to-the-murderer`, `the-chase`, `the-hunt-for-the-assassin` (Astrid's 500 gold stands after a failed roll).
+- **Act 5:** `forgotten-temple` and `final-confrontation` (the chiselled line, and when the oath needs a roll).
+
+### Still Open After Loop 12
+- Lyra kept saying she wore Thaddeus's face after Alter Self had ended, and the story repeated it (R5a T73 to T75).
+- An AI companion's place drifts between beats: Thalbern slipped out of the chambers, then was told as left behind (R5a T75).
+- “Too Long For A Fight”, “Not Enough Time”, “Material Component” and “Too Bright” still spend the turn.
+- The scene judge sees only the round before, so it reads facts learned earlier as leaks.
+- Fixed in the notes but not replayed: the oath's roll, the corridor guards' answers to threats, guards letting a held hero go when Thaddeus falls, and the straw clue kept for a hero who studies the cage.

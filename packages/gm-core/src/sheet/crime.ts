@@ -25,6 +25,8 @@ import { sideOf } from "./sides"
 import { canSee, type Lighting, type SightCreature } from "./sight"
 import { between, type Standing } from "./space"
 
+const listed = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""))
+
 /**
  * Pickpocketing, NPC carried pockets, witness detection, and caught-by-guards resolution (SRD 5.2.1).
  *
@@ -309,8 +311,8 @@ export function resolvePickpocketAfterRoll<T extends CrimeCharacter>(args: {
     if (args.factionId) {
       worldState.factions[args.factionId] = clampFaction((worldState.factions[args.factionId] ?? 0) - (pocket.severity === "major" ? 15 : 10))
     }
-    const witnessNames = witnesses.map((w) => w.name).join(", ")
-    const alertText = `Witness alert: ${witnessNames} ${witnesses.length === 1 ? "spots" : "spot"} the theft and raises the alarm!`
+    const witnessNames = listed(witnesses.map((w) => w.name))
+    const alertText = `Witness alert: ${witnessNames} ${witnesses.length === 1 ? "spots the theft and raises" : "spot the theft and raise"} the alarm!`
     facts.push(alertText)
     // The one robbed has already been told of, as "Caught".
     if (args.result.success || witnesses.some((w) => w.id !== target.id))
@@ -381,7 +383,7 @@ export function recordWitnessedCrime(args: {
     worldState.factions[args.factionId] = clampFaction((worldState.factions[args.factionId] ?? 0) - 10)
   }
   const text = witnesses.length
-    ? `Witness alert: ${witnesses.map((w) => w.name).join(", ")} sees ${actor.name} (${args.offense}) and calls the guard!`
+    ? `Witness alert: ${listed(witnesses.map((w) => w.name))} ${witnesses.length === 1 ? "sees" : "see"} ${actor.name} (${args.offense}) and ${witnesses.length === 1 ? "calls" : "call"} the guard!`
     : `Alarm raised: the noise alerts the guards, who are closing in!`
   const beats: StoryBeat[] = [
     { kind: "feature", by: { step: "roll", character: actor.id }, character: witnesses[0]?.id ?? actor.id, name: "Alarm", text, target: actor.id },

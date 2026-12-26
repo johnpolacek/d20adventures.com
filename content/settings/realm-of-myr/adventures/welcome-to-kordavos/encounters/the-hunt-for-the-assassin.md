@@ -102,7 +102,9 @@ The grate grinds open.
 
 ## GM Notes
 
-Astrid is driven by cold fury. If the players negotiate for a higher reward, she offers at once 500 gold per person, paid when they climb back out, plus a favor from the Blackthorn family in the future. She carries no purse to pay it here. As the hunt goes down the stair she hands each hero a greater Potion of Healing from the Blackthorn stores, her reward begun.
+Astrid is driven by cold fury. If the players negotiate for a higher reward, she offers at once 500 gold per person, paid when they climb back out, plus a favor from the Blackthorn family in the future. She carries no purse to pay it here. That offer stands whatever a talking roll gives and however rudely it is asked for. A failed roll wins nothing more than it.
+
+**The ledger and pardons.** If a hero shows Thaddeus's ledger or asks pardon for theft, Astrid is cold about it but does not take the book, and signs nothing tonight. She says those accounts wait until her brother's killer is found. As the hunt goes down the stair she hands each hero a greater Potion of Healing from the Blackthorn stores, her reward begun.
 
 **What they know.** Astrid knows no names in the Covenant and does not know who waits below. She says so. Eamon is a wizard as well as a scholar. The Blackthorns hired him to judge Valkaran relics, and he kept his spellcraft quiet at the inn because a mild scholar hears more. He says no more of himself than that.
 

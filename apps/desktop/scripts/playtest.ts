@@ -361,6 +361,9 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     }
   }
   let ended = "step limit"
+  // Moves in a row the game refused and handed back, such as a spell with no slot left. The turn is still the hero's, so
+  // a scripted hero says their fallback next, and the run stops when the game keeps refusing.
+  let handedBack = 0
   // The turns of adventures the run went on from.
   const earlier: TurnRecord[] = []
   const worldFaults: string[] = []
@@ -500,6 +503,15 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       else command = { kind: "continue", turnId: turn._id }
       await step(command)
       if (ended === "budget cap reached") break
+      if (command.kind === "reply") {
+        const told = store.current().story.at(-1)
+        const refused = told?.kind === "feature" && told.private && told.by?.step === "reply" && !store.current().characters.find((c) => c.id === command.characterId)?.hasReplied
+        handedBack = refused ? handedBack + 1 : 0
+        if (handedBack >= 5) {
+          ended = "stopped on refused moves"
+          break
+        }
+      }
       if (errors.length >= 3) {
         ended = "stopped on errors"
         break
@@ -546,7 +558,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const own = stage.lines[turn.encounterId]
     const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
     const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
-    const scriptedLine = lines[Math.min(i, lines.length - 1)]
+    const scriptedLine = handedBack && fallback ? fallback : lines[Math.min(i, lines.length - 1)]
     const line = typeof scriptedLine !== "string" && "foes" in scriptedLine ? lineForFoe(scriptedLine, turn.characters) : scriptedLine
     if (typeof line === "string") return { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
     const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)

@@ -84,6 +84,8 @@ Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy 
 - **Preventing the lift cleanly:** If a hero casts *Charm Person* on Mara, flashes Lower Districts Thieves' Cant, tosses Finn and Mara coin up front, or explicitly keeps wide distance with hands guarding their gear, **honor it**: Mara backs off from that hero (or skips the lift altogether and laughs it off into banter/trading directions).
 - **Spotting the lift:** Any target with **Passive Perception 15 or higher**, any hero who explicitly declared they are watching the urchins, or a hero who passes a **DC 15 Perception** check catches Mara's fingers immediately and may stop her or grab her wrist before anything is taken. Only if no one catches her does the item vanish at round's end.
 
+**Threats, grabs and gifts.** Threatening the urchins into helping is Intimidation DC 15, and on a success they point the way from a safe distance but walk nobody there. Grabbing one is Athletics DC 15. A caught urchin turns out their pockets, begs off and tells where the door is. Food, a toy or a kind word with a small gift counts as a tip, as good as silver.
+
 **The chase.** If Mara runs off with an item or is spotted and bolts, the halflings dash into a narrow alley, laughing, and tip crates and barrels behind them before splitting into side streets. A hero who keeps up (Athletics or Acrobatics DC 15, or a fitting spell) corners one of them.
 
 **How it ends.** The scene settles it here. Nothing stolen reaches anyone later.

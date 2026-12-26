@@ -62,7 +62,7 @@ The ballroom is in chaos behind the party. Below the moonlit balcony, the dark w
 
 ## GM Notes
 
-The assassin is already down beneath the grate and gone before Round 1 begins. Never present him as still visible in the hedges or catchable in the garden — the trail leads straight to the warded grate. Searching the garden hedges or gravel finds only hurried footprints straight to the grate: no cloak scrap, blood drop, or Cowl token was dropped, and no found item answers the grate's ward.
+The assassin is already down beneath the grate and gone before Round 1 begins. Never present him as still visible in the hedges or catchable in the garden — the trail leads straight to the warded grate. Searching the garden hedges or gravel finds only hurried footprints straight to the grate: no cloak scrap, blood drop, or Cowl token was dropped, and no found item answers the grate's ward. *Detect Magic* shows one strong abjuration ward worked into the iron itself, with no anchor, key or trigger elsewhere.
 
 Legacy stages:
 
@@ -75,7 +75,7 @@ Mundane prying, brute force, plain thieves' tools, non-spell skill checks (Arcan
 - ***Knock*:** Suppresses the arcane seal for 10 minutes with a loud echoing chime that alerts the Covenant below just as Eamon's unraveling does. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 - ***Misty Step* (or a teleport/gaseous form squeezing past the iron bars):** Puts a hero onto the stone stair landing just beneath the grate, where an unwarded interior latch flips the grate open for the rest of the party. Set `mansion.grateUnsealed: true` and transition immediately to `the-hunt-for-the-assassin`.
 
-If the party does not have or use those spells, they can inspect the tracks, check the locked outer gate, or examine the runes until Astrid and Eamon arrive. The locked iron outer service gate (`gates`, Thieves' Tools DC 14) opens only onto the quiet outer manor lane (no escape from the mystery — the assassin's trail still ends at the warded garden grate, and Astrid/Eamon arrive to summon the party down).
+If the party does not have or use those spells, they can inspect the tracks, check the locked outer gate, or examine the runes until Astrid and Eamon arrive. The locked iron outer service gate (`gates`, Thieves' Tools DC 14, or Strength DC 15 to burst it) opens only onto the quiet outer manor lane (no escape from the mystery — the assassin's trail still ends at the warded garden grate, and Astrid/Eamon arrive to summon the party down).
 
 In the aftermath of the assassination, the once-celebratory atmosphere in the Blackthorn mansion turns to panic. Thaddeus Blackthorn lies lifeless on the ballroom dais, the fast grey poison having already claimed him.
 
