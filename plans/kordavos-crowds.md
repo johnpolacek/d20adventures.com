@@ -1,6 +1,6 @@
 # Kordavos crowds
 
-Who fills each scene of Welcome to Kordavos, what is still missing, and which thread has it. Started 2026-12-25.
+Who fills each scene of Welcome to Kordavos, what is still missing, and which thread has it. Started 2026-12-25. Finished 2026-12-26: every person, fault and scene below is done.
 
 - Take a job by putting your thread's name and the date in its row before you start. Leave a job someone else has.
 - When a figure is finished, set its row to `Built`. It is `Done` once it is committed, in a list under `asset-library/crowds/` and seen in its scene.
@@ -21,7 +21,7 @@ The candidates are in `~/Desktop/d20-asset-library/kordavos-crowd-candidates`.
 
 ## Faults to fix
 
-From a look at twelve busy scenes on 2026-12-25. Before and after pictures are in `~/Desktop/d20-asset-library/kordavos-crowd-before-after`.
+From a look at twelve busy scenes on 2026-12-25. Before and after pictures are in `~/Desktop/d20-asset-library/kordavos-crowd-before-after`, but not for the first four faults, which have only the after. John chose on 2026-12-26 to leave those out.
 
 | Fault | Where | Status | Thread |
 | --- | --- | --- | --- |
