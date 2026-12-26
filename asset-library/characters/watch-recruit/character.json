@@ -1,0 +1,13 @@
+{
+  "id": "watch-recruit",
+  "name": "Watch recruit",
+  "role": "New recruit of the City Watch",
+  "cast": [],
+  "party": false,
+  "height": 1.83,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/watch-recruit/front.webp",
+    "back": "/asset-library/characters/watch-recruit/back.webp"
+  }
+}

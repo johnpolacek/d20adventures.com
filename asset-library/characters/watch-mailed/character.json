@@ -1,0 +1,13 @@
+{
+  "id": "watch-mailed",
+  "name": "Guard in a mail hood",
+  "role": "Guard of the City Watch",
+  "cast": [],
+  "party": false,
+  "height": 1.96,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/watch-mailed/front.webp",
+    "back": "/asset-library/characters/watch-mailed/back.webp"
+  }
+}

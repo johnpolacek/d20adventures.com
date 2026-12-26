@@ -46,12 +46,16 @@ class Cam:
         s.R, s.off = R, off
         s.dir = R.T @ DIR[s.view]
 
-    def uv(s, P):
-        deep = P @ s.dir
+    def uv(s, P, rim=None):
+        """rim: how far round the head each point lies, for a helmet whose edge is looked up where this picture draws it, and not a number for the rest."""
+        deep, own = P @ s.dir, P
         if s.R is not None:
             a, b, c, d = s.off[7:]
             k = (st(P[..., 2], a, b) * (1 - st(P[..., 1], c, d)))[..., None]
             P = P * (1 - k) + ((P - s.off[1:4]) @ s.R.T * s.off[0] + s.off[1:4] + s.off[4:7]) * k
+        if rim is not None:
+            at, cap = rimmed(own, P, np.nan_to_num(rim), s)
+            P, cap = np.where(np.isfinite(rim)[:, None], at, P), cap & np.isfinite(rim)
         X, Y, Z = P[..., 0], P[..., 1], P[..., 2]
         r = FLOOR - Y / MM
         a, b = np.array(F, float), s.rows
@@ -63,6 +67,8 @@ class Cam:
             q = [np.pad(np.ravel(k) / 12, (0, -np.size(k) % 1024)).reshape(-1, 1024).astype(np.float32) for k in (u, v)]
             d = np.concatenate([cv2.remap(s.slide, q[0][k : k + 8000], q[1][k : k + 8000], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for k in range(0, len(q[0]), 8000)])
             d = d.reshape(-1, 2)[: np.size(u)].reshape(*np.shape(u), 2)
+            if rim is not None:  # how the face was slid to fit says nothing of the steel over it
+                d = d * ~cap[..., None]
             u, v = u + d[..., 0], v + d[..., 1]
         return u, v, deep
 
@@ -379,6 +385,36 @@ class Loft:
         s.r = k
         d = (r - R_) / np.sqrt(1 + np.minimum(sl, 6) ** 2)
         return np.maximum(d, np.maximum(-i, i - (s.ns - 1)) * s.step)
+
+
+def rimmed(Q, P, th, c):
+    """Where a helmet or a hat is looked up in one picture. Painters draw its edge at another height from every side, so the paint is drawn up or down until each painted line falls on the real one.
+
+    head.rim:
+      top           the row of the front picture above which nothing moves
+      lines         from the top down, the last one its lower edge: {"at": [[degrees from straight ahead, row of the front picture], ...],
+                    "front": [[column, row], ...], "left": ..., "back": ...}, where it is and where each picture draws it, in that picture's own rows
+      hair, from    how far hair may stand out under the edge, in millimetres, and how many degrees from straight ahead it starts
+      under         a place on the front picture that shows the inside of a brim, for its tone
+    """
+    k = C["head"]["rim"]
+    F = np.array(C["views"]["front"]["rows"], float)
+    r = FLOOR - Q[:, 1] / MM  # P is the same places as this picture sees them, turned a little
+    turn = np.degrees(np.abs(th % (2 * np.pi) - np.pi))
+    u = c.cx + {"front": P[:, 0], "back": -P[:, 0], "left": -P[:, 2], "right": -P[:, 2]}[c.view] / MM
+    out, over, own = r.copy(), np.full(len(P), float(k["top"])), np.full(len(P), float(k["top"]))
+    for q in k["lines"]:
+        real = np.interp(turn, *np.array(q["at"], float).T)
+        drawn = np.interp(np.interp(u, *np.array(q["left" if c.view == "right" else c.view], float).T), c.rows, F)
+        out = np.where((r > over) & (r <= real), own + (r - over) * (drawn - own) / (real - over), out)
+        over, own = real, drawn
+    low = 30.0  # under the edge the picture is left as it is, but where the painted edge hangs lower it would show there again
+    seen = FLOOR - P[:, 1] / MM
+    foot = over + low + seen - r
+    under = (own > over + seen - r) & (r > over) & (r < over + low)
+    P = P.copy()
+    P[:, 1] = Yr(np.where(under, own + (r - over) * (foot - own) / low, np.where(r <= over, out, seen)))
+    return P, r <= over
 
 
 def lining(P, N, out, behind):

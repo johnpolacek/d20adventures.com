@@ -227,6 +227,8 @@ def tone(img, A=A):
     h = h + (a - np.median(h[lit], 0)) * [1, 0.9, 0.9]
     if A.get("glove"):  # leather is of one hue, where skin is not
         h[..., 1:] = a[1:] + (h[..., 1:] - a[1:]) * 0.2
+    if A.get("even"):  # the shared hand is a pale one: its pink and olive patches look like stains on dark skin
+        h[..., 1:] = a[1:] + (h[..., 1:] - a[1:]) * (1 - A["even"])
     print("hand colour moved to", a.round(1))
     return (cv2.cvtColor(h.clip([0, -127, -127], [100, 127, 127]).astype(np.float32), cv2.COLOR_LAB2BGR) * 255).clip(0, 255).astype(np.uint8)
 
@@ -402,7 +404,7 @@ def matched(img):
     return out
 
 
-if "join" in A:
+if "join" in A and not A.get("own"):  # own: a dark hand beside dark mail is too near it in colour for matched() to tell them apart
     HC = matched(HC)
 
 GEAR = [(q, gear.shape(R, q)) for q in map(held, C.get("gear", []))]

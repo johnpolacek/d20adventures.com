@@ -1,0 +1,65 @@
+{
+  "id": "watch-mailed",
+  "name": "Guard in a mail hood",
+  "role": "Guard of the City Watch",
+  "cast": [],
+  "party": false,
+  "height": 1.96,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 52999,
+    "cost": 0,
+    "made": "2026-12-25",
+    "built": "2026-12-25"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.98
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 6.11
+      }
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 52999,
+      "megabytes": 2.63,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 19699,
+      "megabytes": 1.03,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 5840,
+      "megabytes": 0.35,
+      "texture": 512
+    }
+  ]
+}

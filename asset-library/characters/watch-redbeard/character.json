@@ -1,0 +1,13 @@
+{
+  "id": "watch-redbeard",
+  "name": "Red-bearded guard",
+  "role": "Guard of the City Watch",
+  "cast": [],
+  "party": false,
+  "height": 1.84,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/watch-redbeard/front.webp",
+    "back": "/asset-library/characters/watch-redbeard/back.webp"
+  }
+}

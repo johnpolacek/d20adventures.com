@@ -110,6 +110,8 @@ $=PY pairs $R person.json                 # face features, see below
 | `arm.joint` | For a child, a halfling or a gnome: how many millimetres down the arm the shoulder turns. 90 at one metre tall. The arm's line is measured from its first row, which on a small body lies far inside the chest, and the arms then swing through it in Idle. The joint should lie some 0.88 of the way from the middle to the armpit, where every grown person’s is |
 | `arm.sink` | For bare forearms: the stub behind the shared hand's wrist is drawn in, `[from, to, how much]`, so its rim is not seen |
 | `arm.skin` | The point on the front picture the hands take their colour from. It must be a lit part of the back of the hand, not the shade beside the thumb |
+| `arm.own` | `true` keeps the hand’s own colour with `arm.join`. For dark skin beside mail or a dark sleeve, which the script takes for a forearm and greys the hand to match |
+| `arm.even` | How far the shared hand is drawn to one hue, 0 to 1. Dark skin wants about 0.75, or its pink and olive patches look like stains |
 | `arm.glove`, `arm.other` | `true` for a leather glove, which is one hue where skin is not. `other` is one hand unlike the other: `{"hand": "Left", "skin": [column, row], "glove": true, "steel": true}`. Steel is drawn in plates |
 | `arm.bony` | `true` for a skeleton: the fingers are drawn in round their bones, with dark between them |
 | `arm.root`, `arm.square`, `arm.melt` | For a shoulder plate: how far in from the arm's line it reaches at each mm along it, how square it is round there, and how sharp the crease is where it meets the chest. `arm.widest` and `arm.dome` go with them |
@@ -143,8 +145,9 @@ $=PY pairs $R person.json                 # face features, see below
 | `head.tuck`, `head.under` | For an open collar, how far the neck goes in, in mm, and over which rows. 8, from 8 to 32 rows under `head.neck`. `body.ahead` must meet the painted neck over the same rows, or a ring shows where one ends |
 | `head.cover` | A hat, a kerchief or a cap: all above this line is not skin. `[row in front, row behind]`, or `[[degrees from straight ahead, row], ...]` for a cap with an edge. Also for hair whose pale shine is taken for skin and leaves a dent |
 | `head.dome` | `true` for a shaved head: the skin itself is drawn up to its very top |
-| `head.scale` | How large the close-up of the face lies in the whole front picture, `[least, most]`. `[0.27, 0.39]` for a child, a halfling or a gnome, whose head is large for their height. Without it the face comes out small, with a long bare neck under it |
+| `head.scale` | How large the close-up of the face lies in the whole front picture, `[least, most]`. `[0.27, 0.39]` for a child, a halfling or a gnome, whose head is large for their height. Without it the face comes out small, with a long bare neck under it. If the build prints a scale at the least you gave, the close-up is still too large and shows as a second chin: go lower, as `goose-girl` did with `[0.21, 0.39]` |
 | `head.most` | How far hair or a hat may stand out from the head, in mm. 60 unless told. More for a brim. 26 to 46 for short hair that was painted like a helmet, which then closes over the crown as a dome |
+| `head.rim` | A helmet or a brim whose edge each picture draws at another height, so it steps or shows twice where two pictures meet. It says where the edge and the band above it really run all round and where each picture draws them, and the paint is drawn up or down to fit. Hair under a brim is held in, and `under` gives the inside of the brim its tone. The fields are in `rimmed` in `shape.py`. The three guards of the City Watch have it |
 | `head.ears` | Pointed or large ears: where the tip goes, `[out, up, ahead]` in mm |
 | `head.press` | Ears under a cap, pressed to this many mm off the skull |
 | `head.high` | `true` for a collar that stands higher behind than the chin does ahead |
@@ -295,6 +298,10 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | Smears or a hard line on top of the shoulders | No picture looks down on them | `touch`, or `body.ridge` where there is no trim |
 | Pale streaks, a second scar or a pointed rim on top of a shoulder plate | The front picture was mirrored over it, edge light and all | `arm.fold` and `body.ridge.arms` |
 | A bald, blurred patch or a grey fleck on the crown | No picture looks down on it. Look from above, since a scene's camera may | `head.whorl` |
+| Dark smears on the very top of a helmet | No picture looks down on it | A touch named `helm`, with `at` 45 mm under the top, `up` 84, `r` `[82, 118]` and `"head": true` |
+| A brim comes out of an eye, or a second dark rim runs behind the ears | The dark under the brim was taken for hair, which may stand out as far as the brim | `head.rim` |
+| A helmet’s edge or its band steps at the temple | Painters draw it at another height from each side | `head.rim` |
+| Pale grey smears on dark skin or mail at the throat | `head.bare` looked for skin and found mail | Leave `head.bare` out under a mail hood, and give `head.shade` |
 | A dark sliver with a ragged edge on a rim | The picture was taken not to see it | `views.*.near` |
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |

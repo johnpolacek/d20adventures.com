@@ -433,6 +433,7 @@ def look_at(P, N, pt, what):
         PF[s, 0], PF[s, 1] = P[s, 0] * k, Yr(mid_ + (FLOOR - P[s, 1] / MM - mid_) * k)
         look.skin, look.pull = np.zeros(len(P), bool), np.zeros(len(P))  # which of it is skin, and how far each place was drawn in
         look.skin[s], look.pull[s] = True, 1 - k
+    rim = np.where(hd, LOFTS["head"].locate(P)[1], np.nan) if REAL and "rim" in HD else None
     for n, c in K.items():
         a_ = getattr(c, what, None)
         if a_ is None:
@@ -452,7 +453,7 @@ def look_at(P, N, pt, what):
         u, v = np.array(u), np.array(v)
         if NEW:
             u0, v0 = u, v
-            u, v, _ = c.uv((PF if c.view == "front" else PV)[g])
+            u, v, _ = c.uv((PF if c.view == "front" else PV)[g], None if rim is None else rim[g])
             u, v = np.array(u), np.array(v)
         if inner.any() and "inside" in C["leg"]:  # and behind that it is what lies behind the plate on its outside
             s = np.flatnonzero(inner[g])
@@ -476,6 +477,8 @@ def look_at(P, N, pt, what):
         elif not NEW:
             u0, v0 = u, v
         vis = pick(c.depth, u0 * c.ds, v0 * c.ds) - h < (5 + 8 * hooded_[g] if big else C["views"].get(n, {}).get("near", 9))
+        if rim is not None:  # a smooth helmet hides nothing of itself
+            vis |= hd[g] & (P[g, 1] > Yr(np.array(HD["rim"]["lines"][-1]["at"], float)[:, 1].min())) & (N[g] @ c.dir > 0.2)
         vis |= inner[g] | (behind[g] & (c.view == "front"))
         if FOUR and mend:  # the plain cloth is for the body: a braid in front of a hidden place is left to the other pictures
             vis &= ~((pt[g] == 1) & (pick(c.hid, u0, v0) > 0.5))
@@ -808,6 +811,15 @@ for lod, T in enumerate(SIZE):
             soft = spread(P[good].astype(float), c[good].astype(float), P[need].astype(float))
             c[need] = (c[need] * (1 - k) + soft * k).astype(np.float32)
     done("far dd i q fill src bad here lost far_ good need soft k")
+    if REAL and "under" in HD.get("rim", {}):  # no picture sees a brim from below: it has the tone of its inside
+        s = np.flatnonzero((fp[t] == 1) & (N[:, 1] < -0.2))
+        th = LOFTS["head"].locate(P[s])[1] % (2 * np.pi) - np.pi
+        s = s[np.abs(FLOOR - P[s, 1] / MM - np.interp(np.degrees(np.abs(th)), *np.array(HD["rim"]["lines"][-1]["at"], float).T)) < 14]
+        s = s[cKDTree(CLOSE).query(P[s], distance_upper_bound=16.0, workers=4)[0] > 4]
+        x, y = HD["rim"]["under"]
+        k = st(-N[s, 1], 0.25, 0.5)[:, None]
+        c[s] = c[s] * (1 - k) + np.median(K["front"].img[y - 5 : y + 6, x - 5 : x + 6].reshape(-1, 3), 0) * k
+        done("th")
     if "bare" in HD:
         c = bare(P, fp[t], c).astype(np.float32)
     # the light painted into each picture taken off the cloth: every direction round her has the same middle tone

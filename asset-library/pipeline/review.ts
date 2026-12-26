@@ -10,6 +10,7 @@ import type { AnimationAction, AnimationMixer, Object3D, PerspectiveCamera } fro
 import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import type { Figure } from "../types"
 import { checkDetail, inspectDetail } from "./detail"
+import { apart } from "./extras/one-draw"
 import { gltfIO } from "./gltf"
 import { handWidths } from "./hand-widths"
 
@@ -87,7 +88,7 @@ async function inspect(id: string) {
   for (const { file } of figure.lods) {
     try {
       const bytes = await readFile(`${dir}/${file}`)
-      const doc = await io.readBinary(bytes)
+      const doc = apart(await io.readBinary(bytes))
       const detail = inspectDetail(doc)
       const hands = handWidths(doc, idleClip(figure), figure.height)
       checkDetail(detail, levels[0]?.detail ?? detail, figure.clips)

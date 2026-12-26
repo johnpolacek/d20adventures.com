@@ -1,0 +1,13 @@
+{
+  "id": "goose-girl",
+  "name": "Goose girl",
+  "role": "Child of Kordavos",
+  "cast": [],
+  "party": false,
+  "height": 1.44,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/goose-girl/front.webp",
+    "back": "/asset-library/characters/goose-girl/back.webp"
+  }
+}

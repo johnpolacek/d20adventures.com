@@ -1,0 +1,13 @@
+{
+  "id": "shepherd-boy",
+  "name": "Shepherd’s youngest",
+  "role": "Child of Kordavos",
+  "cast": [],
+  "party": false,
+  "height": 1.15,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/shepherd-boy/front.webp",
+    "back": "/asset-library/characters/shepherd-boy/back.webp"
+  }
+}

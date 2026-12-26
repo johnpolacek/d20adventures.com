@@ -1,0 +1,13 @@
+{
+  "id": "carter-boy",
+  "name": "Carter’s boy",
+  "role": "Child of Kordavos",
+  "cast": [],
+  "party": false,
+  "height": 1.27,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/carter-boy/front.webp",
+    "back": "/asset-library/characters/carter-boy/back.webp"
+  }
+}

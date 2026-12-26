@@ -416,6 +416,8 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     ear = HV[lab_ == 2]
     lobe = FLOOR - ear[:, 1].min() / MM
     hair[core | ((rows_[:, None] > lobe) & (ahead_[None] < 1.9)) | (rows_[:, None] > HD["chin"] - 6) & (ahead_[None] < 2.2)] = 0
+    if "rim" in HD:  # the dark under a brim is not hair
+        hair = hair * st(np.degrees(ahead_), HD["rim"].get("from", 60), HD["rim"].get("from", 60) + 12)[None]
     if "cover" in HD and cover.ndim > 1:  # a cap may come down in front of the ears
         hair = np.maximum(hair, capped)
     hair = cv2.GaussianBlur(np.concatenate([hair[:, -9:], hair, hair[:, :9]], 1), (0, 0), 3.2)[:, 9:-9]
@@ -424,6 +426,11 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
         flat = flat * (1 - st(ahead_, 1.75, 2.3))[None]
     most = HD.get("most", 60)  # how far hair or a hat may stand out from the head, in millimetres
     full = np.maximum(np.minimum(q.r, bone + most * (1 - flat) + 7 * flat), bone + 1.0)
+    if "rim" in HD:  # hair under a brim does not reach as far as the brim, and steel is smooth: two paintings of one rim press two edges into it
+        full = np.minimum(full, bone + HD["rim"].get("hair", 14))
+        e_ = np.interp(np.degrees(ahead_), *np.array(HD["rim"]["lines"][-1]["at"], float).T)[None]
+        steel = 1 - st(rows_[:, None], e_ - 2, e_ + 2)
+        q.r = q.r * (1 - steel) + q.base(Yg[:, None] * 1.0, Tg[None]) * steel
     if "cover" in HD and cover.ndim > 1:
         full = full * (1 - capped) + np.maximum(np.minimum(q.r, bone + most), bone + 3.0) * capped
     new = bone - 5.0 + hair * (full - bone + 5.0)
