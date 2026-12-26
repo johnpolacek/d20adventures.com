@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-26",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -7003,8 +7003,10 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-12-26-2026"
+        ],
         "creditedOnLicenses": false
       }
     },
