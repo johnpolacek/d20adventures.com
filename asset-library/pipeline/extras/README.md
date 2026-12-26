@@ -72,6 +72,12 @@ $=PY draw $R person.json drawn.png        # everything measured, drawn on the fr
 $=PY pairs $R person.json                 # face features, see below
 ```
 
+`draft.py` fills in most of the file from the pictures, once `about` and `height` are in it. You give it a few rows in a `hints.json`: the belt, the hem, the boot tops. Its first lines say what else it takes. Look at both drawings it makes before building.
+
+```sh
+${=PY/measure.py/draft.py} $R person.json hints.json drawn.png
+```
+
 | Field | What it is |
 |---|---|
 | `recipe` | 4 for anyone new. 1 made the Townswoman, 2 the Oak-Warden and 3 Larya and Barok, kept so they can be made again. 4 knows fur on the body from a beard |
@@ -349,11 +355,15 @@ pnpm assets:review <id> --check-only
 
 Weights, clips and weapons must pass. Mesh fails on folds inside the cuffs and under the arms, as our paid figures do. Arms and legs go over a limit, mostly in Talk, Run and Fall, and so do our paid figures. Put the walking speed `assets:legs` measures into `about.speed`, so the feet do not slide.
 
-Then have judges who have not seen the build score it beside a figure already in the crowd: same camera, light and moment, names hidden, order shuffled, and one crop as close as the asset page zooms. Keep it if it wins or ties.
+Then have judges who have not seen the build score it beside a figure already in the crowd: same camera, light and moment, names hidden, order shuffled, and one crop as close as the asset page zooms. Keep it if it wins or ties. `judge.sh` takes the pictures and hides who is who, with the same server and Chrome as `stills.mjs`. Give one judge folder `a` and another folder `b`.
+
+```sh
+STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=9491 zsh asset-library/pipeline/extras/judge.sh <id> <other> <folder>
+```
 
 ## 7. Put it in the game
 
-1. Card pictures: `front.webp` and `back.webp`, 768 by 1024, the painting widened with its own ground and never squeezed. `pnpm assets:thumbs <id>` takes the thumbnail.
+1. Card pictures: `front.webp` and `back.webp`, 768 by 1024, the painting widened with its own ground and never squeezed: `uv run -q --no-project --with pillow --with numpy python asset-library/pipeline/extras/cards.py $R asset-library/characters/<id>`. `pnpm assets:thumbs <id>` takes the thumbnail.
 2. Write `characters/<id>/build/README.md`: who it is, sizes, hashes, what the judges said, known faults.
 3. Add it to a crowd in `asset-library/crowds/<name>.json`, with its height, its walking pace and the kinds of passer-by it can stand for. `asset-library/crowds.ts` says which places draw on that crowd and who does not belong there. Every other one wears the clothes it was painted in, and the rest a dye. Say where its clothes start and end in `asset-library/crowds/dyes.json`, hem then collar, as shares of its height. A uniform is not dyed and has no line there. `masked` in the crowd's list lets a masked figure stand in a crowd when someone on the cast wears the same mask.
 4. For the far crowd, run `STAGE_BASE=http://localhost:3000 STAGE_CDP_PORT=<port> node asset-library/pipeline/crowd-cards.mjs <library>`. It takes a flat picture of each figure, so a passer-by far off is the same person as near by. `pnpm stage:sync` puts it on the asset host.
