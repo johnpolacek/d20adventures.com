@@ -33,9 +33,15 @@ function main() {
   assert.equal(artifacts.manifest.heroHooks?.length, 9)
   assert.match(artifacts.manifest.heroHooks?.[0] ?? "", /^Bringing an offering to the Church of Valkara/)
   assert.equal(Object.keys(artifacts.encounters).length, 52)
-  assert.equal(Object.keys(artifacts.characterSheets.npcs).length, 54)
+  // Every NPC a scene names has a sheet, and every way out of a scene leads to a real one.
+  for (const [id, encounter] of Object.entries(artifacts.encounters)) {
+    for (const npc of encounter.npcRefs) assert.ok(artifacts.characterSheets.npcs[npc.id], `${id} names ${npc.id}, who has no sheet`)
+  }
   assert.equal(Object.keys(artifacts.characterSheets.premadeCharacters).length, 9)
-  assert.equal(artifacts.graph.encounterTransitions.length, 77)
+  assert.ok(artifacts.graph.encounterTransitions.length > 0)
+  for (const { fromEncounterId, toEncounterId } of artifacts.graph.encounterTransitions) {
+    assert.ok(artifacts.encounters[fromEncounterId] && artifacts.encounters[toEncounterId], `${fromEncounterId} leads to ${toEncounterId}, which is missing`)
+  }
   // The heroes wait in the line, then meet Garlan at its front, then enter the festival. Caught anywhere in the
   // mansion's rooms, or back in the hall, they are taken to the ballroom for the speech.
   for (const [from, to] of [
@@ -51,6 +57,12 @@ function main() {
     ["the-lavish-corridor", "the-speech"],
     ["thaddeus-blackthorns-private-chambers", "the-speech"],
     ["the-wine-cellar", "the-speech"],
+    // Heroes who stay hidden through the speech hear the murder instead.
+    ["through-the-halls", "death-to-the-murderer"],
+    ["the-rangers-quarters", "death-to-the-murderer"],
+    ["the-lavish-corridor", "death-to-the-murderer"],
+    ["thaddeus-blackthorns-private-chambers", "death-to-the-murderer"],
+    ["the-wine-cellar", "death-to-the-murderer"],
     // The master's wing is reached from the stairway hall, and its chambers lead back out to the corridor.
     ["through-the-halls", "the-lavish-corridor"],
     ["the-lavish-corridor", "through-the-halls"],
@@ -86,7 +98,7 @@ function main() {
   assert.ok(!door.cast.some((c) => c.id === "barok-redbeard"))
   const chase = grounds("the-chase")
   assert.ok(chase.cast.find((c) => c.id === "covenant-assassin")?.fled)
-  assert.ok(chase.text.includes("slips through an old drainage grate"))
+  assert.ok(chase.text.includes("already swallowed by the tunnel beneath"))
   for (const dead of [undefined, "astrid-blackthorn"]) {
     const hunt = grounds("the-hunt-for-the-assassin", dead)
     assert.equal(hunt.cast.some((c) => c.id === "astrid-blackthorn"), !dead)
@@ -101,8 +113,9 @@ function main() {
   const truce = choices.find(c => c.toEncounterId === "the-dust-settles")
   assert.ok(truce?.requires)
   assert.ok(evaluateCondition({}, truce.requires))
-  for (const id of ["sister-danica", "joran-antonov"]) {
-    assert.equal(evaluateCondition({ deadNpcs: { [id]: { atEncounterId: "final-confrontation", round: 1 } } }, truce.requires), false)
+  // The Key goes into Sister Danica's keeping, so she must live. It can still reach her after Joran falls.
+  for (const [id, open] of [["sister-danica", false], ["joran-antonov", true]] as const) {
+    assert.equal(evaluateCondition({ deadNpcs: { [id]: { atEncounterId: "final-confrontation", round: 1 } } }, truce.requires), open, id)
   }
   assert.equal(isLocalWikiFinalEncounter(artifacts, "the-gates-of-kordavos"), false)
 
@@ -179,8 +192,10 @@ function main() {
   assert.ok(atDocks && atSanctum)
   const saved = withDamage(atDocks, 999)
   assert.equal(saved.fate, "warded")
-  assert.equal(saved.character.fled, true)
   assert.equal(saved.character.hitPoints, 1)
+  // The white thorn saves her once. She stays in the scene, and the next blow that drops her kills her.
+  assert.ok(!saved.character.fled)
+  assert.equal(withDamage(saved.character, 999).character.dead, true)
   assert.equal(withDamage(atSanctum, 999).character.dead, true)
 
   const chambers = artifacts.encounters["thaddeus-blackthorns-private-chambers"]
@@ -197,8 +212,11 @@ function main() {
   assert.equal(resolvePropAttempt({ ...takeSword, state: claimed.state }).loot.length, 0)
   assert.equal(artifacts.encounters["entry-to-the-ball"].preRestHours, 4)
   assert.equal(artifacts.encounters["the-ambush"].npcRefs.some((c) => c.id === "bram"), false)
-  assert.equal(artifacts.encounters["through-the-labyrinth"].puzzles?.[0].maxAttempts, 2)
-  assert.equal(artifacts.encounters["the-hunt-for-the-assassin"].roundBudget, 2)
+  // Failed tries in the labyrinth cost time and never lock the party out. The hunt waits until they go down the stairs.
+  const fork = artifacts.encounters["through-the-labyrinth"].puzzles?.[0]
+  assert.equal(fork?.requiredSuccesses, 2)
+  assert.equal(fork.maxAttempts, undefined)
+  assert.equal(artifacts.encounters["the-hunt-for-the-assassin"].roundBudget, undefined)
   assert.equal(grounds("through-the-labyrinth").text.split("Valtor chapel").length, 2)
 
   const fees = artifacts.encounters["inside-the-ball"].loot ?? []
@@ -341,14 +359,21 @@ function main() {
     cellBefore.map((h) => [h.id, h.kind, h.to]),
     [["cellDoor", "exit", "the-dragonbone-inn"]]
   )
-  const cellAfter = activeHotspots(watchhouse.hotspots, watchhouse.transitions, { flags: { "watchhouse.foundDrain": true } }, new Set(["drainGrate"]))
-  assert.deepEqual(
-    cellAfter.map((h) => [h.id, h.kind, h.to]),
-    [
-      ["cellDoor", "exit", "the-dragonbone-inn"],
-      ["drainGrate", "exit", "welcome-to-the-lower-districts"],
-    ]
-  )
+  // The drain comes up behind the inn until the docks are done, and reaches the Lower Districts only after.
+  for (const [docksDone, drainTo] of [
+    [false, "the-dragonbone-inn"],
+    [true, "the-dragonbone-inn or welcome-to-the-lower-districts"],
+  ] as const) {
+    const world = { flags: { "watchhouse.foundDrain": true, ...(docksDone ? { "docks.completed": true } : {}) } }
+    const legal = watchhouse.transitions.filter((t) => evaluateCondition(world, t.requires))
+    assert.deepEqual(
+      activeHotspots(watchhouse.hotspots, legal, world, new Set(["drainGrate"])).map((h) => [h.id, h.kind, h.to]),
+      [
+        ["cellDoor", "exit", "the-dragonbone-inn"],
+        ["drainGrate", "exit", drainTo],
+      ]
+    )
+  }
 
   // Pilot merchants across Kordavos: validate stock, SRD auto-pricing, fixed-price locks, and buy/sell/haggle.
   const expectedMerchants: ReadonlyArray<{ encounterId: string; merchantId: string; npcId: string; fixedPrice: boolean }> = [

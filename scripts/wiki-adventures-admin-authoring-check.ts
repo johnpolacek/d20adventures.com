@@ -6,8 +6,9 @@ import { getLocalWikiAdventureDefinition, readLocalWikiAdventureSourceFiles } fr
 
 async function main() {
   const summaries = await listAdminWikiAdventures()
-  assert.equal(summaries.length, 4)
-  assert.ok(summaries.some((summary) => summary.planId === "covert-cargo"))
+  const planIds = summaries.map((summary) => summary.planId)
+  for (const planId of ["covert-cargo", "the-midnight-summons", "welcome-to-kordavos"]) assert.ok(planIds.includes(planId), `${planId} is not listed`)
+  assert.equal(planIds.includes("the-road-to-kordavos"), false, "The Road to Kordavos is internal and should not be listed")
   assert.ok(summaries.every((summary) => summary.encounterCount > 0))
 
   const state = await loadAdminWikiAdventureState("realm-of-myr", "covert-cargo")
