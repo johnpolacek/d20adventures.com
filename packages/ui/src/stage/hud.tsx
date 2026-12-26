@@ -381,8 +381,8 @@ export function StageHud({
                 {views.length > 0 && <Perspectives views={views} activeView={activeView} onView={onView} compact={compact || docked} />}
               </div>
             )}
-            {/* Reserve the map's space here. The map itself sits above this nav to receive clicks. */}
-            {!compact && <div className={cn("flex-1", map ? "min-w-[216px] shrink-0" : "hidden lg:block")} />}
+            {/* Reserve the space of the map, or of the compass, and the place's name. They sit apart from this nav, so the map receives clicks. */}
+            {!compact && <div className="min-w-[216px] flex-1 shrink-0" />}
           </nav>
         </Presence>
       </div>
