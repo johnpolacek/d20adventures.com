@@ -8,7 +8,7 @@ import { createRand, hashSeed, type Rand } from "../kit/rng"
 import type { MaterialLibrary } from "../materials/library"
 import { type CrowdGroup, LIMITS, objectEnvelope, type SetSpec, setSpecSchema } from "./set"
 import { buildSight, type Sight } from "./sight"
-import { onFootprint } from "./walk"
+import { BODY, footprintGap, onFootprint } from "./walk"
 
 export class SetBuildError extends Error {
   constructor(
@@ -217,6 +217,70 @@ function pointAt(pts: [number, number][], d: number) {
   return { x: pts[0][0], z: pts[0][1], dx: 0, dz: 1 }
 }
 
+// The ways down a path that go round what stands on it: a stall's awning is at head height. Each walker keeps to `lat`, to
+// one side of the path, and eases off it only as far as they must. Null when their line is clear. Where nothing within
+// reach is clear, as under a narrow arch, they go straight through.
+const STEP_ASIDE = 1.5
+const LANE = 0.1
+const STRIDE = 0.4
+function waysRound(pts: [number, number][], [from, to]: [number, number], footprints: Footprint[]) {
+  const length = polyLength(pts)
+  const n = Math.max(1, Math.ceil(length / STRIDE))
+  const line = Array.from({ length: n + 1 }, (_, i) => pointAt(pts, (i / n) * length))
+  // Corners are rounded, or a line beside the path would double back on itself there.
+  const across = line.map((_, i) => {
+    let x = 0
+    let z = 0
+    for (const q of line.slice(Math.max(0, i - 4), i + 5)) {
+      x -= q.dz
+      z += q.dx
+    }
+    const l = Math.hypot(x, z) || 1
+    return [x / l, z / l]
+  })
+  const first = Math.min(from, to) - STEP_ASIDE
+  const lanes = Math.ceil((Math.abs(to - from) + STEP_ASIDE * 2) / LANE) + 1
+  const at = (i: number, lane: number): [number, number] => {
+    const side = first + lane * LANE
+    return [line[i].x + across[i][0] * side, line[i].z + across[i][1] * side]
+  }
+  const shut = line.map((_, i) => Array.from({ length: lanes }, (_, lane) => footprintGap(footprints, ...at(i, lane)) < BODY))
+  return (lat: number): [number, number][] | null => {
+    const home = Math.round((lat - first) / LANE)
+    if (!shut.some((row) => row[home])) return null
+    // The cheapest way through the lanes: a solid costs most, then swerving, then being off their own line.
+    let cost = Array.from({ length: lanes }, (_, lane) => Math.abs(lane - home) * 10)
+    const came: number[][] = []
+    for (const row of shut) {
+      const next: number[] = []
+      const back: number[] = []
+      for (let lane = 0; lane < lanes; lane++) {
+        let best = Infinity
+        for (let was = Math.max(0, lane - 2); was <= Math.min(lanes - 1, lane + 2); was++) {
+          const c = cost[was] + (lane - was) ** 2 * 3
+          if (c < best) {
+            best = c
+            back[lane] = was
+          }
+        }
+        next[lane] = best + (row[lane] ? 1000 : 0) + Math.abs(lane - home)
+      }
+      cost = next
+      came.push(back)
+    }
+    let lane = cost.indexOf(Math.min(...cost))
+    const way: [number, number][] = []
+    for (let i = n; i >= 0; i--) {
+      way[i] = at(i, lane)
+      lane = came[i][lane]
+    }
+    return way.map(([x, z], i) => {
+      const [a, b] = [way[Math.max(0, i - 1)], way[Math.min(n, i + 1)]]
+      return [(a[0] + 2 * x + b[0]) / 4, (a[1] + 2 * z + b[1]) / 4]
+    })
+  }
+}
+
 export function populateCrowd(spec: SetSpec, footprints: Footprint[], anchors: Anchor[]): PersonSeed[] {
   const crowd = spec.crowd
   if (!crowd) return []
@@ -277,10 +341,15 @@ export function populateCrowd(spec: SetSpec, footprints: Footprint[], anchors: A
       }
       case "walkers": {
         const pts = resolvePath(g.path, at)
+        const wayRound = waysRound(pts, g.lateral, footprints)
         for (let i = 0; i < g.count; i++) {
           const back = g.both && rand() < 0.5
           const speed = rand(g.speed[0], g.speed[1]) * (back ? -1 : 1)
-          seeds.push({ kind: pickKind(rand, g.mix), x: pts[0][0], z: pts[0][1], ry: 0, walker: { path: pts, mode: g.mode, speed, d: rand(), lat: rand(g.lateral[0], g.lateral[1]) } })
+          const kind = pickKind(rand, g.mix)
+          const d = rand()
+          const lat = rand(g.lateral[0], g.lateral[1])
+          const round = wayRound(lat)
+          seeds.push({ kind, x: pts[0][0], z: pts[0][1], ry: 0, walker: { path: round ?? pts, mode: g.mode, speed, d, lat: round ? 0 : lat } })
         }
         break
       }

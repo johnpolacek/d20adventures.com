@@ -246,11 +246,12 @@ export function shakeAmplitude(shake: number, seconds: number) {
 }
 
 // Scales directional shadow normalBias to the shadow frustum's world-space texel size (~2.5 texels for fixed 3×3 PCF),
-// preventing grazing-angle acne without detaching feet and props on tighter frustums.
+// preventing grazing-angle acne without detaching feet and props. A shadow slides off its caster by about this much, so it
+// stops at a hand's breadth however wide the frustum: at 0.35 m everybody at a city gate stood apart from their shadow.
 export function shadowNormalBias(cam: THREE.OrthographicCamera, mapSize: number): number {
   const span = Math.max(Math.abs(cam.right - cam.left), Math.abs(cam.top - cam.bottom))
   const texel = span / Math.max(1, mapSize)
-  return THREE.MathUtils.clamp(texel * 2.5, 0.02, 0.35)
+  return THREE.MathUtils.clamp(texel * 2.5, 0.02, 0.1)
 }
 
 export class Stage {
@@ -802,6 +803,7 @@ export class Stage {
       maxAnisotropy,
       signal: this.lifecycle.signal,
     })
+    if (sun.visible) this.crowd.models?.shadeFrom(A.sun.direction)
     this.world.add(this.crowd.group)
     this.cast = resolveCast(set, staging)
     this.standees = new Standees(this.cast, this.shared, maxAnisotropy)

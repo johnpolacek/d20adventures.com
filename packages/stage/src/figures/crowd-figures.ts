@@ -253,9 +253,11 @@ export class CrowdModels {
   private elapsed = 0
   private cast: Point[] = []
   private shadowMatrix = new THREE.Matrix4()
+  // The way the sun throws a shadow along the ground, or nothing where no sun shines.
+  private lee = new THREE.Vector2()
   private shadows = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0, alphaMap: contactTexture(), transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+    new THREE.MeshBasicMaterial({ color: 0, alphaMap: contactTexture(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     Math.max(...Object.values(crowdLimits))
   )
   constructor(people: CrowdPerson[], private figures: CrowdFigures, private shared: SharedUniforms) {
@@ -355,11 +357,21 @@ export class CrowdModels {
     }
     return false
   }
+  shadeFrom([x, , z]: readonly [number, number, number]) {
+    this.lee.set(-x, -z).normalize()
+  }
+  // The sun's shadow of somebody is that of the peg that stands for them, which leaves the ground under its hem in light.
+  // A soft patch from their feet to where it starts joins the two.
   updateShadows() {
+    const { x, y } = this.lee
+    const sunny = x !== 0 || y !== 0
     let index = 0
     for (const p of this.active.keys()) {
       const size = p.s * (1 - (p.cf ?? 0))
-      this.shadowMatrix.makeScale(size, 1, 0.8 * size).setPosition(p.x, p.y + 0.01, p.z)
+      if (sunny) {
+        const [long, wide, off] = [1.3 * size, 0.85 * size, 0.15 * size]
+        this.shadowMatrix.set(x * long, 0, -y * wide, p.x + x * off, 0, 1, 0, p.y + 0.01, y * long, 0, x * wide, p.z + y * off, 0, 0, 0, 1)
+      } else this.shadowMatrix.makeScale(size, 1, 0.8 * size).setPosition(p.x, p.y + 0.01, p.z)
       this.shadows.setMatrixAt(index++, this.shadowMatrix)
     }
     this.shadows.count = index

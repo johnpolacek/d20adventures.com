@@ -23,10 +23,10 @@ From a look at twelve busy scenes on 2026-12-25.
 
 | Fault | Where | Status | Thread |
 | --- | --- | --- | --- |
-| Far people are pegs | The Gates, through the open doors | Under way | Kordavos crowd scene review |
-| An awning cuts through heads | Lower Districts | Under way | Kordavos crowd scene review |
-| Shadows sit away from the feet | The Gates, Harvest Festival | Under way | Kordavos crowd scene review |
-| Nobody on the quay | The Eastern Quay | Under way | Kordavos crowd scene review |
+| Far people are pegs | The Gates, through the open doors | Fixed 2026-12-25. Pegs are left only in views from high above, such as the ramparts | Kordavos crowd scene review |
+| An awning cuts through heads | Lower Districts | Fixed 2026-12-25. Everyone who walks a path goes round what stands on it | Kordavos crowd scene review |
+| Shadows sit away from the feet | The Gates, Harvest Festival | Fixed 2026-12-25 | Kordavos crowd scene review |
+| Nobody on the quay | The Eastern Quay | Fixed 2026-12-25. The boy with the hot rolls is any river child, with no basket yet | Kordavos crowd scene review |
 | Dye stops short of collars and hems | Everywhere | Open | |
 | People change between flat and 3D in view | Festival, Gates most | Open | |
 | Flat people paler than the 3D ones | Harvest Festival | Open | |
@@ -39,7 +39,7 @@ Extras counted in the look that plays, 2026-12-25. The cast is not counted. Seen
 
 | Scenes | Set | Extras | Crowd | Seen |
 | --- | --- | ---: | --- | --- |
-| The Eastern Quay | `kordavos-riverfront` | 0 | river | Yes, empty |
+| The Eastern Quay | `kordavos-riverfront` | 19 | river | Yes |
 | The Fugitives | `kordavos-riverfront` | 0 | river | Empty by design, before dawn |
 | The Gates of Kordavos, The Front of the Line | `kordavos-south-gate` | 1,586 | town | Yes |
 | The Harvest Festival | `kordavos-harvest-square` | 739 | town | Yes, and in the app |

@@ -13,15 +13,16 @@ export interface Tier {
   dof: boolean
   aa: AAMode
   ao: boolean
+  // How far off people are still flat pictures of themselves. Past it they are pegs, which cost more to draw.
   cardRadius: number
   // Share of the drawing buffer a planar water reflection renders at (sets with mirrored water only); 0 is off.
   mirror: number
 }
 export const TIERS = {
-  mobile: { ratio: 1, paint: 480, shadow: 1024, bloom: false, dof: false, aa: "off", ao: false, cardRadius: 40, mirror: 0 },
-  balanced: { ratio: 1, paint: 540, shadow: 2048, bloom: false, dof: false, aa: "fxaa", ao: false, cardRadius: 60, mirror: 0.25 },
-  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "smaa", ao: true, cardRadius: 60, mirror: 0.4 },
-  ultra: { ratio: 2, paint: 900, shadow: 4096, bloom: true, dof: true, aa: "msaa", ao: true, cardRadius: 60, mirror: 0.6 },
+  mobile: { ratio: 1, paint: 480, shadow: 1024, bloom: false, dof: false, aa: "off", ao: false, cardRadius: 200, mirror: 0 },
+  balanced: { ratio: 1, paint: 540, shadow: 2048, bloom: false, dof: false, aa: "fxaa", ao: false, cardRadius: 200, mirror: 0.25 },
+  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "smaa", ao: true, cardRadius: 200, mirror: 0.4 },
+  ultra: { ratio: 2, paint: 900, shadow: 4096, bloom: true, dof: true, aa: "msaa", ao: true, cardRadius: 200, mirror: 0.6 },
 } as const satisfies Record<string, Tier>
 export type TierName = keyof typeof TIERS
 export const TIER_NAMES = Object.keys(TIERS) as TierName[]

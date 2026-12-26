@@ -1,4 +1,4 @@
-import type { ObjectSpec } from "@d20/stage/spec/set"
+import type { ObjectSpec, SetSpecInput } from "@d20/stage/spec/set"
 import type { LookSet } from "../play"
 
 function postern(): ObjectSpec {
@@ -145,6 +145,23 @@ export function visitRiverfront(set: LookSet, staging?: string) {
   const { shots } = set as LookSet & { shots: Record<string, unknown> }
   if (staging === "welcome-to-kordavos/the-eastern-quay") {
     shots.freight = { label: "Blackthorn cart", position: [-0.65, 1.59, 3.78], target: [0.68, 1.4, 1.52], fov: 43 }
+    // The porters at the cart and the child up the road are in the scene's opening. The rest are about their day's work.
+    // They stand clear of the party, the cart's own view and the line up the quay.
+    set.crowd = { library: "kordavos-river", groups: [
+      { type: "points", people: [
+        { kind: "porter", at: [-1.25, -0.35], yaw: 78 },
+        { kind: "packer", at: [-1.7, -1.45], yaw: 40 },
+        { kind: "child", at: [-1.1, -7.2], yaw: -12 },
+        { kind: "merchant", at: [-3.5, -9.4], yaw: 105 },
+        { kind: "porter", at: [-2.5, -9.8], yaw: -70 },
+        { kind: "porter", at: [-5.5, -5.4], yaw: 62 },
+        { kind: "woman", at: [-0.9, -13.6], yaw: 170 },
+        { kind: "traveler", at: [-3.9, -17.2], yaw: -80 },
+        { kind: "woman", at: [0.6, 21.6], yaw: -60 },
+        { kind: "packer", at: [-0.4, 22.3], yaw: 120 },
+      ] },
+      { type: "walkers", path: [[-1.8, -15], [-1.2, -34], [-0.6, -58]], count: 9, lateral: [-1.4, 1.4], speed: [0.7, 1.1], mode: "loop", both: true, mix: { traveler: 3, woman: 3, porter: 2, merchant: 1 } },
+    ] } satisfies SetSpecInput["crowd"] as unknown as LookSet["crowd"]
     // Wax and a black thorn on the tailboard, visible from the quay.
     parts.push({ type: "group", id: "blackthorn-seal", at: [0.69, 0.09, 0.25], yaw: 6, children: [
       { type: "box", at: [0, 0.91, 1.426], size: [1.54, 0.28, 0.06], material: "boards" },

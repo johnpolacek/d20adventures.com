@@ -38,10 +38,10 @@ test("shadowNormalBias scales proportionally to shadow texel size and clamps to 
   cam.right = cam.top = 8
   assert.equal(shadowNormalBias(cam, 4096), 0.02)
 
-  // Very wide mobile frustum clamps at 0.35 m ceiling
+  // Very wide mobile frustum clamps at 0.1 m ceiling
   cam.left = cam.bottom = -120
   cam.right = cam.top = 120
-  assert.equal(shadowNormalBias(cam, 1024), 0.35)
+  assert.equal(shadowNormalBias(cam, 1024), 0.1)
 })
 
 test("FocusPass shader exits early on sharp pixels and bounds spiral radius by cs * 2.0", () => {
