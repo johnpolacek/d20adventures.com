@@ -13,6 +13,7 @@ import { type ActiveTakeMove, CameraController } from "./camera-controller"
 import { ScreenCurtain } from "./curtain"
 import { emitStageDiagnostic, errorDetails } from "./diagnostics"
 import { HandPropCoordinator } from "./hand-props"
+import { HeldFlames } from "./held-flames"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
 import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint } from "./ground-marks"
@@ -346,6 +347,14 @@ export class Stage {
     this.mending = undefined
   }
 
+  private flames?: HeldFlames
+  // Made when the first torch is carried in.
+  private burn(dt: number) {
+    const burning = [...this.models.burning((id) => !this.isOnStage(id), (id) => this.isDown(id))]
+    if (!this.flames && !burning.length) return
+    if (!this.flames) this.scene.add((this.flames = new HeldFlames(this.shared)).group)
+    this.flames.update(dt, this.motion, burning, this.storyLights)
+  }
   private staffFocus = (id: string) => this.isOnStage(id) && !this.isDown(id) ? this.models.staffFocus(id) : undefined
   setMagic(spells: readonly LastingMagic[]) {
     if (!this.lifecycle.isDisposed) this.magic.sync(spells)
@@ -2740,6 +2749,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.unstoryExposure()
     this.lightRoom(dt)
     this.returnHealingLights()
+    this.flames?.returnLights()
     this.effects.staffLights.returnLights()
     this.updateStoryLighting(dt)
     this.dimmed(dt)
@@ -2767,6 +2777,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.rescue?.restore()
     this.models.update(held, this.motion, this.camera)
     this.mending?.(Math.min(raw, 0.25))
+    this.burn(held)
     this.effects.staffLights.update(held, this.motion, this.staffFocus, this.storyLights)
     // A fade takes a third of a second, or none with motion off.
     const occludeTarget = this.cam.tripod?.aim ?? this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
@@ -3694,6 +3705,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.standees.dispose()
     this.models.dispose()
     this.magic.sync([])
+    this.flames?.dispose()
     this.effects.dispose()
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()

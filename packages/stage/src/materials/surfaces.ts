@@ -1015,7 +1015,7 @@ export function glow(ctx: MaterialContext, bank: TextureBank, name: string, colo
 // Live flame on upright cards, uv.y from the root to the tip: tongues of fire that lick upward and sway, white-gold at
 // the root and deep red where they break off. Unlit and shadowless.
 // Each card takes its own pattern from its facing, so crossed cards, and fires turned apart, never move as one.
-export function fire(ctx: MaterialContext, name: string, color = "#ff7a26", intensity = 1, form: FireForm = "cards") {
+export function fire(ctx: Pick<MaterialContext, "shared">, name: string, color = "#ff7a26", intensity = 1, form: FireForm = "cards") {
   if (form !== "cards") return fireForm(ctx, name, color, intensity, form)
   // Premultiplied: mostly added light, with enough cover at the core to read against a sunlit wall.
   const m = new THREE.MeshBasicMaterial({
@@ -1069,7 +1069,7 @@ export type FireForm = "cards" | "tongues" | "blaze" | "halo" | "glint"
 // about a candle flame. `blaze`: one wide sheet of flame, its edge torn into wisps by warped noise, threads of heat running
 // up it and a near-white heart low down, for a hearth fire seen from in front. `glint`: a gap in far leaves as a lens
 // spreads it, an even round light with a soft rim, that adds to whatever is behind it and to its neighbours.
-function fireForm(ctx: MaterialContext, name: string, color: string, intensity: number, form: Exclude<FireForm, "cards">) {
+function fireForm(ctx: Pick<MaterialContext, "shared">, name: string, color: string, intensity: number, form: Exclude<FireForm, "cards">) {
   const halo = form === "halo" || form === "glint"
   const m = new THREE.MeshBasicMaterial({
     name,

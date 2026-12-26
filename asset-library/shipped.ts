@@ -14,5 +14,5 @@
 // A figure with clips of its own names every one it plays, and when its blows land.
 export type Plays = Pick<
   import("@d20/stage/figures/models").FigureSpec,
-  "idle" | "walk" | "hit" | "fall" | "moves" | "gaits" | "lands" | "swingWeapon" | "face"
+  "idle" | "walk" | "hit" | "fall" | "moves" | "gaits" | "lands" | "swingWeapon" | "flame" | "face"
 >

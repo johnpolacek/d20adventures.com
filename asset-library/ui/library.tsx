@@ -36,6 +36,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { gltfLoader } from "@d20/stage/figures/gltf"
+import { HeldFlames } from "@d20/stage/held-flames"
+import { createShared } from "@d20/stage/materials/atmosphere"
 import { alternativeFor, alternativesFor, libraryLook, treeTrials } from "../alternatives"
 import { figureClips, isRigged, MOVE_NAMES } from "../clips"
 import { served } from "@d20/stage/served"
@@ -122,6 +124,8 @@ interface Room extends PoseRoom {
   carried: { follow?: (weight: number) => void; update: (weight?: number) => void; dispose: () => void } | null
   // Its weapons, and its arms put where a fight move needs them (packages/stage/src/figures/fight.ts), as the game does.
   armed: Armed | null
+  // Fire on what it holds, burned as the game burns it, once a figure with any is shown.
+  burn: (dt: number) => void
   framed: boolean
   // Interactive weapon/prop socket gizmo (socket-tuner.ts), created lazily when Socket mode is opened.
   gizmo: TransformControls | null
@@ -223,6 +227,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
   const [started, setStarted] = useState(false)
   const [voiceError, setVoiceError] = useState(false)
   const preview = useRef({ expression, voice })
+  const burning = useRef(figure.motion?.flame)
+  burning.current = figure.motion?.flame
   preview.current = { expression, voice }
   const hasFace = !!figure.motion?.face && lod < 2
   // Both tuners start closed so normal views and captures stay clean.
@@ -276,7 +282,19 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
     controls.maxPolarAngle = Math.PI * 0.52
     controls.minDistance = 0.6
     controls.maxDistance = 12
+    let flames: HeldFlames | undefined
+    const shared = createShared()
+    const light = new THREE.PointLight("#ff9a4d", 0)
+    const burn = (dt: number) => {
+      const { root, flame } = r.figure && burning.current ? { root: r.figure, flame: burning.current } : {}
+      if (!flames && !flame) return
+      if (!flames) scene.add((flames = new HeldFlames(shared)).group, light)
+      shared.time.value += dt
+      flames.returnLights()
+      flames.update(dt, true, root && flame ? [{ id: "figure", root, flame, out: r.action?.getClip().name === "Fall" && r.action.time > 0.9 }] : [], [light])
+    }
     const r: Room = {
+      burn,
       renderer,
       scene,
       floor,
@@ -339,6 +357,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       last = now
       controls.update()
       r.tuner?.project()
+      r.burn(dt)
       renderer.render(scene, camera)
       if (++frames && now - since > 1000) {
         setFps(Math.round((frames * 1000) / (now - since)))
@@ -372,6 +391,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       }
       if (r.socketOwned) disposeSocketObject(r.socketOwned)
       if (r.figure) discard(r.figure)
+      flames?.dispose()
+      shared.noiseMap.value.dispose()
       pmrem.dispose()
       renderer.dispose()
       renderer.domElement.remove()

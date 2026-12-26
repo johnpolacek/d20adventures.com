@@ -23,6 +23,7 @@ import { loadModel } from "./gltf"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
+import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
@@ -47,6 +48,8 @@ import type { MoveKind } from "./uses"
 export interface FigureSpec {
   face?: FaceFit
   swingWeapon?: "warhammer" | "quarterstaff"
+  // Fire on something modelled into its hand, as a torch.
+  flame?: FlameSpec
   // Optional adjustments to the default Shoot targets in shot.ts.
   shot?: Partial<ShotTargets>
   model: string
@@ -301,6 +304,12 @@ export class Models {
     const m = this.on ? this.items.get(id) : undefined
     const prop = m?.carried?.prop
     if (prop?.visible && m?.root.visible && !m.conditions.invisible) return prop.getObjectByName("staff-focus")
+  }
+  /** Every figure on show whose hand holds fire. */
+  *burning(gone: (id: string) => boolean, down: (id: string) => boolean): Generator<Burning> {
+    if (!this.on) return
+    for (const [id, m] of this.items)
+      if (m.spec.flame && m.root.visible && !m.conditions.invisible && !gone(id)) yield { id, root: m.root, flame: m.spec.flame, out: down(id) }
   }
   setConditions(id: string, conditions: readonly FigureCondition[]) {
     const model = this.items.get(id)
