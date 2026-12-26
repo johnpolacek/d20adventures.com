@@ -53,7 +53,7 @@ import { bodiesHide, bodyCrosses, bodyGap, bodyPoints } from "./spec/body"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
 import { isAirborneOrSwimTraversal, isLowTraversal, type StageTraversalLeg, traversalElevation, traversalSpeedMultiplier } from "./traversal-motion"
-import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, viewCost } from "./spec/sight"
+import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, solidAt, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
 import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseTick, SHADOW_MOVING_LAYER, type ShadowCache } from "./three-kit"
@@ -810,6 +810,7 @@ export class Stage {
     this.standees = new Standees(this.cast, this.shared, maxAnisotropy)
     this.world.add(this.standees.group)
     this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false, this.floor)
+    this.models.solid = (p) => solidAt(this.sight, p[0], p[1], p[2])
     this.world.add(this.models.group)
     this.world.add(this.hotspotGroup)
     this.effects = new Effects({
@@ -1239,7 +1240,7 @@ export class Stage {
   // Set and staging shots, framed on where the cast stands now (group and subject shots follow the characters).
   get shots(): Record<string, ResolvedShot> {
     // Hosts ask on every render, and the answer only changes when someone moves or the window changes shape.
-    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.models.kneeling(c.id)},${this.isDown(c.id)},${!!c.body}`).join(";")}`
+    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.models.kneeling(c.id)},${this.isDown(c.id)},${!!c.body},${(c.back ?? 0).toFixed(1)}`).join(";")}`
     if (this.shotsFor?.key === key) return this.shotsFor.shots
     const out = resolveShots(this.set, this.staging, this.cast)
     // Named shots on the cast swing clear of trees, walls and cabins like inline ones (see clearView).
@@ -1387,7 +1388,7 @@ export class Stage {
     this.shot(which, { follow, duration, ease, move, take, planted })
   }
   private castPlaces() {
-    return this.cast.map((m) => `${m.x.toFixed(1)},${m.z.toFixed(1)},${m.ry.toFixed(1)},${this.isOnStage(m.id)},${!!m.body}`).join(";")
+    return this.cast.map((m) => `${m.x.toFixed(1)},${m.z.toFixed(1)},${m.ry.toFixed(1)},${this.isOnStage(m.id)},${!!m.body},${(m.back ?? 0).toFixed(0)}`).join(";")
   }
   // Those far longer than they are tall, on their feet (spec/body.ts).
   private longBodies() {
@@ -2896,7 +2897,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     let key = `${this.models.lodRevision}|${this.models.group.visible ? 1 : 0}|${this.standees.group.visible ? 1 : 0}|${this.effects.group.children.length}|`
     let hasStandee = false
     for (const c of this.cast) {
-      key += `${c.x.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.z.toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id) ? 1 : 0}${this.isDown(c.id) ? 1 : 0}${this.isLow(c.id) ? 1 : 0};`
+      key += `${c.x.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.z.toFixed(2)},${c.ry.toFixed(2)},${(c.back ?? 0).toFixed(2)},${this.isOnStage(c.id) ? 1 : 0}${this.isDown(c.id) ? 1 : 0}${this.isLow(c.id) ? 1 : 0};`
       const st = this.standees.items.get(c.id)
       if (st?.mesh.visible) hasStandee = true
     }
@@ -3204,7 +3205,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private chest(id: string, track = false): EffectEnd {
     const c = this.member(id)
     const at = new THREE.Vector3()
-    const source = () => at.set(c.x, (c.y ?? 0) + c.height * 0.62, c.z)
+    const source = () => {
+      // A long figure is struck in the neck, which is well away from its mark.
+      const neck = bodyPoints(c)?.[1]
+      return neck ? at.set(...neck) : at.set(c.x, (c.y ?? 0) + c.height * 0.62, c.z)
+    }
     return { at: source(), id, floor: c.y ?? 0, height: c.height, source: track ? source : undefined }
   }
   private endOf(ref: string | [number, number]): EffectEnd {

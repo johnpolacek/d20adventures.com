@@ -11,7 +11,7 @@ import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
 import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
-import { measureBody } from "../spec/body"
+import { measureBody, setBack } from "../spec/body"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
@@ -148,6 +148,8 @@ interface Model {
   // The stance it keeps through a fight, and how far it is into it, 0 standing easy to 1 ready.
   guardIdle: THREE.AnimationAction | null
   guardT: number
+  // Where a long figure stood when it was last worked out how far back to draw it, and how far.
+  backFor?: { key: string; back: number }
   outfit?: ReturnType<typeof outfit>
   tool?: ReturnType<typeof handleTool>
   readyId?: WeaponId
@@ -267,6 +269,8 @@ export class Models {
   private readied = new Map<string, "bow" | "blade" | WeaponId>()
   // Who stands ready for a fight.
   private guarding = new Set<string>()
+  // Whether something solid is at a point, for a beast drawn back in a fight.
+  solid: (p: readonly [number, number, number]) => boolean = () => false
   // Body cues and eye contact survive asynchronous model loads.
   private cues = new Map<string, BodyCue>()
   bodyCue(id: string, cue: BodyCue | null) {
@@ -911,6 +915,21 @@ export class Models {
     m.ready = what === "bow" && m.bowIdle ? "Bow Idle" : clip && m.actions.has(clip) ? clip : null
     return !what || !!m.ready
   }
+  // A long figure in a fight is drawn back from its mark so its head meets its foe. It stays so once the fight is done, and
+  // dead, or it would slide forward over them.
+  private drawBack(m: Model, dt: number, ease: boolean) {
+    const c = m.cast
+    if (!c.body || (!c.back && !this.guarding.has(c.id) && !this.standees.down.has(c.id))) return
+    const key = `${c.x.toFixed(1)},${(c.y ?? 0).toFixed(1)},${c.z.toFixed(1)},${c.ry.toFixed(1)}`
+    // A body on the ground stays where it fell.
+    if (m.backFor?.key !== key && !(c.back && this.standees.down.has(c.id))) {
+      const ground = (p: readonly [number, number, number]) => !this.floor || !!this.floor.sample(p[0], p[2], c.y ?? 0, 0.5, 0.5)
+      m.backFor = { key, back: setBack(c, this.solid, ground) }
+    }
+    const want = m.backFor?.back ?? c.back ?? 0
+    const was = c.back ?? 0
+    c.back = ease ? THREE.MathUtils.clamp(want, was - dt * 3, was + dt * 3) : want
+  }
   // Stand ready for a fight, or easy again.
   guard(id: string, on: boolean) {
     if (on) this.guarding.add(id)
@@ -1147,7 +1166,9 @@ export class Models {
         want = c.ry + Math.sign(seen) * Math.max(0, Math.abs(seen) - THREE.MathUtils.degToRad(m.spec.turn))
       } else if (m.yaw !== null && (down || m.fallT > 0)) want = m.yaw
       else if (m.aim !== null) want = m.aim
+      this.drawBack(m, dt, motion && m.yaw !== null && !this.standees.offstage.has(c.id))
       m.yaw = m.yaw === null || !motion ? want : m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 4.5))
+      if (c.back) m.root.position.set(c.x - Math.sin(m.yaw) * c.back, (c.y ?? 0) + m.lift, c.z - Math.cos(m.yaw) * c.back)
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
       if (m.gaze) {
         const g = this.gazes.get(c.id)

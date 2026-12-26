@@ -16,6 +16,8 @@ export interface Bodied {
   y?: number
   height: number
   body?: Body
+  // How far behind its mark it is drawn, in metres (setBack).
+  back?: number
 }
 
 const PERSON: Body = [[-0.15, 0, -0.1, 0.15, 1, 0.1]]
@@ -54,12 +56,13 @@ function local(m: Bodied, p: Point3): [number, number, number] {
   const dz = p[2] - m.z
   const s = Math.sin(m.ry)
   const c = Math.cos(m.ry)
-  return [(dx * c - dz * s) / m.height, (p[1] - (m.y ?? 0)) / m.height, (dx * s + dz * c) / m.height]
+  return [(dx * c - dz * s) / m.height, (p[1] - (m.y ?? 0)) / m.height, (dx * s + dz * c + (m.back ?? 0)) / m.height]
 }
 function world(m: Bodied, [x, y, z]: Point3): [number, number, number] {
   const s = Math.sin(m.ry)
   const c = Math.cos(m.ry)
-  return [m.x + (x * c + z * s) * m.height, (m.y ?? 0) + y * m.height, m.z + (z * c - x * s) * m.height]
+  const ahead = z * m.height - (m.back ?? 0)
+  return [m.x + x * c * m.height + ahead * s, (m.y ?? 0) + y * m.height, m.z + ahead * c - x * s * m.height]
 }
 
 // How far a point is from someone's body, in metres: 0 inside it.
@@ -96,31 +99,54 @@ export function bodyCrosses(m: Bodied, from: Point3, to: Point3, pad = 0): boole
   })
 }
 
-// A long figure's head: the front of it, in metres ahead of where it stands and up from its feet. A person's is over
-// their feet.
-export function headOf(m: Pick<Bodied, "height" | "body">): { ahead: number; up: number } {
-  const front = m.body?.reduce((a, b) => (b[5] > a[5] ? b : a))
-  if (!front) return { ahead: 0, up: m.height * 0.9 }
-  return { ahead: ((front[2] + front[5]) / 2) * m.height, up: ((front[1] + front[4]) / 2) * m.height }
+// The front box of a long figure, which is its head.
+const headBox = (body: Body) => body.reduce((a, b) => (b[5] > a[5] ? b : a))
+
+// A long figure's head: in metres ahead of where it stands and up from its feet. A person's is over their feet.
+export function headOf(m: Pick<Bodied, "height" | "body" | "back">): { ahead: number; up: number } {
+  if (!m.body) return { ahead: 0, up: m.height * 0.9 }
+  const head = headBox(m.body)
+  return { ahead: aheadOf(m, 1), up: ((head[1] + head[4]) / 2) * m.height }
 }
 
-// The ground corners of someone's body, for a view that has to hold the whole of them.
-export function bodyCorners(m: Bodied): { x: number; z: number }[] {
-  const boxes = m.body ?? PERSON
-  const at = (f: (...n: number[]) => number, i: number) => f(...boxes.map((b) => b[i]))
-  const [x0, z0, x1, z1] = [at(Math.min, 0), at(Math.min, 2), at(Math.max, 3), at(Math.max, 5)]
-  return [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => {
-    const p = world(m, [x, 0, z])
-    return { x: p[0], z: p[2] }
-  })
+// How far ahead of where a figure stands a part of it is, in metres: `share` 1 its head, 0 its middle.
+export function aheadOf(m: Pick<Bodied, "height" | "body" | "back">, share: number): number {
+  if (!m.body) return 0
+  const head = headBox(m.body)
+  return ((head[2] + head[5]) / 2) * m.height * share - (m.back ?? 0)
 }
 
 // Where a view should see someone: a long figure is seen by its head, its neck and its middle, wherever they are.
 export function bodyPoints(m: Bodied): Point3[] | undefined {
   if (!m.body) return undefined
-  const { ahead, up } = headOf(m)
-  const h = m.height
-  return [world(m, [0, up / h, ahead / h]), world(m, [0, (up / h + 0.6) / 2, (ahead / h) * 0.6]), world(m, [0, 0.55, 0])]
+  const head = headBox(m.body)
+  const z = (head[2] + head[5]) / 2
+  const up = (head[1] + head[4]) / 2
+  return [world(m, [0, up, z]), world(m, [0, (up + 0.6) / 2, z * 0.6]), world(m, [0, 0.55, 0])]
+}
+
+// How far ahead of its mark a long figure's snout comes in a fight, in metres. A foe fights it from a step and a half.
+const SNOUT = 1.1
+// How far back a long figure is drawn in a fight, in metres, so that its head meets whoever it fights and not its belly:
+// the rules measure from its mark, which is the middle of it. It backs into nothing it was not in already. `solid` says
+// whether something stands at a point, and `ground` whether a foot can.
+export function setBack(m: Bodied, solid: (p: Point3) => boolean, ground: (p: Point3) => boolean = () => true): number {
+  if (!m.body) return 0
+  const full = Math.max(0, headBox(m.body)[5] * m.height - SNOUT)
+  const caught = (back: number) => {
+    const at = { ...m, back }
+    let n = 0
+    for (const b of m.body!)
+      for (const x of [b[0], b[3]]) {
+        const z = (b[2] + b[5]) / 2
+        if (solid(world(at, [x, (b[1] + b[4]) / 2, z]))) n++
+        if (b[1] < 0.1 && !ground(world(at, [x, 0, z]))) n++
+      }
+    return n
+  }
+  const least = caught(0)
+  for (let back = full; back > 0.25; back -= 0.25) if (caught(back) <= least) return back
+  return 0
 }
 
 // The least room a lens keeps from anyone's body, in metres. A great flank beside the lens fills the picture, so it

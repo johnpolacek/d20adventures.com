@@ -9,7 +9,7 @@ import { createRand } from "@d20/stage/kit/rng"
 import { createShared } from "@d20/stage/materials/atmosphere"
 import { createMaterialLibrary } from "@d20/stage/materials/library"
 import { SETS, STAGINGS } from "@d20/stage/sets"
-import { bodiesHide, bodyGap, bodyPoints, measureBody } from "@d20/stage/spec/body"
+import { bodiesHide, bodyGap, bodyPoints, measureBody, setBack } from "@d20/stage/spec/body"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { resolveCast } from "@d20/stage/spec/resolve"
 import { auditShotSightline, buildSight, inRoom, roomAt, roomContaining, viewCost } from "@d20/stage/spec/sight"
@@ -55,10 +55,18 @@ check("no fight is shot from inside a drake or through it", () => {
   const body = measureBody([-4.4, -3.5, -2.6, -1.7, -0.7, 0.2, 1.1, 2, 2.9, 4.4].flatMap((z) => [-0.7, 0.7].flatMap((x) => [[x, z > 3 ? 2.2 : 0.9, z], [x, z > 2 ? 2.9 : 2, z]] as const)), 3)!
   assert.ok(body, "a drake is long")
   assert.equal(measureBody([[-0.4, 0, -0.2], [0.4, 1.8, 0.2]], 1.8), undefined, "a person is not")
+  // In a fight it is drawn back, so a hero a step from its mark is at its jaws and not under its belly.
+  const close = member("near", 0, 1.5, Math.PI)
+  const stood = { ...member("drake", 0, 0, 0, 3, "beast"), body }
+  const back = setBack(stood, () => false)
+  assert.ok(bodyGap(stood, [close.x, 1, close.z]) < 0.3 && bodyGap({ ...stood, back }, [close.x, 1, close.z]) > 0.3)
+  // A wall behind it stops it short.
+  const walled = setBack(stood, (p) => p[2] < -6)
+  assert.ok(walled > 0 && walled < back, `drawn back ${walled} of ${back}`)
   const open = buildSight([], {}, [-30, -30, 30, 30])
   const box = { min: [-30, 0.3, -30], max: [30, 12, 30] }
-  for (const [x, z] of [[0, 6.5], [3, 4], [-3, 1], [2.5, -3], [0, 9]] as const) {
-    const drake = { ...member("drake", 0, 0, 0, 3, "beast"), body }
+  for (const [x, z, set] of [[0, 6.5, 0], [3, 4, 0], [-3, 1, 0], [2.5, -3, 0], [0, 9, 0], [0, 1.6, back], [1.8, 0.4, back], [-1.8, -0.5, back], [0, 6, back]] as const) {
+    const drake = { ...stood, back: set }
     const hero = member("hero", x, z, Math.atan2(-x, -z))
     const fight = [drake, hero, member("friend", x + 1.5, z + 2, Math.PI)]
     const moments: Moment[] = [

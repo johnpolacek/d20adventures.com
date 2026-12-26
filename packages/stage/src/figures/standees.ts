@@ -4,7 +4,7 @@ import type { Voice } from "../effects"
 import type { MaskSource } from "../render/character-mask"
 import { served } from "../served"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
-import type { Body } from "../spec/body"
+import { type Body, bodyPoints } from "../spec/body"
 import type { Pace } from "./gaits"
 import type { FigureSpec } from "./models"
 
@@ -24,6 +24,8 @@ export interface CastMember {
   height: number
   // The room a long figure takes up, such as a drake, measured when its model loads. None is a person's.
   body?: Body
+  // How far behind its mark a long figure is drawn in a fight, in metres, so its head meets its foe (spec/body.ts).
+  back?: number
   art: CastArt
   // A rigged 3D figure shown in place of the card while the `figures` flag is on (figures/models.ts).
   figure?: FigureSpec
@@ -678,6 +680,8 @@ export class Standees {
   head(id: string, out = new THREE.Vector3()) {
     const s = this.items.get(id)
     if (!s) return null
+    const long = bodyPoints(s.cast)?.[0]
+    if (long) return out.set(long[0], long[1] + s.cast.height * 0.2, long[2])
     return out.set(s.cast.x, s.cast.height * 1.04, s.cast.z)
   }
   reset() {
