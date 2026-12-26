@@ -55,6 +55,15 @@ The final judge's worst flaws here were a carved arch too crisp and even, a near
 
 The widest view of the gate first read 10.9 fps on a busy Mac. Timed again by itself it held 21.7. The table has the slowest of the rest.
 
+**2026-12-25.** Balanced on an M3, 1440 × 900 at a fixed resolution, with motion and the 3D crowd. Slowest camera in fps:
+
+| Encounter | Before | After |
+| --- | ---: | ---: |
+| The gate | 13.3 | 36.6 |
+| The lane | 19.3 | 34.4 |
+
+What changed is in [stage-fps-climb.md](stage-fps-climb.md#rebuilt-kordavos-streets-market-and-auction-2026-12-25).
+
 ## Remaining flaws
 
 - The curtain at the gate reads as clean gold satin. It needs brown and grey water stains, faded crests and a rough finish.

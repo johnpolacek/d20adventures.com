@@ -976,6 +976,7 @@ void main(){
 
 // Finishes a built stage. Resolves to what puts it back.
 export async function finishFair(stage: Stage, look: FairFinish) {
+  if (look.depthFirst) stage.scene.userData.depthFirst = true
   const loader = new THREE.TextureLoader()
   const entries = await Promise.all(Object.entries(look.files).map(async ([name, path]) => [name, await loader.loadAsync(served(path))] as const))
   const maps = Object.fromEntries(entries) as Record<keyof typeof FAIR_FILES, THREE.Texture>

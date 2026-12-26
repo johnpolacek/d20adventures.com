@@ -19,6 +19,8 @@ test("buildCapsuleLightsChunk patches point and directional lights without mutat
   const patched = buildCapsuleLightsChunk()
   assert.ok(patched !== null)
   assert.match(patched, /capsuleShadow\( geometryPosition, directLight\.direction, distance\( pointLight\.position, geometryPosition \) \)/)
+  // Lamps without a shadow map run in one real loop, not one copy each.
+  assert.match(patched, /#else\nfor \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{[\s\S]*?capsuleShadow\( geometryPosition, directLight\.direction, sqrt\( lampSq \) \)/)
   assert.match(patched, /capsuleShadow\( geometryPosition, directLight\.direction, 1e4 \)/)
   assert.equal(THREE.ShaderChunk.lights_fragment_begin, before)
 })

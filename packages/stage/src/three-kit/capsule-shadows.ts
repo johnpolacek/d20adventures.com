@@ -112,6 +112,20 @@ const DIR_ANCHOR = "getDirectionalLightInfo( directionalLight, directLight );"
 const DIR_SHADOW_BLOCK =
   "directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif"
 
+// Three writes its lamp loop out once per lamp, so the capsule test and the BRDF were in the shader a dozen times over. Metal
+// compiles a shader that long badly, and it could run at half speed. This is one loop with the same sums, which passes over
+// the lamps that are off or out of reach. A lamp with a shadow map keeps Three's own loop, since its map needs a fixed index.
+const POINT_LOOP = /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{[\s\S]*?#pragma unroll_loop_end/
+const LAMP_LOOP = `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+	pointLight = pointLights[ i ];
+	vec3 toLamp = pointLight.position - geometryPosition;
+	float lampSq = dot( toLamp, toLamp );
+	if ( pointLight.color == vec3( 0.0 ) || ( pointLight.distance > 0.0 && lampSq >= pointLight.distance * pointLight.distance ) ) continue;
+	getPointLightInfo( pointLight, geometryPosition, directLight );
+	if ( uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.01 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, sqrt( lampSq ) );
+	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+}`
+
 /**
  * Builds a material-scoped replacement for `#include <lights_fragment_begin>` without mutating Three's global ShaderChunk.
  * Returns null if Three's light chunk changed in an incompatible way.
@@ -123,10 +137,11 @@ export function buildCapsuleLightsChunk(source: string = THREE.ShaderChunk.light
   const local = source
     .replace("( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap", "( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( spotShadowMap")
     .replaceAll("RE_Direct( directLight,", "#if NUM_SPOT_LIGHTS > 0 && defined( STANDARD )\n if ( directLight.visible )\n #endif\n RE_Direct( directLight,")
-  const out = local.replace(
+  const lamp = local.replace(
     POINT_ANCHOR,
     `${POINT_ANCHOR}\n\t\tif ( directLight.visible && uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.01 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, distance( pointLight.position, geometryPosition ) );`
   )
+  const out = lamp.replace(POINT_LOOP, (unrolled) => `#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0\n${unrolled}\n#else\n${LAMP_LOOP}\n#endif`)
   const dirCap = `\t\tif ( uCapsuleCount > 0 && dot( geometryNormal, directLight.direction ) > 0.0 && max( directLight.color.r, max( directLight.color.g, directLight.color.b ) ) > 0.005 ) directLight.color *= capsuleShadow( geometryPosition, directLight.direction, 1e4 );`
   if (out.includes(DIR_SHADOW_BLOCK)) {
     return out.replace(

@@ -133,6 +133,9 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
     float tb = t0 + span * stops[i + 1];
     float seg = tb - ta;
     float tm = 0.5 * (ta + tb);
+    float nearFade = smoothstep(gmStart, gmStart + 14.0, tm);
+    // Nothing of the mist is left this near the lens, so its noise need not be worked out.
+    if (nearFade <= 0.0) continue;
     vec3 pm = cameraPosition + dirW * tm;
     float ya = max(cameraPosition.y + dirW.y * ta - gmLevel, 0.0);
     float yb = max(cameraPosition.y + dirW.y * tb - gmLevel, 0.0);
@@ -144,7 +147,6 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
     // Billow the mist's top height organically so it never reads as a flat horizontal sheet from above.
     float topBillow = exp(-max(pm.y - gmLevel, 0.0) / (gmH * (0.6 + 0.9 * n)));
     float bank = mix(1.0, smoothstep(0.18, 0.8, n) * 1.65, uGroundMistWisp);
-    float nearFade = smoothstep(gmStart, gmStart + 14.0, tm);
     groundOpt += gmDens * seg * mix(hInt, topBillow, uGroundMistWisp * 0.45) * bank * nearFade;
    }
   }

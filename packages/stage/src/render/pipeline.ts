@@ -10,6 +10,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { TIERS, type TierName } from "../quality"
 import type { SetSpec } from "../spec/set"
 import { CharacterMask } from "./character-mask"
+import type { DepthFirst } from "./depth-first"
 import type { GpuPass, GpuTimer } from "./gpu-timer"
 import { FocusPass } from "./focus"
 import { ImpactPass } from "./impact-pass"
@@ -310,6 +311,8 @@ export class Pipeline {
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
   private restoreShadow?: () => void
+  // Set by the stage for a set that asks for it (stage.ts).
+  depthFirst: DepthFirst | null = null
   private sceneRender: RenderPass["render"]
   private lastSize: [number, number] | null = null
 
@@ -422,7 +425,19 @@ export class Pipeline {
       const [w, h] = this.lastSize ?? [rb.width, rb.height]
       if (target.width !== w || target.height !== h) target.setSize(w, h)
       timer?.switchTo("scene")
+      // A plain colour behind the set is laid by clearing the target, which would take this depth with it.
+      const first = this.depthFirst?.size && !(this.scene.background instanceof THREE.Color) ? this.depthFirst : null
+      if (first) {
+        const autoClear = r.autoClear
+        r.autoClear = false
+        r.setRenderTarget(target)
+        r.clear()
+        first.render(this.camera)
+        r.autoClear = autoClear
+        this.scenePass.clear = false
+      }
       this.sceneRender(r, wb, target, ...rest)
+      this.scenePass.clear = true
       renderSoftVfx(target)
       timer?.switchTo()
       // Read the resolved colour directly until focus writes into the composer.
@@ -619,6 +634,7 @@ export class Pipeline {
   }
   dispose() {
     this.restoreShadow?.()
+    this.depthFirst?.dispose()
     this.timer?.dispose()
     this.composer.dispose()
     this.sceneTarget.dispose()

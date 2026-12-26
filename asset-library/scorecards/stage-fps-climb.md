@@ -120,3 +120,25 @@ Keep the Ultra ceiling at 2 for fine detail on lighter shots. At the gate 4× at
 Balanced, High and Ultra use a rolling frame time. Above 26 ms for 400 ms, drop 12.5 percentage points of the capped DPR. Below 18.5 ms for four seconds, recover 6.25 points. Wait 750 ms after each change. Scale stays between 75% and 100%. Mobile and explicit DPR overrides default to fixed resolution. The composer keeps the scene depth separate until the mask and brush finish. When neither a brush nor pre-paint AA needs display pixels, the final shader still combines bloom, tone mapping and grading.
 
 GTAO stays spatial. Camera-only history cannot track a moving figure or leaf at nearly the same depth as the previous surface.
+
+## Rebuilt Kordavos streets, market and auction, 2026-12-25
+
+Balanced on an M3 in Chrome, 1440 × 900 at a fixed resolution, motion on, 3D crowd on. All 87 cameras of the eight encounters hold 32 fps or more, from as low as 12. A separate `stage-verify.ts` run read 30.6 or more. Nothing in the art was cut.
+
+| Shot | Before FPS | After FPS |
+| --- | ---: | ---: |
+| Lower Districts, street | 12.2 | 46.5 |
+| Lower Districts, roofs | 13.3 | 54.4 |
+| Market gate, Grendar | 14.4 | 37.7 |
+| Auction, gavel | 14.4 | 38.6 |
+| Auction, rows | 14.9 | 32.2 |
+
+1. **Lamps in a real loop** (`three-kit/capsule-shadows.ts`). three writes each point light out in full, so 13 lamps made 13 copies of the lighting and its capsule test. A loop skips a lamp that is off or out of reach. The street went from 39 to 27 ms. Lamps with shadow maps still use three's own code. This is on in every set. The Gates, the Dragonbone Inn, the played auction and the Silver Serpent differ by at most 8 pixels, by 2 of 255. The inn's frame is about half the time.
+2. **Depth first** (`render/depth-first.ts`). Whole surfaces were lit and then covered by a wall. Now the 35,000 broadest faces lay their depth down in a draw or two. A set asks for it with `depthFirst` in its `harvestFair` finish.
+3. **Small before large.** The same file draws people first, then the set from its smallest surface to its largest, so a wall is lit only where nothing stands before it.
+4. **Mist** (`materials/atmosphere.ts`) skips the steps of ground mist that have faded to nothing by the lens. No pixel changes.
+
+What did not help: taking away the spots, their shadows, the room's reflections or the surface painting, one at a time.
+
+- Laying down every surface's depth was a little faster, but its 50 to 76 draws took places from the 3D crowd, and its triangles broke the limit of 2.5 million.
+- A shader Chrome has just built runs about 20% slower than the same one loaded from its cache. A first visit is the slow case: 32 fps in the auction's gallery and 30 at Grendar's stall. Compare two versions with both freshly built, or both cached.

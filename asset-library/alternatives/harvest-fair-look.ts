@@ -111,6 +111,8 @@ export interface FairFinish {
   gates?: boolean
   // The finish and the sky alone, for a set that dresses itself.
   alone?: boolean
+  // Lay the set's depth down before lighting it (packages/stage/src/render/depth-first.ts). Pays in a crowded street or hall.
+  depthFirst?: boolean
 }
 
 // `was` is the same three places before (GATE_AND_SQUARE in looks.ts). They still say where everything stands: the people,

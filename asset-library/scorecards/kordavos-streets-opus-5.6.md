@@ -61,6 +61,16 @@ The final judge's worst flaw here was that large areas fall into near-black murk
 | The Hideout | Balanced | 42.6 fps | 183 | 1.35M | 82 |
 | The Hideout | High | 31.7 fps | 188 | 1.35M | 86 |
 
+**2026-12-25.** Balanced on an M3, 1440 × 900 at a fixed resolution, with motion and the 3D crowd. Slowest camera in fps:
+
+| Encounter | Before | After |
+| --- | ---: | ---: |
+| Welcome to the Lower Districts | 12.2 | 46.5 |
+| Finding the Black Market | 25.9 | 54.2 |
+| Beset by Street Urchins | not timed | 37.5 |
+
+What changed is in [stage-fps-climb.md](stage-fps-climb.md#rebuilt-kordavos-streets-market-and-auction-2026-12-25). Other work on the Mac may have slowed the “before” timings.
+
 ## Remaining flaws
 
 - The flags round the marked stone are straight-edged slabs of one height. They want broken outlines, tilt, chips and small filler stones.

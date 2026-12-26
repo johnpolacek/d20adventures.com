@@ -53,6 +53,16 @@ The final judge's worst flaws here were chairs and floor edges near the stage th
 
 The winning bid first read 10 fps on every full view of a busy Mac. Timed again it held 19.0. The lamp by the east door stands where each scene needs it, so nobody there is too dark to read.
 
+**2026-12-25.** Balanced on an M3, 1440 × 900 at a fixed resolution, with motion and the 3D crowd. Slowest camera in fps:
+
+| Encounter | Before | After |
+| --- | ---: | ---: |
+| The opening | 14.4 | 32.2 |
+| The relic | 18.0 | 39.6 |
+| The winning bid | 22.6 | 39.6 |
+
+What changed is in [stage-fps-climb.md](stage-fps-climb.md#rebuilt-kordavos-streets-market-and-auction-2026-12-25).
+
 ## Remaining flaws
 
 - The slab's split is an even black zigzag. It should vary in width, with chipped lips and light on its inner walls.

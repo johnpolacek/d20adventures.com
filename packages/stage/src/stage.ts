@@ -40,6 +40,7 @@ import { bakeFireRadiance } from "./materials/fire-radiance"
 import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms, sunlit } from "./materials/atmosphere"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
+import { DepthFirst } from "./render/depth-first"
 import { DynamicResolution } from "./render/dynamic-resolution"
 import { PlanarMirror } from "./render/mirror"
 import { Painted } from "./render/painted"
@@ -1156,6 +1157,7 @@ export class Stage {
       this.capsuleShadows.patchTree(this.scene)
     }
     this.steadyShadows.steady(this.scene)
+    if (this.scene.userData.depthFirst) (this.pipeline.depthFirst ??= new DepthFirst(this.renderer)).hold(this.scene)
     if (this.mirror) {
       const noMirror: THREE.Object3D[] = []
       this.scene.traverse((obj) => {
