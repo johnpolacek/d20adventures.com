@@ -16,7 +16,6 @@ Who fills each scene of Welcome to Kordavos, what is still missing, and which th
 | Four masked guests | Inside the Ball, A Distraction: 10 guests on the cast share 4 bodies | Open. Paint eight, John picks four | |
 | Old men, old women | Town and river crowds: `reader-scholar` and `festival-grandmother` are the only two | Open | |
 | Masked bidders | The three auction scenes: townsfolk in aprons stand in the gallery | Open. Try the nine `bidder-*` figures first | |
-| Marquis Road travellers | Marquis Road: 78 people from 16 old painted cards | Open. A list from the shelf, no new figures | |
 
 ## Faults to fix
 
