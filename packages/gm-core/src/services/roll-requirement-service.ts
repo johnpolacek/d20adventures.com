@@ -753,81 +753,18 @@ export function createRollRequirementService(ports: GmPorts) {
     ].filter(Boolean)
     const characterContext = contextLines.length > 0 ? `Character Context:\n${contextLines.join("\n")}\n` : ""
 
-    const encounterContext =
+    const encounterStableContext =
       `${encounterIntro ? `Encounter Intro:\n${encounterIntro}\n` : ""}` +
-      `${encounterInstructions ? `Encounter Instructions:\n${encounterInstructions}\n` : ""}` +
+      `${encounterInstructions ? `Encounter Instructions:\n${encounterInstructions}\n` : ""}`
+
+    const turnVolatileContext =
       `${lightingLine ? `${lightingLine}\n` : ""}` +
       `${worldObjBlock}` +
       `${narrativeContext ? `Recent Narrative Context:\n${narrativeContext}\n` : ""}`
 
-    const atOak = options?.encounterId === CROSSING && options.encounterMode !== "combat"
-    const prompt = `
-${atOak ? 'Return roadAction for this hero’s current action only. Use "reading" for explicitly buying a reading for oneself, "private-reading" for buying a whispered one, "gate" for walking on toward Kordavos or the South Gate. The river route is secret. Never suggest it. Only use "river" for deliberately taking that route, "row" for explicitly working an oar for passage. Use "stay" for all other actions, including searching behind the oak, asking about another way in, asking the fare, inspecting, watching, declining or asking about a card. Never infer departure from a reading. None of these needs a roll.' : ""}${encounterContext}
-${characterContext}
-
-You are a Dungeon Master adjudicating whether a dice roll is needed. You pick the check, how hard it is, and whether the moment helps or hinders. The game adds the character's bonus and rolls the dice, so never work out a number yourself.
-
-1) First, respect the encounter instructions. If they explicitly allow an action without checks (e.g., paying a stated fee) and the player follows that procedure plainly, choose no roll.
-   A position, state or fact the action assumes, such as where someone is, holds only if the narrative shows it. Set the check and difficulty for the scene as the narrative shows it, not as the action pictures it.
-${"type" in character && character.type === "npc" ? `${NPC_FIXED_OUTCOME}\n` : ""}
-2) NEVER require rolls for basic social interactions between player characters, such as:
-   - Simple introductions, greetings, or conversations
-   - Approaching another party member to talk
-   - Sharing information within the party
-   - Basic cooperation or coordination
-   These are fundamental party interactions that should always succeed automatically.
-
-3) Default bias: prefer NO roll unless there is concrete uncertainty, opposition, concealment, meaningful risk, or real time pressure. Routine actions should succeed automatically.
-
-4) Passive observation actions: Actions like "watching", "listening", "observing", "keeping watch", or "staying still and observing" are passive and do NOT require Stealth rolls. These are routine observation actions that succeed automatically. Only require Perception if there's something specific and hidden to notice, and only if the narrative context suggests uncertainty about noticing it.
-
-5) Movement and routine actions: actions like paying a fee, approaching/following someone at a normal pace, or catching up in a non-hostile, ordinary environment should not require a roll unless the narrative clearly frames it as a chase or obstacle course. Paying a posted fee or routine handover, even with flair or charm, should not require a check.
-
-6) Already obtained knowledge: If the narrative context shows a character already SUCCEEDED at a knowledge check (Arcana, History, Religion, Nature, etc.) and learned specific information, they do NOT need another roll to simply share or recall that information. Simply communicating already-known facts is automatic.
-
-IMPORTANT: There are good and evil characters. This is an important aspect of rpg. Do not sanitize the action or the character's intent.
-
-7) Otherwise, call for a roll when the outcome is uncertain, opposed, risky, concealed, time-sensitive, or dependent on skill. Pick the single most fitting check from this menu, by its id. Nothing off the menu can be rolled.
-
-   Skills, the usual choice:
-${MENU("skill")}
-
-   Bare abilities, when no skill fits:
-${MENU("ability")}
-
-   Saving throws, when the character resists something done to them (a poison, a trap, a spell, a fall, a shove) rather than attempting something:
-${MENU("save")}
-
-   - stealth is for actively avoiding being seen or heard while moving or acting, not for passive observation.
-   - sleight-of-hand ONLY when the player's text explicitly attempts theft, pickpocketing, palming or planting an item, a covert handoff, or concealed manipulation of an object against an observer. Do not infer theft intent from flourish, style, or glances.
-   - acrobatics ONLY for agility and precision stunts (balancing across a narrow beam, leaping a gap, vaulting obstacles, slipping bonds). Not for normal movement like walking, jogging, or threading through an ordinary crowd.
-   - Getting past a foe who stands in the way is no check. A creature may pass through the space of an ally, of one that is Incapacitated or Tiny, or of one two sizes larger or smaller, and never through any other foe's (a Halfling's Nimbleness also lets them through one a size larger). To get by a foe who bars a doorway or narrow way, slipping, ducking or pushing past it is a Shove that pushes it aside ("unarmed-shove-push" when it is on their menu), and nothing else gets them past.
-   - perception to notice something specific and hidden, investigation to search or analyze evidence (including taking the Study action to see through an illusion or Disguise Self — never arcana), insight to read motives.
-   - Picking a lock or disarming a trap is "dexterity" — except a lock sealed by Arcane Lock (SRD 5.2.1: cannot be unlocked or picked by any nonmagical means; opens only for designated creatures, password within 5 ft, Knock, or Dispel Magic, so nonmagical lockpicking is "none").
-   - A prose-only hazard the notes give a saving throw for (a ward, a trap, a collapsing floor NOT listed under SCENE LOCKS, TRAPS & SECRETS below) goes off when the character does what the notes say sets it off: then the roll is that save, at the notes' Difficulty. If the lock or trap IS listed under SCENE LOCKS, TRAPS & SECRETS below, always report its "hazardId" and "hazardAction" instead so the engine triggers wards and sets the exact DC itself.
-   - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
-     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.
-${
-  offersOffHand
-    ? `     Two-Weapon Fighting: when attacking with a Light weapon and also striking with a second Light weapon this turn, set "offHandWeapon" to the second Light weapon's id (${lightOffHands.map((a) => a.id).join(", ")}). ${
-        canNick
-          ? 'With Nick mastery, the off-hand Light attack is part of the Attack action instead of the Bonus Action (once per turn), leaving "bonus" free for a Bonus Action on the same turn.'
-          : 'Without Nick mastery, the off-hand Light attack uses their Bonus Action (leave "offHandWeapon" out if their Bonus Action is already spent or they take another Bonus Action).'
-      }\n`
-    : ""
-}${becoming.length ? `     With a Bonus Action that changes their shape, an attack the same turn is made in the new shape with one of its attacks: ${becoming.map((entry) => `with ${entry.id}, ${attackWords(entry.attacks)}`).join("; ")}.\n` : ""}     Who Is Here: ${targets.map((other) => `${other.id} (${[other.name, formWord(other), sideWord(other), isDown(other) ? "down at 0 hit points" : "", conditionWords(other), feetAway(other), ...sees(other)].filter(Boolean).join(", ")})`).join(", ") || "no one they could attack"}.
-${awayNow.length ? `     Away: ${awayNow.map((other) => `${other.id} (${other.name})`).join(", ")}. A spell holds them out of the encounter for now. When the player's words attack one of them or cast a spell on them, "check" is still "attack" or "cast" and they are the target by their id: the game tells that they are not here.\n` : ""}     If they name a weapon they do not have, pick the closest of their own attacks. If who they attack is not in Who Is Here${awayNow.length ? " or Away" : ""}, "check" is "none". Drawing, readying or resting a hand on a weapon is not an attack.
-${
-  "type" in character && character.type === "pc"
-    ? `   - RESTS: when the party stops to rest and the scene is safe for it, "check" is "short-rest" (about an hour: binding wounds, catching breath) or "long-rest" (a night's sleep, in a safe place, when the story has the night to spare). The whole party rests, and the game gives back what a rest gives. Never during a fight or a chase, with danger at hand, with something pressing that will not wait, or within 16 hours of finishing a previous Long Rest (SRD 5.2.1: a creature can't start another Long Rest until 16 hours after its last one ended): then "check" is "none".
-`
-    : ""
-}${lightPromptBlock}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
-     "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
-${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
-     "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
-${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
-   - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
+    const hasBonusOptions = bonusActions.length > 0 || bonusSpells.length > 0 || heldBonus.length > 0 || aid.length > 0
+    const bonusActionsBlock = hasBonusOptions
+      ? `   - BONUS ACTIONS: beside the action above, the character may use one of their own Bonus Actions in the same turn. Set "bonus" to its id only when their words plainly use it, and leave it out otherwise. One given to someone else takes "bonusTarget", that ally's id.
 ${aid.map((a) => `     To administer ${a.patient}'s own healing potion, use bonus "${a.id}" with bonusTarget "${a.patient}" and move beside them. This is never "give" or a Medicine check.\n`).join("")}     Their Bonus Actions: ${
        [
          ...bonusActions.map(
@@ -845,7 +782,7 @@ ${aid.map((a) => `     To administer ${a.patient}'s own healing potion, use bonu
              }${spellRule(known.spell.id)?.again?.takes === "action" ? `, then used with the action this turn or later by "check" "cast" with its id and "targets" who it strikes` : ""})`
          ),
          ...heldBonus.map((entry) => `${entry.spell.id} (${entry.spell.name}, held: used again with no slot, "bonusTarget" is who it is used on)`),
-       ].join(", ") || "none"
+       ].join(", ")
      }.
      A spell cast with a Bonus Action goes in "bonus" when the character also does something else this turn, and in "check" as a "cast" when it is all they do.${[
        ...new Set([
@@ -860,14 +797,12 @@ ${aid.map((a) => `     To administer ${a.patient}'s own healing potion, use bonu
          (note) => `
      ${note}`
        )
-       .join("")}
-${
-  blockActions.length
-    ? `   - THEIR STAT BLOCK'S ACTIONS: when the character uses one of these as the action, "check" is its id and "targets" are who it is aimed at, from Who Is Here. The game rolls every save and all the damage, so it takes no "difficulty" and no "harm". One that takes an area takes whoever stands in it, friend or foe: the one it is aimed at goes first in "targets".
-     ${blockActions.map((entry) => `${entry.id} (${entry.name}: ${blockActionWords(entry)})`).join(", ")}.
-`
-    : ""
-}${choices.map(({ rule, values }) => rule.prompt(values)).join("")}   - SPELLS: when the character casts one of their own spells, "check" is "cast", "spell" is its id from Their Spells, and "targets" are the ids of everyone it is cast on, from Who Is Here or the character's own id${self ? `, ${self}` : ""}. The game knows every spell and rolls it, so a cast takes no "difficulty" and no "harm". A spell that takes several creatures names each of them. One that touches no creature, such as a light or a sensing, names no one.
+       .join("")}`
+      : `   - BONUS ACTIONS: Their Bonus Actions: none.`
+
+    const hasAnySpells = spellLines.length > 0 || held.length > 0 || itemSpells.length > 0 || givers.length > 0
+    const spellsBlock = hasAnySpells
+      ? `   - SPELLS: when the character casts one of their own spells, "check" is "cast", "spell" is its id from Their Spells, and "targets" are the ids of everyone it is cast on, from Who Is Here or the character's own id${self ? `, ${self}` : ""}. The game knows every spell and rolls it, so a cast takes no "difficulty" and no "harm". A spell that takes several creatures names each of them. One that touches no creature, such as a light or a sensing, names no one.
      Their Spells: ${spellLines.join(", ") || "none"}.${slots.length ? ` Spell slots left: ${slotWords(character)}.` : ""}${
        held.length
          ? `
@@ -909,7 +844,51 @@ ${
     : ""
 }     A spell marked "told by the game master" is cast all the same: "check" is "cast" with everyone it is cast on, and the game spends what it costs. The game master tells what it does from its text. One marked "the rest told by the game master" is rolled in part by the game, and the rest is told.
 ${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refused. Include the caster and every intended passenger in "targets". Set "spellChoice" to "willing" only if all passengers freely agree to travel and link hands. Otherwise use "unconfirmed" and the game stops the cast. The caster cannot consent for others. Friendship or surrender alone gives no consent.\n` : ""}     Every cast (or refused spell with "spellNamed") sets "fight": true when a fight is on in the scene, false when it is not. A spell marked "takes" a minute or more "to cast" cannot be cast while a fight is on — report it as "cast" with "fight": true (or "check": "none" with "spellNamed" and "fight": true) and the game will say so.
-     A spell that is not in Their Spells cannot be cast: "check" is "none", and "spellNamed" is its name all the same. Magic that is no spell at all is "arcana".
+     A spell that is not in Their Spells cannot be cast: "check" is "none", and "spellNamed" is its name all the same. Magic that is no spell at all is "arcana".`
+      : `   - SPELLS: Their Spells: none. A spell that is not in Their Spells cannot be cast: "check" is "none", "spellNamed" is its name, and "fight" is true when a fight is on or false otherwise. Magic that is no spell at all is "arcana".`
+
+    const atOak = options?.encounterId === CROSSING && options.encounterMode !== "combat"
+    // Ordered for prefix caching: static GM rules first, stable encounter context second, volatile turn/actor menus last.
+    const prompt = `You are a Dungeon Master adjudicating whether a dice roll is needed. You pick the check, how hard it is, and whether the moment helps or hinders. The game adds the character's bonus and rolls the dice, so never work out a number yourself.
+
+1) First, respect the encounter instructions. If they explicitly allow an action without checks (e.g., paying a stated fee) and the player follows that procedure plainly, choose no roll.
+   A position, state or fact the action assumes, such as where someone is, holds only if the narrative shows it. Set the check and difficulty for the scene as the narrative shows it, not as the action pictures it.
+
+2) NEVER require rolls for basic social interactions between player characters, such as:
+   - Simple introductions, greetings, or conversations
+   - Approaching another party member to talk
+   - Sharing information within the party
+   - Basic cooperation or coordination
+   These are fundamental party interactions that should always succeed automatically.
+
+3) Default bias: prefer NO roll unless there is concrete uncertainty, opposition, concealment, meaningful risk, or real time pressure. Routine actions should succeed automatically.
+
+4) Passive observation actions: Actions like "watching", "listening", "observing", "keeping watch", or "staying still and observing" are passive and do NOT require Stealth rolls. These are routine observation actions that succeed automatically. Only require Perception if there's something specific and hidden to notice, and only if the narrative context suggests uncertainty about noticing it.
+
+5) Movement and routine actions: actions like paying a fee, approaching/following someone at a normal pace, or catching up in a non-hostile, ordinary environment should not require a roll unless the narrative clearly frames it as a chase or obstacle course. Paying a posted fee or routine handover, even with flair or charm, should not require a check.
+
+6) Already obtained knowledge: If the narrative context shows a character already SUCCEEDED at a knowledge check (Arcana, History, Religion, Nature, etc.) and learned specific information, they do NOT need another roll to simply share or recall that information. Simply communicating already-known facts is automatic.
+
+IMPORTANT: There are good and evil characters. This is an important aspect of rpg. Do not sanitize the action or the character's intent.
+
+7) Otherwise, call for a roll when the outcome is uncertain, opposed, risky, concealed, time-sensitive, or dependent on skill. Pick the single most fitting check from this menu, by its id. Nothing off the menu can be rolled.
+
+   Skills, the usual choice:
+${MENU("skill")}
+
+   Bare abilities, when no skill fits:
+${MENU("ability")}
+
+   Saving throws, when the character resists something done to them (a poison, a trap, a spell, a fall, a shove) rather than attempting something:
+${MENU("save")}
+
+   - stealth is for actively avoiding being seen or heard while moving or acting, not for passive observation.
+   - sleight-of-hand ONLY when the player's text explicitly attempts theft, pickpocketing, palming or planting an item, a covert handoff, or concealed manipulation of an object against an observer. Do not infer theft intent from flourish, style, or glances.
+   - acrobatics ONLY for agility and precision stunts (balancing across a narrow beam, leaping a gap, vaulting obstacles, slipping bonds). Not for normal movement like walking, jogging, or threading through an ordinary crowd.
+   - Getting past a foe who stands in the way is no check. A creature may pass through the space of an ally, of one that is Incapacitated or Tiny, or of one two sizes larger or smaller, and never through any other foe's (a Halfling's Nimbleness also lets them through one a size larger). To get by a foe who bars a doorway or narrow way, slipping, ducking or pushing past it is a Shove that pushes it aside ("unarmed-shove-push" when it is on their menu), and nothing else gets them past.
+   - perception to notice something specific and hidden, investigation to search or analyze evidence (including taking the Study action to see through an illusion or Disguise Self — never arcana), insight to read motives.
+   - Picking a lock or disarming a trap is "dexterity" — except a lock sealed by Arcane Lock (SRD 5.2.1: cannot be unlocked or picked by any nonmagical means; opens only for designated creatures, password within 5 ft, Knock, or Dispel Magic, so nonmagical lockpicking is "none").
+   - A prose-only hazard the notes give a saving throw for (a ward, a trap, a collapsing floor NOT listed under SCENE LOCKS, TRAPS & SECRETS below) goes off when the character does what the notes say sets it off: then the roll is that save, at the notes' Difficulty. If the lock or trap IS listed under SCENE LOCKS, TRAPS & SECRETS below, always report its "hazardId" and "hazardAction" instead so the engine triggers wards and sets the exact DC itself.
 
 8) Set "difficulty" by name. It is the task's own difficulty, the same for anyone who tries it. The character's talent is already in the bonus the game adds, so never lower or raise it for who is trying.
    - very-easy (target 5), easy (10), medium (15), hard (20), very-hard (25), nearly-impossible (30).
@@ -929,7 +908,6 @@ ${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refu
    - A skill that heals: on "success", target who is healed, kind "healing". A potion is never a check: one the character has is among Their Bonus Actions, and one that is not there is not drunk.
    - Stabilizing a dying creature at 0 hit points (Wisdom (Medicine), DC 10 / "easy"): on "success", target the dying creature, kind "stabilize" (no size or dice).
    - "size" is light, moderate, heavy or severe, and the game rolls its dice. A scratch is light, a solid blow is moderate, a bad fall or a strong blast is heavy, and severe is rare. When the encounter instructions print dice for it (4d6), put them in "dice" as printed and leave "size" out.
-   - "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
    - An attack takes no "harm": its weapon sets the damage. Never use damage for fear, shame, a threat, or a fight not yet joined.
 
 11) "harm" also holds the conditions this roll's own outcome would give or end. Most rolls give none. The game knows these and applies their rules itself: ${conditionIds.join(", ")}.
@@ -939,6 +917,40 @@ ${knowsPlaneShift ? `     Plane Shift: report the attempt as "cast" even if refu
    - "span" is how long it lasts: "turn" is until their next turn is over, "minute" is the rest of a fight, "lasting" is until something ends it. Leave it out when unsure.
    - "source" is the id of who it comes from, for charmed, frightened and grappled.
    - Only what the rules call by one of those names. Never for being hurt, tired, surprised, hidden, distracted or off balance, and never because a roll simply fails.
+
+${atOak ? 'Return roadAction for this hero’s current action only. Use "reading" for explicitly buying a reading for oneself, "private-reading" for buying a whispered one, "gate" for walking on toward Kordavos or the South Gate. The river route is secret. Never suggest it. Only use "river" for deliberately taking that route, "row" for explicitly working an oar for passage. Use "stay" for all other actions, including searching behind the oak, asking about another way in, asking the fare, inspecting, watching, declining or asking about a card. Never infer departure from a reading. None of these needs a roll.\n' : ""}${encounterStableContext}${turnVolatileContext}${characterContext}${"type" in character && character.type === "npc" ? `\n${NPC_FIXED_OUTCOME}\n` : ""}
+Actor Menus & Current Scene Details:
+   - "harm" "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
+   - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
+     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.
+${
+  offersOffHand
+    ? `     Two-Weapon Fighting: when attacking with a Light weapon and also striking with a second Light weapon this turn, set "offHandWeapon" to the second Light weapon's id (${lightOffHands.map((a) => a.id).join(", ")}). ${
+        canNick
+          ? 'With Nick mastery, the off-hand Light attack is part of the Attack action instead of the Bonus Action (once per turn), leaving "bonus" free for a Bonus Action on the same turn.'
+          : 'Without Nick mastery, the off-hand Light attack uses their Bonus Action (leave "offHandWeapon" out if their Bonus Action is already spent or they take another Bonus Action).'
+      }\n`
+    : ""
+}${becoming.length ? `     With a Bonus Action that changes their shape, an attack the same turn is made in the new shape with one of its attacks: ${becoming.map((entry) => `with ${entry.id}, ${attackWords(entry.attacks)}`).join("; ")}.\n` : ""}     Who Is Here: ${targets.map((other) => `${other.id} (${[other.name, formWord(other), sideWord(other), isDown(other) ? "down at 0 hit points" : "", conditionWords(other), feetAway(other), ...sees(other)].filter(Boolean).join(", ")})`).join(", ") || "no one they could attack"}.
+${awayNow.length ? `     Away: ${awayNow.map((other) => `${other.id} (${other.name})`).join(", ")}. A spell holds them out of the encounter for now. When the player's words attack one of them or cast a spell on them, "check" is still "attack" or "cast" and they are the target by their id: the game tells that they are not here.\n` : ""}     If they name a weapon they do not have, pick the closest of their own attacks. If who they attack is not in Who Is Here${awayNow.length ? " or Away" : ""}, "check" is "none". Drawing, readying or resting a hand on a weapon is not an attack.
+${
+  "type" in character && character.type === "pc"
+    ? `   - RESTS: when the party stops to rest and the scene is safe for it, "check" is "short-rest" (about an hour: binding wounds, catching breath) or "long-rest" (a night's sleep, in a safe place, when the story has the night to spare). The whole party rests, and the game gives back what a rest gives. Never during a fight or a chase, with danger at hand, with something pressing that will not wait, or within 16 hours of finishing a previous Long Rest (SRD 5.2.1: a creature can't start another Long Rest until 16 hours after its last one ended): then "check" is "none".
+`
+    : ""
+}${lightPromptBlock}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
+     "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
+${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
+     "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
+${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}, taken as the whole action with no roll of theirs. "target" is the id of who, from Who Is Here. Putting an enemy in a hold or shoving one is never a strength check or an attack, and the game sets the difficulty.\n`).join("")}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
+${bonusActionsBlock}
+${
+  blockActions.length
+    ? `   - THEIR STAT BLOCK'S ACTIONS: when the character uses one of these as the action, "check" is its id and "targets" are who it is aimed at, from Who Is Here. The game rolls every save and all the damage, so it takes no "difficulty" and no "harm". One that takes an area takes whoever stands in it, friend or foe: the one it is aimed at goes first in "targets".
+     ${blockActions.map((entry) => `${entry.id} (${entry.name}: ${blockActionWords(entry)})`).join(", ")}.
+`
+    : ""
+}${choices.map(({ rule, values }) => rule.prompt(values)).join("")}${spellsBlock}
 
 ${
   mover && floor

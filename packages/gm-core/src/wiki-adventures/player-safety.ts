@@ -8,7 +8,7 @@ import type { RuntimeArtifacts, RuntimeManifest, RuntimeTransition } from "./typ
 // Authored adventure rules the core enforces itself, because the model cannot be trusted to judge them:
 // `playerDeath: false` leaves a hero who would die Stable at 0 hit points instead (../sheet/death), and `rescue`
 // moves a party with a hero down to a rescue encounter.
-export type SafetyRules = Pick<RuntimeManifest, "playerDeath" | "premise">
+export type SafetyRules = Pick<RuntimeManifest, "playerDeath" | "premise" | "relationships">
 type Health = {
   type: string
   name?: string

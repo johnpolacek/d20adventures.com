@@ -16,10 +16,12 @@ import { resolveCast } from "@d20/stage/spec/resolve"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { doorways, onFootprint } from "@d20/stage/spec/walk"
 import { SCENES } from "./repo-scenes"
+import { auditAdventureAndStagings } from "./stage-encounter-audit"
 import { extractSetHazards } from "./stage-hazards"
 import { extractSetLevels } from "./stage-levels"
 import { asPlayed } from "./stage-played"
 import { waterRings } from "./stage-water"
+import { getAllLocalWikiAdventures, loadLocalWikiAdventureRuntime } from "../lib/wiki-adventures/local-runtime"
 
 const ROOT = "packages/stage/src/plans"
 const check = process.argv.includes("--check")
@@ -205,6 +207,17 @@ async function main() {
 
   const missingPlans = Object.keys(SCENES).filter((id) => !files.has(`encounters/${id}.json`))
   if (missingPlans.length) errors.push(`no plan for ${missingPlans.join(", ")}`)
+
+  // Cross-check compiled adventures against encounter stagings so intro visual exits cannot desync from live NPCs.
+  const stagingsByEncounter = new Map(
+    Object.entries(SCENES).map(([id, scene]) => [id, stagingSpecSchema.parse(scene.staging)] as const)
+  )
+  for (const def of getAllLocalWikiAdventures()) {
+    const { artifacts } = loadLocalWikiAdventureRuntime(def.settingId, def.planId)
+    for (const finding of auditAdventureAndStagings(artifacts, stagingsByEncounter)) {
+      errors.push(finding.message)
+    }
+  }
 
   // An object key, bare when it can be.
   const key = (id: string) => (/^[A-Za-z_$][\w$]*$/.test(id) ? id : JSON.stringify(id))

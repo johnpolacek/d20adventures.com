@@ -18,6 +18,7 @@ import type { WorldState } from "../story/world-state"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { aidPotions } from "../sheet/item-use"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
+import { type RelationshipDecl, relationshipsNote, relationshipTag } from "../story/relationships"
 import { storyRules } from "../story/prompt"
 import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
 import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
@@ -64,7 +65,9 @@ function buildAiPcIntentPrompt(
   bound?: string,
   idleSpells = "",
   exploration = false,
-  sceneState = ""
+  sceneState = "",
+  relationships?: readonly RelationshipDecl[],
+  allCharacters?: readonly TurnCharacter[]
 ): string {
   const paceRule = exploration
     ? "- This is an exploration scene outside combat, and a human player leads the party. Take a back seat: respond briefly and directly to whoever spoke to or called on you, assist with what they asked, and stay concise (one brief action or one short line). Do not take over the conversation, interrogate NPCs on your own, poke at unrelated objects, or push the scene forward ahead of the human players."
@@ -104,7 +107,7 @@ RIGHT: "He raises his blade and lunges forward with a powerful overhead strike."
 Character:
 ${characterSheet(character)}
 Others present in the scene: ${sceneRoster || "None"}
-${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${sceneState ? `\n${sceneState}\n` : ""}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
+${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${relationships && allCharacters && relationshipsNote(relationships, character, allCharacters) ? `\n${relationshipsNote(relationships, character, allCharacters)}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${sceneState ? `\n${sceneState}\n` : ""}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
 Recent Narrative:
 ${narrative}
 
@@ -119,7 +122,7 @@ const premiseBlock = (premise?: string) => (premiseNote(premise) ? `\n${premiseN
 const knownBlock = (knowledge: KnownFact[] | undefined, character: TurnCharacter) => (knowledgeNote(knowledge, character) ? `\n${knowledgeNote(knowledge, character)}\n` : "")
 
 // The others in the scene. With `heard`, a hero whose name the character has not heard is marked so.
-function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: NamesHeard): string {
+function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: NamesHeard, relationships?: readonly RelationshipDecl[]): string {
   const self = characters.find((c) => c.id === selfId)
   return characters
     .filter((c) => c.id !== selfId && !hasFled(c) && !isDead(c))
@@ -131,7 +134,9 @@ function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: N
       const hurt = typeof c.healthPercent === "number" && c.healthPercent < 50 ? ", badly wounded" : ""
       const led = c.type === "pc" && c.controlledBy !== "ai" ? " (a hero played by a person)" : ""
       const unheard = heard && c.type === "pc" && !heard(selfId, c.id) ? " (a stranger, name not yet heard)" : ""
-      return `${c.name}${led}${unheard}${hurt}`
+      const bond = relationshipTag(relationships, selfId, c.id)
+      const bondTag = bond ? ` (${bond})` : ""
+      return `${c.name}${bondTag}${led}${unheard}${hurt}`
     })
     .join("; ")
 }
@@ -155,6 +160,8 @@ export type ActionSuggestionOptions = {
   inCombat?: boolean
   /** True when the scene has a tight round budget or standoff where 1-minute+ spells cannot finish. */
   urgent?: boolean
+  /** Authored pre-existing relationships known to the character (e.g. trusted old friend). */
+  relationships?: readonly RelationshipDecl[]
 }
 
 function buildActionSuggestionsPrompt(
@@ -196,8 +203,8 @@ Constraints:
 
 Character:
 ${characterSheet(character)}
-Others present in the scene: ${buildSceneRoster(allCharacters, character.id, heard) || "None"}
-${idle ? `${idle}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${options?.sceneState ? `\n${options.sceneState}\n` : ""}${
+Others present in the scene: ${buildSceneRoster(allCharacters, character.id, heard, options?.relationships) || "None"}
+${idle ? `${idle}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${options?.relationships && relationshipsNote(options.relationships, character, allCharacters) ? `\n${relationshipsNote(options.relationships, character, allCharacters)}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${options?.sceneState ? `\n${options.sceneState}\n` : ""}${
     options?.standing
       ? `\n${options.standing}\nWhat ${character.name} does must fit where they stand now: act only on places and objects actually here. If a hostile creature is within 5 feet, ranged attacks and ranged spell attacks roll with Disadvantage, so prefer melee, escaping a grapple, save-based spells, or moving clear.\n`
       : ""
@@ -362,13 +369,15 @@ export function createAiPcTurnService(ports: GmPorts) {
     exploration?: boolean
     // Settled state of this scene visible to this companion (../story/scene-state).
     sceneState?: string
+    // Authored pre-existing relationships known to this companion.
+    relationships?: readonly RelationshipDecl[]
   }): Promise<StoryBeat[]> {
-    const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard)
+    const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard, args.relationships)
     const unheard = unheardNote(args.heard, args.character, args.allCharacters)
     // A hero a spell binds to another does their bidding (../sheet/masters).
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
@@ -491,6 +500,7 @@ export function createAiPcTurnService(ports: GmPorts) {
           viewer: characterId,
           hiddenIds: hiddenOthers,
         }),
+        relationships: plan?.relationships,
       })
       const intent = storyProse(beats)
       console.log("[AI PC] Intent for", character.name, ":", intent)

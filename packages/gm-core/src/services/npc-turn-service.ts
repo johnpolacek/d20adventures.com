@@ -425,6 +425,7 @@ export function createNpcTurnService(ports: GmPorts) {
       worldState,
       sceneState,
       answering,
+      relationships: rules?.relationships,
       standing:
         [
           floor ? standingWords(visibleToNpc, floor) : undefined,

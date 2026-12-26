@@ -155,6 +155,8 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
       { kind: "suggest", turnId: store.current()._id, characterId: "thalbern" }
     )
     assert.equal(rescueSuggestPrompts.length, 1)
+    assert.match(rescueSuggestPrompts[0], /Others present in the scene: Wollandora \(trusted old friend\)/)
+    assert.match(rescueSuggestPrompts[0], /KNOWN RELATIONSHIPS \(Thalbern already knows these people; they are NOT strangers\)/)
     assert.match(rescueSuggestPrompts[0], /ADVENTURE PREMISE[\s\S]*Wollandora[\s\S]*trusted old friend/)
     let atStones = 0
     for (const next of ["meeting-at-the-stones", "preparing-for-the-city"]) {

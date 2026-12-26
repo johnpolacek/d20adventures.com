@@ -201,7 +201,9 @@ async function main() {
           if (!save || !turn) throw new Error("This turn has ended.")
           const previous = async () => save.turns.find((t) => t.order === turn.order - 1) ?? null
           const packs = await loadPacks(bundled, dirname(savePath)).catch(() => bundled)
-          const enc = packs[save.adventure.planId]?.artifacts.encounters[turn.encounterId]
+          const pack = packs[save.adventure.planId]
+          const enc = pack?.artifacts.encounters[turn.encounterId]
+          const manifest = pack?.artifacts.manifest
           const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
           // Keep provider diagnostics, which can contain the question, out of native logs.
           const answer = await askGM(model.llm, save.adventure, turn, input.characterId, input.request, undefined, previous, {
@@ -211,6 +213,10 @@ async function main() {
             worldObjects: save.adventure.worldObjects,
             worldState: save.adventure.worldState,
             lighting: enc?.lighting,
+            relationships: manifest?.relationships,
+            chapters: save.story,
+            knowledge: save.adventure.knowledge,
+            worldFlags: manifest?.worldFlags,
           }).catch(() => {
             throw new Error("The GM couldn’t answer this question.")
           })

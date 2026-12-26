@@ -64,7 +64,8 @@ export async function suggestSiteReplies(turnId: Id<"turns">, characterId: strin
     characterContext([actor]),
     artifacts.manifest.premise,
     adventure.knowledge as KnownFact[] | undefined,
-    artifacts.manifest.strangers ? { story } : undefined
+    artifacts.manifest.strangers ? { story } : undefined,
+    { relationships: artifacts.manifest.relationships }
   )
 }
 
@@ -93,6 +94,9 @@ export async function askSiteGM(turnId: Id<"turns">, characterId: string, reques
       worldObjects: adventure.worldObjects,
       worldState: adventure.worldState,
       lighting: enc?.lighting,
+      relationships: runtime?.artifacts.manifest.relationships,
+      knowledge: adventure.knowledge as KnownFact[] | undefined,
+      worldFlags: runtime?.artifacts.manifest.worldFlags,
     }
   )
 }

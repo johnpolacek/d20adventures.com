@@ -8,6 +8,7 @@ import type { Lighting } from "../sheet/sight"
 import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
+import type { RelationshipDecl } from "../story/relationships"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
 
@@ -147,9 +148,10 @@ export type RuntimeManifest = {
   strangers?: boolean
   // An encounter the core enters itself when a hero is at 0 hit points and not dead. Entering it brings them back to 1.
   rescue?: { encounterId: string }
-  // Author-declared world-state flags and factions validated by the compiler and enforced by gm-core.
+  // Author-declared world-state flags, factions, and starting character relationships validated by the compiler.
   worldFlags?: Record<string, WorldFlagDecl>
   factions?: FactionDecl[]
+  relationships?: RelationshipDecl[]
   sourcePath: string
   contentHash: string
   validation: Pick<ValidationReport, "mode" | "status"> & ValidationReport["summary"]

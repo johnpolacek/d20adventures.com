@@ -240,6 +240,7 @@ export async function suggestFor(save: Save, packs: Packs, llm: Llm, turn: Save[
       lately,
       inCombat: modeOf(turn) === "combat",
       urgent: encounter?.roundBudget !== undefined && encounter.roundBudget <= 2,
+      relationships: manifest?.relationships,
     }
   )
 }

@@ -293,6 +293,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
         lately,
         inCombat: modeOf(turn) === "combat",
         urgent: encounter?.roundBudget !== undefined && encounter.roundBudget <= 2,
+        relationships: manifest?.relationships,
       }
     )
   }
@@ -409,7 +410,9 @@ export async function runQuestion(
   const turn = await store.getTurn({ turnId: job.turnId })
   if (!game || !turn || turn.adventureId !== game._id) throw new Error("Turn not found.")
   const previous = () => store.getTurnByOrder({ adventureId: game._id, order: turn.order - 1 })
-  const enc = packs?.[game.planId]?.artifacts.encounters[turn.encounterId]
+  const pack = packs?.[game.planId]
+  const enc = pack?.artifacts.encounters[turn.encounterId]
+  const manifest = pack?.artifacts.manifest
   const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
   return askGM(llm, game, turn, job.characterId, JSON.parse(job.text), job.userId, previous, {
     floor,
@@ -418,6 +421,9 @@ export async function runQuestion(
     worldObjects: game.worldObjects,
     worldState: game.worldState,
     lighting: enc?.lighting,
+    relationships: manifest?.relationships,
+    knowledge: game.knowledge,
+    worldFlags: manifest?.worldFlags,
   })
 }
 

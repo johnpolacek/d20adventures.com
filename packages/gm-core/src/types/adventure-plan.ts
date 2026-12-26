@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { RelationshipDecl } from "../story/relationships"
 import type { Character, PCTemplate } from "./character"
 
 export interface AdventurePlan {
@@ -29,6 +30,8 @@ export interface AdventurePlan {
   premise?: string
   // Wiki adventures only. The heroes start as strangers: who has heard each hero's name is kept.
   strangers?: boolean
+  // Wiki adventures only. Authored pre-existing relationships between characters at the start.
+  relationships?: RelationshipDecl[]
 }
 
 export const RULES_PRESETS = [

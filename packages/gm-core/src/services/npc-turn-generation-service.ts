@@ -19,6 +19,7 @@ import { type KnownFact, knowledgeNote } from "../story/knowledge"
 import type { WorldState } from "../story/world-state"
 import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
+import { type RelationshipDecl, relationshipsNote } from "../story/relationships"
 import { storyRules } from "../story/prompt"
 import { characterStory, storyNames, storyText } from "../story/render"
 import { beatsField, characterScript } from "../story/turn"
@@ -112,6 +113,8 @@ type NpcActionContext = {
   standing?: string
   // Parallel exploration: the hero whose beat this turn answers, while the others act at the same time.
   answering?: string
+  // Authored pre-existing relationships known to this NPC at the start of the adventure.
+  relationships?: readonly RelationshipDecl[]
 }
 
 /**
@@ -182,7 +185,7 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
-export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, worldState, sceneState, standing, answering }: NpcActionContext): {
+export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, worldState, sceneState, standing, answering, relationships }: NpcActionContext): {
   contextString: string
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
@@ -230,6 +233,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     npc.behavior ? `NPC Behavior: ${npc.behavior}` : "",
     sides ? `Sides: ${sides}` : "",
     identityNote || "",
+    relationshipsNote(relationships, npc, turn.characters),
     attitudeNote || "",
     approvalNote || "",
     goalNote || "",

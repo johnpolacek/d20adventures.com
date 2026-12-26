@@ -12,6 +12,11 @@ nextAdventure: "covert-cargo"
 playerDeath: false
 rescue:
   encounter: "timely-rescue"
+relationships:
+  - actor: "thalbern"
+    with: "wollandora"
+    standing: "trusted old friend"
+    note: "Elven druid who sent a red squirrel summoning him to the Old Standing Stones at midnight"
 worldFlags:
   summons.pledgedToWollandora:
     type: "boolean"

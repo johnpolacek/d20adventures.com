@@ -7,6 +7,7 @@ import { SIDES } from "@d20/gm-core/sheet/sides"
 import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
+import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
   encounterVariantSchema,
@@ -56,6 +57,7 @@ const adventureFrontmatterSchema = z.object({
   rescue: z.object({ encounter: z.string().min(1) }).optional(),
   worldFlags: z.record(z.string().min(1), worldFlagDeclSchema).optional(),
   factions: z.array(factionDeclSchema).optional(),
+  relationships: z.array(relationshipDeclSchema).optional(),
 })
 
 const commonFrontmatterSchema = z.object({
@@ -752,6 +754,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     rescue: adventure?.rescue && { encounterId: adventure.rescue.encounter },
     ...(adventure?.worldFlags ? { worldFlags: adventure.worldFlags } : {}),
     ...(adventure?.factions?.length ? { factions: adventure.factions } : {}),
+    ...(adventure?.relationships?.length ? { relationships: adventure.relationships } : {}),
     sourcePath: adventureFile?.path ?? "",
     contentHash: hashJson(files.map((file) => ({ path: file.path, hash: file.hash }))),
     validation: {

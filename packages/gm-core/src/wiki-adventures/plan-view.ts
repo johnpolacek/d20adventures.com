@@ -79,5 +79,6 @@ export function buildAdventurePlanViewFromArtifacts(artifacts: RuntimeArtifacts)
     playerDeath: manifest.playerDeath,
     premise: manifest.premise,
     strangers: manifest.strangers,
+    ...(manifest.relationships?.length ? { relationships: manifest.relationships } : {}),
   }
 }
