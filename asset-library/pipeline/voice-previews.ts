@@ -1,27 +1,33 @@
-// pnpm exec tsx asset-library/pipeline/voice-previews.ts
+// pnpm exec tsx asset-library/pipeline/voice-previews.ts [voice…], every voice when none is named
 // Use the desktop narrator and its local model cache once, offline. The viewer
 // loads just the chosen voice's recording, never the synthesis model.
 import { spawn, execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
-import { KOKORO_VOICE_IDS } from "@d20/ui/sound/voices"
+import { baseVoice } from "@d20/ui/sound/altered"
+import { isVoice, VOICE_IDS } from "@d20/ui/sound/voices"
 import { speechTrack } from "../../packages/ui/src/sound/speech-pose"
 
 const line = "Keep your voice down. Two more riders are coming through the woods."
 const narrator = "apps/desktop/src-tauri/resources/narrator"
-const runtime = process.argv[2] ?? join(homedir(), "Library/Application Support/com.d20adventures.desktop/runtime.json")
+const runtime = join(homedir(), "Library/Application Support/com.d20adventures.desktop/runtime.json")
+const named = process.argv.slice(2)
+const unknown = named.find((id) => !isVoice(id))
+if (unknown) throw new Error("Unknown voice " + unknown)
+const wanted = named.length ? VOICE_IDS.filter((id) => named.includes(id)) : VOICE_IDS
+const tracksFile = "asset-library/ui/voice-tracks.json"
 const dir = "public/voice-previews"
 
 async function generate() {
   mkdirSync(dir, { recursive: true })
   const child = spawn(process.execPath, [join(narrator, "run/narrator.cjs"), runtime], { stdio: ["pipe", "pipe", "inherit"] })
   const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
-  const tracks: Record<string, number[]> = {}
+  const tracks: Record<string, number[]> = named.length ? JSON.parse(readFileSync(tracksFile, "utf8")) : {}
   try {
-    for (const voice of KOKORO_VOICE_IDS) {
-      if (!existsSync(join(narrator, "voices", voice + ".bin"))) throw new Error("Missing voice " + voice)
+    for (const voice of wanted) {
+      if (!existsSync(join(narrator, "voices", baseVoice(voice) + ".bin"))) throw new Error("Missing voice " + voice)
       child.stdin.write(JSON.stringify({ kind: "speak", voice, text: line }) + "\n")
       const { value } = await replies.next()
       if (!value) throw new Error("Desktop narrator stopped")
@@ -44,7 +50,7 @@ async function generate() {
       console.log(voice, frames.length / 120)
       tracks[voice] = frames
     }
-    writeFileSync("asset-library/ui/voice-tracks.json", JSON.stringify(tracks).replaceAll('],"', '],\n"') + "\n")
+    writeFileSync(tracksFile, JSON.stringify(tracks).replaceAll('],"', '],\n"') + "\n")
   } finally {
     child.stdin.end()
   }

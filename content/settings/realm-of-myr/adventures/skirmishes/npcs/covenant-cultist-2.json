@@ -5,6 +5,7 @@
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
   "archetype": "Cultist",
   "race": "Human",
+  "voice": "fx_possessed",
   "appearance": "A hooded figure in rough dark robes, a black blade in hand.",
   "behavior": "Fanatical and reckless.",
   "statBlock": "cultist-fanatic"

@@ -6,6 +6,7 @@
   "archetype": "Assassin",
   "race": "Human",
   "gender": "Male",
+  "voice": "fx_whisper",
   "appearance": "A lean figure in a dark hood and close-fitting leathers, with a poisoned blade.",
   "behavior": "Keeps the face hidden and strikes from the side.",
   "statBlock": "spy"

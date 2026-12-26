@@ -12,7 +12,7 @@
 // Sounds open nowhere: each card plays its takes in place, one sound at a time.
 
 import { useNarratorVoice } from "@d20/ui/sound/use-narrator"
-import { assignCastVoices, voiceById, type KokoroVoiceId } from "@d20/ui/sound/voices"
+import { assignCastVoices, type VoiceId, voiceLabel } from "@d20/ui/sound/voices"
 import { sampleTalk, talkSource } from "./speech-preview"
 import { useVfxSwitch } from "./vfx-switch"
 import { CAMERA_KEYS_HINT, CAMERA_KEYS_HINT_NO_LR_ARROWS } from "@d20/stage/kit/camera-keys"
@@ -177,7 +177,7 @@ function frameFigure(r: Room | null, height: number, close: boolean, frame?: Fig
 }
 
 // `address` is the character it is a figure of, and the figure itself when it is not the one that stands for them now.
-function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { voice?: KokoroVoiceId; faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Fields }) {
+function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { voice?: VoiceId; faceFrame?: Figure["faceFrame"]; comparing: boolean; figure: Figure; address: { id: string; v?: string }; params: Fields }) {
   const config = useContext(Config)
   const host = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
@@ -1199,7 +1199,7 @@ function CharacterView({ character, params }: { character: Character; params: Fi
         <div className="opacity-70">{named(character.role)}</div>
         {voice && (
           <div>
-            Voice · {voiceById(voice)?.label}
+            Voice · {voiceLabel(voice)}
             {as !== "figure" && <audio className="mt-1 h-8 w-full" controls preload="none" src={talkSource(voice)} />}
           </div>
         )}

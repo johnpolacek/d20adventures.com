@@ -16,7 +16,7 @@ import { Label } from "@d20/ui/label"
 import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { type Speaking, narratorAvailable, narratorReady, narratorVoice, onNarratorChange, speak, warmNarrator } from "@d20/ui/sound/narrator"
-import { CASTABLE_VOICES, type KokoroVoiceId, isKokoroVoice, parseVoiceGender, voiceById, voiceForCharacter, voicePreviewLine } from "@d20/ui/sound/voices"
+import { CASTABLE_VOICES, isKokoroVoice, parseVoiceGender, type VoiceId, voiceById, voiceForCharacter, voicePreviewLine } from "@d20/ui/sound/voices"
 import { Textarea } from "@d20/ui/textarea"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -863,7 +863,7 @@ function VoiceChoice({
   const [showAll, setShowAll] = useState(false)
   const [preview, setPreview] = useState<"idle" | "loading" | "playing">("idle")
   const speakingRef = useRef<Speaking | null>(null)
-  const pendingVoiceRef = useRef<KokoroVoiceId | null>(null)
+  const pendingVoiceRef = useRef<VoiceId | null>(null)
 
   const parsedGender = parseVoiceGender({ gender })
   const chosen = isKokoroVoice(value) ? voiceById(value) : undefined
@@ -880,7 +880,7 @@ function VoiceChoice({
     [heroName, gender, archetype, race, activeNarrator]
   )
   const autoVoice = voiceById(autoVoiceId)
-  const previewVoiceId: KokoroVoiceId = chosen?.id ?? autoVoiceId
+  const previewVoiceId: VoiceId = chosen?.id ?? autoVoiceId
 
   const visibleVoices = useMemo(() => {
     if (showAll || !parsedGender) return CASTABLE_VOICES
@@ -894,7 +894,7 @@ function VoiceChoice({
     setPreview("idle")
   }
 
-  const startPreview = (target: KokoroVoiceId) => {
+  const startPreview = (target: VoiceId) => {
     speakingRef.current?.stop()
     speakingRef.current = null
     const line = voicePreviewLine(heroName)

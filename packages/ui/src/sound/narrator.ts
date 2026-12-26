@@ -5,7 +5,7 @@ import { speechTrack } from "./speech-pose"
 import { audio, bus, duck } from "./engine"
 import type { Pronunciations } from "./pronunciations"
 import { onSoundSetting } from "./settings"
-import { isKokoroVoice, type KokoroVoiceId, parseVoiceGender } from "./voices"
+import { isVoice, parseVoiceGender, type VoiceId } from "./voices"
 
 // The narrator: the player's choice of voice, kept in the browser like the sound setting, and the voice itself, which
 // Kokoro makes on the player's own machine. On, as the English woman, unless changed.
@@ -22,24 +22,24 @@ const DEFAULT: NarratorVoice = "bf_emma"
 // A character's gender as their voice hears it: what the sheet says, or failing that the pronouns of their description.
 // Undefined for a creature that is neither, which speaks in the narrator's voice.
 export type Spoken = "female" | "male" | undefined
-/** Either a resolved Kokoro voice id for a speaking character, or a legacy gender cue. */
-export type SpeakerVoice = KokoroVoiceId | Spoken
+/** Either a resolved voice id for a speaking character, or a legacy gender cue. */
+export type SpeakerVoice = VoiceId | Spoken
 export { parseVoiceGender as spokenGender }
 
-// The voice a character's words are said in: their own resolved Kokoro voice when given, or the narrator's counterpart
+// The voice a character's words are said in: their own resolved voice when given, or the narrator's counterpart
 // of the other gender when only gender is passed.
-export function voiceFor(narrator: KokoroVoiceId, speaker: SpeakerVoice): KokoroVoiceId {
-  if (isKokoroVoice(speaker)) return speaker
+export function voiceFor(narrator: VoiceId, speaker: SpeakerVoice): VoiceId {
+  if (isVoice(speaker)) return speaker
   const n = NARRATOR_VOICES.find((v) => v.id === narrator)
   return n && speaker && speaker !== n.gender ? n.other : narrator
 }
 
 // A paragraph's sentences in the voices that read them: the words inside quote marks in the speaker's, the rest in the
 // narrator's. Each piece keeps the place of its sentence in sentences(text) and whether it is spoken dialogue.
-function pieces(text: string, voice: KokoroVoiceId, speaker: SpeakerVoice): { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] {
+function pieces(text: string, voice: VoiceId, speaker: SpeakerVoice): { text: string; voice: VoiceId; sentence: number; spoken: boolean }[] {
   const said = voiceFor(voice, speaker)
   if (!speaker) return sentences(text).map((t, sentence) => ({ text: t, voice, sentence, spoken: false }))
-  const out: { text: string; voice: KokoroVoiceId; sentence: number; spoken: boolean }[] = []
+  const out: { text: string; voice: VoiceId; sentence: number; spoken: boolean }[] = []
   let quoted = false
   for (const [sentence, s] of sentences(text).entries()) {
     for (const [i, part] of s.split(/["“”]/).entries()) {
@@ -147,7 +147,7 @@ export type NarratorEngine = {
   load: () => Promise<void>
   download?: NarratorDownload
   // Aborted once no one wants the sentence: the paragraph was stopped, or the engine was replaced.
-  say: (text: string, voice: KokoroVoiceId, signal?: AbortSignal) => Promise<NarratorClip>
+  say: (text: string, voice: VoiceId, signal?: AbortSignal) => Promise<NarratorClip>
   // The adventure's pronunciations (pronunciations.ts), for every sentence said after.
   names?: (list: Pronunciations) => Promise<void>
 }
@@ -256,7 +256,7 @@ export function setNarratorNames(list: Pronunciations) {
   if (engine?.names) engine.names(list).catch(() => {})
 }
 const KEEP = 80
-function say(text: string, voice: KokoroVoiceId, signal?: AbortSignal): Promise<NarratorClip> {
+function say(text: string, voice: VoiceId, signal?: AbortSignal): Promise<NarratorClip> {
   if (signal?.aborted) return Promise.reject(signal.reason)
   const key = `${voice}|${text}`
   let made = clips.get(key)
@@ -323,12 +323,12 @@ export function sentenceOf(text: string, phrase: string): number {
 
 // A paragraph's pieces as the narrator says them, each with its clip, made once and kept like the rest. The host of a
 // hosted game makes them so its guests hear the same words (hosted-voice.ts in the desktop app).
-export function narrationClips(text: string, voice: KokoroVoiceId, speaker?: SpeakerVoice) {
+export function narrationClips(text: string, voice: VoiceId, speaker?: SpeakerVoice) {
   return pieces(text, voice, speaker).map((p) => ({ text: p.text, voice: p.voice, clip: (signal?: AbortSignal) => say(p.text, p.voice, signal) }))
 }
 
 // Makes a paragraph ahead of time, for the one the player will read next. `signal` lets it go when that is no longer so.
-export function prepareNarration(text: string, voice: KokoroVoiceId, speaker?: SpeakerVoice, signal?: AbortSignal) {
+export function prepareNarration(text: string, voice: VoiceId, speaker?: SpeakerVoice, signal?: AbortSignal) {
   if (state !== "ready") return
   for (const p of pieces(text, voice, speaker)) say(p.text, p.voice, signal).catch(() => {})
 }
@@ -423,7 +423,7 @@ export interface SpeakRuntime {
   voiceBus: AudioNode
   duck: () => () => void
   onSoundOff: (cb: () => void) => () => void
-  synthesize: (text: string, voice: KokoroVoiceId, signal?: AbortSignal) => Promise<NarratorClip>
+  synthesize: (text: string, voice: VoiceId, signal?: AbortSignal) => Promise<NarratorClip>
   hasSpokenOnce: () => boolean
   markSpoken: () => void
   onStalled: () => void
@@ -433,7 +433,7 @@ export interface SpeakRuntime {
 
 export function createSpeaking(
   text: string,
-  voice: KokoroVoiceId,
+  voice: VoiceId,
   runtime: SpeakRuntime,
   onSentence?: (index: number) => void,
   speaker?: SpeakerVoice,
@@ -773,7 +773,7 @@ export function narratorSnapshot() {
 // `pan` when supplied while narration stays centered.
 export function speak(
   text: string,
-  voice: KokoroVoiceId,
+  voice: VoiceId,
   onSentence?: (index: number) => void,
   speaker?: SpeakerVoice,
   pan?: number | (() => number)

@@ -20,7 +20,7 @@ import {
   type WorldCondition,
   type WorldStateEffects,
 } from "@d20/gm-core/story/world-state"
-import { isKokoroVoice, KOKORO_VOICE_IDS } from "@d20/ui/sound/voices"
+import { isVoice, VOICE_IDS } from "@d20/ui/sound/voices"
 import { z } from "zod"
 import { npcSchema, pcTemplateSchema } from "@/types/character"
 import { hashJson } from "./hash"
@@ -246,14 +246,14 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     }
     byId.set(id, file)
     validateAssetUrl(file, parsed.data.image, options, findings)
-    if (parsed.data.voice && !isKokoroVoice(parsed.data.voice)) {
+    if (parsed.data.voice && !isVoice(parsed.data.voice)) {
       findings.push({
         code: "character.voice.invalid",
         severity: modeSeverity(options.mode, "error", "warning"),
         sourcePath: file.path,
         sourceId: id,
         sourceType: parsed.data.type,
-        message: `Unknown Kokoro voice "${parsed.data.voice}". Valid voices: ${KOKORO_VOICE_IDS.join(", ")}.`,
+        message: `Unknown voice "${parsed.data.voice}". Valid voices: ${VOICE_IDS.join(", ")}.`,
         aiFixable: true,
       })
     }
@@ -883,15 +883,15 @@ function compileCharacterSheets(jsonFiles: SourceFile[], markdownFiles: ParsedMa
         }
       }
       const profile = profilesById.get(pcResult.data.id)
-      const frontmatterVoice = typeof profile?.frontmatter.voice === "string" && isKokoroVoice(profile.frontmatter.voice) ? profile.frontmatter.voice : undefined
-      if (pcResult.data.voice && !isKokoroVoice(pcResult.data.voice)) {
+      const frontmatterVoice = typeof profile?.frontmatter.voice === "string" && isVoice(profile.frontmatter.voice) ? profile.frontmatter.voice : undefined
+      if (pcResult.data.voice && !isVoice(pcResult.data.voice)) {
         findings.push({
           code: "character.voice.invalid",
           severity: modeSeverity(mode, "error", "warning"),
           sourcePath: file.path,
           sourceId: pcResult.data.id,
           sourceType: "premadeCharacter",
-          message: `Unknown Kokoro voice "${pcResult.data.voice}". Valid voices: ${KOKORO_VOICE_IDS.join(", ")}.`,
+          message: `Unknown voice "${pcResult.data.voice}". Valid voices: ${VOICE_IDS.join(", ")}.`,
           aiFixable: true,
         })
       }
@@ -916,15 +916,15 @@ function compileCharacterSheets(jsonFiles: SourceFile[], markdownFiles: ParsedMa
         findings.push({ code: "character.rules.invalid", severity: "error", sourcePath: file.path, message: problem, aiFixable: false })
       }
       const profile = profilesById.get(npcResult.data.id)
-      const frontmatterVoice = typeof profile?.frontmatter.voice === "string" && isKokoroVoice(profile.frontmatter.voice) ? profile.frontmatter.voice : undefined
-      if (npcResult.data.voice && !isKokoroVoice(npcResult.data.voice)) {
+      const frontmatterVoice = typeof profile?.frontmatter.voice === "string" && isVoice(profile.frontmatter.voice) ? profile.frontmatter.voice : undefined
+      if (npcResult.data.voice && !isVoice(npcResult.data.voice)) {
         findings.push({
           code: "character.voice.invalid",
           severity: modeSeverity(mode, "error", "warning"),
           sourcePath: file.path,
           sourceId: npcResult.data.id,
           sourceType: "npc",
-          message: `Unknown Kokoro voice "${npcResult.data.voice}". Valid voices: ${KOKORO_VOICE_IDS.join(", ")}.`,
+          message: `Unknown voice "${npcResult.data.voice}". Valid voices: ${VOICE_IDS.join(", ")}.`,
           aiFixable: true,
         })
       }

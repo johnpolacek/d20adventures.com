@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { clampVoicePan, createSpeaking, narrationClips, type NarratorClip, type SpeakRuntime, upsample2x, VOICE_PAN_MAX, voiceFor } from "./narrator"
-import { assignCastVoices, type KokoroVoiceId } from "./voices"
+import { assignCastVoices, type KokoroVoiceId, type VoiceId } from "./voices"
 
 function createMockRuntime(
   synthesize: SpeakRuntime["synthesize"],
@@ -271,7 +271,7 @@ test("multi-speaker dialogue routes each character's quoted lines to their own c
   assert.notEqual(garlanVoice, elaraVoice)
 
   // Verify createSpeaking routes unquoted narration to narratorVoice and quoted speech to each speaker's voice.
-  const calls: Array<{ text: string; voice: KokoroVoiceId }> = []
+  const calls: Array<{ text: string; voice: VoiceId }> = []
   const mock = createMockRuntime((text, voice) => {
     calls.push({ text, voice })
     return Promise.resolve({ audio: new Float32Array(1200), rate: 24000 })

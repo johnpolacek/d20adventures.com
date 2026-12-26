@@ -3,6 +3,7 @@ import { availableParallelism, setPriority } from "node:os"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
 import { AutoTokenizer, env, StyleTextToSpeech2Model } from "@huggingface/transformers"
+import { alterSpeech, baseVoice } from "@d20/ui/sound/altered"
 import type { Pronunciations } from "@d20/ui/sound/pronunciations"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "@d20/ui/sound/phonemize"
@@ -79,10 +80,11 @@ const hasVoiceFile = (id: string) => (voicesDir ? existsSync(join(voicesDir, `${
 
 // A sentence spoken: its sounds made by @d20/ui/sound/phonemize.ts, so a listed name is said as listed, then given to Kokoro.
 async function speak(tts: KokoroTTS, text: string, voice: string) {
-  const chosen = resolveBundledVoice(voice, hasVoiceFile)
+  const chosen = resolveBundledVoice(baseVoice(voice), hasVoiceFile)
   const sounds = await phonemize(text, chosen.startsWith("a") ? "a" : "b", names)
   const { input_ids } = tts.tokenizer(sounds, { truncation: true })
-  return tts.generate_from_ids(input_ids, { voice: chosen as Voice })
+  const out = await tts.generate_from_ids(input_ids, { voice: chosen as Voice })
+  return { audio: alterSpeech(out.audio as Float32Array, out.sampling_rate, voice), rate: out.sampling_rate }
 }
 
 const reply = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`)
@@ -105,7 +107,7 @@ async function main() {
       if (input.kind === "load") reply({ ready: true, cold, ms: Date.now() - started })
       else {
         const out = await speak(tts, String(input.text), String(input.voice))
-        reply({ audio: pcm16(out.audio as Float32Array), rate: out.sampling_rate, cold, ms: Date.now() - started })
+        reply({ audio: pcm16(out.audio), rate: out.rate, cold, ms: Date.now() - started })
       }
     } catch (error) {
       reply({ error: error instanceof Error ? error.message : "The narrator failed." })

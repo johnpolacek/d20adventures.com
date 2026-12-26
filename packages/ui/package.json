@@ -14,6 +14,7 @@
     "./heroes/use-hero-rules": "./src/heroes/use-hero-rules.ts",
     "./motion": "./src/motion.ts",
     "./scroll": "./src/scroll.ts",
+    "./sound/altered": "./src/sound/altered.ts",
     "./sound/ambience": "./src/sound/ambience.ts",
     "./sound/diag": "./src/sound/diag.ts",
     "./sound/dice": "./src/sound/dice.ts",

@@ -4,6 +4,7 @@
 // smaller ones heard on the graphics card were duller.
 
 import { env } from "@huggingface/transformers"
+import { alterSpeech, baseVoice } from "./altered"
 import { NARRATOR_MODEL, narratorCache } from "./narrator-cache"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "./phonemize"
@@ -62,10 +63,11 @@ self.onmessage = (e: MessageEvent<Request>) => {
     try {
       const tts = await load()
       // The sounds are made here, as the desktop's are, so a listed name is said as listed.
-      const sounds = await phonemize(req.text, req.voice.startsWith("a") ? "a" : "b", names)
+      const voice = baseVoice(req.voice)
+      const sounds = await phonemize(req.text, voice.startsWith("a") ? "a" : "b", names)
       const { input_ids } = tts.tokenizer(sounds, { truncation: true })
-      const out = await tts.generate_from_ids(input_ids, { voice: req.voice as Voice })
-      const audio = out.audio as Float32Array
+      const out = await tts.generate_from_ids(input_ids, { voice: voice as Voice })
+      const audio = alterSpeech(out.audio as Float32Array, out.sampling_rate, req.voice)
       post({ type: "spoken", id: req.id, audio, rate: out.sampling_rate }, [audio.buffer])
     } catch (err) {
       post({ type: "spoken", id: req.id, error: String(err) })

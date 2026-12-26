@@ -69,9 +69,26 @@ export function isKokoroVoice(value: unknown): value is KokoroVoiceId {
   return typeof value === "string" && VOICE_MAP.has(value)
 }
 
+// A Kokoro voice altered after it has spoken (altered.ts), for someone who should not sound like a person in the next
+// room. Never given to anyone by itself: a sheet names one in `voice`.
+export const ALTERED_VOICES = [
+  { id: "fx_possessed", label: "Possessed", base: "am_fenrir" },
+  { id: "fx_whisper", label: "Whisper", base: "af_nicole" },
+] as const satisfies readonly { id: string; label: string; base: KokoroVoiceId }[]
+export type AlteredVoiceId = (typeof ALTERED_VOICES)[number]["id"]
+
+export const alteredVoice = (id: unknown) => ALTERED_VOICES.find((v) => v.id === id)
+
+/** Any voice a character can speak in. */
+export type VoiceId = KokoroVoiceId | AlteredVoiceId
+export const VOICE_IDS: readonly VoiceId[] = [...KOKORO_VOICE_IDS, ...ALTERED_VOICES.map((v) => v.id)]
+export const isVoice = (value: unknown): value is VoiceId => isKokoroVoice(value) || alteredVoice(value) !== undefined
+
 export function voiceById(id: string | undefined): KokoroVoiceEntry | undefined {
   return id ? VOICE_MAP.get(id) : undefined
 }
+
+export const voiceLabel = (id: VoiceId) => (voiceById(id) ?? alteredVoice(id))?.label
 
 /** Curated sample line used when previewing a voice in the Hero Creator. */
 export function voicePreviewLine(name?: string): string {
@@ -137,15 +154,15 @@ export interface VoiceForCharacterInput {
 }
 
 /**
- * Resolves a deterministic Kokoro voice for a speaking character:
+ * Resolves a deterministic voice for a speaking character:
  * 1. Explicit authored or player-chosen `explicitVoice` if valid.
  * 2. Deterministic hash-selected Kokoro voice from the gender- and accent-matched pool (excluding `narratorVoice`),
  *    preferring archetype-fitting tones.
  *
  * Independent of who else is in the scene or party so a character keeps the same voice across turns and adventures.
  */
-export function voiceForCharacter(input: VoiceForCharacterInput): KokoroVoiceId {
-  if (isKokoroVoice(input.explicitVoice)) return input.explicitVoice
+export function voiceForCharacter(input: VoiceForCharacterInput): VoiceId {
+  if (isVoice(input.explicitVoice)) return input.explicitVoice
 
   const gender = parseVoiceGender(input)
   const accent = voiceAccentFor(input.race)
@@ -185,11 +202,11 @@ export interface CastVoiceCharacter {
 }
 
 /**
- * Resolves each character's own deterministic Kokoro voice for a cast.
+ * Resolves each character's own deterministic voice for a cast.
  * Every character is resolved independently so their voice never shifts when other characters enter or leave a scene or adventure.
  */
-export function assignCastVoices(characters: readonly CastVoiceCharacter[], narratorVoice?: KokoroVoiceId): Map<string, KokoroVoiceId> {
-  const assigned = new Map<string, KokoroVoiceId>()
+export function assignCastVoices(characters: readonly CastVoiceCharacter[], narratorVoice?: KokoroVoiceId): Map<string, VoiceId> {
+  const assigned = new Map<string, VoiceId>()
   for (const c of characters) {
     if (assigned.has(c.id)) continue
     assigned.set(
