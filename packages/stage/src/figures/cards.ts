@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import type { MaskCommon } from "../render/character-mask"
 import { served } from "../served"
+import { DYE_BAND, DYE_GLSL, type DyeBand } from "./dye"
 import type { PawnKind } from "./pawns"
 
 // Illustrated crowd cards. One InstancedMesh draws every card: a unit quad whose vertex shader yaws it toward the camera
@@ -57,17 +58,23 @@ export interface CardPerson {
   ctint: [number, number, number]
   // The dye of their clothes as their figure wears it, so the card matches it. None: the clothes as drawn.
   cdye?: [number, number, number]
+  // Where on their height it is worn (dye.ts).
+  cband?: DyeBand
+  // Whether the card is a picture of the very figure who stands here near by, and not a drawing.
+  cown?: boolean
   cs: number
   // How far the person has faded from view, 0 to 1, while they stand between the camera and whoever it frames.
   cf?: number
+  // How far they have dissolved into the 3D figure who takes their place, 0 to 1 (crowd-figures.ts).
+  mix?: number
 }
 
 // Vertex code, shared. cA = (facing, layer, mirror, phase); cB = (tint rgb, walk); uVar[layer] = (height m, quad aspect, uMax, vMax), fronts then backs.
 function glsl(N: number) {
   const COMMON = /* glsl */ `
-attribute vec4 cA; attribute vec4 cB; attribute vec3 cD;
+attribute vec4 cA; attribute vec4 cB; attribute vec3 cD; attribute vec3 cH;
 uniform vec3 uCam; uniform vec4 uVar[${2 * N}]; uniform float uTime; uniform vec4 uFace;
-varying vec3 vCUv; varying vec3 vCUb; varying float vCB; varying vec3 vCTint; varying vec4 vCDye;
+varying vec3 vCUv; varying vec3 vCUb; varying float vCB; varying vec3 vCTint; varying vec4 vCDye; varying vec3 vCBand;
 float cWrap(float a){ return atan(sin(a), cos(a)); }
 // x = the card's yaw, y = how much of the back shows (0 front, 1 back).
 vec2 cYaw(float ry, vec3 pos){
@@ -99,7 +106,7 @@ float cYawA = cYB.x, cSin = sin(cYawA), cCos = cos(cYawA);`
  float u = position.x + .5, uF = u * cVF.z, uB = u * cVB.z;
  vCUv = vec3(cA.z > 0.0 ? uF : cVF.z - uF, 1.0 - position.y * cVF.w, cA.y);
  vCUb = vec3(cA.z > 0.0 ? uB : cVB.z - uB, 1.0 - position.y * cVB.w, cA.y + ${N}.0);
- vCB = cYB.y; vCTint = cB.xyz; vCDye = vec4(cD, position.y);
+ vCB = cYB.y; vCTint = cB.xyz; vCDye = vec4(cD, position.y); vCBand = cH;
 }`
   // Someone faded from view: gone at 1, and dithered away on the way there. Their shadow goes once they have.
   const FADE = /* glsl */ `
@@ -115,10 +122,11 @@ float cAlpha(){
 }
 
 // Grade toward the set palette, as the hero standees get, a touch stronger on the crowd. `cardArt` keeps the art as it
-// was drawn, which a painted set shows in place of the graded colour (see Painted.flatFigures).
+// was drawn, which a painted set shows in place of the graded colour (see Painted.flatFigures). A picture of a figure
+// keeps its own colours, or it stands paler than the figure beside it.
 const GRADE = `
  vec3 cardArt = diffuseColor.rgb;
- { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.299, .587, .114));
+ if (vCBand.z < .5) { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.299, .587, .114));
    c = mix(vec3(l), c, .9); c *= vec3(1.025, 1.0, .95);
    c += vec3(.04, .016, -.01) * (1.0 - smoothstep(0.0, .55, l)); float hi = smoothstep(.62, .95, l); c = mix(c, vec3(l), hi * .3) * (1.0 - hi * .1);
    diffuseColor.rgb = c; }`
@@ -139,11 +147,8 @@ const LAYERS = `
    if (vCB < .001) t = texture(uAtlas, vCUv);
    else if (vCB > .999) { cUvw = vCUb; t = texture(uAtlas, vCUb); }
    else { vec4 tf = texture(uAtlas, vCUv), tb = texture(uAtlas, vCUb); t = vCB > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) ? tb : tf; t.a = mix(tf.a, tb.a, vCB); if (vCB > .5) cUvw = vCUb; }
-   // The clothes take the dye their figure wears near by (crowd-figures.ts): the same band of height, and never the skin.
-   vec3 worn = t.rgb;
-   { float fabric = smoothstep(.14, .32, vCDye.w) * (1. - smoothstep(.72, .82, vCDye.w)), luma = dot(worn, vec3(.213, .715, .072)), dye = dot(vCDye.rgb, vec3(.213, .715, .072));
-     float skin = step(worn.b, worn.g) * step(worn.g, worn.r) * smoothstep(.13, .32, worn.r);
-     if (dye > 0.) worn = mix(worn, vCDye.rgb * (luma / dye), .73 * fabric * (1. - skin)); }
+   // The clothes take the dye their figure wears near by.
+   vec3 worn = vCDye.r + vCDye.g + vCDye.b > 0. ? crowdDye(t.rgb, vCDye.rgb, vCDye.w, vCBand.xy) : t.rgb;
    diffuseColor.rgb *= worn * vCTint; diffuseColor.a *= t.a; }`
 
 type CardUniforms = {
@@ -188,7 +193,7 @@ function cardMaterial(uniforms: CardUniforms, N: number, shared: SharedUniforms)
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform sampler2DArray uAtlas; varying vec3 vCUv; varying vec3 vCUb; varying float vCB; varying vec3 vCTint; varying vec4 vCDye; varying vec3 vCR; varying vec3 vCU; varying float vCMirror; varying float vCF; vec3 cUvw;"
+        "#include <common>\nuniform sampler2DArray uAtlas; varying vec3 vCUv; varying vec3 vCUb; varying float vCB; varying vec3 vCTint; varying vec4 vCDye; varying vec3 vCBand; varying vec3 vCR; varying vec3 vCU; varying float vCMirror; varying float vCF; vec3 cUvw;" + DYE_GLSL
       )
       .replace("#include <map_fragment>", `#include <map_fragment>\n if (vCF > ${DITHER}) discard;\n${LAYERS}\n${GRADE}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${NORMAL}`)
@@ -287,6 +292,7 @@ export class CardLayer {
   cB: THREE.InstancedBufferAttribute
   cF: THREE.InstancedBufferAttribute
   cD: THREE.InstancedBufferAttribute
+  cH: THREE.InstancedBufferAttribute
   mesh: THREE.InstancedMesh
   slots: (CardPerson | undefined)[]
   n = 0
@@ -323,6 +329,8 @@ export class CardLayer {
     geo.setAttribute("cF", this.cF)
     this.cD = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage)
     geo.setAttribute("cD", this.cD)
+    this.cH = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage)
+    geo.setAttribute("cH", this.cH)
     this.mesh = new THREE.InstancedMesh(geo, cardMaterial(this.uniforms, this.N, shared), Math.max(1, capacity))
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     this.mesh.count = 0
@@ -399,17 +407,18 @@ export class CardLayer {
     b[i * 4 + 1] = p.ctint[1]
     b[i * 4 + 2] = p.ctint[2]
     b[i * 4 + 3] = p.walk
-    ;(this.cF.array as Float32Array)[i] = p.cf ?? 0
+    ;(this.cF.array as Float32Array)[i] = Math.max(p.cf ?? 0, p.mix ?? 0)
     ;(this.cD.array as Float32Array).set(p.cdye ?? [0, 0, 0], i * 3)
+    ;(this.cH.array as Float32Array).set([...(p.cband ?? DYE_BAND), p.cown ? 1 : 0], i * 3)
     this.dirty = true
   }
   fade(p: CardPerson) {
-    ;(this.cF.array as Float32Array)[p.cs] = p.cf ?? 0
+    ;(this.cF.array as Float32Array)[p.cs] = Math.max(p.cf ?? 0, p.mix ?? 0)
     this.dirty = true
   }
   flush() {
     if (!this.dirty) return
-    this.mesh.instanceMatrix.needsUpdate = this.cA.needsUpdate = this.cB.needsUpdate = this.cF.needsUpdate = this.cD.needsUpdate = true
+    this.mesh.instanceMatrix.needsUpdate = this.cA.needsUpdate = this.cB.needsUpdate = this.cF.needsUpdate = this.cD.needsUpdate = this.cH.needsUpdate = true
     this.dirty = false
   }
   // The character mask's proxy: the same transform, alpha-tested by the atlas, writing `keep` (how much crisp detail to preserve).

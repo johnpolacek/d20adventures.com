@@ -1,0 +1,17 @@
+{
+  "bodies": [
+    {"id":"guest-crimson","height":1.68,"walk":0.74,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"guest-gold","height":1.69,"walk":0.75,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"guest-ivory","height":1.72,"walk":0.76,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"guest-raven","height":1.85,"walk":0.91,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"bidder-beak","height":1.84,"walk":0.9,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"bidder-blue","height":1.67,"walk":0.75,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"bidder-collector","height":1.96,"walk":0.89,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"bidder-merchant","height":1.76,"walk":0.89,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"bidder-noblewoman","height":1.68,"walk":0.73,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"bidder-silver","height":1.76,"walk":0.79,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"bidder-veiled","height":1.69,"walk":0.75,"kinds":["woman","merchant","pilgrim"],"masked":true},
+    {"id":"bidder-young-noble","height":1.78,"walk":0.84,"kinds":["merchant","traveler","pilgrim"],"masked":true},
+    {"id":"raskov-guard","height":1.85,"walk":0.93,"kinds":["soldier"],"uniform":true}
+  ]
+}

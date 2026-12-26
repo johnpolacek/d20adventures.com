@@ -5,6 +5,7 @@ import { hash01 } from "../kit/rng"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { served } from "../served"
 import type { CrowdPerson } from "./crowd"
+import { DYE_BAND, DYE_GLSL, type DyeBand } from "./dye"
 import { loadModel } from "./gltf"
 import { idleTiming } from "./idle"
 import type { PawnKind } from "./pawns"
@@ -14,12 +15,13 @@ import { contactTexture } from "./standees"
 // `mirrored: false` on every body keeps them out of still water's reflection, for a crowd that stands back from the edge.
 // `walk` is the pace of the body's own walk in metres a second, so it can walk among them. Without it, it only stands.
 // `own`: every other one of this body wears the clothes it was made in, and the rest a dye. "always" is a uniform, never
-// dyed. Without it all are dyed.
-export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true | "always" }[]
+// dyed. Without it all are dyed. `masked`: their face is covered, so they may look like someone on the cast.
+// `dye`: where on its height its clothes run, hem to collar.
+export type CrowdFigures = { id: string; height: number; walk?: number; kinds: PawnKind[]; mirrored?: false; own?: true | "always"; masked?: boolean; dye?: DyeBand }[]
 type Point = { x: number; z: number }
 // `stride` is how far one turn of the walk carries them, in the body's own metres. None: they only stand.
 type Body = { root: THREE.Group; idle: THREE.AnimationClip; walk?: THREE.AnimationClip; stride: number; floor: number; height: number; draws: number; triangles: number }
-type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null }
+type Extra = { person: CrowdPerson; id: string; height: number; seed: number; distance: number; dye: number | null; band: DyeBand }
 export const crowdLimits = { mobile: 6, balanced: 60, high: 60, ultra: 60 }
 // The draw calls a frame may hold, a little under the budget of 300. The crowd takes what the rest of the scene leaves.
 const FRAME_CALLS = 285
@@ -48,6 +50,12 @@ export class CrowdBudget {
 // How far from the lens, or from a hero in a view from afar, somebody is still worth a model.
 const REACH = 26
 const PARTY_REACH = 12
+// Somebody seen to change between flat and 3D does it over this many seconds, the one dissolving into the other. Only so
+// many at once stay behind as models to be dissolved, for each is drawn beside those who took their place.
+const BLEND = 0.4
+const LEAVING = 16
+// The lens has cut, and not travelled, when it stands this many metres from where it was a frame ago.
+const CUT = 1.5
 // The full model is for whoever fills a good part of the frame.
 const CLOSE = 5
 const cloth = [0x995442, 0x457079, 0xa78045, 0x586743, 0x754662, 0x525b82]
@@ -87,12 +95,14 @@ export function assignExtras(people: CrowdPerson[], figures: CrowdFigures) {
         }
       }
     }
-    const extra = { person, id: pick.id, height: pick.height, seed, distance: Infinity, dye }
+    const extra = { person, id: pick.id, height: pick.height, seed, distance: Infinity, dye, band: pick.dye ?? DYE_BAND }
     extras.push(extra)
     worn.set(pick.id, [...same, extra])
   })
   return extras
 }
+
+const stays = (p: CrowdPerson) => p.vis === "model" || (p.vis === "blend" && !!p.rising)
 
 // Who stands as a model: the nearest to the lens, as many as the tier and the frame's draw calls and triangles allow.
 export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party: Point[], visible: (p: CrowdPerson) => boolean, limit: number, body: { walks?: (id: string) => boolean; draws?: (id: string) => number; budget?: number; triangles?: (e: Extra) => number; triangleBudget?: number } = {}) {
@@ -101,14 +111,14 @@ export function nearbyExtras(extras: Extra[], eye: Point & { y: number }, party:
   for (const e of extras) {
     const p = e.person
     if (!visible(p) || (p.walk && !body.walks?.(e.id))) continue
-    const spare = p.vis === "model" ? 0.6 : 0
+    const spare = stays(p) ? 0.6 : 0
     const d = Math.hypot(p.x - eye.x, p.y + 0.9 - eye.y, p.z - eye.z)
     if (d > REACH + spare && !party.some(hero => distance(p, hero) < PARTY_REACH + spare)) continue
     e.distance = d
     candidates.push(e)
   }
   // Whoever is a model already stays one until somebody is clearly nearer.
-  const score = (e: Extra) => e.distance - (e.person.vis === "model" ? 0.5 : 0)
+  const score = (e: Extra) => e.distance - (stays(e.person) ? 0.5 : 0)
   const chosen: Extra[] = []
   let left = body.budget ?? Infinity
   let leftTriangles = body.triangleBudget ?? Infinity
@@ -159,11 +169,12 @@ class Slot {
   private from = new THREE.Vector2()
   private dye = new THREE.Color()
   private dyed = { value: 0 }
-  private fit = new THREE.Vector3()
+  private fit = new THREE.Vector4(0, 1, 0, 1)
+  private band = { value: new THREE.Vector2(...DYE_BAND) }
   private materials: THREE.Material[] = []
   private seed = -1
   private phase = 0
-  constructor(readonly body: Body, shared: SharedUniforms, tally: (triangles: number) => void) {
+  constructor(readonly body: Body, shared: SharedUniforms, tally: (triangles: number) => void, reflect?: (m: THREE.MeshStandardMaterial) => void) {
     this.root = clone(body.root)
     this.mixer = new THREE.AnimationMixer(this.root)
     this.action = this.mixer.clipAction(body.idle).play()
@@ -173,17 +184,24 @@ class Slot {
         shader.uniforms.uDye = { value: this.dye }
         shader.uniforms.uDyed = this.dyed
         shader.uniforms.uFit = { value: this.fit }
+        shader.uniforms.uBand = this.band
         shader.vertexShader = "varying float vCrowdY;\n" + shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
           vCrowdY = (modelMatrix * vec4(transformed, 1.)).y;`)
-        shader.fragmentShader = "varying float vCrowdY; uniform vec3 uDye, uFit; uniform float uDyed;\n" + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
-          if (uFit.z > 0. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584)))) < uFit.z) discard;
-          float h = (vCrowdY - uFit.x) / uFit.y;
-          vec3 c = diffuseColor.rgb;
-          float fabric = smoothstep(.14,.32,h) * (1. - smoothstep(.72,.82,h));
-          float skin = step(c.b,c.g) * step(c.g,c.r) * smoothstep(.13,.32,c.r);
-          float luma = dot(c,vec3(.213,.715,.072));
-          diffuseColor.rgb = mix(c, uDye * (luma / dot(uDye,vec3(.213,.715,.072))), .73 * uDyed * fabric * (1. - skin));`)
+        shader.fragmentShader = "varying float vCrowdY; uniform vec3 uDye; uniform vec4 uFit; uniform vec2 uBand; uniform float uDyed;\n" + DYE_GLSL + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+          // The same grain as the flat cards dissolve by (cards.ts), so where one is gone the other shows.
+          if (uFit.z > 0. || uFit.w < 1.) {
+            float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+            if (grain < uFit.z || grain >= uFit.w) discard;
+          }
+          if (uDyed > 0.) diffuseColor.rgb = crowdDye(diffuseColor.rgb, uDye, (vCrowdY - uFit.x) / uFit.y, uBand);`)
       })
+      if (reflect && m instanceof THREE.MeshStandardMaterial) {
+        reflect(m)
+        m.metalness = Math.min(m.metalness, 0.8)
+        // Duller than it is painted, or a helmet close under a lamp glows.
+        m.roughness = Math.max(2 * m.roughness, 0.6)
+        m.normalScale.setScalar(0.7)
+      }
       this.materials.push(m)
       return m
     }
@@ -200,7 +218,7 @@ class Slot {
     const p = e.person
     const height = e.height * p.s
     const scale = height / this.body.height
-    this.fit.set(p.y, height, p.cf ?? 0)
+    this.fit.set(p.y, height, p.cf ?? 0, p.mix ?? 1)
     this.root.position.set(p.x, p.y - this.body.floor * scale, p.z)
     this.root.rotation.y = p.ry
     this.root.scale.setScalar(scale)
@@ -208,6 +226,7 @@ class Slot {
       this.seed = e.seed
       if (e.dye !== null) this.dye.setHex(e.dye)
       this.dyed.value = e.dye === null ? 0 : 1
+      this.band.value.set(...e.band)
       const timing = idleTiming(String(e.seed), { duration: this.body.idle.duration })
       this.action.timeScale = timing.pace
       this.phase = timing.time
@@ -226,6 +245,9 @@ class Slot {
     this.action.time = (this.phase + time * this.action.timeScale) % this.body.idle.duration
     this.mixer.update(0)
   }
+  get mix() {
+    return this.fit.w
+  }
   fade(amount: number) {
     this.fit.z = amount
     this.root.visible = amount < 1
@@ -240,7 +262,14 @@ class Slot {
 
 export class CrowdModels {
   readonly group = new THREE.Group()
+  // Everybody with a model, and of them who is on the way back to flat.
   readonly active = new Map<CrowdPerson, Slot>()
+  // How a uniform reflects its surroundings, set before they load. Steel shows by what it reflects, as the cast's does
+  // (models.ts), and the sky alone leaves a guard black. Cloth keeps to the sky, or it would glow in the shade.
+  reflect?: (m: THREE.MeshStandardMaterial) => void
+  // How much of a change between flat and 3D goes by in this frame, 0 to 1.
+  step = 1
+  private eye = new THREE.Vector3(Infinity, 0, 0)
   private bodies = new Map<string, Body>()
   private slots = new Map<Body, Slot[]>()
   private asked = new Set<string>()
@@ -248,7 +277,7 @@ export class CrowdModels {
   private triangleRoom = new CrowdBudget(FRAME_TRIANGLES, CROWD_TRIANGLES, 15_000)
   private extras: Extra[]
   // Who each person is, and what they wear, for the card that stands for them further off.
-  readonly bodyOf = new Map<CrowdPerson, { id: string; height: number; dye: number | null }>()
+  readonly bodyOf = new Map<CrowdPerson, { id: string; height: number; dye: number | null; band: DyeBand }>()
   private disposed = false
   private elapsed = 0
   private cast: Point[] = []
@@ -258,7 +287,7 @@ export class CrowdModels {
   private shadows = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0, alphaMap: contactTexture(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
-    Math.max(...Object.values(crowdLimits))
+    Math.max(...Object.values(crowdLimits)) + LEAVING
   )
   constructor(people: CrowdPerson[], private figures: CrowdFigures, private shared: SharedUniforms) {
     this.group.name = "crowd-figures"
@@ -306,6 +335,9 @@ export class CrowdModels {
     const triangleBudget = this.triangleRoom.next(frame.triangles, this.drawnTriangles, this.triangles)
     this.drawn = this.drawnTriangles = 0
     this.elapsed += dt
+    // How much of the change from flat to 3D goes by in this frame. All of it when the picture cuts.
+    const step = this.step = dt > 0 && this.eye.distanceTo(eye) < CUT ? dt / BLEND : 1
+    this.eye.copy(eye)
     this.cast = limit ? cast : []
     // Nobody of the crowd stands in someone the story is about.
     const free = (p: CrowdPerson) => visible(p) && !cast.some(c => distance(p, c) < 0.85)
@@ -323,9 +355,25 @@ export class CrowdModels {
     this.active.clear()
     for (const { e, body } of wants) {
       const slot = before.get(e.person)
+      // Someone who was not in the picture has nothing to change from.
+      const p = e.person
+      p.mix = p.vis === "card" || p.vis === "blend" ? Math.min(1, (p.mix ?? 0) + step) : 1
+      p.rising = true
       if (slot?.body !== body) continue
       taken.add(slot)
       this.active.set(e.person, slot)
+    }
+    // Whoever is flat from now on keeps their model until it has dissolved.
+    const wanted = new Set(wants.map(w => w.e.person))
+    const leaving = this.extras.filter(e => !wanted.has(e.person) && before.has(e.person) && (e.person.mix ?? 1) - step > 0 && visible(e.person))
+    if (leaving.length > LEAVING) leaving.sort((a, b) => a.distance - b.distance).length = LEAVING
+    for (const e of leaving) {
+      const slot = before.get(e.person)!
+      e.person.mix = (e.person.mix ?? 1) - step
+      e.person.rising = false
+      taken.add(slot)
+      this.active.set(e.person, slot)
+      slot.pose(e, this.elapsed)
     }
     for (const { e, body } of wants) {
       let slot = this.active.get(e.person)
@@ -336,7 +384,7 @@ export class CrowdModels {
           slot = new Slot(body, this.shared, (triangles) => {
             this.drawn++
             this.drawnTriangles += triangles
-          })
+          }, this.figures.find(f => f.id === e.id)?.own === "always" ? this.reflect : undefined)
           pool.push(slot)
           this.slots.set(body, pool)
         }
@@ -367,7 +415,7 @@ export class CrowdModels {
     const sunny = x !== 0 || y !== 0
     let index = 0
     for (const p of this.active.keys()) {
-      const size = p.s * (1 - (p.cf ?? 0))
+      const size = p.s * (1 - (p.cf ?? 0)) * (p.mix ?? 1)
       if (sunny) {
         const [long, wide, off] = [1.3 * size, 0.85 * size, 0.15 * size]
         this.shadowMatrix.set(x * long, 0, -y * wide, p.x + x * off, 0, 1, 0, p.y + 0.01, y * long, 0, x * wide, p.z + y * off, 0, 0, 0, 1)

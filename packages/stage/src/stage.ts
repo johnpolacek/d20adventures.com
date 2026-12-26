@@ -1006,6 +1006,10 @@ export class Stage {
         )
       : Promise.resolve(false)
     const figureIds = this.flags.figures ? new Set(this.cast.filter((c) => c.figure).map((c) => c.id)) : undefined
+    const { crowdEnv } = this.flags
+    const room = this.crowd.models && this.flags.figures && crowdEnv ? await this.models.lit() : null
+    if (signal.aborted) return
+    if (room) this.crowd.models!.reflect = (m) => void this.models.reflect(m, room, crowdEnv!)
     const [, , , , painted] = await Promise.all([
       this.standees.load(signal, figureIds),
       this.materials.ready,

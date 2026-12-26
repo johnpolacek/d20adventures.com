@@ -7,7 +7,6 @@
     {"id":"bidder-beak","height":1.84,"walk":0.9,"kinds":["merchant","traveler"]},
     {"id":"bidder-blue","height":1.67,"walk":0.75,"kinds":["merchant","woman"]},
     {"id":"bidder-collector","height":1.96,"walk":0.89,"kinds":["merchant","traveler"]},
-    {"id":"bidder-hooded","height":1.78,"walk":0.88,"kinds":["merchant","traveler"]},
     {"id":"bidder-merchant","height":1.76,"walk":0.89,"kinds":["merchant"]},
     {"id":"bidder-noblewoman","height":1.68,"walk":0.73,"kinds":["merchant","woman"]},
     {"id":"bidder-silver","height":1.76,"walk":0.79,"kinds":["merchant","woman"]},

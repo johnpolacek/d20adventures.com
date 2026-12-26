@@ -1,0 +1,267 @@
+{
+ "variants": [
+  {
+   "id": "guest-crimson",
+   "body": 1.68,
+   "frac": 1,
+   "layer": 0,
+   "uMax": 0.96875,
+   "vMax": 1,
+   "aspect": 0.48438,
+   "back": {
+    "layer": 13,
+    "uMax": 0.94727,
+    "vMax": 1,
+    "aspect": 0.47363,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-gold",
+   "body": 1.69,
+   "frac": 1,
+   "layer": 1,
+   "uMax": 0.99023,
+   "vMax": 1,
+   "aspect": 0.49512,
+   "back": {
+    "layer": 14,
+    "uMax": 1,
+    "vMax": 0.99805,
+    "aspect": 0.50098,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-ivory",
+   "body": 1.72,
+   "frac": 1,
+   "layer": 2,
+   "uMax": 0.76563,
+   "vMax": 1,
+   "aspect": 0.38281,
+   "back": {
+    "layer": 15,
+    "uMax": 0.75,
+    "vMax": 1,
+    "aspect": 0.375,
+    "frac": 1
+   }
+  },
+  {
+   "id": "guest-raven",
+   "body": 1.85,
+   "frac": 1,
+   "layer": 3,
+   "uMax": 0.8125,
+   "vMax": 1,
+   "aspect": 0.40625,
+   "back": {
+    "layer": 16,
+    "uMax": 0.81445,
+    "vMax": 1,
+    "aspect": 0.40723,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-beak",
+   "body": 1.84,
+   "frac": 1,
+   "layer": 4,
+   "uMax": 0.81445,
+   "vMax": 1,
+   "aspect": 0.40723,
+   "back": {
+    "layer": 17,
+    "uMax": 0.81836,
+    "vMax": 1,
+    "aspect": 0.40918,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-blue",
+   "body": 1.67,
+   "frac": 1,
+   "layer": 5,
+   "uMax": 0.64844,
+   "vMax": 1,
+   "aspect": 0.32422,
+   "back": {
+    "layer": 18,
+    "uMax": 0.65234,
+    "vMax": 1,
+    "aspect": 0.32617,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-collector",
+   "body": 1.96,
+   "frac": 1,
+   "layer": 6,
+   "uMax": 0.75781,
+   "vMax": 1,
+   "aspect": 0.37891,
+   "back": {
+    "layer": 19,
+    "uMax": 0.75977,
+    "vMax": 1,
+    "aspect": 0.37988,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-merchant",
+   "body": 1.76,
+   "frac": 1,
+   "layer": 7,
+   "uMax": 0.92188,
+   "vMax": 1,
+   "aspect": 0.46094,
+   "back": {
+    "layer": 20,
+    "uMax": 0.92578,
+    "vMax": 1,
+    "aspect": 0.46289,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-noblewoman",
+   "body": 1.68,
+   "frac": 1,
+   "layer": 8,
+   "uMax": 0.7793,
+   "vMax": 1,
+   "aspect": 0.38965,
+   "back": {
+    "layer": 21,
+    "uMax": 0.77344,
+    "vMax": 1,
+    "aspect": 0.38672,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-silver",
+   "body": 1.76,
+   "frac": 1,
+   "layer": 9,
+   "uMax": 0.60742,
+   "vMax": 1,
+   "aspect": 0.30371,
+   "back": {
+    "layer": 22,
+    "uMax": 0.60938,
+    "vMax": 1,
+    "aspect": 0.30469,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-veiled",
+   "body": 1.69,
+   "frac": 1,
+   "layer": 10,
+   "uMax": 0.61523,
+   "vMax": 1,
+   "aspect": 0.30762,
+   "back": {
+    "layer": 23,
+    "uMax": 0.61523,
+    "vMax": 1,
+    "aspect": 0.30762,
+    "frac": 1
+   }
+  },
+  {
+   "id": "bidder-young-noble",
+   "body": 1.78,
+   "frac": 1,
+   "layer": 11,
+   "uMax": 0.9707,
+   "vMax": 1,
+   "aspect": 0.48535,
+   "back": {
+    "layer": 24,
+    "uMax": 1,
+    "vMax": 0.97168,
+    "aspect": 0.51457,
+    "frac": 1
+   }
+  },
+  {
+   "id": "raskov-guard",
+   "body": 1.85,
+   "frac": 1,
+   "layer": 12,
+   "uMax": 0.81641,
+   "vMax": 1,
+   "aspect": 0.4082,
+   "back": {
+    "layer": 25,
+    "uMax": 0.82227,
+    "vMax": 1,
+    "aspect": 0.41113,
+    "frac": 1
+   }
+  }
+ ],
+ "kinds": {
+  "woman": {
+   "guest-crimson": 1,
+   "guest-ivory": 1,
+   "bidder-blue": 1,
+   "bidder-noblewoman": 1,
+   "bidder-silver": 1,
+   "bidder-veiled": 1
+  },
+  "merchant": {
+   "guest-crimson": 1,
+   "guest-gold": 1,
+   "guest-ivory": 1,
+   "guest-raven": 1,
+   "bidder-beak": 1,
+   "bidder-blue": 1,
+   "bidder-collector": 1,
+   "bidder-merchant": 1,
+   "bidder-noblewoman": 1,
+   "bidder-silver": 1,
+   "bidder-veiled": 1,
+   "bidder-young-noble": 1
+  },
+  "pilgrim": {
+   "guest-crimson": 1,
+   "guest-gold": 1,
+   "guest-ivory": 1,
+   "guest-raven": 1,
+   "bidder-beak": 1,
+   "bidder-blue": 1,
+   "bidder-collector": 1,
+   "bidder-merchant": 1,
+   "bidder-noblewoman": 1,
+   "bidder-silver": 1,
+   "bidder-veiled": 1,
+   "bidder-young-noble": 1
+  },
+  "traveler": {
+   "guest-gold": 1,
+   "guest-raven": 1,
+   "bidder-beak": 1,
+   "bidder-collector": 1,
+   "bidder-merchant": 1,
+   "bidder-young-noble": 1
+  },
+  "soldier": {
+   "raskov-guard": 1
+  }
+ },
+ "layer": [
+  512,
+  1024
+ ],
+ "cols": 4,
+ "rows": 4
+}

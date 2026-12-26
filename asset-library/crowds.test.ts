@@ -6,7 +6,7 @@ import type { CrowdPerson } from "@d20/stage/figures/crowd"
 import { FIGURES, SCENE_FILES, SETS, STAGINGS } from "@d20/stage/sets"
 import { parseSet, populateCrowd } from "@d20/stage/spec/build"
 import { alternativesFor } from "./alternatives"
-import { CROWDS, strangers } from "./crowds"
+import { CROWDS, crowdAt, strangers } from "./crowds"
 import { LOOKS } from "./looks"
 import { playedSet } from "./play"
 
@@ -15,6 +15,14 @@ test("every crowd is made of finished figures, each with its own flat picture", 
     const atlas = JSON.parse(readFileSync(`public/stage/crowd/${name}/atlas.json`, "utf8")) as { variants: { id: string; body: number }[] }
     assert.deepEqual(atlas.variants.map((v) => [v.id, v.body]), bodies.map((b) => [b.id, b.height]), name)
     for (const b of bodies) assert.ok(existsSync(`asset-library/characters/${b.id}/figure.json`), b.id)
+  }
+})
+
+test("whoever is dyed has a hem and a collar, and only a uniform or a mask is shared with the cast", () => {
+  for (const set of ["kordavos-harvest-square", "kordavos-docks", "blackthorn-ballroom", "black-market-auction"]) {
+    const crowd = crowdAt(set).crowdFigures!
+    for (const f of crowd) assert.equal(!f.dye, f.own === "always", f.id)
+    assert.deepEqual(strangers(crowd, crowd.map((f) => f.id)).filter((f) => f.own !== "always" && !f.masked), [])
   }
 })
 

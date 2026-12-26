@@ -502,7 +502,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.
   const flags: Partial<Flags> = {
     figures: true,
-    ...(cast.length && look.crowdFigures ? { crowdFigures: strangers(look.crowdFigures, cast.map((c) => figureOf(c.id))) } : {}),
+    ...(cast.length && look.crowdFigures ? { crowdFigures: strangers(look.crowdFigures, cast.map((c) => figureOf(c.id))), crowdEnv: env } : {}),
     // The desktop game runs Balanced. Keep the trail's distance blur there, leaving Mobile alone.
     ...((look.valkarr || look.standingStones) && opts?.tier === "balanced" ? { dof: true } : {}),
     ...(q.dof ? { dof: q.dof === "on" } : {}),

@@ -61,7 +61,13 @@ export interface CrowdPerson extends CardPerson {
   kind: PawnKind
   i: number
   card: boolean
-  vis: "pawn" | "card" | "model" | "none"
+  // "blend": on the way between flat and 3D, and drawn as both.
+  vis: "pawn" | "card" | "model" | "blend" | "none"
+  // How far that way they are, 0 flat and 1 not, and whether they are becoming a model.
+  mix?: number
+  rising?: boolean
+  // Out of sight because someone stands on their very spot.
+  hid?: boolean
   walker?: Walker
 }
 interface KindSlots {
@@ -88,7 +94,8 @@ export interface CrowdOptions {
   signal?: AbortSignal
 }
 
-// The crowd: every person is drawn as a procedural pawn, an illustrated card or a nearby model, never more than one.
+// The crowd: every person is drawn as a procedural pawn, an illustrated card or a nearby model. Only while a card dissolves
+// into a model, or back, are they two at once.
 // Pawn instances are kept compact (the visible ones first, mesh.count cuts off the rest) so hiding a pawn
 // removes its vertex cost too, not just its pixels.
 export class Crowd {
@@ -227,6 +234,8 @@ export class Crowd {
           p.cv = same
           p.cflip = 1
           p.ctint = [1, 1, 1]
+          p.cown = true
+          p.cband = body.band
           if (body.dye !== null) p.cdye = col.setHex(body.dye).toArray() as [number, number, number]
         }
       })
@@ -315,11 +324,12 @@ export class Crowd {
   private setVis(p: Person, want: Person["vis"]) {
     if (want === p.vis) return
     if (p.vis === "pawn") this.hidePawn(p)
-    else if (p.vis === "card") this.cards!.remove(p)
+    const card = want === "card" || want === "blend"
+    if (p.card && !card) this.cards!.remove(p)
     p.vis = want
-    p.card = want === "card"
     if (want === "pawn") this.showPawn(p)
-    else if (want === "card") this.cards!.add(p)
+    else if (card && !p.card) this.cards!.add(p)
+    p.card = card
   }
 
   // Temporarily exposes every crowd member as a 3D pawn (un-culled) for a one-time static shadow bake,
@@ -400,17 +410,26 @@ export class Crowd {
         }
         if (!inside) {
           if (p.vis !== "none") this.setVis(p, "none")
+          p.hid = false
+          p.mix = 0
           continue
         }
       }
       if (this.models?.active.has(p)) {
-        this.setVis(p, "model")
+        this.setVis(p, (p.mix ?? 1) < 1 ? "blend" : "model")
+        if (p.card) this.cards!.fade(p)
         continue
       }
+      const step = this.models?.step ?? 1
       if (this.models?.overlaps(p)) {
-        this.setVis(p, "none")
+        p.mix = p.card ? Math.min(1, (p.mix ?? 0) + step) : 1
+        p.hid = p.mix === 1
+        this.setVis(p, p.hid ? "none" : "blend")
+        if (p.card) this.cards!.fade(p)
         continue
       }
+      p.hid = false
+      if (p.mix) p.mix = Math.max(0, p.mix - step)
       let wantCard: boolean
       if (off) wantCard = false
       else if (all) wantCard = true
@@ -421,8 +440,10 @@ export class Crowd {
         const d2 = dx * dx + dy * dy + dz * dz
         wantCard = this.shallow && d2 < (p.card ? f2 : n2)
       }
-      const wantVis = wantCard ? "card" : "pawn"
+      const fading = p.vis === "blend"
+      const wantVis = !wantCard ? "pawn" : p.mix ? "blend" : "card"
       if (wantVis !== p.vis) this.setVis(p, wantVis)
+      if (p.card && (fading || p.mix)) this.cards!.fade(p)
     }
   }
 
@@ -439,7 +460,7 @@ export class Crowd {
     const len = Math.hypot(fx, fz)
     const close = len > 1.2 && len < 14 && c.y < 4
     for (const p of this.people) {
-      if (!p.card && p.vis !== "model") continue
+      if (!p.card && p.vis !== "model" && p.vis !== "blend") continue
       let want = 0
       if (close) {
         const px = p.x - c.x
@@ -460,7 +481,7 @@ export class Crowd {
         p.cf = now
         if (p.card) cards.fade(p)
       }
-      if (p.vis === "model") this.models?.active.get(p)?.fade(now)
+      this.models?.active.get(p)?.fade(now)
     }
   }
 

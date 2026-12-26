@@ -35,6 +35,8 @@ export interface Flags {
   roomCulling?: boolean
   crowd: CrowdMode
   crowdFigures?: CrowdFigures
+  // How brightly the crowd's figures reflect a plain lit room, as `env` does for the cast's (models.ts). 0, or none: the sky.
+  crowdEnv?: number
   paint: "uniform" | "depth"
   aa?: AAMode
   ao?: boolean
