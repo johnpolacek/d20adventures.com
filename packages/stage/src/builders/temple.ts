@@ -543,9 +543,10 @@ const tplFront = defineBuilder(z.object({}).strict(), (ctx) => {
     for (const [q, w] of [[1.3, 0.08], [1.1, 0.04]]) tube(s, Array.from({ length: 49 }, (_, k): P3 => on(FRONT, Math.cos((k / 48) * TAU) * K * q, v + Math.sin((k / 48) * TAU) * K * q, 0.03)), w, WHITE, { sides: 8, caps: false })
     for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU; const o = on(FRONT, Math.cos(a) * K * 1.2, v + Math.sin(a) * K * 1.2, 0.06); leaf(y.of("tplLeaf"), o, unit(add(add(mul(FRONT.right, -Math.sin(a)), UP, Math.cos(a)), FRONT.out, 0.2)), FRONT.out, 0.3, WHITE) }
     sign(s, FRONT, 0, v, K, "stag", 0.02, WHITE, 9)
-    // The rough tunnel they came by, seen back through it.
+    // The rough tunnel they came by, seen back through it. Its sides stand on the floor, and it begins behind the deepest of the
+    // door's mouldings so that none of it comes through them.
     const rock = y.of("tplRock")
-    rock.sheet(30, 10, (u, w) => { const a = lerp(-0.25, Math.PI + 0.25, u); const k = 1 + 0.16 * (lumps(u * 9, w * 6) - 0.5); return [Math.cos(a) * 0.95 * k, Math.max(0, 1.55 + Math.sin(a) * 1.25 * k), lerp(2.05, 0, w)] }, (u, w) => [u * 4, w * 2], (u, w) => grey((0.1 + 0.6 * w ** 1.6) * (0.5 + 0.8 * lumps(u * 14, w * 9))))
+    rock.sheet(30, 10, (u, w) => { const a = Math.max(0, Math.min(1, (u - 0.2) / 0.6)) * Math.PI; const k = 1 + 0.16 * (lumps(u * 9, w * 6) - 0.5); return [Math.cos(a) * 0.95 * k, 1.55 * Math.min(1, u / 0.2, (1 - u) / 0.2) + Math.sin(a) * 1.25 * k, lerp(2.05, 0.16, w)] }, (u, w) => [u * 4, w * 2], (u, w) => grey((0.1 + 0.6 * w ** 1.6) * (0.5 + 0.8 * lumps(u * 14, w * 9))))
     y.of("tplVoid").quad([1.1, 0, 2.04], [-1.1, 0, 2.04], [-1.1, 3, 2.04], [1.1, 3, 2.04], [0, 0], [1, 0], [1, 1], [0, 1], grey(0))
   })
 })

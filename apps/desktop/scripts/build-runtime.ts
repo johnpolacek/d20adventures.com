@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url"
 import { KOKORO_VOICES } from "@d20/ui/sound/voices"
 import { build } from "esbuild"
 import { adventureList } from "../runtime/game"
+import { SKIRMISHES } from "./skirmish"
 import { assertBundleValid, STRIPPED_STAGE_DIRS } from "./verify-bundle"
 
 const require = createRequire(import.meta.url)
@@ -20,11 +21,14 @@ process.chdir(root)
 // D20_BUNDLE=free bundles only the free starter, as a store build does. Others then download as story packs.
 const ALL = CATALOG.map((e) => e.id)
 const FREE = CATALOG.filter((e) => e.free).map((e) => e.id)
-const ADVENTURES = process.env.D20_BUNDLE === "free" ? FREE : ALL
+const SOLD = process.env.D20_BUNDLE === "free" ? FREE : ALL
+// --skirmishes adds the battles that stand alone (skirmish.ts). Only pnpm drop asks for it, never the shipped build.
+const ADVENTURES = process.argv.includes("--skirmishes") ? [...SOLD, SKIRMISHES] : SOLD
 const runtimes = Object.fromEntries(ALL.map((id) => [id, loadLocalWikiAdventureRuntime("realm-of-myr", id)]))
 const { cityMapFor } = require("../../../lib/citymap/index.ts") as typeof import("../../../lib/citymap")
 // Each pack carries the city map its encounters stand on, so the GM keeps to it.
-const packs = Object.fromEntries(ADVENTURES.map((id) => [id, { ...runtimes[id], cityMap: cityMapFor(id) }]))
+const packOf = (id: string) => runtimes[id] ?? loadLocalWikiAdventureRuntime("realm-of-myr", id, { includeInternal: true })
+const packs = Object.fromEntries(ADVENTURES.map((id) => [id, { ...packOf(id), cityMap: cityMapFor(id) }]))
 // Every adventure for sale, bundled or not, so the new game screen can show the ones still locked.
 const catalog = adventureList(runtimes).map(({ id, title, teaser, players }) => {
   const entry = CATALOG.find((e) => e.id === id)

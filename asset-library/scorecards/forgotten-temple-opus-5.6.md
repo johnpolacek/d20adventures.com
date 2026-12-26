@@ -1,6 +1,6 @@
 # Opus 5.6's Forgotten Temple
 
-2026-12-25. A fresh build of the Forgotten Temple. It stands beside the current version in the Asset Library. The game still plays the current one until John picks.
+2026-12-25. A fresh build of the Forgotten Temple. The game has played it since 2026-12-26. Codex 6’s temple stays in the Asset Library beside it.
 
 ## What it is
 
@@ -9,11 +9,12 @@
 - Five arches of leaded alabaster down each side, each with a sign in its ring. A great window fills the far wall behind a carved oak. Beams of daylight cross the mist from the left.
 - An altar on three round steps, with a carved tree at each corner, six signs and silver runes. Its top has a worn hollow, and the last line of runes is chiselled away.
 - The Key hangs over the altar where the set puts it.
-- `asset-library/alternatives/temple.ts` holds the look, the materials, the lights and the layout.
+- `asset-library/alternatives/temple-look.ts` holds the look, the materials and the air. `temple.ts` beside it holds the room’s lights and the layout.
 - `packages/stage/src/builders/temple.ts` holds the walls, windows, vault, floor and altar. `temple-oaks.ts` beside it holds the trees.
 - The marble, its wear, the gold leaf and the lit panes are finishes in `asset-library/alternatives/harvest-fair-surfaces.ts`.
 - `scripts/stage-textures-temple.mjs` draws the marble, bark, leaf, gold leaf, heavens, alabaster and knotwork from nothing.
-- Marks, cameras, solids and the plan match the version in play. `asset-library/temple.test.ts` checks this.
+- Marks, cameras and the ground each solid stands on match Codex 6’s version. The trunks are 7 m tall in the floor plan, so they give cover. Codex 6’s pillars were 5 cm, the height of the sunken slab that marks them.
+- `asset-library/temple.test.ts` checks this.
 
 ## Scores
 
@@ -31,8 +32,9 @@ Scored on three views, each against the picture the page already shows for it. T
 - Round 5 first lost the pillar view, because a beam of light lay in front of the trunk. The two beams nearest the door were taken out, and it then beat round 4 on all three.
 - Preservation passed on all three views in rounds 3, 4 and 5.
 - Three things were mended after round 5 and not scored again. The sun fades out lower on the left trunks, where its edge looked like a join. The vault's gold and the silver runes are a little brighter.
+- On 26 December the light was turned down for a darker, colder room, and not scored again. The scores and the cost table are of the brighter one. The hall is now lit from over the altar, with the runes as the brightest thing low down, and the mist is thicker. The darkest face in the four stagings reads 59 against a bar of 45.
 
-Blind against the version the game plays:
+Blind against Codex 6’s, which the game played then:
 
 | Shot | Closer to the picture | The better game |
 |---|---|---|

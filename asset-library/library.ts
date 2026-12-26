@@ -74,6 +74,9 @@ async function told(root: string, setting: string, staging: string): Promise<{ t
   return Number.isFinite(order) ? { title, order, chapter: text?.match(/^sectionTitle:\s*"(.*)"/m)?.[1] ?? "" } : null
 }
 
+// Battles that stand alone are for testing and filming, and belong to no story.
+const TOLD = Object.entries(STAGINGS).filter(([key]) => !key.startsWith("skirmishes/"))
+
 const HEROES = "heroes"
 const UNUSED = "unused"
 const REFERENCE_FILES: readonly { file: string; label: string }[] = [
@@ -144,7 +147,7 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
   }
   // Where the game stands each: a played look's own choice for a cast member, or else the one shipped (play.ts).
   const casts = castFigures(root)
-  for (const [key, load] of Object.entries(STAGINGS)) {
+  for (const [key, load] of TOLD) {
     const staging = (await load()) as StagingSpec
     const look = staging.set ? LOOKS[staging.set] : undefined
     if (!look?.play) continue
@@ -168,7 +171,7 @@ export async function buildLibrary(root = process.cwd(), leave: string[] = [], o
   const used: Record<string, string[]> = {}
   const adventures: string[] = []
   const playedIn = new Map<Character, string[]>()
-  for (const [key, load] of Object.entries(STAGINGS)) {
+  for (const [key, load] of TOLD) {
     const staging = (await load()) as StagingSpec
     const adventure = key.split("/")[0]
     if (!adventures.includes(adventure)) adventures.push(adventure)

@@ -1,6 +1,6 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
 import { madeFor } from "./alternatives/made"
-import { GATE_AND_SQUARE, LOOKS, PIERS, previewLook, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, PIERS, TEMPLES, previewLook, type Look } from "./looks"
 
 // Lab bakes stay local. Keep the played cottage and all its camera and lighting settings.
 export function treeTrials(set: string) {
@@ -169,10 +169,16 @@ export function alternativeFor(set: string): Choice | undefined {
       description: "The Grand Square below Blackthorn Mansion",
       load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }),
     }
+  if (set === "realm-of-myr/forgotten-temple")
+    return {
+      id: "codex-6", label: "Codex 6", currentLabel: "Opus 5.6", previousId: "opus-5.6",
+      description: "The Forgotten Temple under its painted stars",
+      load: async () => ({ look: TEMPLES[set] }),
+    }
   if (LOOKS[set]?.undercity)
     return {
       id: "original", label: "Original", currentLabel: "Codex 6", previousId: "codex-6",
-      description: "The Catacombs and Forgotten Temple",
+      description: "The Catacombs under Blackthorn Mansion",
       load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }),
     }
   if (LOOKS[set]?.mansion)
@@ -290,8 +296,8 @@ export function alternativeFor(set: string): Choice | undefined {
   if (set === "realm-of-myr/dragonbone-inn-morning") return { ...dusk, label: "Astra 6.3 · dusk", latest: false } // another time of day, so morning opens on its own
 }
 
-// Every separate build of a place, its usual alternative first. Most places have one or none. The square and its clan
-// conflict keep the one before Codex 6's too.
+// Every separate build of a place, its usual alternative first. Most places have one or none. The square, its clan
+// conflict and the Forgotten Temple keep the one before Codex 6's too.
 export function alternativesFor(set: string): Choice[] {
   const first = alternativeFor(set)
   const made = madeFor(set)
@@ -301,6 +307,7 @@ export function alternativesFor(set: string): Choice[] {
   if (set === "realm-of-myr/old-standing-stones") return [oath, first]
   if (set === "realm-of-myr/thalberns-forest-home") return [homestead, first]
   if (set === "realm-of-myr/dragonbone-inn" || set === "realm-of-myr/dragonbone-inn-morning") return [wyrm(set.endsWith("morning")), first]
+  if (TEMPLES[set]) return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }) }]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]
 }

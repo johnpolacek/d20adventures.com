@@ -6,7 +6,7 @@ import type { MaterialSpec } from "@d20/stage/spec/set"
 import type { Look } from "../looks"
 import type { LookSet } from "../play"
 import type { Made } from "./made"
-import { FAIR_FILES, FAIR_MATERIALS } from "./harvest-fair-look"
+import { FAIR_MATERIALS, FINISH } from "./harvest-fair-look"
 import { named, own, place, ROAD_MATERIALS } from "./high-road"
 import { QUAY_MATERIALS } from "./quayside"
 
@@ -234,7 +234,7 @@ function dressStreets(put: (type: string, name: string, more?: Spec) => void, se
 export const LANES: Made = { dress: dressLanes }
 
 // What every one of them shares.
-export const FINISH: NonNullable<Look["harvestFair"]> = { materials: {}, files: FAIR_FILES, sky: { gain: 0 }, z: -10000, as: { laneGround: "laneSetts", water: "plain", laneStone: "laneWall", laneAshlar: "laneWall", quayStone: "laneWall", quayAshlar: "laneWall", laneFlag: "laneFlags", quayFlag: "laneFlags", laneSlab: "laneWetFlags", laneAlley: "laneFlags" }, alone: true, depthFirst: true }
+export { FINISH }
 export const PARAMS = { isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.36", paint: "0", bloom: "on", figenv: "0.5" }
 const lamp = (at: P3, intensity = 9, distance = 8, color = "#ffa24a") => ({ at, color, intensity, distance })
 

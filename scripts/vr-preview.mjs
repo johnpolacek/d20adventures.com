@@ -1,6 +1,8 @@
 // The dev site with an emulated Quest 3 in every page, played with a mouse and keyboard in Chrome: `pnpm dev:vr:preview`.
 // It opens the solo demo at the address a headset uses, so it asks for a sign-in and runs the real GM. The site is told
 // the browser is a Quest's, since /vr/demo sends any other to the demo's web page.
+// `pnpm dev:vr:preview temple-skirmish` opens a staged battle on the tabletop at /dev/vr instead, with no sign-in and no
+// GM. Any other staging opens by its full name, as `welcome-to-kordavos/big-empty` (vr-preview-target.mjs).
 // It stands in front of the dev server already running, or starts one, and puts the emulator (iwer) and its controls
 // (vr-preview-mouse.js) at the top of each page. The site itself never loads them. `--no-open` leaves Chrome alone.
 // An emulator cannot judge comfort or frame rate, and unlike a headset it lets the page keep its own frames: for those,
@@ -9,9 +11,16 @@ import { spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
 import http from "node:http"
 import { connect } from "node:net"
+import { previewPath, stagingsIn } from "./vr-preview-target.mjs"
 
 const port = Number(process.env.PORT || 3055)
-const url = `http://localhost:${port}/vr/demo`
+let url
+try {
+  url = `http://localhost:${port}${previewPath(process.argv.slice(2), stagingsIn(readFileSync(new URL("../packages/stage/src/sets/index.ts", import.meta.url), "utf8")))}`
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}
 const QUEST = "Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36"
 const FILES = {
   "/__vr/iwer.js": new URL("../node_modules/iwer/build/iwer.min.js", import.meta.url),

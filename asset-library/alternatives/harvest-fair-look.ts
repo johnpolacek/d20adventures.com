@@ -115,6 +115,9 @@ export interface FairFinish {
   depthFirst?: boolean
 }
 
+// The finish for a place that dresses itself: the lanes, the markets and the Forgotten Temple.
+export const FINISH: NonNullable<Look["harvestFair"]> = { materials: {}, files: FAIR_FILES, sky: { gain: 0 }, z: -10000, as: { laneGround: "laneSetts", water: "plain", laneStone: "laneWall", laneAshlar: "laneWall", quayStone: "laneWall", quayAshlar: "laneWall", laneFlag: "laneFlags", quayFlag: "laneFlags", laneSlab: "laneWetFlags", laneAlley: "laneFlags" }, alone: true, depthFirst: true }
+
 // `was` is the same three places before (GATE_AND_SQUARE in looks.ts). They still say where everything stands: the people,
 // the joins between them, the gate's doors and the cameras.
 export function fairLooks(was: Record<string, Look>): Record<string, Look> {

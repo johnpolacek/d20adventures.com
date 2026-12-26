@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { prunePlaythroughs } from "./playthrough-prune"
+import { SKIRMISHES } from "./skirmish"
 
 // Records the desktop app playing an adventure on its own (src/autopilot.ts), with its sound, as a video on the Desktop.
 // By default the app opens in a borderless 16:9 window (up to 1440×810 logical, 2880×1620 on Retina) and the recording
@@ -31,6 +32,7 @@ const spec = option("--spec")
 const save = option("--save")
 // Played by a person: the recording ends when they quit the app.
 const byHand = Boolean(spec && JSON.parse(spec).hand)
+const skirmish = Boolean(spec && JSON.parse(spec).adventure === SKIRMISHES)
 // Stops the recording after so many seconds, for one shot of a longer scene.
 const seconds = Number(option("--seconds") ?? 0)
 const audioName = flag("--no-audio") ? null : (option("--audio") ?? "BlackHole 2ch")
@@ -320,7 +322,7 @@ async function main() {
           },
         }
       : {}),
-    build: { devUrl: `http://127.0.0.1:${PORT}`, beforeDevCommand: `pnpm prepare:runtime && vite --host 127.0.0.1 --port ${PORT} --strictPort` },
+    build: { devUrl: `http://127.0.0.1:${PORT}`, beforeDevCommand: `pnpm prepare:runtime${skirmish ? " --skirmishes" : ""} && vite --host 127.0.0.1 --port ${PORT} --strictPort` },
   }
   const app = spawn("pnpm", ["tauri", "dev", "--config", JSON.stringify(config)], {
     cwd: desktop,

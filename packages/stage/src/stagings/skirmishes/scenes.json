@@ -1,0 +1,19 @@
+{
+  "temple-skirmish": {
+    "set": "realm-of-myr/forgotten-temple",
+    "staging": "temple-skirmish",
+    "location": "The Forgotten Temple",
+    "where": "A hidden temple of white marble. Eight pillars carved as ancient oaks stand in two rows down the nave, wide enough to take cover behind, under a vault painted with gold stars. Toward the far end an empty altar stands in a ring of silver runes. The heroes are making their stand in the middle of the nave with the archway at their backs. Two of the ancient dead stand between them and the altar, a hooded assassin moves along the oaks on the right, and two robed cultists stand on the altar's lowest step, one at each side.",
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
+    "spare": [[ -0.4, -6.2 ], [ -1.9, -5.2 ]],
+    "score": "owlbear"
+  },
+  "temple-held": {
+    "set": "realm-of-myr/forgotten-temple",
+    "staging": "temple-held",
+    "location": "The Forgotten Temple",
+    "where": "The same temple, quiet now. The marble oaks stand in two rows under the painted stars, and the silver runes glow softly round the empty altar. The heroes stand in the nave before it.",
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
+    "spare": [[ -0.9, -9.2 ], [ 0.9, -9.2 ]]
+  }
+}

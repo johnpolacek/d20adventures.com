@@ -116,6 +116,9 @@ export const STAGINGS: Record<string, () => Promise<unknown>> = {
   "welcome-to-kordavos/welcome-to-the-lower-districts": () => import("../stagings/welcome-to-kordavos/welcome-to-the-lower-districts.json").then((m) => m.default),
   "welcome-to-kordavos/beset-by-street-urchins": () => import("../stagings/welcome-to-kordavos/beset-by-street-urchins.json").then((m) => m.default),
   "welcome-to-kordavos/finding-the-black-market": () => import("../stagings/welcome-to-kordavos/finding-the-black-market.json").then((m) => m.default),
+  // Battles that stand alone (content/settings/realm-of-myr/adventures/skirmishes), in development only.
+  "skirmishes/temple-skirmish": () => import("../stagings/skirmishes/temple-skirmish.json").then((m) => m.default),
+  "skirmishes/temple-held": () => import("../stagings/skirmishes/temple-held.json").then((m) => m.default),
 }
 // Who stands as which figure in each adventure: a cast id, and the figure (asset-library/characters) for them. An
 // adventure without a file plays its cast as cards. How a figure moves is in its own figure.json.
@@ -124,6 +127,7 @@ export const FIGURES: Record<string, () => Promise<Record<string, string>>> = {
   "the-midnight-summons": () => import("../stagings/the-midnight-summons/figures.json").then((m) => m.default),
   "the-road-to-kordavos": () => import("../stagings/the-road-to-kordavos/figures.json").then((m) => m.default),
   "welcome-to-kordavos": () => import("../stagings/welcome-to-kordavos/figures.json").then((m) => m.default),
+  skirmishes: () => import("../stagings/skirmishes/figures.json").then((m) => m.default),
 }
 // Each adventure's scenes (the desktop app's scenes.ts) and the card portraits of cast whose cards have none.
 export const SCENE_FILES: Record<string, () => Promise<Record<string, unknown>>> = {
@@ -131,6 +135,7 @@ export const SCENE_FILES: Record<string, () => Promise<Record<string, unknown>>>
   "the-midnight-summons": () => import("../stagings/the-midnight-summons/scenes.json").then((m) => m.default),
   "covert-cargo": () => import("../stagings/covert-cargo/scenes.json").then((m) => m.default),
   "the-road-to-kordavos": () => import("../stagings/the-road-to-kordavos/scenes.json").then((m) => m.default),
+  skirmishes: () => import("../stagings/skirmishes/scenes.json").then((m) => m.default),
 }
 export const CARD_PORTRAITS: Record<string, () => Promise<Record<string, string>>> = {
   "the-midnight-summons": () => import("../stagings/the-midnight-summons/portraits.json").then((m) => m.default),

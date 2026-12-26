@@ -1,0 +1,11 @@
+{
+  "id": "covenant-cultist",
+  "name": "Covenant Cultist",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Cultist",
+  "race": "Human",
+  "appearance": "A hooded figure in rough dark robes, one hand raised in prayer.",
+  "behavior": "Fanatical. Prays aloud while fighting.",
+  "statBlock": "cultist-fanatic"
+}

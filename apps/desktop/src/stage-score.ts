@@ -8,6 +8,8 @@ type ScoreState = {
   scene: string
   roomChanges?: readonly string[]
   closingTo?: string
+  // The battle music the scene itself names (scenes.json).
+  battle?: MusicCue
   characters: readonly (ModeCharacter & Afflicted)[]
   combat: boolean
   waiting?: boolean
@@ -32,13 +34,14 @@ export function opensWithMusic({ plan, scene, paragraphs, paragraph, reading }: 
 
 // Follow the scene and characters on screen, including on replay. Only authored intro beats
 // can mark the branch on the trail or the first view of the stones.
-export function stageScore({ plan, scene, roomChanges, closingTo, characters, combat, waiting, paragraphs, reading, paragraph, heard }: ScoreState): MusicCue | null {
+export function stageScore({ plan, scene, roomChanges, closingTo, battle, characters, combat, waiting, paragraphs, reading, paragraph, heard }: ScoreState): MusicCue | null {
   const adventure = plan?.split("/").at(-1)
   const intro = reading && paragraphs[paragraph]?.beats.some((b) => b.by.step === "intro")
   // Start the overture while the city loads. The first-look tour and narrator setup can
   // hold the camera, but should never postpone or restart this music.
   if (adventure === "welcome-to-kordavos" && scene === "the-gates-of-kordavos" && intro) return "kordavos"
   if (waiting) return null
+  if (battle) return combat && hasActiveFoe(characters) ? battle : null
   if ((adventure === "covert-cargo" && scene === "the-crate") || (adventure === "welcome-to-kordavos" && scene === "mystery-cargo")) {
     const lock = scene === "the-crate" ? "crate-iron-lock" : "chained-crate-padlock"
     return roomChanges?.some(c => c === lock + ":unlocked" || c === lock + ":broken") ? "six-vows" : null

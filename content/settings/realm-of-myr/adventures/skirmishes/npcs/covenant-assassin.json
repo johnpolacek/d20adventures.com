@@ -1,0 +1,12 @@
+{
+  "id": "covenant-assassin",
+  "name": "Covenant Assassin",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Assassin",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A lean figure in a dark hood and close-fitting leathers, with a poisoned blade.",
+  "behavior": "Keeps the face hidden and strikes from the side.",
+  "statBlock": "spy"
+}

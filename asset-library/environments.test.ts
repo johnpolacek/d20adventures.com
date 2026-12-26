@@ -701,7 +701,10 @@ test("Kordavos underground uses one fork and one altar, preserving original haza
   const forks = []
   for (const id of ["catacombs-powder", "catacombs-labyrinth", "catacombs-sealed-door", "catacombs-hall", "forgotten-temple"]) {
     const key = "realm-of-myr/" + id
-    const { look } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    // The temple plays Opus 5.6's (temple.test.ts), and keeps this one to compare.
+    const temple = id === "forgotten-temple"
+    const { look: played, original: kept } = await comparedBuilds(key, "welcome-to-kordavos", temple ? "opus-5.6" : "codex-6", temple ? "codex-6" : "original")
+    const look = temple ? kept : played
     const base = await SETS[key]()
     const original = parseSet(base)
     const set = parseSet(await playedSet(base, look))
@@ -717,7 +720,7 @@ test("Kordavos underground uses one fork and one altar, preserving original haza
       assert.equal(bores.length, 4)
       forks.push({ bores, seed: set.seed, cave: set.objects.find((p) => p.type === "cave") })
     }
-    assert.deepEqual(parseSet(await playedSet(base, (await alternativeFor(key)!.load()).look)), original)
+    assert.deepEqual(parseSet(await playedSet(base, (await alternativesFor(key).find((c) => c.id === "original")!.load()).look)), original)
   }
   assert.deepEqual(forks[0], forks[1])
 })

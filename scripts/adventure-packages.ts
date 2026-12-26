@@ -6,6 +6,7 @@
  *   pnpm packages:build covert-cargo       that one alone
  *   pnpm packages:check                    gathers them all and writes nothing: fails on a file named but missing
  *   --stage-only                           writes no files/ and warns of a missing one, for the desktop build
+ *   <id>                                   an internal adventure is gathered only when it is named
  *   --unfinished                           leaves whoever has no finished figure yet on their card, for the app in dev
  *
  * A package:
@@ -92,7 +93,7 @@ const HOUSE = { owner: HOUSE_OWNER, license: "LicenseRef-D20-Adventures" }
 
 async function gather(id: string, settingId: string) {
   const missing: string[] = []
-  const runtime = loadLocalWikiAdventureRuntime(settingId, id)
+  const runtime = loadLocalWikiAdventureRuntime(settingId, id, { includeInternal: named.includes(id) })
   const story = await makePack(id, runtime)
   const cityMap = cityMapFor(id)
 

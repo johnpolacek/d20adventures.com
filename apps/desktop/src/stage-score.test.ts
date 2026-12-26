@@ -107,3 +107,11 @@ test("the harvest tune starts with the lute, then reaches the gate and the dista
   assert.equal(stageScore({ ...road, scene: "the-gates-ahead" }), "harvest")
   assert.equal(stageScore({ ...road, scene: "the-river-approach" }), "harvest-distant")
 })
+
+test("a scene that names its battle music plays it while a foe still stands", () => {
+  const fight = { ...opening, plan: "skirmishes", scene: "temple-skirmish", battle: "owlbear" as const, combat: true, characters: [hero, bear] }
+  assert.equal(stageScore(fight), "owlbear")
+  assert.equal(stageScore({ ...fight, waiting: true }), null)
+  assert.equal(stageScore({ ...fight, combat: false }), null)
+  assert.equal(stageScore({ ...fight, characters: [hero, { ...bear, hitPoints: 0 }] }), null)
+})

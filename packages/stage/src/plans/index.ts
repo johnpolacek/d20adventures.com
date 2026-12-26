@@ -77,6 +77,8 @@ const ENCOUNTER_PLANS: Record<string, () => Promise<unknown>> = {
   "preparing-for-the-city": () => import("./encounters/preparing-for-the-city.json").then((m) => m.default),
   "return-to-the-city": () => import("./encounters/return-to-the-city.json").then((m) => m.default),
   "shadowing-silverhand": () => import("./encounters/shadowing-silverhand.json").then((m) => m.default),
+  "temple-held": () => import("./encounters/temple-held.json").then((m) => m.default),
+  "temple-skirmish": () => import("./encounters/temple-skirmish.json").then((m) => m.default),
   "thaddeus-blackthorns-private-chambers": () => import("./encounters/thaddeus-blackthorns-private-chambers.json").then((m) => m.default),
   "the-aftermath": () => import("./encounters/the-aftermath.json").then((m) => m.default),
   "the-ambush": () => import("./encounters/the-ambush.json").then((m) => m.default),

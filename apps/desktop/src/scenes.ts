@@ -1,5 +1,6 @@
 import { type HeroFigureRef, resolveHeroFigureRef } from "@d20/gm-core/host/figures"
 import { served } from "@d20/stage/served"
+import type { MusicCue } from "@d20/ui/sound/music"
 import { type FigureArt, type FigureOwner, heroFigure, PREMADE_FIGURES } from "./figures"
 import photoreal from "./photoreal.json"
 
@@ -33,6 +34,8 @@ export interface Scene {
   // Cast ids where the party stands, and spots for heroes beyond them.
   party: string[]
   spare?: [number, number][]
+  // The music while its fight is on (stage-score.ts).
+  score?: MusicCue
 }
 
 // The scenes are data: each adventure's stage/scenes.json in its package (packages/stage/src/stagings/<adventure>/
@@ -47,6 +50,7 @@ export interface SceneEntry {
   where: string
   party: string[]
   spare?: [number, number][]
+  score?: MusicCue
   patch?: Record<string, unknown>
   at?: Record<string, number[]>
 }
@@ -84,7 +88,7 @@ export function addScenes(stage: AdventureStage) {
     if (e.patch) staging = merge(structuredClone(staging), e.patch) as Scene["staging"]
     if (e.at) staging = { ...staging, cast: staging.cast.map((m) => ({ ...m, at: e.at?.[m.id] ?? m.at })) }
     ADVENTURE_OF[id] = stage.id
-    SCENES[id] = { set: set as Scene["set"], staging, location: e.location, where: e.where, party: e.party, ...(e.spare ? { spare: e.spare } : {}) }
+    SCENES[id] = { set: set as Scene["set"], staging, location: e.location, where: e.where, party: e.party, ...(e.spare ? { spare: e.spare } : {}), ...(e.score ? { score: e.score } : {}) }
   }
 }
 

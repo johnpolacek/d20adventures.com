@@ -1095,6 +1095,7 @@ export function StagePlay(props: {
     scene: sceneId,
     roomChanges: changes.split(","),
     closingTo: closingNow && !newTurn && paragraph === closing - 1 ? turn?.encounterId : undefined,
+    battle: authored?.score,
     characters: toldCharacters,
     combat: combatMode,
     waiting: touring || sceneWaits,

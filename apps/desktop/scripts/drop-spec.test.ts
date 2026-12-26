@@ -4,8 +4,11 @@ import { test } from "node:test"
 import { dropInEncounter, dropInFlags, dropInSchema } from "../runtime/drop-in"
 import type { Packs } from "../runtime/game"
 import { type Drop, dropSpec } from "./drop-spec"
+import { loadPack } from "./scene-judge"
+import { SKIRMISHES } from "./skirmish"
 
-const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
+// As pnpm drop builds them: the adventures, and the skirmishes beside them.
+const packs: Packs = { ...JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8")), [SKIRMISHES]: loadPack(SKIRMISHES) }
 const drops: Record<string, Drop> = JSON.parse(readFileSync(new URL("./drops.json", import.meta.url), "utf8"))
 
 test("a drop finds its adventure and its heroes by first name", () => {

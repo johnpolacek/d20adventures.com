@@ -557,7 +557,7 @@ export function VersionTwo() {
             through stay where they are, so the rules of a fight don’t change with the scenery. A test checks that.
           </p>
           <p>
-            Different models have built the same places. The Gates of Kordavos and Harvest Square in the game are Opus 5.6’s, and the Valkarr forest is Astra 6.3’s. We tried Opus 5.6 on that
+            Different models have built the same places. The Gates of Kordavos, Harvest Square and the Forgotten Temple in the game are Opus 5.6’s, and the Valkarr forest is Astra 6.3’s. We tried Opus 5.6 on that
             forest too, and kept Astra’s.
           </p>
         </Step>

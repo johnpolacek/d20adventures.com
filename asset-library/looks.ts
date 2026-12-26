@@ -15,6 +15,7 @@ import { harvestSquare } from "./alternatives/harvest-square"
 import { crowdAt, withCrowds } from "./crowds"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_LOOKS } from "./alternatives/willow-berth"
+import { TEMPLE_LOOK } from "./alternatives/temple-look"
 import type { TreeSwap } from "./trees"
 import type { Patron } from "./alternatives/wyrm-company"
 
@@ -730,6 +731,11 @@ export const PIERS: Record<string, Look> = {
   },
 }
 
+// The Forgotten Temple as Codex 6 built it, kept to compare as the pier is.
+export const TEMPLES: Record<string, Look> = {
+  "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
+}
+
 export const LOOKS: Record<string, Look> = withCrowds<Look>({
   "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
   "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
@@ -737,7 +743,8 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
   "realm-of-myr/catacombs-labyrinth": undercity("labyrinth", "-10,-24,10,22", "-12,15,5,64", "0,0,1.2"),
   "realm-of-myr/catacombs-sealed-door": undercity("seal", "-10,-24,10,22", "-38,13,4,52", "-4.4,-20.3,1.3"),
   "realm-of-myr/catacombs-hall": undercity("hall", "-10,-24,10,25", "6,17,14,62", "0,0,1.2"),
-  "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
+  // White marble oaks under a painted heaven, as Opus 5.6 builds it.
+  "realm-of-myr/forgotten-temple": TEMPLE_LOOK,
   "realm-of-myr/blackthorn-ballroom": mansion("ballroom", "-10,-26,13,8", -9, "6,14,15,55"),
   "realm-of-myr/blackthorn-ballroom-drake": mansion("ballroom-drake", "-10,-26,13,8", -9, "6,14,15,55"),
   "realm-of-myr/blackthorn-stair-hall": mansion("stair-hall", "-6,-18,6,1", -9, "5,19,8,60"),

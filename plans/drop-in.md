@@ -39,6 +39,33 @@ The runtime builds the opening turn at that encounter with the code that builds 
 
 Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a good one can be used again: `pnpm drop drake --record`.
 
+## Skirmishes
+
+A skirmish is a battle that belongs to no story, for testing combat and for filming it. It opens with initiative rolled and ends when one side falls. The first is `temple-skirmish`, Last Stand in the Forgotten Temple.
+
+```sh
+pnpm drop temple-skirmish                                  # play it, four heroes at level 3
+pnpm drop temple-skirmish --party thalbern,lyra --level 5  # other heroes, another level
+pnpm drop temple-skirmish --record                         # record it as you play
+pnpm drop temple-skirmish --record --live --seconds 600    # heroes’ lines from reply.json files
+pnpm dev:vr:preview temple-skirmish                        # the same fight in VR, on the table and at life size
+```
+
+Every skirmish is an encounter of one internal adventure, `skirmishes`, so it plays by the same rules, GM and stage as any other. To add one:
+
+| What | Where |
+| --- | --- |
+| Title, opening lines, foes and how each fights, light, GM notes | `content/settings/realm-of-myr/adventures/skirmishes/encounters/<id>.md`, with `mode: "combat"` and a transition to a short closing encounter, or the game never ends |
+| Set, place name, heroes’ places, battle music (`score`) | `packages/stage/src/stagings/skirmishes/scenes.json` |
+| Marks and shots | `packages/stage/src/stagings/skirmishes/<id>.json`, with its line in `packages/stage/src/sets/index.ts` |
+| Figures | `packages/stage/src/stagings/skirmishes/figures.json` |
+| Default heroes, their level, the road there | `apps/desktop/scripts/drops.json`, under the skirmish’s own id |
+
+Then run `pnpm stage:plans`. `skirmishProblems` in `apps/desktop/scripts/skirmish.ts` says what is missing, in the tests and before `pnpm drop` opens the app. For `pnpm dev:vr:preview`, a short name goes in `scripts/vr-preview-target.mjs`.
+
+- **No spoilers.** A skirmish may be filmed, so it names nothing from an adventure for sale. A test holds the list of words. A shared NPC whose sheet tells its story gets a plain one in `skirmishes/npcs`, under the same id.
+- **Never shipped.** Only `pnpm drop` builds the skirmishes in, with `prepare:runtime --skirmishes`. After a drop, run `pnpm --filter @d20/desktop prepare:runtime` before the desktop tests, or the lists of adventures they check hold one too many.
+
 ## Recording with it
 
 - John plays the fight himself, as many tries as he likes. The waits on the GM are cut, as `record:playthrough` does now.

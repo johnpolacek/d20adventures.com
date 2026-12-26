@@ -62,7 +62,7 @@ Opus 5.6 rebuilt the Gates, the square and the clan conflict as one place on 21 
 | Place and reviewed version | Last scores out of 10 | Next work |
 | --- | --- | --- |
 | [Grand Square](#grand-square-17-december-2026), Codex 6 | Unscored | Check the rail glare behind Joran’s hand and the funeral candle glow against matched paintings. Recheck the speakers when their figures are ready. |
-| [Catacombs and Forgotten Temple](#catacombs-and-forgotten-temple-17-december-2026), Codex 6 | Unscored | Give the listening crystals depth, weather the hall walls and replace the illustrated cast, especially Joran holding the Key. |
+| [Catacombs](#catacombs-and-forgotten-temple-17-december-2026), Codex 6 | Unscored | Give the listening crystals depth, weather the hall walls and replace the illustrated cast, especially Joran holding the Key. |
 | [Kordavos Watchhouse Cell](#kordavos-watchhouse-cell-17-december-2026), Codex 6.1 | Cell 6.0, captain 5.1 | Cast stronger bar shadows across broken reflections. Give Kral a distinct head and armor. |
 | [Blackthorn Mansion](#blackthorn-mansion-interiors-17-december-2026), Masquerade | 6.0 to 8.3, mean 7.37 | Give the balcony a deeper skyline. Refit chair studs, paper edges, barrel seams and the cellar lintel. |
 | [Face-to-Face with Silverhand](#face-to-face-with-silverhand-17-december-2026), Codex 6 | Unscored | Keep the light on the guard and near end of the table below the candle. Recheck with matched paintings. |
@@ -94,7 +94,7 @@ Opus 5.6 rebuilt the Gates, the square and the clan conflict as one place on 21 
 | [Black Market](kordavos-black-market-opus-5.6.md), Opus 5.6, to compare | Gate 7.2, stalls 7.3, treasure counter 7.1 | Stain and fade the gate’s gold curtain. Brighten the sky over the lane and fill its middle with people. Weave the gold cloth on the counter finely and crumple it. |
 | [Auction house](kordavos-black-market-auction-opus-5.6.md), Opus 5.6, to compare | Hall 6.9, gallery 7.2, lectern 6.9 | Dim the people at the back and the upper walls. Cut the gallery’s carving deeper. Break up the split in the slab and let its top go near black. |
 | [Old Grand Library](old-grand-library-opus-5.6.md), Opus 5.6, to compare | Hall 7.5, stacks 7.7 | Give each lamp in the stacks a hot core and a short pool. Bow the balcony over the far doors and carve it deeply. Turn the navy vaults and columns to black brown. |
-| [Forgotten Temple](forgotten-temple-opus-5.6.md), Opus 5.6, to compare | Hall 7.9, oak pillar 7.0, altar 8.1 | Carve deep furrows up the near trunk and take off its wet shine. Thin the boughs so the painted vault shows from the door. Let the marble walls glow. |
+| [Forgotten Temple](forgotten-temple-opus-5.6.md), Opus 5.6 | Hall 7.9, oak pillar 7.0, altar 8.1 | Carve deep furrows up the near trunk and take off its wet shine. Thin the boughs so the painted vault shows from the door. Score it again in its darker light. |
 | [Morning at the Dragonbone](dragonbone-morning-look.md), round 2c | Hearth 5.0, room 5.5, table 6.0 | Give the embers the color and texture of banked coals. Check the firebox in daylight. |
 | [Black Market](#black-market-16-december-2026), Codex 6 | Entrance 8.2, Grendar 7.7 | Separate the coin rims and join the cloth trim at the corner. Check amber spill on the pleats. |
 | [Lower Districts](#lower-districts-16-december-2026), Codex 6 | Unscored | Paint matched targets for the street, Mara and the dagger stone. Shape the laundry and recheck Mara against the crowd with figures. |
@@ -132,6 +132,8 @@ Both looks kept the camera position, aim and lens through eight switches in Stag
 
 [Six openings](kordavos-catacombs-route.jpg) · [44 cameras and four state changes](kordavos-catacombs-cameras.jpg) · [18 matched pairs](kordavos-catacombs-comparison.jpg) · [Route map](../../plans/kordavos-catacombs.svg)
 
+Opus 5.6’s [Forgotten Temple](forgotten-temple-opus-5.6.md) took this one’s place in the game on 26 December 2026. The measurements below are of Codex 6’s.
+
 Build `523035c5` makes `codex-6` the default. Each cut keeps a shared landmark. The labyrinth and seal use the same fork and bends. The iron leaf reappears open behind the party in the hall. The priest’s stair skips the hall. Both paths reach the same temple arch. The altar stays fixed for Joran’s entrance.
 
 | Encounter | Played | Earlier |
@@ -140,8 +142,8 @@ Build `523035c5` makes `codex-6` the default. Each cut keeps a shared landmark. 
 | 42. Through the Labyrinth | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-labyrinth&view=stage&scene=welcome-to-kordavos/through-the-labyrinth&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-labyrinth&view=stage&scene=welcome-to-kordavos/through-the-labyrinth&look=original) |
 | 43. The Sealed Door | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-sealed-door&view=stage&scene=welcome-to-kordavos/the-sealed-door&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-sealed-door&view=stage&scene=welcome-to-kordavos/the-sealed-door&look=original) |
 | 44. Big Empty | [Codex 6](/settings/realm-of-myr/assets?env=catacombs-hall&view=stage&scene=welcome-to-kordavos/big-empty&look=current) | [Original](/settings/realm-of-myr/assets?env=catacombs-hall&view=stage&scene=welcome-to-kordavos/big-empty&look=original) |
-| 45. Forgotten Temple | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=current) | [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=original) |
-| 46. Final Confrontation | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=current) | [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=original) |
+| 45. Forgotten Temple | [Opus 5.6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=current) | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=codex-6), [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/forgotten-temple&look=original) |
+| 46. Final Confrontation | [Opus 5.6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=current) | [Codex 6](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=codex-6), [Original](/settings/realm-of-myr/assets?env=forgotten-temple&view=stage&scene=welcome-to-kordavos/final-confrontation&look=original) |
 
 ### Visual checks
 

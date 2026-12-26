@@ -1,5 +1,5 @@
 // Opus 5.6's places that share no code with the look they are compared with. A place gives its look `made`, which names an
-// entry in MADE, and has one line in CHOICES for each set it builds. Nothing here loads a renderer until a place is opened.
+// entry in MADE, and has one line in CHOICES for each set it builds until the game plays it (looks.ts). Nothing here loads a renderer until a place is opened.
 import { crowdAt } from "../crowds"
 import type { Stage } from "@d20/stage"
 import type { Look } from "../looks"
@@ -52,7 +52,6 @@ const CHOICES: Record<string, Built> = {
   "kordavos-ambush-lanes": { currentLabel: "Codex 6", previousId: "codex-6", description: "Archers on the roofs, and fog in the street", look: async () => (await import("./lanes")).AMBUSH_LOOK },
   "kordavos-watchhouse-cell": { currentLabel: "Codex 6.1", previousId: "codex-6.1", description: "Wet stone, black oak and one tallow lamp", look: async () => (await import("./cell")).CELL_LOOK },
   "silverhand-hideout": { currentLabel: "Codex 6", previousId: "codex-6", description: "The moon through a grating, and one candle", look: async () => (await import("./hideout")).HIDEOUT_LOOK },
-  "forgotten-temple": { currentLabel: "Codex 6", previousId: "codex-6", description: "A marble grove under painted stars, lit through alabaster", look: async () => (await import("./temple")).TEMPLE_LOOK },
   "kordavos-black-market": { currentLabel: "Codex 6", previousId: "codex-6", description: "Lamps, smoke and stolen gold under patched sail", look: async () => (await import("./market")).MARKET_LOOK },
   "black-market-auction": { currentLabel: "Codex 6", previousId: "codex-6", description: "A drowned round hall, and a cold light on the block", look: async () => (await import("./auction")).AUCTION_LOOK },
   "black-market-auction-relic": { currentLabel: "Codex 6", previousId: "codex-6", description: "A drowned round hall, and a cold light on the block", look: async () => (await import("./auction")).AUCTION_LOOK },

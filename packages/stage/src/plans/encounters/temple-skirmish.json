@@ -1,0 +1,24 @@
+{
+  "encounterId": "temple-skirmish",
+  "set": "realm-of-myr/forgotten-temple",
+  "location": "The Forgotten Temple",
+  "where": "A hidden temple of white marble. Eight pillars carved as ancient oaks stand in two rows down the nave, wide enough to take cover behind, under a vault painted with gold stars. Toward the far end an empty altar stands in a ring of silver runes. The heroes are making their stand in the middle of the nave with the archway at their backs. Two of the ancient dead stand between them and the altar, a hooded assassin moves along the oaks on the right, and two robed cultists stand on the altar's lowest step, one at each side.",
+  "cast": [
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.9, "z": -9.2 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.9, "z": -6.6 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 3.1, "z": -8.3 },
+    { "id": "thalbern", "name": "Thalbern", "x": -3.3, "z": -7.6 },
+    { "id": "covenant-assassin", "name": "Covenant Assassin", "x": 4.6, "z": -13 },
+    { "id": "covenant-cultist", "name": "Covenant Cultist", "x": -2.8, "z": -16.8, "raised": 0.22 },
+    { "id": "covenant-cultist-2", "name": "Covenant Zealot", "x": 2.8, "z": -16.8, "raised": 0.22 },
+    { "id": "ancient-undead", "name": "Ancient Undead", "x": -0.9, "z": -13.9 },
+    { "id": "ancient-undead-2", "name": "Ancient Undead Archer", "x": 1.1, "z": -13.8 }
+  ],
+  "party": [
+    { "id": "branka-stoneveil", "x": -1.9, "z": -9.2 },
+    { "id": "1749159962941", "x": 1.9, "z": -6.6 },
+    { "id": "1749307435667", "x": 3.1, "z": -8.3 },
+    { "id": "thalbern", "x": -3.3, "z": -7.6 }
+  ],
+  "spare": [{ "x": -0.4, "z": -6.2 }, { "x": -1.9, "z": -5.2 }]
+}

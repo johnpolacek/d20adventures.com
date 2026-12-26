@@ -5,7 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import { GATE_AND_SQUARE, LOOKS, PIERS, ORIGINAL_SQUARE_DRESS, type Look } from "./looks"
+import { GATE_AND_SQUARE, LOOKS, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -707,9 +707,15 @@ const NOTES_DEC_22: Record<string, string> = {
   "realm-of-myr/mordava-river-pier-empty": "The same willows, pier and blue mist after the tug has gone",
 }
 
+// The Forgotten Temple before Opus 5.6's took its place.
+const NOTES_DEC_26: Record<string, string> = {
+  "realm-of-myr/forgotten-temple": "Fluted stone oaks under a dark vault, a silver rose on its curve, in blue haze",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-26", TEMPLES, NOTES_DEC_26],
   ["2026-12-22", PIERS, NOTES_DEC_22],
   ["2026-12-21", GATE_AND_SQUARE, NOTES_DEC_21],
   ["2026-12-19", BEFORE_DEC_19, NOTES_DEC_19],
@@ -753,7 +759,7 @@ export const ORIGINAL_BLACK_MARKET: Look = {
 }
 
 export function originalSet(key: string, box?: string): Look {
-  const { params, open, shots } = LOOKS[key]
+  const { params, open, shots } = TEMPLES[key] ?? LOOKS[key]
   return {
     buildId: "original",
     play: false,
