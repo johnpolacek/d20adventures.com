@@ -58,7 +58,7 @@ hotspots:
 npcs:
   - id: "aldith"
     side: "none"
-    behavior: "Varchk, Silverhand's half-orc bodyguard, guards the hideout door. Turns strangers away, can be bluffed or bribed with a good story, and fights anyone who forces the way."
+    behavior: "Varchk, Silverhand's half-orc bodyguard, guards the hideout door. Fights with a heavy mace, never a blade. Turns strangers away, can be bluffed or bribed with a good story, and fights anyone who forces the way."
   - id: "kaelen"
     side: "none"
     behavior: "Kaeleth, Silverhand's scout, watches the docks from the shadows near the hideout. Spots careless sneaking and slips word to Silverhand."
@@ -78,6 +78,10 @@ The adventurers have several options for getting inside Silverhand’s hideout, 
 Alternatively, a more direct approach could involve bluffing their way inside. The adventurers might try to convince the guards they have business with Silverhand, requiring a high persuasion or deception check, especially if they claim involvement in the Black Market auction. Bribery could also work if they offer gold or a valuable item in exchange for entry. 
 
 If the party attacks Varchk and Kaeleth at the door, resolve combat honestly on real 5e turns — never narrate an unrolled beatdown or drag conscious heroes inside by fiat. Varchk uses nonlethal blows if he knocks heroes to 0 HP (hauling defeated heroes inside to Silverhand); if the party defeats or drives off Varchk and Kaeleth, they can breach the rusted door on their own terms (`face-to-face-with-silverhand`), or fall back up the lane (`the-ambush`) before reinforcements arrive.
+
+**They have been counted.** Kaeleth marked the whole company as it left the auction and has told Varchk how many there are and how each is armed. Neither knows where a hidden hero is standing, and Varchk can only ask for the ones he does not see.
+
+If Varchk or Kaeleth caught them following, Varchk says so at the door in one line and asks what they want with his master. It costs them surprise, never the way in.
 
 If the party simply knocks or hails Varchk openly after tailing Silverhand, Silverhand — who already knows he was followed and wants to size them up — may tell Varchk from inside to let them through if they ask to speak with him.
 

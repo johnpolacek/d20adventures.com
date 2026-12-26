@@ -9,6 +9,7 @@ import type { Sheet } from "../../src/sheet/sheet"
 import { authoredStory } from "../../src/story/authored"
 import type { StoryBeat } from "../../src/story/beats"
 import { storyRules } from "../../src/story/prompt"
+import { waitsOnAnswer } from "../../src/story/turn"
 import type { TurnCharacter } from "../../src/types/adventure"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
 import type { RuntimeArtifacts } from "../../src/wiki-adventures/types"
@@ -52,6 +53,13 @@ test("readAction refuses 1-minute and ritual spells in urgent roundBudget <= 2 e
   assert.equal(relaxedRitual.ruling, undefined)
   assert.equal(relaxedRitual.cast?.cast.spell, "detect-magic")
   assert.equal(relaxedRitual.cast?.cast.ritual, true)
+})
+
+test("a hero's question to a stallkeeper with no turn is left for the round's end to answer", () => {
+  const ask = (by: StoryBeat["by"], to?: string) => [{ kind: "line", by, speaker: by.character ?? "yeva", text: "Fair wheel, fair trade, aye?", ...(to ? { to } : {}) } as StoryBeat]
+  assert.equal(waitsOnAnswer(ask({ step: "reply", character: "yeva" })), false)
+  assert.equal(waitsOnAnswer(ask({ step: "reply", character: "yeva" }, "milos")), true)
+  assert.equal(waitsOnAnswer(ask({ step: "npc", character: "dmitri" })), true)
 })
 
 test("suggestionNarrative falls back to the previous turn when waitsOnAnswer opens an empty turn", () => {

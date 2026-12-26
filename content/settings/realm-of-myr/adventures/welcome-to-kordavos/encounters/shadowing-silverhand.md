@@ -11,6 +11,7 @@ adventureId: "welcome-to-kordavos"
 location: "lower-districts"
 landmark: "kordavos/lower-districts"
 mode: "exploration"
+roundBudget: 2
 lighting: "dark"
 hotspots:
   - id: "doorway"
@@ -62,7 +63,7 @@ npcs:
     behavior: "Cunning, enigmatic, and stealthy. Silverhand is always two steps ahead, calculating his movements precisely to avoid detection."
   - id: "aldith"
     side: "none"
-    behavior: "Varchk, Silverhand's half-orc bodyguard. Walks a step behind his master, stoic and loyal, and turns back to block an alley against anyone he catches following. Never repeats a passive glaring or blocking turn: once he has warned the heroes, if they press on he closes in with a second guard to force them back while Silverhand slips away."
+    behavior: "Varchk, Silverhand's half-orc bodyguard. Fights with a heavy mace, never a blade. Walks a step behind his master, stoic and loyal, and turns back to block an alley against anyone he catches following. Never repeats a passive glaring or blocking turn: once he has warned the heroes, if they press on he closes in with a second guard to force them back while Silverhand slips away."
   - id: "kaelen"
     side: "none"
     behavior: "Kaeleth, Silverhand's scout and a mage. Drops back at each corner to watch the trail for followers, and slips word to Silverhand when she spots one."
@@ -81,7 +82,13 @@ The trail winds into the city’s forgotten corners. Every few streets, a guard 
 
 ## GM Notes
 
-Silverhand’s people are seasoned professionals, and following them undetected will require a group stealth or deception check. If they fail, the group is quickly noticed, and two of Silverhand’s guards subtly block their path in a narrow alley. The guards won’t initiate combat right away, but will issue a stern warning to "mind their own business" and leave. If the party presses, they can try persuasion or intimidation to continue the pursuit, but pushing too hard risks provoking a fight.
+**The trail is one group check, and it is over in two rounds.** Each hero who follows rolls Stealth or Deception DC 14 once. When at least half of those rolls succeed, the whole company goes unnoticed, the quiet covering for the clumsy, and the round ends with them trailing Silverhand to `the-hideout`. No hero rolls again just to stay hidden on the same street.
+
+**Silverhand does not wait.** If the check fails, his guards give their warning below, and Silverhand, his representative and the map keep walking toward the docks. By the end of the second round all four are gone into the mist whatever the rolls said, leaving wet bootprints down to one waterfront warehouse. If any hero still means to follow, go to `the-hideout`, where Varchk is at the door and already expects company. If they are all heading home, go to `the-ambush`. Never spend a third round on heroes creeping and guards listening.
+
+**Who is where.** Silverhand's group walks ahead toward the archway and the docks, and the company is behind them. A hero who follows stays behind them and never comes out beyond the archway or at the docks first.
+
+Silverhand’s people are seasoned professionals. If the group check fails, the company is quickly noticed, and two of Silverhand’s guards subtly block their path in a narrow alley. The guards won’t initiate combat right away, but will issue a stern warning to "mind their own business" and leave. If the party presses, they can try persuasion or intimidation to continue the pursuit, but pushing too hard risks provoking a fight.
 
 If they attack, Varchk and Kaeleth defend Silverhand on real 5e turns (never narrate an unrolled beatdown or clubbing senseless) while Silverhand and his representative bolt into the mist toward the docks. Varchk fights to subdue (nonlethal melee blows if he knocks a hero to 0 HP); if the party defeats or drives off Varchk and Kaeleth, they can still follow the wet bootprints down to Silverhand's waterfront warehouse (`the-hideout`), or break off and head back to the inn (`the-ambush`).
 

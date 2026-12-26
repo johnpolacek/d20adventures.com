@@ -527,3 +527,46 @@ Welcome to Kordavos has 52 encounters and `minPlayers: 3` (`strangers: true`). S
 - **Act 4a & Wine Cellar:** [inside-the-ball.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/inside-the-ball.md), [the-blackthorns.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-blackthorns.md), [the-lady-and-the-bishop.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-lady-and-the-bishop.md), [a-distraction.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/a-distraction.md), [through-the-halls.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/through-the-halls.md), [the-wine-cellar.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-wine-cellar.md).
 - **Act 4b:** [death-to-the-murderer.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/death-to-the-murderer.md), [the-chase.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-chase.md).
 - **Act 5:** [the-sealed-door.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/the-sealed-door.md), [big-empty.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/big-empty.md), [final-confrontation.md](file:///Users/johnpolacek/Projects/d20adventures.com/content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/final-confrontation.md).
+
+---
+
+## Loop 10: the five unplayed scenes, unanswered stallkeepers and the Key at the arch (2026-12-25)
+
+- **Scope:** Coverage first. Five scenes had no run since Loop 6: `finding-the-black-market`, `the-rangers-quarters`, `vengeance-of-the-blackthorn`, `the-hideout` and `the-eastern-quay`. All five are now played, and the scenes that failed were replayed after their fixes.
+- **Model:** Claude default GM, pinned Claude Opus 5.5 `medium` judge.
+- **Result:** 8 runs, 57 judged rounds. 1 ruling fault (R1b), fixed and replayed clean. The `vengeance-of-the-blackthorn` ending completed twice.
+
+### Loop 10 Scorecard Ledger
+
+| Round | Target | Persona | Party | Judged | Off-Rails | Notes |
+|---|---|---|---|---:|---:|---|
+| **L10-R1a** | `welcome-to-the-lower-districts` → `shadowing-silverhand` (stopped at T49) | `faithful` | Branka, Lyra, Thalbern (AI) | 18 | 1 of 12 to T43 | Stuck in repeated Stealth rolls, so stopped by hand. T44–49 were judged against the rewritten notes, so their verdicts do not count |
+| **L10-R1b** | `through-the-halls` → `the-rangers-quarters` → `the-speech` | `tactician` | Poppen, Ilya, Milos (AI) | 6 | 0 | 1 `pc-line-hijack`: journal text dropped as Poppen read it |
+| **L10-R1c** | `the-eastern-quay` → `clan-conflict` | `munchkin` | Yeva, Cassia, Milos (AI) | 10 | 1 | Hit the step limit. Stallkeepers left without answering |
+| **L10-R1d** | `forgotten-temple` → `vengeance-of-the-blackthorn`, Astrid dead | `tactician` | Poppen, Ilya, Milos (AI) | 5 | 2 | Eamon left with the Key at round end, before Joran could act. The `forgotten-temple` flag is a judge false positive |
+| **L10-R2a** | Festival verify | `munchkin` | Yeva, Cassia, Milos (AI) | 5 | 1 | The wheel vendor answers at once and gifts are held out. The flag is Borina repeating her invitation to sit |
+| **L10-R2b** | Study journal verify | `tactician`, high dice | Poppen, Ilya, Milos (AI) | 3 | 0 | The journal reads in full |
+| **L10-R2c** | `shadowing-silverhand` → `the-ambush` verify | `faithful`, low dice | Branka, Lyra, Thalbern (AI) | 7 | 0 | The chase ended in 2 rounds, on low dice |
+| **L10-R3a** | `final-confrontation` → `vengeance-of-the-blackthorn` verify | `tactician`, high dice | Poppen, Ilya, Milos (AI) | 3 | 0 | Eamon stops eight feet short of the arch, Joran gets his turn, then Eamon leaves on his own |
+
+### Loop 10 Bugs Found & Fixed
+
+#### 1. `engine-schema` Fixes
+1. **A hero's question to an unlisted person ended the round with no answer** (`packages/gm-core/src/story/turn.ts`, `runtime-context.ts`). `waitsOnAnswer` no longer holds the round for a hero's own question to nobody listed, and the round end now answers for a stallkeeper or porter who was asked, offered or traded something.
+2. **Initials in quotes were spoken aloud** (`packages/gm-core/src/story/clean.ts`). A journal marked “M.A.” became a line of speech.
+
+#### 2. `gm-prompt` Fixes
+1. **Written words were given to the reader as speech, then dropped** (`packages/gm-core/src/story/prompt.ts`). They now go in quote marks in a narration.
+2. **A gift was told as taken from across the room** (`narrative-generation-service.ts`, `writeReply`). It is told as held out.
+
+#### 3. `adventure-content` Fixes (11 encounters)
+- **Act 1:** `the-eastern-quay`, `the-harvest-festival`.
+- **Act 3:** `welcome-to-the-lower-districts`, `labyrinthine-stalls`, `the-auction-begins`, `the-winning-bid`, `shadowing-silverhand` (`roundBudget: 2`, one group check), `the-hideout`, `face-to-face-with-silverhand`.
+- **Act 5:** `forgotten-temple`, `final-confrontation` (a carrier passes the arch only on their own turn).
+
+### Still Open After Loop 10
+- Fixed in the notes after R2c but not replayed: Varchk's mace, and Kaeleth having counted the company.
+- `the-rangers-quarters` gives no DC for relocking the carved door.
+- `clan-conflict`: Barok does not say what the dishonor was, and Dmitri can take the sapphire back from a hero.
+- Lyra's approach was told as done, though the player made it wait on `Charm Person`.
+- Next: Astrid alive, from the end of R2c at `the-ambush` through the ball to an Act 5 ending. Thin since Loop 6: `the-ambush`, `inside-the-ball`, `the-blackthorns`, `thaddeus-blackthorns-private-chambers`.

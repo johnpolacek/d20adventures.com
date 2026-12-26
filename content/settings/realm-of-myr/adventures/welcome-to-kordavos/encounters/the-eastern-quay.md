@@ -41,7 +41,7 @@ hotspots:
 
 The river party is already inside Kordavos. No gate, register, toll, watch debt or surety applies. The ferryman has settled the fare. Only new arrivals meet the others here. A newcomer is looking for the festival steps on this same quay. Give them one visible detail and leave introductions to the players. Keep any existing company name. If the heroes volunteer a name together, remember it. Never require a name.
 
-Only travellers who learned the contents of the pier tally know its destination or account. A porter says the order to wave Blackthorn freight through came from above. He knows nothing of the pier or its cargo. The cart is headed to the kitchens. Keep the investigation of the warehouses for later.
+Only travellers who learned the contents of the pier tally know its destination or account. A porter says the order to wave Blackthorn freight through came from above. He knows nothing of the pier or its cargo. The cart is headed to the kitchens. It holds onions, flour and salted pork for the festival cooks, with nothing magical, valuable or hidden under them. The boy with the rolls sells them for a copper each. He carries bread up from the bakehouse and knows nothing of the cart, the kitchens or who eats there. Keep the investigation of the warehouses for later.
 
 ## Transitions
 

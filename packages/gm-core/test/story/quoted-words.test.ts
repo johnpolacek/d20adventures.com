@@ -33,3 +33,9 @@ test("an NPC's quoted words are still their line", () => {
   const { beats } = cleanStoryWithStats([{ kind: "action", who: "bram", text: "Bram wipes a mug. “two silver”" }], scene, { step: "npc", character: "bram" })
   assert.deepEqual(beats.map((b) => b.kind), ["action", "line"])
 })
+
+test("initials marked on a thing are not said by whoever picks it up", () => {
+  const text = "Cassia lifts out the worn journal marked “M.A.” and turns to the last entry."
+  const { beats } = cleanStoryWithStats([{ kind: "action", who: "cassia", text }], scene, { step: "reply", character: "cassia" })
+  assert.deepEqual(beats.map((b) => [b.kind, b.text]), [["action", text]])
+})

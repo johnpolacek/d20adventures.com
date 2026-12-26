@@ -77,7 +77,7 @@ The representative carries the map case clamped tight under his arm the whole wa
 
 If the heroes caused a scene during the bidding, Silverhand lets it pass. He glances once at them on his way out and says nothing.
 
-This is the moment for the players to decide whether to follow Silverhand or leave the map alone. If they shadow him too closely, they risk being spotted; if they decide the smuggler's map is not their fight and turn back toward the Dragonbone Inn or the masquerade ball preparations instead, honor that choice cleanly and transition to `the-ambush` as the Covenant strikes on their way out of the Lower Districts.
+This is the moment for the players to decide whether to follow Silverhand or leave the map alone. If they shadow him too closely, they risk being spotted. A tail spotted inside the hall gets one long look from Silverhand and nothing more: he starts no trouble under the auctioneer's roof, takes no excuse and gives no warning, and he leaves on schedule with his guards alert. If they decide the smuggler's map is not their fight and turn back toward the Dragonbone Inn or the masquerade ball preparations instead, honor that choice cleanly and transition to `the-ambush` as the Covenant strikes on their way out of the Lower Districts.
 
 The auctioneer names no buyers and gives no addresses. Give the party space to weigh their options without forcing them out after an arbitrary timer.
 

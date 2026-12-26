@@ -23,9 +23,12 @@ type StoryTurn = {
 /**
  * Whether the turn ends on a question an NPC put to the players. The game asks the player next, so a round end adds
  * nothing: in Midnight Summons it told Wollandora waiting and the river sliding by between "Will you go?" and the answer.
+ * A hero's own question to no one listed is not one: only the round's end can answer for a stallkeeper with no turn. In
+ * Welcome to Kordavos Yeva offered the wheel's vendor a hot roll, "Fair trade, aye?", and he never said a word.
  */
 export function waitsOnAnswer(story: readonly StoryBeat[]): boolean {
   const last = story[story.length - 1]
+  if (last?.kind === "line" && last.by.step === "reply" && !last.to) return false
   return last?.kind === "line" && /\?["”’']?\s*$/.test(last.text)
 }
 

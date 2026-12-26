@@ -67,7 +67,7 @@ Seated near the back, yet still commanding an undeniable presence, he exudes an 
 2. A silver-chased hunting horn. Opens at 40 gold and sells for 60.
 3. The relic of Old Valkara, a map. It is the next scene.
 
-The dagger and horn are fine work and nothing more. Detect Magic finds no aura on them or on Silverhand's gauntlet, and Detect Evil and Good finds only mortals in the room.
+The dagger and horn are fine work and nothing more. Detect Magic finds no aura on them, on the map waiting in its closed case or on Silverhand's gauntlet, and Detect Evil and Good finds only mortals in the room.
 
 A hero may bid on the dagger or horn with coin they carry. The auctioneer asks to see it before the gavel falls.
 

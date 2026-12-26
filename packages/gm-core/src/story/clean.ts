@@ -26,8 +26,8 @@ export interface StoryScene {
 const QUOTE = /["“”]([^"“”]+)["“”]/g
 // A few quoted words inside a sentence: small first letter, no stop at the end. They are words heard, read or taken up,
 // not said: "Cassia catches and on the scholar's lips" was a roll's outcome with its words taken out, and Barok, whose
-// "face darkens at the word" cloth, said "cloth".
-const MENTIONED = /(?<=[\w"”],?\s)["“][a-z][^.!?,"“”]*["”]/g
+// "face darkens at the word" cloth, said "cloth". Initials are a mark too: Poppen, lifting a journal marked "M.A.", said it.
+const MENTIONED = /(?<=[\w"”],?\s)["“](?:[a-z][^.!?,"“”]*|(?:[A-Z]\.\s?)+)["”]/g
 const SAID_ONLY = /^["“][^"“”]+["”]$/
 // What is left of a sentence once its quote is taken out, when it only said who spoke ("she says.", ", Wollandora
 // replies,").
