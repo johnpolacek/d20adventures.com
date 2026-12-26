@@ -690,6 +690,15 @@ const templeLeaf: Edit[] = [
   [MAP, `${WORLD}\n#include <map_fragment>`],
   [GLOW, "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb * vColor.rgb;\n#endif"],
 ]
+// Signs cut in stone, from a picture of how much of each spot is silver (red), how much is cut at all (green) and how bright the
+// cut is there (blue), the last two already weighed by the cut. So each spot far off is the true average of what is in it.
+const templeRune: Edit[] = [
+  [COMMON, `${PARS}\nfloat cutSilver = 0.0;`],
+  [MAP, /* glsl */ `${WORLD}
+{ vec3 cut = texture2D(map, vMapUv).rgb; float whole = max(cut.g, .001); cutSilver = min(1.0, cut.r / whole);
+ diffuseColor = vec4(mix(vec3(.80, .84, .88), diffuseColor.rgb, cutSilver) * min(1.2, cut.b / whole), min(1.0, cut.g)); }`],
+  [GLOW, "totalEmissiveRadiance *= vec3(.84, .93, 1.0) * cutSilver;\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb * vColor.rgb;\n#endif"],
+]
 // A way out where the mist does not hang, so it stays dark however far off it is.
 const darkWay: Edit[] = [
   [COMMON, PARS],
@@ -865,6 +874,7 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   templeCarved: { edits: carvedMarble },
   templePane: { edits: litPane },
   templeGilt: { edits: templeLeaf },
+  templeRune: { edits: templeRune, soft: true },
   templeDark: { edits: darkWay },
   hallFar: { edits: hallFar },
   laneRender: { edits: weathered(false, true) },

@@ -34,8 +34,8 @@ export const TEMPLE_MATERIALS: Record<string, MaterialSpec> = {
   tplStar: image("tpl-gilt.webp", [1.6, 1.6], "#fff2d8", 0.38, { metalness: 0.25, glow: 0.62, shadow: false }),
   tplLine: image("tpl-gilt.webp", [1.6, 1.6], "#f6e2c0", 0.4, { metalness: 0.25, glow: 0.46, shadow: false }),
   tplSilver: image("tpl-marble.webp", [0.8, 0.8], "#d2dae0", 0.36, { metalness: 0.4, double: true }),
-  // The silver in the signs still holds a little light of its own.
-  tplRune: image("tpl-marble.webp", [0.5, 0.5], "#c2deff", 0.28, { metalness: 0.4, glow: 2.4, shadow: false }),
+  // The silver in the signs still holds a little light of its own. The finish reads the picture as cut, silver and shade.
+  tplRune: image("tpl-runes.webp", [1, 1], "#c2deff", 0.28, { metalness: 0.4, glow: 1.5, shadow: false }),
   // The ways in and out, where no light has got to.
   tplVoid: image("tpl-marble.webp", [2.4, 2.4], "#7c878c", 0.9, { shadow: false }),
   // Light from the windows of the left wall, hanging in the dust.
@@ -50,7 +50,7 @@ export const TEMPLE_LOOK: Look = {
   play: true,
   buildId: "opus-5.6",
   made: { place: "temple", materials: TEMPLE_MATERIALS },
-  harvestFair: { ...FINISH, as: { ...FINISH.as, tplWall: "templeWall", tplMarble: "templeStone", tplFloor: "templeFloor", tplBark: "templeCarved", tplTwig: "templeCarved", tplLeaf: "templeCarved", tplKnot: "templeCarved", tplPane: "templePane", tplSilver: "templeStone", tplStar: "templeGilt", tplLine: "templeGilt", tplRune: "templeGilt", tplVoid: "templeDark" } },
+  harvestFair: { ...FINISH, as: { ...FINISH.as, tplWall: "templeWall", tplMarble: "templeStone", tplFloor: "templeFloor", tplBark: "templeCarved", tplTwig: "templeCarved", tplLeaf: "templeCarved", tplKnot: "templeCarved", tplPane: "templePane", tplSilver: "templeStone", tplStar: "templeGilt", tplLine: "templeGilt", tplRune: "templeRune", tplVoid: "templeDark" } },
   params: { paint: "0", isobox: "-9.6,-31,9.6,1", isowhole: "1", isohaze: "0.1", isolight: "2", isofill: "0.2", figenv: "1", figrim: "b0dce4,0.3", bloom: "on" },
   open: "temple",
   shots: {},

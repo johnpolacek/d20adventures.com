@@ -214,66 +214,18 @@ function sign(s: Soup, f: Face, u: number, v: number, K: number, is: Sign, q: nu
     rod(Array.from({ length: 43 }, (_, i): [number, number, number] => { const a = (i / 42) * TAU; return [0.42 * (Math.sin(a) + 1.12 * Math.sin(2 * a)), 0.42 * (Math.cos(a) - 1.12 * Math.cos(2 * a)), 0.05 * Math.sin(3 * a)] }), 0.06, 0.06, 90)
   }
 }
-// The temple's own signs: bows, eyes, branches and waves strung on staves. None of them belongs to any alphabet.
-const arc = (x: number, h: number, R: number, a: number, b: number, n = 7): P2[] => Array.from({ length: n + 1 }, (_, i) => { const t = lerp(a, b, i / n) * TAU; return [x + Math.cos(t) * R, h + Math.sin(t) * R] })
-const ringed = (x: number, h: number, R: number, n = 9) => arc(x, h, R, 0, 1, n)
-const RUNES: P2[][][] = [
-  // A bough with its leaves, under a moon.
-  [[[0, 0], [0, 0.62]], [[-0.27, 0.42], [-0.12, 0.2], [0, 0.12]], [[0.27, 0.42], [0.12, 0.2], [0, 0.12]], [[-0.22, 0.66], [-0.1, 0.48], [0, 0.4]], [[0.22, 0.66], [0.1, 0.48], [0, 0.4]], ringed(0, 0.86, 0.14)],
-  // An eye on a barbed staff.
-  [arc(0, 0.46, 0.36, 0.13, 0.37, 7), arc(0, 0.96, 0.36, 0.63, 0.87, 7), ringed(0, 0.71, 0.085, 7), [[0, 0.56], [0, 0]], [[-0.16, 0.12], [0, 0.26], [0.16, 0.12]]],
-  // Three waves between two stars.
-  [[[-0.28, 0.34], [-0.14, 0.44], [0, 0.34], [0.14, 0.24], [0.28, 0.34]], [[-0.28, 0.54], [-0.14, 0.64], [0, 0.54], [0.14, 0.44], [0.28, 0.54]], [[-0.28, 0.74], [-0.14, 0.84], [0, 0.74], [0.14, 0.64], [0.28, 0.74]], ringed(0, 0.96, 0.05, 6), ringed(0, 0.1, 0.05, 6)],
-  // A stone in a stone, rooted.
-  [[[0, 1], [0.24, 0.68], [0, 0.36], [-0.24, 0.68], [0, 1]], [[0, 0.82], [0.11, 0.68], [0, 0.54], [-0.11, 0.68], [0, 0.82]], [[0, 0.36], [0, 0.12]], [[-0.24, 0], [0, 0.18], [0.24, 0]]],
-  // A coil with four seeds about it.
-  [Array.from({ length: 19 }, (_, i): P2 => { const t = i / 18; const a = t * TAU * 2 + 0.6; const l = lerp(0.27, 0.05, t); return [Math.cos(a) * l, 0.5 + Math.sin(a) * l] }), ringed(-0.24, 0.9, 0.05, 6), ringed(0.24, 0.9, 0.05, 6), ringed(-0.24, 0.1, 0.05, 6), ringed(0.24, 0.1, 0.05, 6)],
-  // Two bows back to back, a seed between.
-  [arc(-0.4, 0.5, 0.42, -0.16, 0.16, 7), arc(0.4, 0.5, 0.42, 0.34, 0.66, 7), ringed(0, 0.86, 0.075, 7), ringed(0, 0.14, 0.075, 7), [[-0.12, 0.5], [0.12, 0.5]]],
-  // The sun on its stalk.
-  [ringed(0, 0.7, 0.13, 9), ...[0, 1, 2, 3, 4, 5, 6].map((i): P2[] => { const a = (i / 7) * TAU + TAU / 4; return [[Math.cos(a) * 0.19, 0.7 + Math.sin(a) * 0.19], [Math.cos(a) * 0.3, 0.7 + Math.sin(a) * 0.3]] }), [[0, 0.34], [0, 0.04]], arc(0, 0.2, 0.2, 0.58, 0.92, 6)],
-  // A cup of three seeds.
-  [arc(0, 0.76, 0.28, 0.52, 0.98, 9), ringed(-0.13, 0.86, 0.05, 6), ringed(0.13, 0.86, 0.05, 6), ringed(0, 0.96, 0.05, 6), [[0, 0.48], [0, 0]], arc(0, 0.06, 0.2, 0.1, 0.4, 6)],
-  // A gate with a flame in it.
-  [arc(0, 0.62, 0.27, 0, 0.5, 9), [[-0.27, 0.62], [-0.27, 0.1], [-0.16, 0]], [[0.27, 0.62], [0.27, 0.1], [0.16, 0]], [[0, 0.68], [0.1, 0.44], [0, 0.22], [-0.1, 0.44], [0, 0.68]]],
-  // Antlers.
-  [[[0, 0], [0, 0.4]], arc(-0.22, 0.42, 0.22, 0.5, 1, 6), arc(0.22, 0.42, 0.22, 0.5, 1, 6), [[-0.44, 0.42], [-0.34, 0.78]], [[0.44, 0.42], [0.34, 0.78]], [[-0.22, 0.2], [-0.16, 0.62]], [[0.22, 0.2], [0.16, 0.62]], ringed(0, 0.88, 0.09, 7)].map((l) => l.map(([x, h]): P2 => [x * 0.75, h])),
-  // A knot of three rings.
-  [ringed(-0.13, 0.42, 0.16, 10), ringed(0.13, 0.42, 0.16, 10), ringed(0, 0.66, 0.16, 10), [[0, 0.26], [0, 0]], [[-0.14, 0.06], [0.14, 0.06]], [[0, 0.84], [0, 1]]],
-  // Ladder of thorns.
-  [[[-0.08, 0], [0.08, 0.34], [-0.08, 0.66], [0.08, 1]], [[-0.26, 0.24], [0.02, 0.22]], [[-0.02, 0.5], [0.26, 0.5]], [[-0.26, 0.78], [0, 0.8]], ringed(0.2, 0.2, 0.05, 6), ringed(-0.2, 0.52, 0.05, 6)],
-]
 // A place on some stone: along it, up it, and off its face.
 type At = (x: number, h: number, q: number) => P3
-// A groove cut along `pts` with a chisel: its two sides slope in to a floor `w` to either side, and it is drawn to a point at
-// its ends. The sides are drawn first and the floors over them, so where two grooves cross they run into one another.
-function groove(side: Soup, floor: Soup, at: At, pts: P2[], w: number, lit: number) {
-  const n = pts.length - 1
-  const ring = Math.hypot(pts[0][0] - pts[n][0], pts[0][1] - pts[n][1]) < 1e-4
-  const lie = pts.map((_, i): P2 => { const [a, b] = [pts[ring && !i ? n - 1 : Math.max(0, i - 1)], pts[ring && i === n ? 1 : Math.min(n, i + 1)]]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] })
-  const [x0, h0] = pts[0]
-  const [o, r, u, t] = [at(x0, h0, 0), at(x0 + 0.01, h0, 0), at(x0, h0 + 0.01, 0), at(x0, h0, 0.01)]
-  const [ex, eh, out] = [unit(sub(r, o)), unit(sub(u, o)), unit(sub(t, o))]
-  const P = (i: number, e: number, q: number) => { const end = !ring && (i === 0 || i === n); const k = w * e * (end ? 0.4 : 1); return at(pts[i][0] + lie[i][0] * k, pts[i][1] + lie[i][1] * k, q) }
-  const uv = (p: P3): P2 => [p[0] + p[2] * 0.7, p[1] + p[2] * 0.7]
-  for (let i = 0; i < n; i++) {
-    for (const e of [-1, 1]) {
-      // A side faces across the groove, so the one under it takes the light from above and the one over it is in shade.
-      const turn = (j: number): P3 => unit(add(add(mul(out, 0.7), ex, -lie[j][0] * e * 0.8), eh, -lie[j][1] * e * 0.8))
-      const shade = (j: number, k: number) => grey(k * lerp(0.05, 0.5, clamp01(0.5 - 0.5 * lie[j][1] * e - 0.12 * lie[j][0] * e)))
-      const V = [[i, 1.85, 0.0011, 1], [i + 1, 1.85, 0.0011, 1], [i + 1, 0.8, 0.0014, 0.72], [i, 0.8, 0.0014, 0.72]].map(([j, k, q, c]) => ({ p: P(j, e * k, q), n: turn(j), c: shade(j, c) }))
-      for (const k of e > 0 ? [2, 1, 0, 3, 2, 0] : [0, 1, 2, 0, 2, 3]) side.vertex(V[k].p, V[k].n, uv(V[k].p), V[k].c)
-    }
-    // The silver has gone dull, darkest under the upper side of the cut.
-    const tone = (j: number, e: number) => grey(lit * lerp(0.5, 1.05, clamp01(0.6 - 0.55 * lie[j][1] * e)) * (0.72 + 0.5 * lumps(P(j, e, 0)[0] * 21, P(j, e, 0)[1] * 21, P(j, e, 0)[2] * 21)))
-    const [A, B, C, D] = [P(i, -0.86, 0.0022), P(i + 1, -0.86, 0.0022), P(i + 1, 0.86, 0.0022), P(i, 0.86, 0.0022)]
-    floor.quad(A, B, C, D, uv(A), uv(B), uv(C), uv(D), tone(i, -1), tone(i + 1, -1), tone(i + 1, 1), tone(i, 1))
-  }
-}
-// One sign cut in the stone and run with silver. `at` takes a place in the sign's own heights to the hall. `i` says which, so
-// none follows itself.
-function rune(y: Yard, at: At, i: number, w = 0.036, lit = 1) {
-  for (const way of RUNES[(i * 5 + Math.floor(i / 12)) % RUNES.length]) groove(y.of("tplMarble"), y.of("tplRune"), at, way, w, lit)
+// The temple's own signs, cut in the stone and run with silver. They are painted and not carved, so that from across the hall
+// their hair-thin strokes blur as the eye blurs them and do not break up into specks. tpl-runes.webp holds twelve, four across
+// and three down, over a plain silver line (scripts/stage-textures-temple.mjs). `at` takes a place in the sign's own heights
+// to the hall. `i` says which, so none follows itself.
+function rune(y: Yard, at: At, i: number, lit = 1) {
+  const k = (i * 5 + Math.floor(i / 12)) % 12
+  const P = (x: number, h: number) => at(x, h, 0.002)
+  const T = (x: number, h: number): P2 => [((k % 4) + x + 0.5) / 4, 1 - (Math.floor(k / 4) + (1.125 - h) / 1.25) / 4]
+  const [l, r, d, u] = [-0.5, 0.5, -0.125, 1.125]
+  y.of("tplRune").quad(P(l, d), P(r, d), P(r, u), P(l, u), T(l, d), T(r, d), T(r, u), T(l, u), grey(lit))
 }
 
 // ── The walls ────────────────────────────────────────────────────────────────
@@ -492,7 +444,7 @@ const tplEnd = defineBuilder(z.object({}).strict(), (ctx) => {
       // A raised border, with the signs in the field of it.
       for (const [a, b] of [[c - w + 0.05, c - w + 0.05], [c + w - 0.05, c + w - 0.05]]) tube(s, [on(END, a, 0.5, 0.13), on(END, b, 2.86, 0.13)], 0.018, WHITE, { sides: 6, caps: false })
       for (const v of [0.5, 2.86]) tube(s, [on(END, c - w + 0.05, v, 0.13), on(END, c + w - 0.05, v, 0.13)], 0.018, WHITE, { sides: 6, caps: false })
-      for (let i = 0; i < 5; i++) rune(y, (a, k, q) => on(END, c + a * 0.38, 0.58 + i * 0.455 + k * 0.38, 0.13 + q), i * 2 + (e > 0 ? 5 : 0), 0.05)
+      for (let i = 0; i < 5; i++) rune(y, (a, k, q) => on(END, c + a * 0.38, 0.58 + i * 0.455 + k * 0.38, 0.13 + q), i * 2 + (e > 0 ? 5 : 0))
       mould(s, END, c - w - 0.08, c + w + 0.08, [[2.95, 0.13], [2.97, 0.18], [3.0, 0.19], [3.03, 0.15], [3.1, 0.16], [3.2, 0.2], [3.26, 0.24], [3.27, 0.27], [3.34, 0.27], [3.345, 0]], 1.08, 9)
       for (const g of [-0.17, 0, 0.17]) oakLeaf(y.of("tplLeaf"), on(END, c + g, 3.03, 0.155), unit([g, 1, 0.25]), unit([0, -0.25, 1]), 0.23, WHITE, true, 0.5)
       // Two leaves in the corner between pier and arch.
@@ -686,8 +638,8 @@ const tplAltar = defineBuilder(z.object({}).strict(), (ctx) => {
       })
     }
     // The ring: a silver band to either side of it and the signs between, all cut into the tread.
-    for (const R of [3.235, 2.845]) groove(s, y.of("tplRune"), (x, h, q) => { const a = x / 3; return [Math.cos(a) * (R + h), 0.2205 + q, Math.sin(a) * (R + h)] }, Array.from({ length: 121 }, (_, i): P2 => [(i / 120) * TAU * 3, 0]), 0.0125, 1.1)
-    for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; const [c, n] = [Math.cos(a), Math.sin(a)]; const h = 0.27; rune(y, (u, k, q) => [c * (2.905 + k * h) - n * u * h, 0.2205 + q, n * (2.905 + k * h) + c * u * h], i, 0.044, 1) }
+    for (const R of [3.235, 2.845]) y.of("tplRune").sheet(120, 1, (u, v) => [Math.cos(u * TAU) * (R + lerp(-0.04, 0.04, v)), 0.2225, Math.sin(u * TAU) * (R + lerp(-0.04, 0.04, v))], (_, v) => [0.5, v / 4], () => WHITE)
+    for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; const [c, n] = [Math.cos(a), Math.sin(a)]; const h = 0.27; rune(y, (u, k, q) => [c * (2.905 + k * h) - n * u * h, 0.2205 + q, n * (2.905 + k * h) + c * u * h], i) }
 
     // The block. Its corners are four young oaks, rooted on the step and bent under the slab.
     const [W, D, v0, v1] = [1.22, 0.57, 0.66, 1.66]
@@ -714,7 +666,7 @@ const tplAltar = defineBuilder(z.object({}).strict(), (ctx) => {
         const u = -0.9 + i * 0.36
         // Each lies in a round sunk in the stone, dark at its edge.
         boss(y.of("tplMarble"), on(f, u, 1.42, 0.0015), f.out, [[0.158, 0], [0.14, 0.0005], [0, 0.0008]], (t) => grey(lerp(0.34, 0.74, step(0, 0.7, t))), 28)
-        for (const [R, w] of [[0.158, 0.012], [0.138, 0.005]]) tube(silver, Array.from({ length: 29 }, (_, k) => on(f, u + Math.cos((k / 28) * TAU) * R, 1.42 + Math.sin((k / 28) * TAU) * R, 0.004)), w, WHITE, { sides: 6, caps: false })
+        tube(silver, Array.from({ length: 29 }, (_, k) => on(f, u + Math.cos((k / 28) * TAU) * 0.158, 1.42 + Math.sin((k / 28) * TAU) * 0.158, 0.004)), 0.012, WHITE, { sides: 6, caps: false })
         sign(silver, f, u, 1.42, 0.112, is, 0.008, WHITE, side ? 4 : 5)
       }
       // A stepped moulding round the panel, and a lesser one between the signs and the letters.
@@ -724,8 +676,8 @@ const tplAltar = defineBuilder(z.object({}).strict(), (ctx) => {
       const FRAME: P2[][] = [[[0, 0.001], [0.0005, 0.007]], [[0.0005, 0.007], [0.008, 0.0075], [0.013, 0.01], [0.016, 0.016]], [[0.016, 0.016], [0.021, 0.0205], [0.028, 0.0215], [0.034, 0.0185]], [[0.034, 0.0185], [0.0345, 0.009], [0.044, 0.008]], [[0.044, 0.008], [0.0445, 0]]]
       frame(s, inset, FRAME)
       mould(s, f, -M, M, [[1.214, 0], [1.2145, 0.006], [1.222, 0.0065], [1.226, 0.013], [1.233, 0.0145], [1.24, 0.013], [1.244, 0.0065], [1.2515, 0.006], [1.252, 0]], 1, 0.72)
-      for (let i = 0; i < 8; i++) { const [u, h] = [((i + 0.5) / 8 - 0.5) * 2.04, 0.155]; rune(y, (a, k, q) => on(f, u + a * h, 1.04 + k * h, q), i + side * 5 + 2, 0.048, 1.1) }
-      for (let i = 0; i < 9; i++) { if (i % 4 === 1 || i === 6 || i === 3) continue; const [u, h] = [((i + 0.5) / 9 - 0.5) * 2, 0.115]; rune(y, (a, k, q) => on(f, u + a * h, 0.893 + k * h, q), i + side * 3 + 5, 0.042, 0.4) }
+      for (let i = 0; i < 8; i++) { const [u, h] = [((i + 0.5) / 8 - 0.5) * 2.04, 0.155]; rune(y, (a, k, q) => on(f, u + a * h, 1.04 + k * h, q), i + side * 5 + 2) }
+      for (let i = 0; i < 9; i++) { if (i % 4 === 1 || i === 6 || i === 3) continue; const [u, h] = [((i + 0.5) / 9 - 0.5) * 2, 0.115]; rune(y, (a, k, q) => on(f, u + a * h, 0.893 + k * h, q), i + side * 3 + 5, 0.4) }
       // Someone has gone along the last line with a chisel and a maul, all from the one side, blow over blow. Each has a steep
       // dark wall above and a long pale floor of fresh stone below, and what is left of a sign shows between.
       const blows = 76
@@ -746,8 +698,9 @@ const tplAltar = defineBuilder(z.object({}).strict(), (ctx) => {
         const up: P3 = add(mul(f.right, -n), UP, c)
         for (const e of [1, -1]) {
           const edge = lip(e)
-          const steep = unit(add(mul(f.out, e > 0 ? 0.42 : 0.86), up, e > 0 ? -0.9 : 0.34))
-          const [low, high] = e > 0 ? [0.12, 0.42] : [0.5, 1.02]
+          // Turned only a little from the face, and kept near its tone, or from across the hall the blows are black specks.
+          const steep = unit(add(f.out, up, e > 0 ? -0.22 : 0.2))
+          const [low, high] = e > 0 ? [0.34, 0.58] : [0.6, 0.98]
           const tone = (p: P3, k: number) => grey(k * (0.8 + 0.4 * lumps(p[0] * 60, p[1] * 60, p[2] * 60)))
           for (let j = 0; j < K; j++) {
             const [A, B, C, D] = [P(...crease[j]), P(...crease[j + 1]), P(...edge[j + 1]), P(...edge[j])]

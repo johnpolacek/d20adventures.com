@@ -12,7 +12,8 @@
 - `asset-library/alternatives/temple-look.ts` holds the look, the materials and the air. `temple.ts` beside it holds the room’s lights and the layout.
 - `packages/stage/src/builders/temple.ts` holds the walls, windows, vault, floor and altar. `temple-oaks.ts` beside it holds the trees.
 - The marble, its wear, the gold leaf and the lit panes are finishes in `asset-library/alternatives/harvest-fair-surfaces.ts`.
-- `scripts/stage-textures-temple.mjs` draws the marble, bark, leaf, gold leaf, heavens, alabaster and knotwork from nothing.
+- `scripts/stage-textures-temple.mjs` draws the marble, bark, leaf, gold leaf, heavens, alabaster, knotwork and runes from nothing.
+- The runes and the rings round the altar are a picture since 26 December. As carved strokes they were thinner than a pixel from the party’s place, and broke into flickering specks.
 - Marks, cameras and the ground each solid stands on match Codex 6’s version. The trunks are 7 m tall in the floor plan, so they give cover. Codex 6’s pillars were 5 cm, the height of the sunken slab that marks them.
 - `asset-library/temple.test.ts` checks this.
 

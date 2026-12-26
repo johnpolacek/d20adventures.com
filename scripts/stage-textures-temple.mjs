@@ -1,8 +1,8 @@
 // The pictures in Opus 5.6's Forgotten Temple (public/stage/textures/tpl-*): veined white marble dressed with a
 // chisel, the same marble carved as oak bark and as an oak leaf, gold leaf, painted plaster for the vault, leaded
-// alabaster, and a band of knotwork. All of it is drawn here from nothing.
+// alabaster, a band of knotwork, and the silver signs round the altar. All of it is drawn here from nothing.
 //
-//   node scripts/stage-textures-temple.mjs [folder to write to] [marble|bark|leaf|gilt|sky|alabaster|knot]
+//   node scripts/stage-textures-temple.mjs [folder to write to] [marble|bark|leaf|gilt|sky|alabaster|knot|runes]
 // DRAFT=4 draws them at a quarter of their size, to look at.
 import path from "node:path"
 import sharp from "sharp"
@@ -274,4 +274,79 @@ if (want("knot")) {
   const at = (x, y) => tall[Math.min(H - 1, Math.max(0, y)) * W + wrap(x, W)]
     await make("tpl-knot", 2048, 512, (u, v, x, y) => { let open = 0; for (const q of [8, 18, 32].map((n) => Math.max(1, Math.round(n / draft)))) for (const [a, b] of [[q, 0], [-q, 0], [0, q], [0, -q]]) open += Math.max(0, at(x + a, y + b) - at(x, y)); const k = Math.exp(-open * 0.42) * (0.55 + 0.6 * at(x, y)); const pale = 206 + 40 * fbm(u, v, 12, 3, 4, 5); return [0, 1, 2].map((i) => pale * lerp([0.2, 0.25, 0.29][i], 1, clamp(k))) })
   await make("tpl-knot-normal", 2048, 512, (u, v, x, y) => { const [dx, dy] = [((at(x + 1, y) - at(x - 1, y)) * 14) / draft, ((at(x, y + 1) - at(x, y - 1)) * 14) / draft]; const l = Math.hypot(dx, dy, 1); return [(-dx / l) * 127.5 + 127.5, (dy / l) * 127.5 + 127.5, (1 / l) * 127.5 + 127.5] }, 94)
+}
+
+// The temple's own signs: bows, eyes, branches and waves strung on staves. None of them belongs to any alphabet. Each is a list
+// of strokes, a sign's own height tall. They are cut with a chisel and run with silver: a bright floor between two sloping walls.
+const TAU = Math.PI * 2
+const arc = (x, h, R, a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = lerp(a, b, i / n) * TAU; return [x + Math.cos(t) * R, h + Math.sin(t) * R] })
+const ringed = (x, h, R) => arc(x, h, R, 0, 1, 28)
+const RUNES = [
+  // A bough with its leaves, under a moon.
+  [[[0, 0], [0, 0.62]], [[-0.27, 0.42], [-0.12, 0.2], [0, 0.12]], [[0.27, 0.42], [0.12, 0.2], [0, 0.12]], [[-0.22, 0.66], [-0.1, 0.48], [0, 0.4]], [[0.22, 0.66], [0.1, 0.48], [0, 0.4]], ringed(0, 0.86, 0.14)],
+  // An eye on a barbed staff.
+  [arc(0, 0.46, 0.36, 0.13, 0.37), arc(0, 0.96, 0.36, 0.63, 0.87), ringed(0, 0.71, 0.085), [[0, 0.56], [0, 0]], [[-0.16, 0.12], [0, 0.26], [0.16, 0.12]]],
+  // Three waves between two stars.
+  [[[-0.28, 0.34], [-0.14, 0.44], [0, 0.34], [0.14, 0.24], [0.28, 0.34]], [[-0.28, 0.54], [-0.14, 0.64], [0, 0.54], [0.14, 0.44], [0.28, 0.54]], [[-0.28, 0.74], [-0.14, 0.84], [0, 0.74], [0.14, 0.64], [0.28, 0.74]], ringed(0, 0.96, 0.05), ringed(0, 0.1, 0.05)],
+  // A stone in a stone, rooted.
+  [[[0, 1], [0.24, 0.68], [0, 0.36], [-0.24, 0.68], [0, 1]], [[0, 0.82], [0.11, 0.68], [0, 0.54], [-0.11, 0.68], [0, 0.82]], [[0, 0.36], [0, 0.12]], [[-0.24, 0], [0, 0.18], [0.24, 0]]],
+  // A coil with four seeds about it.
+  [Array.from({ length: 49 }, (_, i) => { const t = i / 48; const a = t * TAU * 2 + 0.6; const l = lerp(0.27, 0.05, t); return [Math.cos(a) * l, 0.5 + Math.sin(a) * l] }), ringed(-0.24, 0.9, 0.05), ringed(0.24, 0.9, 0.05), ringed(-0.24, 0.1, 0.05), ringed(0.24, 0.1, 0.05)],
+  // Two bows back to back, a seed between.
+  [arc(-0.4, 0.5, 0.42, -0.16, 0.16), arc(0.4, 0.5, 0.42, 0.34, 0.66), ringed(0, 0.86, 0.075), ringed(0, 0.14, 0.075), [[-0.12, 0.5], [0.12, 0.5]]],
+  // The sun on its stalk.
+  [ringed(0, 0.7, 0.13), ...[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i / 7) * TAU + TAU / 4; return [[Math.cos(a) * 0.19, 0.7 + Math.sin(a) * 0.19], [Math.cos(a) * 0.3, 0.7 + Math.sin(a) * 0.3]] }), [[0, 0.34], [0, 0.04]], arc(0, 0.2, 0.2, 0.58, 0.92)],
+  // A cup of three seeds.
+  [arc(0, 0.76, 0.28, 0.52, 0.98), ringed(-0.13, 0.86, 0.05), ringed(0.13, 0.86, 0.05), ringed(0, 0.96, 0.05), [[0, 0.48], [0, 0]], arc(0, 0.06, 0.2, 0.1, 0.4)],
+  // A gate with a flame in it.
+  [arc(0, 0.62, 0.27, 0, 0.5), [[-0.27, 0.62], [-0.27, 0.1], [-0.16, 0]], [[0.27, 0.62], [0.27, 0.1], [0.16, 0]], [[0, 0.68], [0.1, 0.44], [0, 0.22], [-0.1, 0.44], [0, 0.68]]],
+  // Antlers.
+  [[[0, 0], [0, 0.4]], arc(-0.22, 0.42, 0.22, 0.5, 1), arc(0.22, 0.42, 0.22, 0.5, 1), [[-0.44, 0.42], [-0.34, 0.78]], [[0.44, 0.42], [0.34, 0.78]], [[-0.22, 0.2], [-0.16, 0.62]], [[0.22, 0.2], [0.16, 0.62]], ringed(0, 0.88, 0.09)].map((l) => l.map(([x, h]) => [x * 0.75, h])),
+  // A knot of three rings.
+  [ringed(-0.13, 0.42, 0.16), ringed(0.13, 0.42, 0.16), ringed(0, 0.66, 0.16), [[0, 0.26], [0, 0]], [[-0.14, 0.06], [0.14, 0.06]], [[0, 0.84], [0, 1]]],
+  // Ladder of thorns.
+  [[[-0.08, 0], [0.08, 0.34], [-0.08, 0.66], [0.08, 1]], [[-0.26, 0.24], [0.02, 0.22]], [[-0.02, 0.5], [0.26, 0.5]], [[-0.26, 0.78], [0, 0.8]], ringed(0.2, 0.2, 0.05), ringed(-0.2, 0.52, 0.05)],
+]
+// Red is how much of the spot is silver, green how much of it is cut, blue how bright the cut is there, weighed by the cut. The
+// templeRune finish turns them into metal, light and shade. Four signs across and three down, over a plain line for the rings.
+if (want("runes")) {
+  const [W, H, HALF] = [1024, 1280, 0.045]
+  const pack = (x) => 255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)
+  const px = Buffer.alloc(W * H * 3)
+  const strokes = RUNES.map((sign) => sign.map((pts) => { const long = [0]; for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, long, whole: long.at(-1), ring: Math.hypot(pts[0][0] - pts.at(-1)[0], pts[0][1] - pts.at(-1)[1]) < 1e-4 } }))
+  // What is cut at a point `d` from the middle of a stroke `w` to a side, whose near wall leans the way `lean` points. `soft` is a pixel.
+  const cutAt = (d, w, lean, worn, soft) => {
+    const metal = step(0.86 * w + soft, 0.86 * w - soft, d)
+    const whole = step(1.7 * w + soft, 1.7 * w - soft, d)
+    const wall = lerp(0.1, 0.62, clamp(0.5 - 0.5 * lean[1] - 0.12 * lean[0]))
+    const bright = lerp(0.55, 1.05, clamp(0.6 - 0.5 * lean[1] * Math.min(1, d / w))) * worn
+    return [metal * bright, whole, Math.max(metal, whole) * lerp(wall, bright, metal)]
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const worn = 0.74 + 0.42 * fbm(x / W, y / H, 24, 30, 3, 91)
+    const row = Math.floor(y / 320)
+    let c = [0, 0, 0]
+    // The line is 80 mm of stone across, with 21 mm of silver along the middle of it.
+    if (row === 3) { const q = ((y + 0.5 - 960) / 320 - 0.5) * 0.08; c = cutAt(Math.abs(q), 0.0125, [0, -Math.sign(q) * 0.4], worn, 0.0003) }
+    else {
+      const [X, Y] = [((x + 0.5) % 256) / 256 - 0.5, 1.125 - (((y + 0.5) % 320) / 320) * 1.25]
+      let best = [Infinity, 1, [0, 0]]
+      for (const { pts, long, whole, ring } of strokes[row * 4 + Math.floor(x / 256)]) for (let i = 1; i < pts.length; i++) {
+        const [[ax, ay], [bx, by]] = [pts[i - 1], pts[i]]
+        const [ux, uy] = [bx - ax, by - ay]
+        const t = clamp(((X - ax) * ux + (Y - ay) * uy) / (ux * ux + uy * uy || 1))
+        const [dx, dy] = [X - ax - ux * t, Y - ay - uy * t]
+        const d = Math.hypot(dx, dy)
+        // Drawn to a point where the chisel went in and where it came out.
+        const along = lerp(long[i - 1], long[i], t)
+        const w = HALF * (ring ? 0.92 : lerp(0.5, 1, step(0, 0.1, Math.min(along, whole - along))))
+        if (d / w < best[0] / best[1]) best = [d, w, [dx / (d || 1), dy / (d || 1)]]
+      }
+      c = cutAt(...best, worn, 0.0036)
+    }
+    for (let k = 0; k < 3; k++) px[(y * W + x) * 3 + k] = Math.min(255, Math.round(pack(clamp(c[k]))))
+  }
+  // Kept whole, since squeezing it would run the three into one another.
+  const info = await sharp(px, { raw: { width: W, height: H, channels: 3 } }).resize(W / draft, H / draft).webp({ lossless: true, effort: 6 }).toFile(path.join(out, "tpl-runes.webp"))
+  console.log("tpl-runes", `${info.width}x${info.height}`, info.size)
 }
