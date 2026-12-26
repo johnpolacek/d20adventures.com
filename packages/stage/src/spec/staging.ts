@@ -103,8 +103,9 @@ const groupShot = z
   })
   .strict()
 // A shot on one cast member: `distance` metres away at `angle` degrees off their facing, camera at `height`, looking at `lookHeight`.
+// `ahead` moves what is looked at that many metres in front of where they stand: a drake's head is well ahead of its feet.
 const subjectShot = z
-  .object({ subject: idName, distance: size(100), angle: deg, height: num(0, 100), lookHeight: num(0, 100), fov: num(10, 120), orbit, sweep, label: z.string().max(80).optional() })
+  .object({ subject: idName, distance: size(100), angle: deg, height: num(0, 100), lookHeight: num(0, 100), ahead: num(-20, 20).optional(), fov: num(10, 120), orbit, sweep, label: z.string().max(80).optional() })
   .strict()
 export const stagingShot = z.union([absoluteShot, groupShot, subjectShot])
 export type StagingShot = z.infer<typeof stagingShot>

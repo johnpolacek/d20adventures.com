@@ -1,4 +1,5 @@
 import type { CastMember } from "../figures/standees"
+import { bodiesHide, bodyCrosses, bodyGap, bodyPoints, lensRoom } from "./body"
 import { frameShot, type ResolvedShot } from "./resolve"
 import { inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, viewCost } from "./sight"
 import type { StagingShot } from "./staging"
@@ -47,6 +48,11 @@ const SCALES = [
   [0.35, 0.8],
   [1.3, 0.35],
 ]
+// Farther back still, to get clear of a long figure such as a drake.
+const FAR_SCALES = [
+  [1.7, 0.6],
+  [2.2, 0.9],
+]
 const LIFTS = [
   [0, 0],
   [0.9, 0.4],
@@ -56,6 +62,9 @@ const LIFTS = [
   [-2.7, 1.0],
 ]
 const ROOM_PAD = 0.35
+// Where across the middle of the picture, and up it, a long body is looked for.
+const COVER_X = [-0.6, -0.3, 0, 0.3, 0.6]
+const COVER_Y = [-0.4, 0, 0.4]
 
 // Pulls a candidate camera position inward along the ray from `target` so it stays inside `box` with `pad` wall clearance.
 function pullIntoRoom(target: Position, pos: Position, box: readonly number[], pad = ROOM_PAD): { position: Position; pulled: number } {
@@ -97,12 +106,17 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   if (!figures.length || !sight.bits.length) return { shot: first, moved: false, cost: 0 }
   const c = "subject" in which ? cast.find((m) => m.id === which.subject) : undefined
   const own = new Set("subject" in which ? [which.subject] : "subjects" in which ? which.subjects : [])
-  const seen = ask.seen ?? ((m: CastMember): Seen => ({ x: m.x, z: m.z, y: m.y, height: m.height }))
+  const seen = ask.seen ?? ((m: CastMember): Seen => ({ x: m.x, z: m.z, y: m.y, height: m.height, down: m.down, points: bodyPoints(m) }))
   const all = figures.map(seen)
+  // Those far longer than they are tall. One of them hides people as a wall does, and the lens keeps out of its flanks.
+  const long = cast.filter((m) => m.body && present(m) && !seen(m).down)
+  const named = figures.map((m, i) => ({ id: m.id, seen: all[i] }))
   // A camera put at a point, such as over someone's shoulder, was put there for its picture: it moves only for what
   // hides the people in it, not for who stands where in the frame.
   const placed = "position" in which
-  const extra = placed ? [] : figures.filter((m) => !own.has(m.id)).map(seen)
+  const extra = placed ? (long.length ? all : []) : figures.filter((m) => !own.has(m.id)).map(seen)
+  // Whoever the shot is not on, who would stand in front of those it is.
+  const others = placed ? cast.filter((m) => !m.body && present(m) && !seen(m).down && !figures.includes(m)) : []
   const fov = ask.lens ? ask.lens(first.fov) : first.fov
   const { min, max } = ask.box
   const fit = (p: Position): Position => [0, 1, 2].map((i) => Math.min(max[i], Math.max(min[i], p[i]))) as Position
@@ -138,12 +152,37 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     }
     return score / figures.length
   }
+  // What the cast's own bodies cost a view: people hidden behind someone, and the middle of the picture filled by a long
+  // figure the shot is not on.
+  const bodies = (position: Position) => {
+    let score = others.length ? bodiesHide(others, position, named) * 12 : 0
+    if (!long.length) return score
+    score += bodiesHide(long, position, named) * 24
+    const strangers = long.filter((m) => !figures.includes(m))
+    if (strangers.length) {
+      const [px, py, pz] = position
+      const fwd = [first.target[0] - px, first.target[1] - py, first.target[2] - pz]
+      const reach = Math.hypot(...fwd) || 1
+      const flat = Math.hypot(fwd[0], fwd[2]) || 1
+      const tanY = Math.tan((fov * Math.PI) / 360) * reach
+      let filled = 0
+      for (const a of COVER_X)
+        for (const b of COVER_Y) {
+          const side = a * tanY * ask.aspect
+          const to: Position = [first.target[0] - (fwd[2] / flat) * side, first.target[1] + b * tanY, first.target[2] + (fwd[0] / flat) * side]
+          if (strangers.some((m) => bodyCrosses(m, position, to))) filled++
+        }
+      score += Math.max(0, filled / (COVER_X.length * COVER_Y.length) - 0.2) * 12
+    }
+    return score
+  }
   const lensAt = (position: Position): Lens => ({ position, target: first.target, fov, aspect: ask.aspect })
   // What a camera position costs, or nothing if it will not do at all: on top of someone, or with no elbow room.
   const cost = (position: Position) => {
     const [x, y, z] = position
     if (
       figures.some((f) => {
+        if (f.body) return false
         const minDist = Math.min(1.5, 0.6 + f.height * 0.5, Math.max(0.75, Math.hypot(first.position[0] - f.x, first.position[2] - f.z) - 0.05))
         return Math.hypot(x - f.x, z - f.z) <= minDist
       }) ||
@@ -152,16 +191,17 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
       return undefined
     // Nor inside anyone else's body, below the top of their head: a view of Thalbern on the ground put the lens in the
     // Owlbear standing over him, and the picture was all feathers.
-    if (cast.some((m) => present(m) && !own.has(m.id) && y < (m.y ?? 0) + m.height && Math.hypot(x - m.x, z - m.z) <= 0.35 + m.height * 0.15)) return undefined
+    if (long.some((m) => bodyGap(m, position) < lensRoom(m))) return undefined
+    if (cast.some((m) => present(m) && !m.body && !own.has(m.id) && y < (m.y ?? 0) + m.height && Math.hypot(x - m.x, z - m.z) <= 0.35 + m.height * 0.15)) return undefined
     const lens = lensAt(position)
-    return weigh(viewCost(sight, lens, all), extra.length ? viewCost(sight, lens, extra) : null) + crowding(x, y, z)
+    return weigh(viewCost(sight, lens, all), extra.length ? viewCost(sight, lens, extra) : null) + crowding(x, y, z) + bodies(position)
   }
   // The same of what is really drawn, when something can say.
   const truly = (position: Position) => {
     const lens = lensAt(position)
     const v = ask.truth?.(lens, all)
     if (!v) return undefined
-    return weigh(v, extra.length ? (ask.truth?.(lens, extra) ?? null) : null) + crowding(position[0], position[1], position[2])
+    return weigh(v, extra.length ? (ask.truth?.(lens, extra) ?? null) : null) + crowding(position[0], position[1], position[2]) + bodies(position)
   }
   const [tx, ty, tz] = first.target
   const ox = first.position[0] - tx
@@ -187,7 +227,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
   let least = Number.POSITIVE_INFINITY
   for (const pass of room ? [1, 0] : [0]) {
     const ceiling = room && pass ? room[4] - ROOM_PAD : max[1]
-    for (const [scale, drawn] of SCALES)
+    for (const [scale, drawn] of long.length ? [...SCALES, ...FAR_SCALES] : SCALES)
       for (const [lift, raised] of LIFTS)
         for (const swing of SWINGS) {
           const a = (swing * Math.PI) / 180

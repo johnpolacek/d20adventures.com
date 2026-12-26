@@ -4,6 +4,7 @@ import type { Voice } from "../effects"
 import type { MaskSource } from "../render/character-mask"
 import { served } from "../served"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
+import type { Body } from "../spec/body"
 import type { Pace } from "./gaits"
 import type { FigureSpec } from "./models"
 
@@ -21,6 +22,8 @@ export interface CastMember {
   name: string
   role: string
   height: number
+  // The room a long figure takes up, such as a drake, measured when its model loads. None is a person's.
+  body?: Body
   art: CastArt
   // A rigged 3D figure shown in place of the card while the `figures` flag is on (figures/models.ts).
   figure?: FigureSpec

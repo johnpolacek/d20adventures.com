@@ -11,6 +11,7 @@ import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import { disposePropObject } from "../hand-props"
 import type { MaskSource } from "../render/character-mask"
 import { poseOncePerTick, quietBones, RestingGroup } from "../three-kit"
+import { measureBody } from "../spec/body"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
@@ -589,6 +590,17 @@ export class Models {
     const box = (seat ? null : bind) ?? new THREE.Box3().setFromObject(root, true)
     if (seat || !bind) for (const [i, g] of inHand.entries()) from[i]?.add(g)
     const scale = cast.height / Math.max(box.max.y - box.min.y, 1e-3)
+    // A beast can be far longer than it is tall, and the camera has to keep out of all of it (spec/body.ts).
+    if (!humanoid && !seat) {
+      const at = new THREE.Vector3()
+      const points: [number, number, number][] = []
+      for (const o of meshes)
+        for (let i = 0; i < o.geometry.attributes.position.count; i++) {
+          o.getVertexPosition(i, at).applyMatrix4(o.matrixWorld)
+          points.push([at.x * scale, (at.y - box.min.y) * scale, at.z * scale])
+        }
+      cast.body = measureBody(points, cast.height)
+    }
     if (idle && timing.time > 0) {
       idle.time = timing.time
       mixer.update(0)

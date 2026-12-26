@@ -91,7 +91,9 @@ export function frameShot(s: StagingShot, cast: CastMember[]): ResolvedShot {
   const c = need(s.subject)
   const a = c.ry + s.angle * DEG
   const y = c.y ?? 0
-  return { position: [c.x + Math.sin(a) * s.distance, y + s.height, c.z + Math.cos(a) * s.distance], target: [c.x, y + s.lookHeight, c.z], fov: s.fov, label: s.label }
+  const x = c.x + Math.sin(c.ry) * (s.ahead ?? 0)
+  const z = c.z + Math.cos(c.ry) * (s.ahead ?? 0)
+  return { position: [x + Math.sin(a) * s.distance, y + s.height, z + Math.cos(a) * s.distance], target: [x, y + s.lookHeight, z], fov: s.fov, label: s.label }
 }
 
 // Set shots, then staging shots on top, framed on where the cast stands now.

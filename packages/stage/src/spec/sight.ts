@@ -35,6 +35,8 @@ export interface Seen {
   y?: number
   height: number
   down?: boolean
+  // Where to look for them instead, when they are not shaped as a person is (spec/body.ts).
+  points?: readonly Point3[]
 }
 export interface Lens {
   position: Point3
@@ -328,6 +330,7 @@ export function figurePoints(c: Seen, from: Point3): Point3[] {
   const len = Math.hypot(dx, dz) || 1
   const rx = -dz / len
   const rz = dx / len
+  if (c.points && !c.down) return [...c.points]
   if (c.down) {
     const half = c.height * 0.4
     return [

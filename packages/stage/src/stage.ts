@@ -49,6 +49,7 @@ import { textureMiB } from "./render/texture-memory"
 import { GpuTimer } from "./render/gpu-timer"
 import { skyMaterial, skyRenderOrder } from "./sky"
 import { buildSetGeometry, populateCrowd } from "./spec/build"
+import { bodiesHide, bodyCrosses, bodyGap, bodyPoints } from "./spec/body"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
 import { isAirborneOrSwimTraversal, isLowTraversal, type StageTraversalLeg, traversalElevation, traversalSpeedMultiplier } from "./traversal-motion"
@@ -1238,7 +1239,7 @@ export class Stage {
   // Set and staging shots, framed on where the cast stands now (group and subject shots follow the characters).
   get shots(): Record<string, ResolvedShot> {
     // Hosts ask on every render, and the answer only changes when someone moves or the window changes shape.
-    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.models.kneeling(c.id)},${this.isDown(c.id)}`).join(";")}`
+    const key = `${this.camera.aspect.toFixed(3)}|${this.cast.map((c) => `${c.x.toFixed(2)},${c.z.toFixed(2)},${(c.y ?? 0).toFixed(2)},${c.ry.toFixed(2)},${this.isOnStage(c.id)},${this.isLow(c.id)},${this.models.kneeling(c.id)},${this.isDown(c.id)},${!!c.body}`).join(";")}`
     if (this.shotsFor?.key === key) return this.shotsFor.shots
     const out = resolveShots(this.set, this.staging, this.cast)
     // Named shots on the cast swing clear of trees, walls and cabins like inline ones (see clearView).
@@ -1289,6 +1290,7 @@ export class Stage {
     this.rescue = undefined
     this.models.subjects = on
     this.cam.asked = { which, follow, duration, ease, move, take, planted }
+    this.lensTakenAt = this.castPlaces()
     this.cam.take = take ?? null
     // On a painted set the last take's push is a tighter lens: the new view glides from it, rather than pop wide.
     const pushed = this.pushZoom()
@@ -1362,9 +1364,12 @@ export class Stage {
   // Someone who walks into the lens after a shot is taken, as the Owlbear did coming to stand over a fallen Thalbern,
   // fills the picture with feathers. Four times a second the camera checks, and if anyone standing is inside the round
   // of their body it takes its last shot again from where they now are: the view swings clear of them (spec/view.ts).
+  // So it does when a long figure, such as a drake, has come to rest between it and those the shot is on.
   // Not while a glide runs or a painted tripod holds the view, and at most once a second and a half.
   private lensCheck = 0
   private lensRetook = 0
+  // Where everyone stood when the last shot was taken.
+  private lensTakenAt = ""
   private keepLensClear(dt: number) {
     this.lensCheck += dt
     if (this.lensCheck < 0.25 || this.cam.transition || this.cam.driving || this.painted?.on || !this.cam.asked) return
@@ -1372,16 +1377,38 @@ export class Stage {
     const now = performance.now()
     if (now - this.lensRetook < 1500) return
     const p = this.camera.position
-    const inside = this.cast.some((m) => this.isOnStage(m.id) && !this.isDown(m.id) && p.y < (m.y ?? 0) + m.height && Math.hypot(p.x - m.x, p.z - m.z) < 0.35 + m.height * 0.15)
-    if (!inside) return
+    const at = [p.x, p.y, p.z] as const
+    const inside = this.cast.some((m) => this.isOnStage(m.id) && !this.isDown(m.id) && (m.body ? bodyGap(m, at) < 0.4 : p.y < (m.y ?? 0) + m.height && Math.hypot(p.x - m.x, p.z - m.z) < 0.35 + m.height * 0.15))
+    // Only once anyone has moved since, or a view with no better one would be taken over and over.
+    const behind = !inside && !this.moves.size && this.lensTakenAt !== this.castPlaces() && this.behindBody(p)
+    if (!inside && !behind) return
     this.lensRetook = now
     const { which, follow, duration, ease, move, take, planted } = this.cam.asked
     this.shot(which, { follow, duration, ease, move, take, planted })
   }
+  private castPlaces() {
+    return this.cast.map((m) => `${m.x.toFixed(1)},${m.z.toFixed(1)},${m.ry.toFixed(1)},${this.isOnStage(m.id)},${!!m.body}`).join(";")
+  }
+  // Those far longer than they are tall, on their feet (spec/body.ts).
+  private longBodies() {
+    return this.cast.filter((m) => m.body && this.isOnStage(m.id) && !this.isDown(m.id))
+  }
+  // Whether a long figure stands between a point and those the shot is on.
+  private behindBody(from: THREE.Vector3) {
+    const long = this.longBodies()
+    if (!long.length) return false
+    const figures = this.cast.filter((m) => this.cam.framed.has(m.id) && this.isOnStage(m.id))
+    return bodiesHide(long, [from.x, from.y, from.z], figures.map((m) => ({ id: m.id, seen: this.seenAs(m) }))) > 0.35
+  }
+  // Whether the lens may stand at a point as it moves: nothing solid there, and no long figure's flank.
+  private lensFree(p: THREE.Vector3) {
+    return roomAt(this.sight, p.x, p.y, p.z) && this.longBodies().every((m) => bodyGap(m, [p.x, p.y, p.z]) >= 0.6)
+  }
   // Whether the straight line from `from` to `to` passes through anyone on stage standing: inside the round of their
   // body, below the top of their head. Its two ends are left out, which the shot itself answers for.
   private throughSomeone(from: THREE.Vector3, to: THREE.Vector3) {
-    const people = this.cast.filter((m) => this.isOnStage(m.id) && !this.isDown(m.id))
+    if (this.longBodies().some((m) => bodyCrosses(m, [from.x, from.y, from.z], [to.x, to.y, to.z], 0.4))) return true
+    const people = this.cast.filter((m) => !m.body && this.isOnStage(m.id) && !this.isDown(m.id))
     for (let i = 1; i < 12; i++) {
       const t = i / 12
       const x = from.x + (to.x - from.x) * t
@@ -1817,7 +1844,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const next = this.scratchA.copy(p).addScaledVector(this.scratchB.subVectors(t, p), (m.push ?? 0) * d)
     next.y += (m.rise ?? 0) * d
     // Never through what it looks at, nor below the ground.
-    if (next.distanceTo(t) < 0.6 || next.y < 0.25 || !roomAt(this.sight, next.x, next.y, next.z)) {
+    if (next.distanceTo(t) < 0.6 || next.y < 0.25 || !this.lensFree(next)) {
       this.cam.takeMove = { ...m, push: 0, rise: 0 }
       return
     }
@@ -2295,7 +2322,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
       // Where going along would walk the camera into a trunk or a wall, it stays and turns after them instead.
       const next = (tr ? tr.to.pos : this.camera.position).clone().add(d)
-      const along = roomAt(this.sight, next.x, next.y, next.z)
+      const along = this.lensFree(next)
       if (along) this.camera.position.add(d)
       this.controls?.target.add(d)
       if (tr) {
@@ -2319,7 +2346,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return this.models.kneeling(id) ? KNEEL_LOW : this.isLow(id) ? LOW : 1
   }
   // A cast member as the sight test sees them: where they stand and how much of them there is to hide.
-  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: m.height * this.stanceScale(m.id), down: this.isDown(m.id) })
+  private seenAs = (m: CastMember) => ({ x: m.x, z: m.z, y: m.y, height: m.height * this.stanceScale(m.id), down: this.isDown(m.id), points: bodyPoints(m) })
   // A shot on one person, brought down with them when they crouch or kneel. Every shot on someone is sized for them standing, so
   // a close-up of Thalbern hidden behind cover looked level over the top of his head, at where his face would be.
   private crouched(s: StagingShot): StagingShot {
@@ -2343,7 +2370,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!figures.length) return false
     const lens = { position: [from.x, from.y, from.z] as const, target: [target.x, target.y, target.z] as const, fov: this.cam.activeFov ? this.lens(this.cam.activeFov) : this.camera.fov, aspect: this.camera.aspect }
     const v = viewCost(this.sight, lens, figures.map(this.seenAs))
-    return v.hidden > 0.2 || v.out > 0.3 || v.cover > 0.3
+    return v.hidden > 0.2 || v.out > 0.3 || v.cover > 0.3 || this.behindBody(from)
   }
   // A slow move round what the camera looks at, level, at the shot's pace. A painted set cannot: its camera stands on
   // a painted point. During a shot's ease in, the point it eases to moves round as well.
@@ -2367,7 +2394,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const turn = (pos: THREE.Vector3, about: THREE.Vector3) => {
       const next = pos.clone().sub(about).applyAxisAngle(V(0, 1, 0), a).add(about)
       // The move ends short of a trunk or a wall, and short of putting one between the lens and its subjects.
-      if (!roomAt(this.sight, next.x, next.y, next.z) || (this.hides(next, about) && !this.hides(pos, about))) {
+      if (!this.lensFree(next) || (this.hides(next, about) && !this.hides(pos, about))) {
         this.cam.circling = 0
         this.cam.clearPanning()
       } else pos.copy(next)

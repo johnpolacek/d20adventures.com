@@ -9,6 +9,7 @@ import { createRand } from "@d20/stage/kit/rng"
 import { createShared } from "@d20/stage/materials/atmosphere"
 import { createMaterialLibrary } from "@d20/stage/materials/library"
 import { SETS, STAGINGS } from "@d20/stage/sets"
+import { bodiesHide, bodyGap, bodyPoints, measureBody } from "@d20/stage/spec/body"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { resolveCast } from "@d20/stage/spec/resolve"
 import { auditShotSightline, buildSight, inRoom, roomAt, roomContaining, viewCost } from "@d20/stage/spec/sight"
@@ -49,6 +50,38 @@ const check = (name: string, fn: () => void) => {
   console.log(`ok ${name}`)
 }
 
+check("no fight is shot from inside a drake or through it", () => {
+  // Nine metres from nose to tail and three tall, its neck and head over its front feet: the forest drake.
+  const body = measureBody([-4.4, -3.5, -2.6, -1.7, -0.7, 0.2, 1.1, 2, 2.9, 4.4].flatMap((z) => [-0.7, 0.7].flatMap((x) => [[x, z > 3 ? 2.2 : 0.9, z], [x, z > 2 ? 2.9 : 2, z]] as const)), 3)!
+  assert.ok(body, "a drake is long")
+  assert.equal(measureBody([[-0.4, 0, -0.2], [0.4, 1.8, 0.2]], 1.8), undefined, "a person is not")
+  const open = buildSight([], {}, [-30, -30, 30, 30])
+  const box = { min: [-30, 0.3, -30], max: [30, 12, 30] }
+  for (const [x, z] of [[0, 6.5], [3, 4], [-3, 1], [2.5, -3], [0, 9]] as const) {
+    const drake = { ...member("drake", 0, 0, 0, 3, "beast"), body }
+    const hero = member("hero", x, z, Math.atan2(-x, -z))
+    const fight = [drake, hero, member("friend", x + 1.5, z + 2, Math.PI)]
+    const moments: Moment[] = [
+      ...(["hit", "miss", "crit", "fumble"] as const).flatMap((outcome): Moment[] => [
+        { kind: "windup", actor: "drake", target: "hero", outcome },
+        { kind: "strike", actor: "hero", target: "drake", outcome },
+        { kind: "strike", actor: "drake", target: "hero", outcome },
+        { kind: "spell", actor: "hero", target: "drake", outcome },
+      ]),
+      { kind: "check", actor: "hero", success: false, natural: 4 },
+      { kind: "spell", actor: "drake", area: true, outcome: "hit" },
+      { kind: "down", victim: "hero" },
+    ]
+    for (const plan of planTakes(moments, `${x}:${z}`)) {
+      const take = compose(plan!, { cast: fight })!
+      const ids = [...("subject" in take.shot ? [take.shot.subject] : []), ...take.follow]
+      const at = clearView({ shot: take.shot, cast: fight, ids, sight: open, box, aspect: 1.78 }).shot.position
+      const seen = fight.filter((c) => ids.includes(c.id)).map((c) => ({ id: c.id, seen: { ...c, points: bodyPoints(c) } }))
+      assert.ok(bodyGap(drake, at) >= 0.9, `${take.label} at ${x},${z} stands ${bodyGap(drake, at).toFixed(2)} m off the drake`)
+      assert.ok(bodiesHide([drake], at, seen) <= 0.3, `${take.label} at ${x},${z} looks through the drake`)
+    }
+  }
+})
 check("a crit cuts in and lands hard", () => {
   const t = shoot({ kind: "strike", actor: "hero", target: "foe", outcome: "crit" })
   assert.equal(t.cut, true)

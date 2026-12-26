@@ -1,4 +1,5 @@
 import type { CastMember } from "./figures/standees"
+import { bodiesHide, bodyCrosses, bodyGap, bodyPoints, headOf, lensRoom } from "./spec/body"
 import { frameShot } from "./spec/resolve"
 import type { StagingShot } from "./spec/staging"
 
@@ -180,36 +181,53 @@ const fovFor = (half: number, far: number, max = 70) => clamp((2 * Math.atan(hal
 const big = (c: Pick<CastMember, "height" | "voice">) => c.height >= 2.3 || c.voice !== undefined
 
 type Subject = Extract<StagingShot, { subject: string }>
+// A long figure is looked at some of the way to its head, not over its feet.
+const ahead = (c: Pick<CastMember, "height" | "body">, share: number) => (c.body ? { ahead: headOf(c).ahead * share } : {})
+// Where to look for someone from the side: the neck of a long figure, or where a person stands.
+function aimOf(c: CastMember): { x: number; z: number } {
+  const neck = bodyPoints(c)?.[1]
+  return neck ? { x: neck[0], z: neck[2] } : c
+}
+// Whether a camera stands clear of every long figure's body, and none of them hides any of these people from it.
+function clearOfBodies(at: [number, number, number], people: readonly CastMember[], cast: readonly CastMember[]) {
+  const long = cast.filter((m) => m.body)
+  if (!long.length) return true
+  if (long.some((m) => bodyGap(m, at) < lensRoom(m))) return false
+  return bodiesHide(long, at, people.map((m) => ({ id: m.id, seen: { ...m, points: bodyPoints(m) } }))) < 0.2
+}
 // The size of shot on one person, scaled by how tall they are. `side` swings it off their face, `low` and `high` put
 // the lens below their eyes or above their head.
 function on(c: CastMember, size: "extreme" | "close" | "medium" | "wide", side: number, angle = 22, lens?: number): Subject {
   const h = c.height
+  const head = headOf(c)
   // A close shot sized for a person shows only the crown of a beast's head. A big one is framed from the shoulders up
   // instead, from a little below, so its face and eyes fill the frame.
   if (big(c) && (size === "extreme" || size === "close")) {
-    const look = h * 0.74
+    const look = c.body ? head.up : h * 0.74
     const distance = clamp(h * (size === "extreme" ? 1.15 : 1.45), 2.6, 9)
-    return { subject: c.id, distance, angle: side * angle, height: h * 0.6, lookHeight: look, fov: fovFor(h * (size === "extreme" ? 0.24 : 0.32), distance) }
+    return { subject: c.id, distance, angle: side * angle, height: c.body ? head.up * 0.85 : h * 0.6, lookHeight: look, ...ahead(c, 1), fov: fovFor(h * (size === "extreme" ? 0.24 : 0.32), distance) }
   }
   if (size === "extreme") return { subject: c.id, distance: clamp(h * 0.62, 0.9, 3), angle: side * angle * 0.7, height: h * 0.9, lookHeight: h * 0.9, fov: lens ?? 28 }
   if (size === "close") return { subject: c.id, distance: clamp(h * 0.95, 1.3, 4), angle: side * angle, height: h * 0.88, lookHeight: h * 0.86, fov: lens ?? 32 }
-  if (size === "medium") return { subject: c.id, distance: clamp(h * 2.1, 2.6, 7), angle: side * angle, height: h * 0.95, lookHeight: h * 0.66, fov: lens ?? 40 }
+  if (size === "medium") return { subject: c.id, distance: clamp(h * 2.1, 2.6, 7), angle: side * angle, height: h * 0.95, lookHeight: h * 0.66, ...ahead(c, 0.6), fov: lens ?? 40 }
   return { subject: c.id, distance: clamp(h * 3.6 + 2, 5, 16), angle: side * angle, height: h * 1.25, lookHeight: h * 0.5, fov: lens ?? 48 }
 }
 // A speaker's view, framed for a person. Someone much taller stands farther off and is looked at higher up, so the
 // whole of them is in the frame: framed as a person, the owlbear's head went off the top.
-export function speakerShot(c: Pick<CastMember, "id" | "height" | "voice">, shot: Omit<Subject, "subject">): Subject {
+export function speakerShot(c: Pick<CastMember, "id" | "height" | "voice" | "body">, shot: Omit<Subject, "subject">): Subject {
   if (!big(c)) return { subject: c.id, ...shot }
   const h = c.height
-  return { ...shot, subject: c.id, distance: clamp(h * 2.2, shot.distance, 12), height: h * 0.55, lookHeight: h * 0.6, fov: Math.max(shot.fov, 45) }
+  return { ...shot, subject: c.id, distance: clamp(h * 2.2, shot.distance, 12), height: h * 0.55, lookHeight: h * 0.6, ...ahead(c, 0.6), fov: Math.max(shot.fov, 45) }
 }
 // From below, looking up: a hero's moment, or a monster's size.
 const low = (c: CastMember, side: number, near = 1.6): Subject => ({
   subject: c.id,
-  distance: clamp(c.height * near, 1.8, 9),
+  // Room for a long neck and the head at the end of it.
+  distance: clamp(c.height * near * (c.body ? 1.4 : 1), 1.8, 9),
   angle: side * 28,
   height: clamp(c.height * 0.22, 0.35, 1.2),
   lookHeight: c.height * 0.78,
+  ...ahead(c, 0.8),
   fov: big(c) ? 52 : 44,
 })
 // From above, looking down on them: someone fallen, failing, or lying in the dirt.
@@ -231,6 +249,7 @@ function inTheWay(at: { x: number; z: number }, to: { x: number; z: number }, sk
   if (len < 0.01) return false
   return cast.some((c) => {
     if (skip.includes(c.id)) return false
+    if (c.body) return bodyCrosses(c, [at.x, 1.4, at.z], [to.x, 1.2, to.z], 0.3)
     const t = ((c.x - at.x) * lx + (c.z - at.z) * lz) / (len * len)
     if (t <= 0.05 || t >= 0.95) return false
     const off = Math.abs((c.x - at.x) * lz - (c.z - at.z) * lx) / len
@@ -240,16 +259,17 @@ function inTheWay(at: { x: number; z: number }, to: { x: number; z: number }, sk
 // Over `from`'s shoulder toward `to`, framed on `to`'s upper body. Null when something solid stands behind `from`, or
 // `from` is too tall to see past.
 function overShoulder(from: CastMember, to: CastMember, side: number, ctx: ComposeContext, tight = true): StagingShot | null {
-  const d = Math.hypot(to.x - from.x, to.z - from.z)
+  const aim = aimOf(to)
+  const d = Math.hypot(aim.x - from.x, aim.z - from.z)
   if (d < 0.4 || d > 16 || from.height > 2.2) return null
-  const dx = (to.x - from.x) / d
-  const dz = (to.z - from.z) / d
+  const dx = (aim.x - from.x) / d
+  const dz = (aim.z - from.z) / d
   const back = tight ? 1.25 : 2.2
   const off = tight ? 0.55 : 0.85
   const at = { x: from.x - dx * back - dz * off * side, z: from.z - dz * back + dx * off * side }
   if (ctx.clear && !ctx.clear(from, at)) return null
   // Someone else standing across the look fills the frame instead: Silas a step in front of Reinhard.
-  if (inTheWay(at, to, [from.id, to.id], ctx.cast)) return null
+  if (inTheWay(at, aim, [from.id, to.id], ctx.cast)) return null
   const fy = from.y ?? 0
   const ty = to.y ?? 0
   const far = d + back
@@ -258,9 +278,10 @@ function overShoulder(from: CastMember, to: CastMember, side: number, ctx: Compo
   const look = big(to) ? to.height * 0.6 : to.height * 0.82
   const shot: { position: [number, number, number]; target: [number, number, number]; fov: number } = {
     position: [at.x, fy + from.height * 1.02, at.z],
-    target: [to.x, ty + look, to.z],
+    target: [aim.x, ty + look, aim.z],
     fov: fovFor(half, far),
   }
+  if (!clearOfBodies(shot.position, [to], ctx.cast)) return null
   if (ctx.sees && !ctx.sees(shot, to.height, [to])) return null
   return shot
 }
@@ -312,6 +333,7 @@ function seized(thief: CastMember, mark: CastMember, side: number, ctx: ComposeC
 // Indoors the wide spot can be through a wall: the other side, then nearer with a wider lens, takes the first spot
 // with nothing solid between it and either of them.
 function profile(a: CastMember, b: CastMember, side: number, ctx?: ComposeContext, spell = false): StagingShot {
+  if (a.body || b.body) return besideBeast(a, b, side, ctx, spell)
   const d = Math.hypot(b.x - a.x, b.z - a.z)
   const mx = (a.x + b.x) / 2
   const mz = (a.z + b.z) / 2
@@ -344,7 +366,35 @@ function profile(a: CastMember, b: CastMember, side: number, ctx?: ComposeContex
   return shot(side, spell ? Math.min(off, 1.8) : off)
 }
 
-const apart = (a: CastMember, b: CastMember) => Math.hypot(b.x - a.x, b.z - a.z)
+// The same of a long figure and whoever it is fighting: its head and shoulders and them, from whichever side its body
+// does not hide them. Straight across the two first, then swung round, then farther back.
+function besideBeast(a: CastMember, b: CastMember, side: number, ctx?: ComposeContext, spell = false): StagingShot {
+  const from = aimOf(a)
+  const to = aimOf(b)
+  const d = Math.hypot(to.x - from.x, to.z - from.z)
+  const across = d > 0.3 ? Math.atan2(to.x - from.x, to.z - from.z) : a.ry
+  const tall = Math.max(a.height, b.height)
+  const y = ((a.y ?? 0) + (b.y ?? 0)) / 2
+  const half = Math.max((d / 2 + 1.4) / 1.6, tall * 0.62) + (spell ? 0.3 : 0)
+  const off = clamp(half * 2.4, 5, 9)
+  const target: [number, number, number] = [(from.x + to.x) / 2, y + tall * 0.45, (from.z + to.z) / 2]
+  const tries = [1, 1.35, 0.8].flatMap((k) =>
+    [90, 65, 115, 40, 140, 20, 160].flatMap((deg) =>
+      [side, -side].map((s) => {
+        const r = across + deg * s * DEG
+        return { position: [target[0] + Math.sin(r) * off * k, y + 1.7, target[2] + Math.cos(r) * off * k] as [number, number, number], target, fov: fovFor(half, off * k, 60) }
+      })
+    )
+  )
+  const open = tries.filter((lens) => clearOfBodies(lens.position, [a, b], ctx?.cast ?? [a, b]))
+  // Anyone else so near the lens would take the picture from the two it is on.
+  const near = (lens: (typeof tries)[number]) => (ctx?.cast ?? []).some((c) => c.id !== a.id && c.id !== b.id && Math.hypot(c.x - lens.position[0], c.z - lens.position[2]) < off * 0.6)
+  open.sort((p, q) => Number(near(p)) - Number(near(q)))
+  return open.find((lens) => !ctx?.sees || ctx.sees(lens, Math.min(a.height, b.height), [from, to])) ?? open[0] ?? tries[0]
+}
+
+// How far apart two people are, to the neck of a long one.
+const apart = (a: CastMember, b: CastMember) => Math.hypot(aimOf(b).x - aimOf(a).x, aimOf(b).z - aimOf(a).z)
 // Two people, one acting on the other: over the actor's shoulder, or past the one acted on at the actor coming at
 // them (the way to see a monster's blow), or side on. Each in turn, as the set allows; the variant swaps the first two.
 function twoShot(actor: CastMember, target: CastMember, side: number, variant: number, ctx: ComposeContext, tight: boolean): StagingShot {
