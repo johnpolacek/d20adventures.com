@@ -73,11 +73,11 @@
       "id": "covenant-cultist",
       "name": "Covenant Cultist",
       "role": "Cultist",
-      "height": 1.68,
+      "height": 1.88,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-portrait.jpg"
+        "front": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-portrait.jpg"
       },
       "at": [-2.8, -16.8],
       "y": 0.22,
@@ -87,11 +87,11 @@
       "id": "covenant-cultist-2",
       "name": "Covenant Zealot",
       "role": "Cultist",
-      "height": 1.68,
+      "height": 1.86,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-cultist-portrait.jpg"
+        "front": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-portrait.jpg"
       },
       "at": [2.8, -16.8],
       "y": 0.22,

@@ -1,0 +1,15 @@
+{
+  "id": "covenant-torchbearer",
+  "name": "Covenant Torchbearer",
+  "role": "Cultist",
+  "cast": [
+    "covenant-cultist"
+  ],
+  "party": false,
+  "height": 1.88,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/covenant-torchbearer/front.webp",
+    "back": "/asset-library/characters/covenant-torchbearer/back.webp"
+  }
+}

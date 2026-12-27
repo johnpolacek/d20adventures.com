@@ -1,0 +1,15 @@
+{
+  "id": "covenant-swordsman",
+  "name": "Covenant Swordsman",
+  "role": "Cultist",
+  "cast": [
+    "covenant-cultist-2"
+  ],
+  "party": false,
+  "height": 1.86,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/covenant-swordsman/front.webp",
+    "back": "/asset-library/characters/covenant-swordsman/back.webp"
+  }
+}

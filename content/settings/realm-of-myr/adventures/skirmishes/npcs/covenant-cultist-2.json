@@ -6,7 +6,7 @@
   "archetype": "Cultist",
   "race": "Human",
   "voice": "fx_masked",
-  "appearance": "A hooded figure in rough dark robes, a black blade in hand.",
+  "appearance": "A big, broad man in a heavy charcoal cloak and a close black hood, his whole face hidden behind a dark wooden mask, split below one eye and mended with iron staples. A dark red sash, and a black-bladed short sword in hand.",
   "behavior": "Fanatical and reckless.",
   "statBlock": "cultist-fanatic"
 }

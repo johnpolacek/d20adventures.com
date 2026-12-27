@@ -43,7 +43,7 @@ Stylized-realistic fantasy: readable painterly forms with physically based mater
 - Blackthorn Clan: Asterian-aligned wealth. Gilt, black and gold, masks, tailored uniforms on servants.
 - Raskov Clan: smugglers. Dock and black-market dressing, oilskin, rope, unmarked crates, lantern light.
 - Valtor Clan and the Church of Valkara: traditionalist Valkaran. Robes in green and undyed wool, oak and antler, stained glass.
-- Covenant of the Cowl: hooded figures in dark undyed cloaks, faces hidden, no visible heraldry.
+- Covenant of the Cowl: a secret society of ordinary, living people, after the original art of Final Confrontation. Close black hoods, heavy charcoal cloaks wound over one shoulder, whole faces hidden behind plain dark wooden masks, black gloves, no visible heraldry. Broad and strong, never gaunt. No robes of monks, and nothing undead or demonic.
 
 ## Light and atmosphere defaults
 

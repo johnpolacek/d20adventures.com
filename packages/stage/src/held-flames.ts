@@ -59,12 +59,13 @@ export class HeldFlames {
       if (!light) continue
       this.borrowed.push(light)
       const t = this.time + h.phase
+      // From over the tip, so it lights the room and does not bleach the face and shoulder beside it.
       light.position.copy(h.cards.position)
-      light.position.y += tall * 0.45
-      light.color.set("#ff9a4d")
+      light.position.y += tall * 1.25
+      light.color.set("#ffa850")
       light.distance = 7
       light.decay = 1.7
-      light.intensity = 5 * h.lit * (0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 6.3 + 1))
+      light.intensity = 3.6 * h.lit * (0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 6.3 + 1))
     }
     for (const [id, h] of this.held)
       if (!seen.has(id)) {

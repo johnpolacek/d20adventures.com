@@ -37,6 +37,7 @@ const castMember = z
     // `turn` are for a figure built from the character's paintings, `walk` plays while they walk, and `env` is how
     // much of a lit room it reflects, `rim` a light along its edges (figures/models.ts says what they do). A figure rigged by the asset library needs
     // no clip names: it plays the written ones. One with clips of its own says when each move `lands`, in seconds.
+    // `flame` is where a torch they carry burns (held-flames.ts).
     figure: z
       .object({
         model: assetUrl,
@@ -53,6 +54,7 @@ const castMember = z
         gaits: z.partialRecord(z.enum(["sneak", "walk", "run", "sprint"]), z.object({ clip: z.string().max(80), speed: num(0.05, 20) }).strict()).optional(),
         moves: z.partialRecord(z.enum([...MOVE_KINDS, "dodge", "reel", "stumble"]), z.string().max(80)).optional(),
         lands: z.record(z.string().max(80), num(0, 10)).optional(),
+        flame: z.object({ bone: z.string().max(80), at: z.tuple([num(-3, 3), num(-3, 3), num(-3, 3)]), height: num(0.05, 2).optional() }).strict().optional(),
         env: num(0, 2).optional(),
         rim: z
           .object({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb"), strength: num(0, 4) })

@@ -6,7 +6,7 @@
   "archetype": "Cultist",
   "race": "Human",
   "voice": "fx_masked",
-  "appearance": "A hooded figure in rough dark robes, one hand raised in prayer.",
+  "appearance": "A big, broad man in a heavy charcoal cloak and a close black hood, his whole face hidden behind a plain dark wooden mask. Only his eyes show. He carries a burning torch and a long knife.",
   "behavior": "Fanatical. Prays aloud while fighting.",
   "statBlock": "cultist-fanatic"
 }

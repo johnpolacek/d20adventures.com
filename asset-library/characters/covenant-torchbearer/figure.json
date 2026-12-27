@@ -1,0 +1,86 @@
+{
+  "id": "covenant-torchbearer",
+  "name": "Covenant Torchbearer",
+  "role": "Cultist",
+  "cast": [
+    "covenant-cultist"
+  ],
+  "party": false,
+  "height": 1.88,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 82997,
+    "cost": 0,
+    "made": "2026-12-26",
+    "built": "2026-12-26"
+  },
+  "rig": {
+    "bones": 52,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.95
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.86
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.4
+    },
+    "flame": {
+      "bone": "LeftHand",
+      "at": [
+        -0.061,
+        -0.086,
+        0.373
+      ]
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 82997,
+      "megabytes": 3.11,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 44399,
+      "megabytes": 1.59,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 8390,
+      "megabytes": 0.61,
+      "texture": 512
+    }
+  ]
+}

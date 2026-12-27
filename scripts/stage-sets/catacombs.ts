@@ -186,8 +186,8 @@ staging(
     eamon([0.8, 8.6], [0, 0]),
     member("covenant-rogue", "A Covenant rogue", "Covenant rogue", 1.78, "covenant-rogue", [-1.9, 0.4], [0, 8]),
     member("covenant-rogue-2", "A Covenant rogue", "Covenant rogue", 1.78, "covenant-rogue", [2.0, 0.9], [0, 8]),
-    member("covenant-cultist", "A Covenant cultist", "Cowl cultist", 1.68, "covenant-cultist", [1.9, -3.4], [1.6, -3.9]),
-    member("covenant-cultist-2", "A Covenant cultist", "Cowl cultist", 1.68, "covenant-cultist", [-1.6, -1.6], [-2.35, -2.2]),
+    member("covenant-cultist", "A Covenant cultist", "Cowl cultist", 1.88, "covenant-torchbearer", [1.9, -3.4], [1.6, -3.9]),
+    member("covenant-cultist-2", "A Covenant cultist", "Cowl cultist", 1.86, "covenant-swordsman", [-1.6, -1.6], [-2.35, -2.2]),
   ],
   {
     party: partyShot(POWDER, [1.2, 1.7, 4.2]),

@@ -24,7 +24,7 @@ const STYLE = ["bram", "garlan-ironfist"]
 
 // A figure to paint the portrait from, when the cutout came first and the portrait must match it.
 const FIGURE: Record<string, string> = {
-  "covenant-cultist": "public/stage/fixtures/welcome-to-kordavos/covenant-cultist-front.webp",
+  "covenant-cultist": "public/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-front.webp",
   "covenant-rogue": "public/stage/fixtures/welcome-to-kordavos/covenant-rogue-front.webp",
   "npcs-1749163978757": "asset-library/characters/reinhard-jerkin/apose-front.png",
 }
@@ -42,7 +42,7 @@ const NOTES: Record<string, string> = {
   silverhand: "Silverhand, a crime lord of the Lower Districts, forties. The hood leaves the upper face in shadow, a thin-lipped smirk, the silver gauntlet raised near his face.",
   "covenant-assassin": "One assassin of the Covenant of the Cowl, the hood deep, a cloth mask over the lower face, only the eyes showing.",
   "covenant-cultist":
-    "One zealot of the Covenant of the Cowl, a gaunt woman of about forty, a thin pale hollow-cheeked face, fervent eyes, soot smudged on her cheeks. A rough patched robe of undyed brown wool with a deep hood pulled up, a rope belt with a pouch of powder and a coil of waxed fuse cord. She cups a small lit taper near her chest. Dim catacomb stone softly behind.",
+    "One masked man of the Covenant of the Cowl, big, broad and heavy-shouldered. A close black wool hood, a heavy charcoal-black cloak wound over his shoulders, his whole face hidden behind a plain, dark, finely grained wooden mask with a straight nose ridge and no mouth. Living human eyes show in the two eye holes, the lids blacked. Warm torchlight on one side of him. Dim catacomb stone softly behind.",
   "covenant-rogue":
     "One agent of the Covenant of the Cowl, a lean quick young man of about twenty-two, clean-shaven, close-cropped dark hair, a sharp youthful face with dark watchful eyes, his face fully visible: the charcoal hood is down on his shoulders and he wears no mask. A bold oxblood-red wool scarf wound at his neck. Close-fitting charcoal-grey leathers with dark straps, a short charcoal cloak, a small hand crossbow in his left hand near his shoulder. Dim catacomb stone softly behind.",
   "warehouse-thug": "One dockside mercenary posing as a warehouse worker, a broken nose, stubble, a sleeveless work tunic.",
