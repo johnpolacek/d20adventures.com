@@ -142,3 +142,28 @@ What did not help: taking away the spots, their shadows, the room's reflections 
 
 - Laying down every surface's depth was a little faster, but its 50 to 76 draws took places from the 3D crowd, and its triangles broke the limit of 2.5 million.
 - A shader Chrome has just built runs about 20% slower than the same one loaded from its cache. A first visit is the slow case: 32 fps in the auction's gallery and 30 at Grendar's stall. Compare two versions with both freshly built, or both cached.
+
+## The muddy ground, cheaper, 2026-12-26
+
+Whole frames in milliseconds on an M3 in Chrome, Ultra, 2880 × 1800 at a fixed resolution. The change was switched off and on in turn on one page, 16 rounds, so another program's load falls on both alike.
+
+| Shot | Before ms | After ms | Share of before |
+| --- | ---: | ---: | ---: |
+| Black market, lane | 121.0 | 53.1 | 0.46 |
+| Black market, party | 91.3 | 54.8 | 0.63 |
+| Ambush, lanes | 71.8 | 26.6 | 0.39 |
+| Waterfront | 99.2 | 51.3 | 0.54 |
+| Grand Square at dawn, party | 59.2 | 40.1 | 0.68 |
+| Grand Square, funeral party | 53.6 | 38.0 | 0.72 |
+
+On High, at 2160 × 1350, the square at dawn went from 18.6 to 13.4, and its party view from 20.9 to 14.3.
+
+1. **The mud was not the cost.** Paving and walls were lit in full and then covered. The mud made each covered pixel dearer. A set with `ground` and a sky now always draws depth first (`render/depth-first.ts`). After that the ground costs about 1 ms, or 1.4 with the litter of the square at dawn.
+2. **Shapes kept till the set is dressed.** The director's camera check draws a set, and so uploads it, before the depth pass has read its corners. The Lower Districts showed no gain until `flush` could `keep` them. `letGo` frees them after.
+3. **The inn goes without.** Its frames were 4 to 14% slower on Ultra, where frames are tightest, and 0 to 8% faster on High. A room hides little of itself.
+4. **Seams.** Where gutter and cobbles lie at one height, a few pixels change. The worst view of nine encounters differs in about 6,000 of 2.9 million, and none of it shows by eye.
+
+Two traps in the timing:
+
+- An unchanged copy of a shader looked 11 ms faster, because three draws a newer material later. Compare an edit with an unchanged copy first.
+- `stage-verify.ts` read 8 fps in the market lane while another browser was drawing 3D. Its rates compare only on a quiet machine.

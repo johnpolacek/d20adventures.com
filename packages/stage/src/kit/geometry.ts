@@ -637,7 +637,8 @@ export class Batch implements Sink {
       add: (geo, material, matrix = null, opts) => this.add(geo, material, matrix ? tmp.multiplyMatrices(frame, matrix) : frame, opts),
     }
   }
-  flush(parent: THREE.Object3D, { cast = true, receive = true } = {}) {
+  // `keep` leaves each mesh's corners on the CPU until `letGo`, for what reads the set once it is dressed.
+  flush(parent: THREE.Object3D, { cast = true, receive = true, keep = false } = {}) {
     const meshes: THREE.Mesh[] = []
     for (const [material, bucket] of this.entries(this.partition?.minVertices)) {
       const count = bucket.count
@@ -660,6 +661,7 @@ export class Batch implements Sink {
       )
       // The CPU copy is not needed once the GPU has it: nothing raycasts or rebuilds the statics.
       for (const a of Object.values(merged.attributes)) (a as THREE.BufferAttribute).onUpload(dropArray)
+      if (keep) kept.set(merged.attributes.position as THREE.BufferAttribute, false)
       const m = new THREE.Mesh(merged, material)
       m.castShadow = cast && !material.userData.noShadow
       m.receiveShadow = receive
@@ -678,8 +680,19 @@ export class Batch implements Sink {
     return meshes
   }
 }
+// Corners still wanted on the CPU, and whether the GPU has them. A camera check can draw a set, and so upload it, long
+// before it is dressed.
+const kept = new WeakMap<THREE.BufferAttribute, boolean>()
 function dropArray(this: THREE.BufferAttribute) {
-  ;(this as unknown as { array: null }).array = null
+  if (kept.has(this)) kept.set(this, true)
+  else (this as unknown as { array: null }).array = null
+}
+/** Nothing more will read this mesh's corners, so they leave the CPU as soon as the GPU has them. */
+export function letGo(mesh: THREE.Mesh) {
+  const corners = mesh.geometry.attributes.position as THREE.BufferAttribute
+  const sent = kept.get(corners)
+  kept.delete(corners)
+  if (sent) dropArray.call(corners)
 }
 
 // Common placements. Cylinders and lathes take their base height, boxes their centre.

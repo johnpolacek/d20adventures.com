@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import * as THREE from "three"
+import { Batch, letGo } from "../kit/geometry"
 import { DepthFirst } from "./depth-first"
 
 const box = new THREE.BoxGeometry()
@@ -63,4 +64,26 @@ void test("the broadest faces are kept, up to the limit, and the smallest things
   assert.equal(d.size, 1)
   assert.ok(0 < fine.renderOrder && fine.renderOrder < wall.renderOrder, "the wall is drawn last")
   assert.equal(batchOf(d).getGeometryRangeAt(0)!.count, 36)
+})
+
+void test("a set drawn before it is dressed still lays its depth, and then its corners leave the CPU", () => {
+  const room = new THREE.Group()
+  const built = (keep: boolean) => {
+    const batch = new Batch()
+    batch.add(box, new THREE.MeshStandardMaterial())
+    const [mesh] = batch.flush(room, { keep })
+    const { position, normal } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>
+    return { mesh, position, normal, draw: () => [position, normal].forEach((a) => a.onUploadCallback()) }
+  }
+  const early = built(true), late = built(true), plain = built(false)
+  early.draw()
+  plain.draw()
+  const d = new DepthFirst(renderer)
+  d.hold(room)
+  assert.equal(d.size, 2)
+  assert.ok(early.position.array && !early.normal.array && !plain.position.array)
+  for (const { mesh } of [early, late]) letGo(mesh)
+  assert.ok(!early.position.array && late.position.array)
+  late.draw()
+  assert.ok(!late.position.array)
 })

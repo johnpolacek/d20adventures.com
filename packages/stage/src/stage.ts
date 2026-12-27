@@ -34,7 +34,7 @@ import { groundEdges } from "./ground-edges"
 import { type GroundScatter, scatterGround } from "./ground-scatter"
 import { CAMERA_NEAREST } from "./kit/camera"
 import { type CameraKeyFilter, type CameraKeyTracker, createCameraKeyTracker } from "./kit/camera-keys"
-import { V } from "./kit/geometry"
+import { letGo, V } from "./kit/geometry"
 import { createRand, hash01, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact, type Limelight } from "./director"
 import { ambient, birds, buoyancy, type Disposable, dust, embers, type Layer, type LifeUpdate, land, rain, smoke, swayed } from "./life"
@@ -799,9 +799,9 @@ export class Stage {
     this.sight = built.sight
     this.solids = built.footprints.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.top === undefined && f.hw * f.hd >= 1.5))
     this.doors = doorways(built.anchors)
-    this.statics = built.batch.flush(this.world)
+    this.statics = built.batch.flush(this.world, { keep: true })
     for (const boat of built.boats) {
-      const meshes = boat.batch.flush(this.world)
+      const meshes = boat.batch.flush(this.world, { keep: true })
       this.statics.push(...meshes)
       this.boats.push(buoyancy(meshes, boat.pivot, boat.skiff))
       for (const mesh of meshes) this.shadowCache.addMovingRoot(mesh)
@@ -1240,7 +1240,11 @@ export class Stage {
       this.capsuleShadows.patchTree(this.scene)
     }
     this.steadyShadows.steady(this.scene)
-    if (this.scene.userData.depthFirst) (this.pipeline.depthFirst ??= new DepthFirst(this.renderer)).hold(this.scene)
+    // Mud and splash make the paving and the walls dear to light, so a street with them lights only what shows. A room
+    // under a roof hides too little of itself to pay for the depth.
+    const street = this.shared.ground && this.set.atmosphere.hemisphere.intensity > 0
+    if (this.scene.userData.depthFirst || street) (this.pipeline.depthFirst ??= new DepthFirst(this.renderer)).hold(this.scene)
+    this.statics.forEach(letGo)
     if (this.mirror) {
       const noMirror: THREE.Object3D[] = []
       this.scene.traverse((obj) => {
@@ -1723,14 +1727,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   get storyLighting(): StoryLightingState | null {
     return this.storyState
   }
-  // Undoes the previous frame's story exposure multiplier before room lighting or looks write base exposure.
-  private unstoryExposure() {
-    if (this.storyExposureScale === 1) return
-    this.renderer.toneMappingExposure /= this.storyExposureScale
   // The time of day this set shows once the story's clock reads so many seconds.
   phaseAt(clockSeconds: number): TimePhase {
     return phaseAt(this.set.atmosphere, clockSeconds)
   }
+  // Undoes the previous frame's story exposure multiplier before room lighting or looks write base exposure.
+  private unstoryExposure() {
+    if (this.storyExposureScale === 1) return
+    this.renderer.toneMappingExposure /= this.storyExposureScale
     this.storyExposureScale = 1
   }
   private updateStoryLighting(dt: number) {
