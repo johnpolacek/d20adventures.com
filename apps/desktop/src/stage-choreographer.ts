@@ -199,6 +199,13 @@ export type ChoreographerCallbacks = {
   onProwlingChange: (key: string, active: boolean) => void
   onHandedOver: () => void
   onActiveShotChange: (shot: string | null) => void
+  onCombatContact?: (event: {
+    effectKey: string
+    castId?: string
+    miss: boolean
+    blocked?: boolean | "ward"
+    outcome?: "crit" | "fumble"
+  }) => void
   onError: (message: string) => void
   logShot?: (turnId: string | undefined, paragraph: number, label: string, cut: boolean) => void
   traceLine?: (line: string) => void
@@ -1560,6 +1567,17 @@ export class StageChoreographer {
                 if (signal.aborted || this.disposed) return
                 if (!miss && injured.delete(id)) this.stage.react(id, "struck")
                 this.fallOnContact(id, snap)
+                this.callbacks.onCombatContact?.({ effectKey: key, castId: id, miss: false, blocked, outcome })
+              },
+              onMiss: () => {
+                if (signal.aborted || this.disposed) return
+                this.callbacks.onCombatContact?.({
+                  effectKey: key,
+                  castId: typeof to === "string" ? to : undefined,
+                  miss: true,
+                  blocked,
+                  outcome,
+                })
               },
             })
           }

@@ -6,8 +6,9 @@ import { Button } from "@d20/ui/button"
 import { X } from "@d20/ui/pen-icons"
 import { stopBus } from "@d20/ui/sound/engine"
 import { effectSound } from "@d20/ui/sound/fx"
-import { useEffect, useEffectEvent, useRef, useState } from "react"
-import { readAim, canAim, previewAim, previewMagic, secondTarget, type AimPoint, castPreview, combatFields, combatOutcome, combatScene, combatScenes, type CombatOutcome } from "../combat"
+import { CombatCallouts, type CombatCalloutItem } from "@d20/ui/stage/combat-callouts"
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
+import { readAim, canAim, previewAim, previewCalloutsFor, previewMagic, secondTarget, type AimPoint, castPreview, combatFields, combatOutcome, combatScene, combatScenes, type CombatOutcome } from "../combat"
 import { effectCard, spellCoverage, weaponCards, type EffectCard } from "../effects"
 import type { Fields } from "../types"
 import { effectTiers, usePreviewSound } from "./effects-room"
@@ -80,6 +81,26 @@ export function CombatRoom({
   const [aim, setAim] = useState<AimPoint | undefined>(() => readAim(params.aim))
   const initialAim = useRef({ scene, card, reverse })
   const [dismissed, setDismissed] = useState(false)
+  const [callouts, setCallouts] = useState<CombatCalloutItem[]>([])
+  const calloutSeq = useRef(0)
+  const expireCallout = useCallback((id: string) => {
+    setCallouts((was) => (was.some((c) => c.id === id) ? was.filter((c) => c.id !== id) : was))
+  }, [])
+  const pushCallouts = useCallback((targetId: string, list: ReturnType<typeof previewCalloutsFor>) => {
+    if (!list.length) return
+    const now = performance.now()
+    const next: CombatCalloutItem[] = list.map((item, i) => ({
+      id: `preview:${++calloutSeq.current}`,
+      targetId,
+      text: item.text,
+      ...(item.tag ? { tag: item.tag } : {}),
+      tone: item.tone,
+      kind: item.kind,
+      createdAt: now,
+      ...(i > 0 ? { delayMs: i * 130 } : {}),
+    }))
+    setCallouts((was) => [...was.slice(-10), ...next])
+  }, [])
   const melee = !!card.weapon && card.kind !== "arrow"
   const list = card.weapon ? weaponCards : sequence.includes(card) ? sequence : allSpells
   const index = list.indexOf(card)
@@ -145,6 +166,12 @@ export function CombatRoom({
 
   useEffect(() => {
     if (!live) return
+    live.stage.setTurn(caster)
+    return () => live.stage.setTurn(null)
+  }, [live, caster])
+
+  useEffect(() => {
+    if (!live) return
     return live.arrange(live.stage, scene, melee, split)
   }, [live, scene, melee, split])
 
@@ -198,7 +225,24 @@ export function CombatRoom({
         setDismissed(false)
         const point = canAim(card) ? aim ?? previewAim(stage, caster, target, card.signature?.motion === "wall" ? 0.5 : 0.76) : undefined
         const magic = previewMagic(stage, card, caster, target, point)
-        await castPreview(stage, card, caster, target, outcome, { point, split, cinematic, magic })
+        const previewItems = previewCalloutsFor(card, outcome)
+        const popped = new Set<string>()
+        await castPreview(stage, card, caster, target, outcome, {
+          point,
+          split,
+          cinematic,
+          magic,
+          onContact: (id) => {
+            if (cancelled || popped.has(id)) return
+            popped.add(id)
+            pushCallouts(id, previewItems)
+          },
+          onMiss: () => {
+            if (cancelled || popped.has(target)) return
+            popped.add(target)
+            pushCallouts(target, previewItems)
+          },
+        })
         if (!cancelled && options().loop)
           timer = window.setTimeout(() => {
             if (options().loop) void play()
@@ -229,10 +273,12 @@ export function CombatRoom({
       window.clearTimeout(timer)
       removeEventListener("keydown", key)
       stage.clearEffects()
+      stage.clearAftermath()
       stage.setMagic([])
+      setCallouts([])
       if (outcome === "fall") stage.setDown(target, false, true)
     }
-  }, [live, card, caster, target, outcome, replay, aim, split, cinematic])
+  }, [live, card, caster, target, outcome, replay, aim, split, cinematic, pushCallouts])
 
   const name = (id: string) => live?.stage.cast.find((c) => c.id === id)?.name
   const destination = direction?.aim === "self" ? "Self" : canAim(card) ? "Tap ground to aim"
@@ -248,6 +294,9 @@ export function CombatRoom({
     <div className="up-combat up-lib-dark">
       <div className="up-combat-stage">
         <div className="absolute inset-0" ref={host} />
+        {live && callouts.length > 0 && (
+          <CombatCallouts items={callouts} anchor={(id) => live.stage.project(id)} onExpire={expireCallout} />
+        )}
         {status && (
           <div className="up-combat-status" role={failed ? "alert" : "status"}>
             {status}
@@ -367,7 +416,9 @@ export function CombatRoom({
           {direction?.lingering && <Button variant="plain" className="up-lib-pill" disabled={!live || dismissed} onClick={() => {
             setLoop(false)
             live?.stage.clearEffects()
+            live?.stage.clearAftermath()
             live?.stage.setMagic([])
+            setCallouts([])
             setDismissed(true)
           }}>Dismiss</Button>}
         </div>

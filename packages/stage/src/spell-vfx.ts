@@ -2484,3 +2484,208 @@ export function createSpellWarmup(): WarmupPack {
     },
   }
 }
+
+// ── 10. Reusable Transient Impact Light Pool (zero per-cast shader recompile) ─────────────────────────────────────────
+// Drives the pre-allocated PointLight on Effects (plus any idle pre-allocated story light slots supplied by Stage)
+// so hits, deflections, and spell impacts burst at the contact point and decay smoothly over 0.35–0.8s.
+
+export type ImpactLightKind = Element | "steel" | "blood" | "ward"
+
+export interface ImpactLightProfile {
+  color: string
+  peak: number
+  distance: number
+  decay: number
+  duration: number
+}
+
+export const IMPACT_LIGHT_PROFILES: Readonly<Record<ImpactLightKind, ImpactLightProfile>> = {
+  fire: { color: "#ff7e29", peak: 18, distance: 13.5, decay: 1.5, duration: 0.72 },
+  frost: { color: "#8ad8ff", peak: 14, distance: 11.5, decay: 1.55, duration: 0.62 },
+  lightning: { color: "#cfe2ff", peak: 22, distance: 14.5, decay: 1.45, duration: 0.42 },
+  radiant: { color: "#ffe082", peak: 20, distance: 14.5, decay: 1.45, duration: 0.78 },
+  nature: { color: "#84e362", peak: 12, distance: 10.5, decay: 1.55, duration: 0.62 },
+  shadow: { color: "#9c66e8", peak: 11, distance: 10, decay: 1.6, duration: 0.56 },
+  arcane: { color: "#ba8cff", peak: 15, distance: 11.5, decay: 1.55, duration: 0.58 },
+  steel: { color: "#ffdfaa", peak: 9.5, distance: 8.5, decay: 1.65, duration: 0.36 },
+  blood: { color: "#ff6642", peak: 10.5, distance: 9, decay: 1.6, duration: 0.44 },
+  ward: { color: "#98c8ff", peak: 13, distance: 9.5, decay: 1.55, duration: 0.46 },
+}
+
+export interface ImpactLightBurstOptions {
+  at: THREE.Vector3
+  kind?: ImpactLightKind
+  color?: string
+  peak?: number
+  distance?: number
+  decay?: number
+  duration?: number
+  scale?: number
+}
+
+interface ActiveImpactBurst {
+  at: THREE.Vector3
+  color: THREE.Color
+  peak: number
+  distance: number
+  decay: number
+  duration: number
+  age: number
+}
+
+interface AmbientLampSlot {
+  at: THREE.Vector3
+  color: THREE.Color
+  intensity: number
+  distance: number
+  decay: number
+}
+
+const MAX_IMPACT_BURSTS = 6
+const DEFAULT_LIGHT_DISTANCE = 9
+const DEFAULT_LIGHT_DECAY = 1.6
+
+/** Smooth fast-attack, exponential-ease-out envelope over [0, duration] (0 outside). */
+export function impactLightEnvelope(age: number, duration: number): number {
+  if (duration <= 0 || age < 0 || age >= duration) return 0
+  const u = age / duration
+  const attack = THREE.MathUtils.clamp(age / 0.025, 0.42, 1)
+  const tail = (1 - u) * (1 - u) * Math.exp(-u * 1.35)
+  return attack * tail
+}
+
+export class ImpactLightPool {
+  private bursts: ActiveImpactBurst[] = []
+  private readonly borrowed: THREE.PointLight[] = []
+  private ambient: AmbientLampSlot | null = null
+
+  constructor(private readonly primary: THREE.PointLight) {}
+
+  get active(): boolean {
+    return this.bursts.length > 0
+  }
+
+  get burstCount(): number {
+    return this.bursts.length
+  }
+
+  /** Queues a pooled transient impact burst at world coordinates `at` lasting 0.35–0.8s. */
+  burst(opts: ImpactLightBurstOptions) {
+    const profile = IMPACT_LIGHT_PROFILES[opts.kind ?? "arcane"]
+    const scale = Math.max(0.1, opts.scale ?? 1)
+    const duration = THREE.MathUtils.clamp(opts.duration ?? profile.duration, 0.35, 0.8)
+    const entry: ActiveImpactBurst = {
+      at: opts.at.clone(),
+      color: new THREE.Color(opts.color ?? profile.color),
+      peak: (opts.peak ?? profile.peak) * scale,
+      distance: opts.distance ?? profile.distance,
+      decay: opts.decay ?? profile.decay,
+      duration,
+      age: 0,
+    }
+    if (this.bursts.length >= MAX_IMPACT_BURSTS) {
+      this.bursts.shift()
+    }
+    this.bursts.push(entry)
+    // Apply immediately so the contact frame flashes without waiting an extra tick.
+    const now = entry.peak * impactLightEnvelope(0, entry.duration)
+    if (now >= this.primary.intensity) {
+      this.write(this.primary, entry.at, entry.color, now, entry.distance, entry.decay)
+    }
+  }
+
+  /** Registers the current frame's sustained flight/beam lamp to share the primary PointLight with bursts. */
+  setAmbient(at: THREE.Vector3, color: string, intensity: number, distance = DEFAULT_LIGHT_DISTANCE, decay = DEFAULT_LIGHT_DECAY) {
+    if (intensity <= 0) return
+    if (!this.ambient) {
+      this.ambient = { at: at.clone(), color: new THREE.Color(color), intensity, distance, decay }
+    } else {
+      this.ambient.at.copy(at)
+      this.ambient.color.set(color)
+      this.ambient.intensity = intensity
+      this.ambient.distance = distance
+      this.ambient.decay = decay
+    }
+  }
+
+  clearAmbient() {
+    this.ambient = null
+  }
+
+  /** Returns any borrowed story lights before Stage evaluates story lighting for the next frame. */
+  returnLights() {
+    for (let i = 0; i < this.borrowed.length; i++) this.borrowed[i].intensity = 0
+    this.borrowed.length = 0
+  }
+
+  /** Advances active bursts and assigns them to `primary` plus any idle pre-allocated lights in `extraLights`. */
+  update(dt: number, extraLights?: readonly THREE.PointLight[]) {
+    this.returnLights()
+    const step = Math.max(0, dt)
+    const alive: { burst: ActiveImpactBurst; intensity: number }[] = []
+    for (let i = 0; i < this.bursts.length; i++) {
+      const b = this.bursts[i]
+      b.age += step
+      if (b.age >= b.duration) continue
+      const intensity = b.peak * impactLightEnvelope(b.age, b.duration)
+      if (intensity > 0.01) alive.push({ burst: b, intensity })
+    }
+    this.bursts = alive.map((a) => a.burst)
+    alive.sort((a, b) => b.intensity - a.intensity)
+
+    const top = alive[0]
+    const amb = this.ambient
+    if (top && (!amb || top.intensity >= amb.intensity)) {
+      this.write(this.primary, top.burst.at, top.burst.color, top.intensity, top.burst.distance, top.burst.decay)
+      // Spill secondary concurrent bursts (and any displaced flight lamp) into idle pre-allocated slots.
+      if (extraLights?.length) {
+        for (let i = 1; i < alive.length; i++) {
+          const slot = extraLights.find((l) => l.intensity === 0)
+          if (!slot) break
+          this.borrowed.push(slot)
+          const item = alive[i]
+          this.write(slot, item.burst.at, item.burst.color, item.intensity, item.burst.distance, item.burst.decay)
+        }
+        if (amb) {
+          const slot = extraLights.find((l) => l.intensity === 0)
+          if (slot) {
+            this.borrowed.push(slot)
+            this.write(slot, amb.at, amb.color, amb.intensity, amb.distance, amb.decay)
+          }
+        }
+      }
+    } else if (amb) {
+      this.write(this.primary, amb.at, amb.color, amb.intensity, amb.distance, amb.decay)
+      if (extraLights?.length) {
+        for (let i = 0; i < alive.length; i++) {
+          const slot = extraLights.find((l) => l.intensity === 0)
+          if (!slot) break
+          this.borrowed.push(slot)
+          const item = alive[i]
+          this.write(slot, item.burst.at, item.burst.color, item.intensity, item.burst.distance, item.burst.decay)
+        }
+      }
+    } else {
+      this.primary.intensity = 0
+      this.primary.distance = DEFAULT_LIGHT_DISTANCE
+      this.primary.decay = DEFAULT_LIGHT_DECAY
+    }
+  }
+
+  clear() {
+    this.bursts.length = 0
+    this.ambient = null
+    this.returnLights()
+    this.primary.intensity = 0
+    this.primary.distance = DEFAULT_LIGHT_DISTANCE
+    this.primary.decay = DEFAULT_LIGHT_DECAY
+  }
+
+  private write(light: THREE.PointLight, at: THREE.Vector3, color: THREE.Color, intensity: number, distance: number, decay: number) {
+    light.position.copy(at)
+    light.color.copy(color)
+    light.intensity = intensity
+    light.distance = distance
+    light.decay = decay
+  }
+}

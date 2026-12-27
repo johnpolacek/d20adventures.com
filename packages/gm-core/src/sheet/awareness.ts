@@ -81,7 +81,16 @@ export type TargetFacts = {
    * the hero leaves their reach, and what it asks of the turn: its movement, a Dash, or more than a turn has.
    * `blocked`: no way leads there.
    */
-  approach?: { feet: number; path: Point[]; threats: { name: string; at: Point }[]; needs: "move" | "dash" | "more"; blocked: boolean }
+  approach?: {
+    feet: number
+    path: Point[]
+    threats: { name: string; at: Point }[]
+    needs: "move" | "dash" | "more"
+    blocked: boolean
+    difficultTerrain?: boolean
+    swimming?: boolean
+    climbing?: boolean
+  }
   /** The walk up to strike is not read yet (`walks: false`): the answer may change once it is. */
   pending?: true
   tone: Tone
@@ -165,7 +174,16 @@ function approachOf(hero: Aware, target: Aware, present: readonly Aware[], floor
     if (!moved || !arrives(moved)) continue
     // Who swings as the hero goes: the floor's own reading of that walk.
     const way = movementPreview(floor, hero as FloorMover, moved.at, ANY_DISTANCE, others as FloorCreature[], { fight: true, ...(lighting ? { lighting } : {}) })
-    return { feet: moved.feet, path: moved.path, threats: way.opportunityAttackers.map((t) => ({ name: first(t.name), at: t.leaveAt })), needs, blocked: false }
+    return {
+      feet: moved.feet,
+      path: moved.path,
+      threats: way.opportunityAttackers.map((t) => ({ name: first(t.name), at: t.leaveAt })),
+      needs,
+      blocked: false,
+      ...(way.difficultTerrain ? { difficultTerrain: true } : {}),
+      ...(way.swimming ? { swimming: true } : {}),
+      ...(way.climbing ? { climbing: true } : {}),
+    }
   }
   return { feet: 0, path: [], threats: [], needs: "more", blocked: true }
 }

@@ -354,3 +354,107 @@ test("a shriek animates and sounds the same live creature, never an ambiguous or
   stage.sound("shriek", "b")
   assert.deepEqual(calls, ["a/Roar", "a/shriek", "b/Roar", "b/shriek"])
 })
+
+test("pooled transient impact lights burst at impact coordinates, decay smoothly over 0.35-0.8s, and borrow spare slots without adding lights", async t => {
+  const e = encounter(t)
+  const spare = new PointLight("#ffffff", 0, 12, 1.6)
+  const initialChildren = [...e.effects.group.children]
+
+  // Split Magic Missile hits two distinct targets on the exact same arrival frame.
+  const done = e.stage.effect("bolt", "caster", "guard", "arcane", {
+    ...e.options,
+    darts: ["guard", "scout"],
+  })
+  // Advance to arrival frame (frame 46) with a spare pre-allocated light supplied.
+  for (let i = 0; i < 46; i++) {
+    e.effects.update(1 / 60, [spare])
+    await Promise.resolve()
+  }
+  assert.ok(e.effects.light.intensity > 4, `expected primary impact burst > 4, got ${e.effects.light.intensity}`)
+  assert.ok(spare.intensity > 4, `expected spare pooled light to catch second concurrent impact, got ${spare.intensity}`)
+  // No new lights added to the scene graph (zero per-cast shader recompile).
+  assert.equal(
+    e.effects.group.children.filter((c) => c instanceof PointLight).length,
+    initialChildren.filter((c) => c instanceof PointLight).length
+  )
+
+  const peak = e.effects.light.intensity
+  // Mid-decay (~0.25s later): still smoothly glowing, strictly below peak.
+  for (let i = 0; i < 15; i++) {
+    e.effects.update(1 / 60, [spare])
+    await Promise.resolve()
+  }
+  assert.ok(e.effects.light.intensity > 0 && e.effects.light.intensity < peak)
+
+  // Past 0.8s decay window: all pooled lights return cleanly to zero.
+  for (let i = 0; i < 60; i++) {
+    e.effects.update(1 / 60, [spare])
+    await Promise.resolve()
+  }
+  await done
+  assert.equal(e.effects.light.intensity, 0)
+  assert.equal(spare.intensity, 0)
+  e.checkIdle()
+})
+
+test("fireball and elemental bursts emit tier-scaled lingering aftermath that fades out and disposes cleanly", async t => {
+  const { MagicLayer, AFTERMATH_TIER } = await import("./lasting-magic")
+  const aftermaths: import("./lasting-magic").AftermathSpec[] = []
+  const camera = new PerspectiveCamera()
+  const magic = new MagicLayer(() => undefined, () => 0)
+  const effects = new Effects({
+    camera,
+    hit() {},
+    aftermath: (spec) => {
+      aftermaths.push(spec)
+      magic.addAftermath(spec)
+    },
+  })
+  t.after(() => {
+    magic.clearAftermath()
+    effects.dispose()
+  })
+
+  // High tier Fireball spawns scorch crater + ember bed + 4 smoldering patches + ember particle cloud.
+  magic.setTier("high")
+  const fb = effects.play("burst", { at: new Vector3(0, 1, 0) }, { at: new Vector3(4, 1, 0), floor: 0 }, "fire", undefined, fireball)
+  for (let i = 0; i < 20; i++) effects.update(1 / 60)
+  assert.equal(aftermaths.length, 1)
+  assert.equal(aftermaths[0].element, "fire")
+  assert.equal(aftermaths[0].major, true)
+  assert.equal(magic.aftermathCount, 1)
+  const highRoot = magic.group.children[0]
+  // 1 scorch decal + 1 core bed + 4 sub-patches + 1 ember cloud = 7 children on high tier.
+  assert.equal(highRoot.children.length, 1 + 1 + AFTERMATH_TIER.high.patchCount + 1)
+
+  // Track disposal when aftermath finishes its lifetime.
+  let disposedMats = 0
+  highRoot.traverse((o) => {
+    const mat = (o as Mesh).material as import("three").Material | undefined
+    mat?.addEventListener("dispose", () => disposedMats++)
+  })
+  // Step past full 7.5s lifetime.
+  magic.update(4.0, camera)
+  assert.equal(magic.aftermathCount, 1)
+  magic.update(4.0, camera)
+  assert.equal(magic.aftermathCount, 0)
+  assert.equal(magic.group.children.length, 0)
+  assert.ok(disposedMats >= 7, `expected all aftermath materials disposed, got ${disposedMats}`)
+
+  // Mobile tier caps active aftermath at 2 and omits extra patches & ember clouds.
+  magic.setTier("mobile")
+  magic.addAftermath({ element: "fire", at: [0, 0, 0], major: true })
+  magic.addAftermath({ element: "frost", at: [2, 0, 0], major: false })
+  magic.addAftermath({ element: "radiant", at: [4, 0, 0], major: false })
+  assert.equal(magic.aftermathCount, AFTERMATH_TIER.mobile.maxActive)
+  // Oldest ("fire") was evicted, leaving frost + radiant.
+  assert.deepEqual(
+    magic.group.children.map((c) => c.name),
+    ["aftermath:frost", "aftermath:radiant"]
+  )
+  // Frost on mobile has decal only (no particle cloud).
+  assert.equal(magic.group.children[0].children.length, 1)
+
+  effects.clear()
+  await fb
+})

@@ -194,6 +194,68 @@ function Readout({ target, portrait }: { target: TargetFacts; portrait?: string 
   )
 }
 
+/** Structured readout for a hovered movement path, sourced directly from `awareness.ts` / `takeMove`. */
+export interface PathReadoutView {
+  mode: "Walk" | "Dash" | "Out of reach"
+  distance: string
+  extras: string[]
+  tone: "move" | "far"
+  threatens: boolean
+}
+
+export function formatPathReadout(approach: NonNullable<TargetFacts["approach"]>): PathReadoutView {
+  const mode: PathReadoutView["mode"] = approach.needs === "move" ? "Walk" : approach.needs === "dash" ? "Dash" : "Out of reach"
+  const extras: string[] = []
+  if (approach.difficultTerrain) extras.push("Difficult terrain")
+  if (approach.swimming) extras.push("Swim")
+  if (approach.climbing) extras.push("Climb")
+  if (approach.threats.length === 1) extras.push("Opportunity attack")
+  else if (approach.threats.length > 1) extras.push(`${approach.threats.length} opportunity attacks`)
+  return {
+    mode,
+    distance: `${approach.feet} ft`,
+    extras,
+    tone: approach.needs === "move" ? "move" : "far",
+    threatens: approach.threats.length > 0,
+  }
+}
+
+/** Compact pill paired with a hovered movement path on the floor: "Walk · 25 ft", "Dash · 45 ft · Difficult terrain". */
+export function PathReadout({ approach, className }: { approach: NonNullable<TargetFacts["approach"]>; className?: string }) {
+  const view = formatPathReadout(approach)
+  const tone = TACTICS_TONE[view.tone]
+  return (
+    <div
+      role="status"
+      aria-label={[view.mode, view.distance, ...view.extras].join(", ")}
+      className={cn(
+        "stage-grain inline-flex items-center gap-1.5 rounded-hud border bg-panel/92 px-2.5 py-1 font-sans text-3xs whitespace-nowrap shadow-[0_6px_18px_#000b]",
+        tone.border,
+        className
+      )}
+    >
+      <Boot className={cn("size-3.5", tone.text)} />
+      <span className={cn("font-display font-medium tracking-wide", tone.text)}>{view.mode}</span>
+      <span aria-hidden="true" className="text-muted-foreground">
+        ·
+      </span>
+      <span className="font-mono tabular-nums text-accent-soft">{view.distance}</span>
+      {view.extras.map((extra) => {
+        const isThreat = extra.includes("opportunity") || extra.includes("Opportunity")
+        return (
+          <span key={extra} className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="text-muted-foreground">
+              ·
+            </span>
+            {isThreat && <AlertTriangle className="size-3 shrink-0 text-roll-failure" aria-hidden="true" />}
+            <span className={cn("font-medium tracking-wide", isThreat ? "text-roll-failure" : "text-soft-foreground")}>{extra}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
 /** One line over a figure: who they are and how far, with a mark where the hero's own spell is on them. */
 export function TacticsTag({ target, strong = false, onChoose, onHover }: { target: TargetFacts; strong?: boolean; onChoose?: () => void; onHover?: (over: boolean) => void }) {
   const tone = TACTICS_TONE[target.tone]

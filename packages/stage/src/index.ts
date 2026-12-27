@@ -1,11 +1,11 @@
 // Stageview: the painted 3D encounter stage..
 
 export { DEFAULT_FLAGS, type Flags, TIER_NAMES, TIERS, type TierName } from "./quality"
-export type { LastingMagic } from "./lasting-magic"
+export { AFTERMATH_TIER, type AftermathSpec, type AftermathTierConfig, type LastingMagic } from "./lasting-magic"
 export type { BodyAct, BodyEvent, EffectEvent, EffectKind, Element, PropKind, SoundCue, Voice } from "./effects"
 export { SOUND_CUES } from "./effects"
 export type { FigureCondition } from "./figures/conditions"
-export type { GroundMark, GroundPoint } from "./ground-marks"
+export { UNIT_RING_COLORS, type GroundMark, type GroundPoint, type GroundRingRole } from "./ground-marks"
 export type { Surface } from "./surface"
 export { type Field, type Surface as SdfSurface, surfaceGeometry, surfaceOf } from "./kit/surface"
 export { CAMERA_NEAREST, FULL_FRAME_MM, fovToLens, lensFov, orbitCamera, type OrbitControlsLike, pushCamera } from "./kit/camera"

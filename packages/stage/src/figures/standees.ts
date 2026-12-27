@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createUnitRingMesh, UNIT_RING_COLORS } from "../ground-marks"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import type { Voice } from "../effects"
 import type { MaskSource } from "../render/character-mask"
@@ -315,47 +316,19 @@ class Contacts {
   }
 }
 
-// The turn ring: a hairline indigo rim with a slow ring of square dots just inside it. Added as light, flat on the
-// ground, rim 1.18 across before scaling. Drawn over the floor, never casting shade or taking a pick.
-const TURN_RING_FRAGMENT = /* glsl */ `
-uniform float uTime;
-uniform float uOn;
-uniform vec3 uColor;
-varying vec2 vUv;
-#define PI 3.14159265
-float line(float d, float w) { float aa = fwidth(d) * 1.2; return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
-void main() {
-  vec2 p = (vUv - 0.5) * 2.5;
-  float r = length(p);
-  float ang = atan(p.y, p.x);
-  float rim = line(r - 1.18, 0.0035) * 0.9;
-  float dc = fract((ang - uTime * 0.08) / (2.0 * PI) * 72.0) - 0.5;
-  float sq = max(abs(dc * 2.0 * PI * r / 72.0), abs(r - 1.145));
-  float saa = fwidth(sq);
-  float dots = (1.0 - smoothstep(0.0055 - saa, 0.0055 + saa, sq)) * 0.35;
-  gl_FragColor = vec4(uColor * max(rim, dots) * uOn, 1.0);
-  #include <colorspace_fragment>
-}`
-
+// The active turn ring: ornate glowing gold double mandala ring from ground-marks.ts,
+// rendered flat on the ground with depthWrite: false and renderOrder: 3.
 function turnRing() {
-  const geo = new THREE.PlaneGeometry(2.5, 2.5)
-  geo.rotateX(-Math.PI / 2)
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uColor: { value: new THREE.Color("#8a8cff") } },
-    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: TURN_RING_FRAGMENT,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
+  const ring = createUnitRingMesh({
+    role: "active",
+    radius: 1,
+    color: UNIT_RING_COLORS.active,
+    opacity: 0,
+    name: "turn-ring",
   })
-  const ring = new THREE.Mesh(geo, mat)
-  ring.name = "turn-ring"
+  ring.rotation.x = -Math.PI / 2
   ring.visible = false
-  ring.renderOrder = 1
-  ring.raycast = () => {}
+  ring.renderOrder = 3
   return ring
 }
 
@@ -389,6 +362,8 @@ export class Standees {
   private released = new Set<string>()
   // Whose turn it is: a ring on the ground about their feet. It fades out and in when the turn passes.
   turn: string | null = null
+  // True while TacticsLayer supplies its own active-turn ground ring, so the two never double-draw.
+  suppressTurnRing = false
   private ring = turnRing()
   private ringOn = 0
   private ringAt: string | null = null
@@ -651,7 +626,7 @@ export class Standees {
   }
   // The ring fades off the last actor before it shows on the next, so it never jumps across the ground.
   private updateRing(dt: number) {
-    const want = this.turn && this.items.has(this.turn) && !this.offstage.has(this.turn) ? this.turn : null
+    const want = !this.suppressTurnRing && this.turn && this.items.has(this.turn) && !this.offstage.has(this.turn) ? this.turn : null
     if (this.ringAt !== want) {
       this.ringOn = Math.max(0, this.ringOn - dt * 6)
       if (this.ringOn === 0) this.ringAt = want
@@ -661,11 +636,11 @@ export class Standees {
     if (!s) return
     this.ringT += dt
     const c = s.cast
-    const r = Math.max(0.42, 0.24 + c.height * 0.14)
-    this.ring.position.set(c.x, (c.y ?? 0) + 0.015, c.z)
-    this.ring.scale.setScalar(r * (0.92 + 0.08 * this.ringOn))
+    const r = Math.max(0.56, 0.32 + c.height * 0.16)
+    this.ring.position.set(c.x, (c.y ?? 0) + 0.03, c.z)
+    this.ring.scale.setScalar(r * (0.94 + 0.06 * this.ringOn))
     this.ring.material.uniforms.uTime.value = this.ringT
-    this.ring.material.uniforms.uOn.value = this.ringOn
+    this.ring.material.uniforms.uOn.value = this.ringOn * 0.92
   }
   // Whether a hit at this uv on a cast member's card lands on the painted figure (for picking).
   opaqueAt(id: string, uv: { x: number; y: number }) {

@@ -66,10 +66,68 @@ export function previewMagic(stage: Pick<Stage, "castAt">, card: EffectCard, cas
   return [{ ...spec, bearer: d.aim === "self" ? caster : target }]
 }
 
+export interface PreviewCallout {
+  text: string
+  tag?: string
+  tone: "damage" | "fire" | "cold" | "lightning" | "radiant" | "necrotic" | "poison" | "force" | "heal" | "miss" | "saved" | "condition" | "critical"
+  kind: "number" | "badge" | "status"
+}
+
+const ELEMENT_DAMAGE_LABEL: Record<string, { label: string; tone: PreviewCallout["tone"] }> = {
+  fire: { label: "fire", tone: "fire" },
+  frost: { label: "cold", tone: "cold" },
+  lightning: { label: "lightning", tone: "lightning" },
+  radiant: { label: "radiant", tone: "radiant" },
+  nature: { label: "poison", tone: "poison" },
+  shadow: { label: "necrotic", tone: "necrotic" },
+  arcane: { label: "force", tone: "force" },
+}
+
+/** Realistic preview combat callouts for Asset Library Combat preview (never used for live rules). */
+export function previewCalloutsFor(card: EffectCard, outcome: CombatOutcome): PreviewCallout[] {
+  if (outcome === "miss") return [{ text: "Miss", tone: "miss", kind: "status" }]
+  if (outcome === "block") return [{ text: "Blocked", tone: "miss", kind: "status" }]
+  if (outcome === "ward") return [{ text: "Ward", tone: "miss", kind: "status" }]
+  const direction = spellDirection(card.spell)
+  if (direction && !direction.harmful) {
+    if (card.spell === "cure-wounds" || card.spell === "healing-word" || card.spell === "prayer-of-healing") {
+      return [{ text: "+11", tone: "heal", kind: "number" }]
+    }
+    if (card.spell === "bless") return [{ text: "Blessed", tone: "radiant", kind: "badge" }]
+    return []
+  }
+  const base = card.spell === "fireball" ? 28 : card.spell === "lightning-bolt" ? 24 : card.spell === "magic-missile" ? 11 : card.weapon ? 9 : 14
+  const amount = outcome === "crit" ? Math.round(base * 1.75) : base
+  const elem = card.element ? ELEMENT_DAMAGE_LABEL[card.element] : undefined
+  const out: PreviewCallout[] = [
+    {
+      text: elem ? `-${amount} ${elem.label}` : `-${amount}`,
+      ...(outcome === "crit" ? { tag: "CRIT" } : {}),
+      tone: outcome === "crit" && !elem ? "critical" : (elem?.tone ?? "damage"),
+      kind: "number",
+    },
+  ]
+  if (card.spell === "fireball" || card.spell === "fire-bolt" || card.spell === "burning-hands") {
+    out.push({ text: "Burning", tone: "fire", kind: "badge" })
+  } else if (card.spell === "ray-of-frost") {
+    out.push({ text: "Slowed", tone: "cold", kind: "badge" })
+  } else if (card.spell === "guiding-bolt" || card.spell === "sacred-flame") {
+    out.push({ text: "Radiant", tone: "radiant", kind: "badge" })
+  }
+  return out
+}
+
 type PreviewStage = Pick<Stage, "effect"> & Partial<Pick<Stage, "setMagic" | "setDown" | "castAt">>
 export function castPreview(
   stage: PreviewStage, card: EffectCard, caster: string, target: string, outcome: CombatOutcome,
-  options: { point?: AimPoint; split?: boolean; cinematic?: boolean; magic?: LastingMagic[] } = {}
+  options: {
+    point?: AimPoint
+    split?: boolean
+    cinematic?: boolean
+    magic?: LastingMagic[]
+    onContact?: (id: string) => void
+    onMiss?: () => void
+  } = {}
 ) {
   const direction = spellDirection(card.spell)
   const to = direction?.aim === "self" ? undefined : options.point ?? target
@@ -99,6 +157,8 @@ export function castPreview(
     onRelease: () => stage.setMagic?.(options.magic ?? []),
     onContact: id => {
       if (!miss && outcome === "fall" && id === target) stage.setDown?.(target, true)
+      options.onContact?.(id)
     },
+    onMiss: () => options.onMiss?.(),
   })
 }

@@ -131,3 +131,19 @@ test("the walk up to strike is the move the attack itself makes", () => {
   }
   assert.ok(needs.size >= 2, [...needs].join(" | "))
 })
+
+test("approach surfaces difficultTerrain when the movement path crosses rough ground", () => {
+  const { floor, cast } = fight({ poppen: { position: at(4.2, 5.2) } })
+  const poppen = hero(cast, "poppen")
+  const silas = hero(cast, SILAS)
+  const midX = ((poppen.position?.x ?? 0) + (silas.position?.x ?? 0)) / 2
+  const midY = ((poppen.position?.y ?? 0) + (silas.position?.y ?? 0)) / 2
+  const roughFloor: EncounterFloor = {
+    ...floor,
+    hazards: [...(floor.hazards ?? []), { id: "rubble-1", kind: "rubble", label: "Splintered timber", shape: { kind: "circle", x: midX, y: midY, radius: 10 } }],
+  }
+  const facts = fightFacts({ viewer: poppen, present: cast, floor: roughFloor })
+  const target = of(facts.targets, SILAS)
+  assert.ok(target.approach && !target.approach.blocked)
+  assert.equal(target.approach.difficultTerrain, true)
+})

@@ -133,6 +133,8 @@ import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, 
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
 import { TacticsLayer } from "./tactics-layer"
+import { CombatCallouts, type CombatCalloutItem } from "@d20/ui/stage/combat-callouts"
+import { extractCombatCallouts, type StagedCallout } from "./combat-callouts"
 import { awake, undergroundChanges, wardens } from "./catacombs"
 import { absentGuards, cellarStaff, clanWatch, mansionChanges, staffPresent, watchComes, watchStands } from "./mansion"
 import { loadPlay, loadPronunciations } from "./stage-data"
@@ -1527,6 +1529,86 @@ export function StagePlay(props: {
     () => stageEffects(paragraphs, turn ?? undefined, sentenceOf, props.viewerUserId || perHero ? myHeroes : undefined),
     [paragraphs, turn?._id, turn?.characters, props.viewerUserId, perHero, myHeroes]
   )
+  const paragraphCallouts = useMemo(
+    () => extractCombatCallouts(paragraphs, turn ?? undefined, staged, sentenceOf),
+    [paragraphs, turn?._id, turn?.characters, staged]
+  )
+  const [combatCallouts, setCombatCallouts] = useState<CombatCalloutItem[]>([])
+  const firedCalloutsRef = useRef(new Set<string>())
+  const calloutMetaRef = useRef<{ turnId?: string; paragraph: number; replaySeq: number }>({ paragraph: -1, replaySeq: 0 })
+  const paragraphCalloutsRef = useRef(paragraphCallouts)
+  paragraphCalloutsRef.current = paragraphCallouts
+  const castOfRef = useRef(castOf)
+  castOfRef.current = castOf
+  const stageNowRef = useRef(stage)
+  stageNowRef.current = stage
+  const paragraphNowRef = useRef(paragraph)
+  paragraphNowRef.current = paragraph
+
+  const enqueueCallouts = useCallback((entries: readonly StagedCallout[]) => {
+    const curStage = stageNowRef.current
+    if (!curStage || !entries.length) return
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now()
+    const perTarget = new Map<string, number>()
+    const next: CombatCalloutItem[] = []
+    for (const c of entries) {
+      if (firedCalloutsRef.current.has(c.key)) continue
+      const castId = castOfRef.current(c.target)
+      if (!castId || !curStage.isOnStage(castId)) continue
+      firedCalloutsRef.current.add(c.key)
+      const count = perTarget.get(castId) ?? 0
+      perTarget.set(castId, count + 1)
+      next.push({
+        id: `${c.key}:${Math.round(now)}`,
+        targetId: castId,
+        text: c.text,
+        ...(c.tag ? { tag: c.tag } : {}),
+        tone: c.tone,
+        kind: c.kind,
+        createdAt: now,
+        ...(count > 0 ? { delayMs: count * 130 } : {}),
+      })
+    }
+    if (next.length) setCombatCallouts((was) => [...was.slice(-14), ...next])
+  }, [])
+
+  const expireCallout = useCallback((id: string) => {
+    setCombatCallouts((was) => (was.some((c) => c.id === id) ? was.filter((c) => c.id !== id) : was))
+  }, [])
+
+  const onCombatContactRef = useRef<NonNullable<ConstructorParameters<typeof StageChoreographer>[1]["onCombatContact"]>>(() => {})
+  onCombatContactRef.current = ({ effectKey, castId }) => {
+    const list = paragraphCalloutsRef.current.get(paragraphNowRef.current)
+    if (!list?.length) return
+    const matching = list.filter((c) => {
+      if (c.effectKey !== effectKey || firedCalloutsRef.current.has(c.key)) return false
+      if (!castId) return true
+      return castOfRef.current(c.target) === castId
+    })
+    if (matching.length) enqueueCallouts(matching)
+  }
+
+  // Reset fired callouts on turn switch, rewind, or replay, and trigger standalone (non-effect-bound) beats at their sentence.
+  useEffect(() => {
+    const prev = calloutMetaRef.current
+    if (prev.turnId !== turn?._id || prev.replaySeq !== replaySeq) {
+      firedCalloutsRef.current.clear()
+      setCombatCallouts([])
+    } else if (reading && paragraph < prev.paragraph) {
+      for (const [at, list] of paragraphCallouts) {
+        if (at < paragraph) continue
+        for (const c of list) firedCalloutsRef.current.delete(c.key)
+      }
+      setCombatCallouts([])
+    }
+    calloutMetaRef.current = { turnId: turn?._id, paragraph, replaySeq }
+    if (!reading || !stage) return
+    const list = paragraphCallouts.get(paragraph)
+    if (!list?.length) return
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const ready = list.filter((c) => (!c.effectKey || reduced) && heard >= c.s && !firedCalloutsRef.current.has(c.key))
+    if (ready.length) enqueueCallouts(ready)
+  }, [reading, paragraph, heard, turn?._id, replaySeq, stage, paragraphCallouts, enqueueCallouts])
   // Sounds the story names (a door, a lid, a splash), each heard once at the sentence that tells it, from where its
   // actor stands when it is theirs.
   const sounded = useMemo(() => {
@@ -1600,6 +1682,7 @@ export function StagePlay(props: {
         onProwlingChange: (key, active) => dispatch(active ? { type: "SET_PROWLING", key } : { type: "CLEAR_PROWLING", key }),
         onHandedOver: () => setHandings((n) => n + 1),
         onActiveShotChange: setActiveShot,
+        onCombatContact: (event) => onCombatContactRef.current(event),
         onError: (msg) => onErrorRef.current(msg),
         logShot,
         traceLine,
@@ -3498,6 +3581,14 @@ export function StagePlay(props: {
               }}
             />
           )}
+          {on && stage && combatCallouts.length > 0 && (
+            <CombatCallouts
+              items={combatCallouts}
+              anchor={(id) => stage.project(id)}
+              onExpire={expireCallout}
+              compact={compact}
+            />
+          )}
           {on && stage && speech.length > 0 && !(mendKey && care.kind === "rescue") && (
             <Bubbles
               compact={compact}
@@ -3970,6 +4061,7 @@ export function StagePlay(props: {
               tab={open === "pack" ? "pack" : "party"}
               onTab={setOpen}
               party={members}
+              turnId={ended ? null : (actor?.id ?? null)}
               onSheet={openSheet}
               pack={save.adventure.partyPack}
               heroes={packHeroes}
@@ -4061,7 +4153,6 @@ export function StagePlay(props: {
               }}
             />
           )}
-              turnId={ended ? null : (actor?.id ?? null)}
           <Presence show={on && open === "feedback" && Boolean(props.onFeedback)} motion="right" asChild>
             {props.onFeedback && (
               <FeedbackPanel

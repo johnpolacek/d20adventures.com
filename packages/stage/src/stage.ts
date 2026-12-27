@@ -1,6 +1,6 @@
 import { isImplement } from "./figures/tools"
 import { attackWeapon, throwable, type WeaponId } from "./figures/armory"
-import { MagicLayer, type LastingMagic } from "./lasting-magic"
+import { MagicLayer, type AftermathSpec, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
 import type { WeaponStyle } from "./weapon-traces"
 import type { SpellSignature } from "./spell-traces"
@@ -16,7 +16,7 @@ import { HandPropCoordinator } from "./hand-props"
 import { HeldFlames } from "./held-flames"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
-import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint } from "./ground-marks"
+import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint, updateGroundMarks } from "./ground-marks"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import type { FigureCondition } from "./figures/conditions"
@@ -362,6 +362,9 @@ export class Stage {
   private staffFocus = (id: string) => this.isOnStage(id) && !this.isDown(id) ? this.models.staffFocus(id) : undefined
   setMagic(spells: readonly LastingMagic[]) {
     if (!this.lifecycle.isDisposed) this.magic.sync(spells)
+  }
+  clearAftermath() {
+    if (!this.lifecycle.isDisposed) this.magic.clearAftermath()
   }
   private effectFloor(x: number, z: number) {
     let near = Infinity, height = 0
@@ -853,9 +856,11 @@ export class Stage {
         for (const l of this.effectListeners) l(e)
       },
       impact: (pulse) => this.pipeline?.impact.trigger(pulse),
+      aftermath: (spec: AftermathSpec) => this.magic.addAftermath(spec),
       camera: this.camera,
     })
     this.magic = new MagicLayer(id => this.isOnStage(id) ? this.castAt(id) : undefined, (x, z) => this.effectFloor(x, z))
+    this.magic.setTier(this.tier)
     this.effects.group.add(this.models.plumes, this.magic.group)
     this.world.add(this.effects.group)
     if (!PEOPLE_STILL) this.shadowCache.addMovingRoot(this.crowd.group)
@@ -2599,6 +2604,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.setMode(f.crowd)
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)
+    this.magic.setTier(this.tier)
     for (const layer of this.air) layer.budget(this.tier)
     this.litter?.setTier(this.tier)
     if (this.shared.ground) this.shared.ground.uGroundFine.value = this.tier === "mobile" ? 0 : 1
@@ -2771,6 +2777,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.waver()
     this.returnHealingLights()
     this.flames?.returnLights()
+    this.effects.impactLights.returnLights()
     this.effects.staffLights.returnLights()
     this.updateStoryLighting(dt)
     this.dimmed(dt)
@@ -2788,13 +2795,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (this.motion) {
       this.cameraTimers.tick(dt)
       this.effectTimers.tick(held)
-      this.effects.update(held)
+      this.effects.update(held, this.storyLights)
     }
     this.magic.update(this.motion ? held : 0, this.camera)
     this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
     this.standees.update(held, this.camera)
+    if (this.groundMarks) updateGroundMarks(this.groundMarks, this.motion ? this.shared.time.value : 0)
     this.rescue?.restore()
     this.models.update(held, this.motion, this.camera)
     this.mending?.(Math.min(raw, 0.25))
@@ -3193,6 +3201,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private hotspotGroup = new THREE.Group()
   private hotspots = new Map<string, { spec: StageHotspot; hit: THREE.Mesh; anchor: THREE.Vector3 }>()
   private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
+  private suppressHoverHalo = false
   private groundMarks: THREE.Group | null = null
   /** Lays marks on the floor in place of any laid before (./ground-marks): rings, footsteps, the edge of a walk. None lifts them. */
   setGroundMarks(marks: readonly GroundMark[]) {
@@ -3201,6 +3210,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       disposeGroundMarks(this.groundMarks)
       this.groundMarks = null
     }
+    const hasActive = marks.some((m) => m.kind === "ring" && m.role === "active")
+    const hasTargeted = marks.some((m) => m.kind === "ring" && m.role === "targeted")
+    this.standees.suppressTurnRing = hasActive
+    this.suppressHoverHalo = hasTargeted
+    if (hasTargeted && this.hoverHalo) this.hoverHalo.mesh.visible = false
     if (!marks.length) return
     this.groundMarks = buildGroundMarks(marks)
     this.world.add(this.groundMarks)
@@ -3273,7 +3287,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     from: string,
     to?: string | [number, number],
     element?: Element,
-    { miss = false, outcome, using, darts, signature, blocked, cinematic = true, onContact, onRelease, victims, gentle }: {
+    { miss = false, outcome, using, darts, signature, blocked, cinematic = true, onContact, onMiss, onRelease, victims, gentle }: {
       miss?: boolean
       outcome?: "crit" | "fumble"
       using?: string
@@ -3282,6 +3296,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       blocked?: boolean | "ward"
       cinematic?: boolean
       onContact?: (id: string) => void
+      onMiss?: () => void
       onRelease?: () => void
       victims?: string[]
       gentle?: boolean
@@ -3321,6 +3336,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       if (miss && blocked) {
         deflection = this.effects.deflect(this.chest(from), end, blocked === "ward")
         if (cinematic) this.jolt(0.16, 0.12)
+        onMiss?.()
         return
       }
       if (cinematic && (crit || kind === "burst")) {
@@ -3331,7 +3347,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
           this.slow = Math.min(0.36, SLOW.max)
         }
       }
-      if (miss) return
+      if (miss) {
+        onMiss?.()
+        return
+      }
       if (end.id) onContact?.(end.id)
       for (const id of victims ?? []) {
         if (id === end.id || !this.isOnStage(id)) continue
@@ -3611,6 +3630,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     if (!this.hoverHalo) return
     if (target.kind === "cast") {
+      if (this.suppressHoverHalo) {
+        this.hoverHalo.mesh.visible = false
+        return
+      }
       const c = this.cast.find((m) => m.id === target.id)
       if (!c) {
         this.hoverHalo.mesh.visible = false
@@ -3736,6 +3759,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.dispose()
     this.standees.dispose()
     this.models.dispose()
+    this.magic.clearAftermath()
     this.magic.sync([])
     this.flames?.dispose()
     this.effects.dispose()

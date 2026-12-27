@@ -2,6 +2,7 @@ import { FIREBALL_RADIUS } from "./fireball"
 import { implementModel, isImplement } from "./figures/tools"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
+import type { AftermathSpec } from "./lasting-magic"
 import * as THREE from "three"
 import { ELEMENTS } from "./spec/elements"
 import type { StagingSpec } from "./spec/staging"
@@ -25,10 +26,12 @@ import {
   createSpellWarmup,
   groundFlare,
   groundSpread,
+  ImpactLightPool,
   paletteOf,
   scaleCount,
   tierBudget,
   type ElementPalette,
+  type ImpactLightKind,
   type LightningBoltHandle,
   type ParticleSeed,
   type ShardSeed,
@@ -138,6 +141,8 @@ export interface EffectHost {
   event?(e: EffectEvent): void
   // Optional optical post-pass pulse (shockwave refraction, heat haze, aura lensing).
   impact?(pulse: OpticalImpactPulse): void
+  // Optional lingering floor aftermath (scorch decals, embers, frost patches, radiant rings).
+  aftermath?(spec: AftermathSpec): void
   // Where the camera is, for objects held toward it.
   camera: THREE.Camera
 }
@@ -190,6 +195,7 @@ export class Effects {
   readonly group = new THREE.Group()
   readonly staffLights = new StaffLights(this.group)
   readonly light = new THREE.PointLight("#ffffff", 0, 9, 1.6)
+  readonly impactLights = new ImpactLightPool(this.light)
   private live: Live[] = []
   private readonly liveSnap: Live[] = []
   private soft: THREE.Texture | null = null
@@ -228,7 +234,7 @@ export class Effects {
     if (height > 0) this.viewportH = height
   }
   hasActive(): boolean {
-    return this.live.length > 0 || this.staffLights.active
+    return this.live.length > 0 || this.staffLights.active || this.impactLights.active
   }
   // Called after the first pipeline render: hides the zero-area warmup meshes so idle draw calls stay zero while
   // keeping all compiled spell shader programs referenced and hot in Three's cache.
@@ -246,9 +252,20 @@ export class Effects {
   // The shared light, lent to one effect at a time: the latest takes it.
   private lamp(owner: Live, at: THREE.Vector3, color: string, intensity: number) {
     this.lightOwner = owner
-    this.light.position.copy(at)
-    this.light.color.set(color)
-    this.light.intensity = intensity
+    this.impactLights.setAmbient(at, color, intensity)
+    if (!this.impactLights.active || intensity >= this.light.intensity) {
+      this.light.position.copy(at)
+      this.light.color.set(color)
+      this.light.intensity = intensity
+    }
+  }
+  // Pooled transient impact light burst (0.35–0.8s smooth decay, zero shader recompile).
+  private burstLight(
+    at: THREE.Vector3,
+    kind: ImpactLightKind,
+    opts?: { color?: string; peak?: number; distance?: number; duration?: number; scale?: number }
+  ) {
+    this.impactLights.burst({ at, kind, ...opts })
   }
 
   private add(duration: number, objects: THREE.Object3D[], update: Live["update"], cleanup?: () => void): Promise<EffectOutcome> {
@@ -264,8 +281,9 @@ export class Effects {
     })
   }
 
-  update(dt: number) {
-    if (this.live.length === 0) return
+  update(dt: number, extraLights?: readonly THREE.PointLight[]) {
+    if (this.live.length === 0 && !this.impactLights.active) return
+    this.impactLights.clearAmbient()
     const snap = this.liveSnap
     snap.length = 0
     for (let i = 0; i < this.live.length; i++) snap.push(this.live[i])
@@ -277,6 +295,7 @@ export class Effects {
       if (t >= 1) this.finish(l, "completed")
     }
     snap.length = 0
+    this.impactLights.update(dt, extraLights)
   }
   private finish(l: Live, outcome: EffectOutcome = "completed") {
     this.live = this.live.filter((x) => x !== l)
@@ -294,7 +313,8 @@ export class Effects {
       }
     }
     if (this.lightOwner === l) {
-      this.light.intensity = 0
+      this.impactLights.clearAmbient()
+      if (!this.impactLights.active) this.light.intensity = 0
       this.lightOwner = null
     }
     l.done(outcome)
@@ -302,11 +322,13 @@ export class Effects {
   // End one-shots on a paragraph change. The reader separately restores any held staff light.
   clear() {
     this.staffLights.clearReleased()
+    this.impactLights.clear()
     for (const l of [...this.live]) this.finish(l, "cancelled")
   }
   dispose() {
     this.disposed = true
     this.clear()
+    this.impactLights.clear()
     this.staffLights.sync(new Map())
     this.group.remove(this.warmup.group)
     this.warmup.dispose()
@@ -613,6 +635,7 @@ export class Effects {
         pop.update({ time: s, progress: impact, intensity: s < arrival ? 0 : 1.8 })
         if (!landed && s >= arrival) {
           target.contact?.()
+          this.burstLight(at, element, { color: pal.light, scale: 0.9, duration: 0.48 })
           if (target.id) this.host.hit(target.id, pal.light, 0.75)
           this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!target.id, ...this.soundPosition(at) })
         }
@@ -870,6 +893,7 @@ export class Effects {
       this.host.event?.({ type: "effect", kind: "bolt", element, phase: "land", struck: !!to.id, ...this.soundPosition(b) })
       to.contact?.()
       if (to.intercept) {
+        this.burstLight(b, el, { color: pal.light, scale: 0.72, duration: 0.42 })
         this.host.impact?.({ worldPos: b, duration: 0.2, shockwave: 0.1, flash: 0.08, chroma: 0.001, colorB: pal.core })
         return
       }
@@ -1175,6 +1199,17 @@ export class Effects {
 
         if (!struck && head >= 1) {
           struck = true
+          this.burstLight(b, el, { color: pal.light, scale: 1.05 })
+          if (!to.intercept) {
+            this.host.aftermath?.({
+              element: el,
+              at: [b.x, this.ground(to), b.z],
+              radius: el === "frost" ? 1.25 : 1.15,
+              duration: 4.5,
+              intensity: 0.9,
+              major: false,
+            })
+          }
           if (!this.beforeVfx) this.host.impact?.({ worldPos: b, duration: 0.32, shockwave: 0.18, flash: 0.12, chroma: 0.0016, colorB: pal.core })
           to.contact?.()
           if (to.id) this.host.hit(to.id, color, 0.9)
@@ -1254,10 +1289,19 @@ export class Effects {
         to.contact?.()
         if (to.id) this.host.hit(to.id, pal.light, .85)
         cue("land", b)
+        this.burstLight(b, "fire", { color: "#ff852b", peak: 48, distance: 16, duration: 0.8 })
+        this.host.aftermath?.({
+          element: "fire",
+          at: [b.x, floor, b.z],
+          radius: 2.5,
+          duration: 7.5,
+          intensity: 1.2,
+          major: true,
+        })
         this.host.impact?.({ worldPos: b, duration: .63, shockwave: .63, heatHaze: .88, flash: .15, chroma: .003 })
       }
       if (bed.mesh.visible) bed.update({ time: age, strength: 1.35 * (1 - age) ** 2, front: groundSpread(age / .36) })
-      this.lamp(live, b, "#ff852b", 95 * Math.exp(-age * 4.6) + 4 * Math.exp(-age * 2))
+      this.lamp(live, b, "#ff7a22", 6 * Math.exp(-age * 2.1))
     }, () => layers.forEach(layer => layer.dispose()))
   }
 
@@ -1418,6 +1462,15 @@ export class Effects {
     disposers.push(() => cloud.dispose())
 
     if (at.id) this.host.hit(at.id, color, 1)
+    this.burstLight(center, "fire", { color: pal.light, scale: Math.max(0.75, scale) })
+    this.host.aftermath?.({
+      element: "fire",
+      at: [center.x, floor, center.z],
+      radius: 1.45 * scale,
+      duration: 5.2,
+      intensity: 1.0,
+      major: scale >= 0.85,
+    })
     this.host.impact?.({
       worldPos: center,
       duration: 0.78,
@@ -1611,6 +1664,15 @@ export class Effects {
     }
 
     if (at.id) this.host.hit(at.id, color, 1)
+    this.burstLight(center, el, { color: pal.light, scale: Math.max(0.75, scale) })
+    this.host.aftermath?.({
+      element: el,
+      at: [center.x, this.ground(at), center.z],
+      radius: 1.45 * scale,
+      duration: 5.0,
+      intensity: 0.95,
+      major: scale >= 0.85,
+    })
     this.host.impact?.({
       worldPos: center,
       duration: 0.62,
@@ -1749,6 +1811,16 @@ export class Effects {
     const baseSeed = Math.random() * 100
 
     if (at.id) this.host.hit(at.id, color, 0.45)
+    if (el === "radiant" || el === "fire" || el === "frost") {
+      this.host.aftermath?.({
+        element: el,
+        at: [base.x, base.y, base.z],
+        radius: 1.05,
+        duration: 4.2,
+        intensity: 0.8,
+        major: false,
+      })
+    }
     this.host.impact?.({
       worldPos: at.at,
       duration: 1.1,
@@ -1933,6 +2005,7 @@ export class Effects {
   }
 
   deflect(from: EffectEnd, at: EffectEnd, ward: boolean) {
+    this.burstLight(at.intercept ?? at.at, ward ? "ward" : "steel", { scale: ward ? 1.0 : 0.9 })
     if (ward) {
       const ripple = wardRipple(from, at)
       return this.add(0.62, ripple.waves, ripple.update)
@@ -1964,6 +2037,7 @@ export class Effects {
         this.lamp(self, center, color, 1.8 * (1 - t))
         if (!struck && t > 0.35) {
           struck = true
+          this.burstLight(center, element ?? "steel", { color: element ? color : "#ffdfaa", scale: 0.95, duration: 0.38 })
           at.contact?.()
           if (at.id && !this.beforeVfx) this.host.impact?.({ worldPos: at.at, duration: 0.23, shockwave: 0.14, flash: 0.08, chroma: 0.0012, colorB: color })
           if (at.id) this.host.hit(at.id, element ? color : COLORS.blood, 1)
@@ -2076,6 +2150,7 @@ export class Effects {
     }
 
     if (at.id) this.host.hit(at.id, flash, scale)
+    this.burstLight(center, element ?? "blood", { color: ringColor, scale: Math.max(0.7, scale), duration: 0.48 })
     this.host.impact?.({
       worldPos: center,
       duration: 0.42,
