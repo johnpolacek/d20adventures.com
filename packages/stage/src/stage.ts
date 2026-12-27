@@ -571,6 +571,7 @@ export class Stage {
   private onContextLost = (event: Event) => {
     event.preventDefault()
     if (this.lifecycle.isDisposed) return
+    this.lostContext = true
     this.lifecycle.setSuspended("contextLost", true)
     this.sync()
     emitStageDiagnostic({
@@ -584,11 +585,11 @@ export class Stage {
     })
     this.emit("contextLost", { reason: "WebGL graphics context lost." })
   }
+  /** The graphics context was lost. The set's corners left the CPU once the GPU had them (kit/geometry.ts), so this
+   * stage can never draw again, even with the context back: its host builds a new one on `contextRestored`. */
+  lostContext = false
   private onContextRestored = () => {
     if (this.lifecycle.isDisposed) return
-    this.lifecycle.setSuspended("contextLost", false)
-    this.shadowCache.invalidate()
-    this.sync()
     emitStageDiagnostic({
       category: "webgl_context_loss",
       code: "WEBGL_CONTEXT_RESTORED",

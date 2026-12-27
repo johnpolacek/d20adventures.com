@@ -1,3 +1,5 @@
+import { DEV_VERSION_SUFFIX } from "@d20/gm-core/telemetry/dev-version"
+
 export type PlaytestSessionRow = {
   sessionId: string
   installationId: string
@@ -107,6 +109,8 @@ export type PlaytestFilters = {
   fingerprint?: string
   onlyErrors?: boolean
   onlyTranscripts?: boolean
+  /** Sessions from the app in development, which are left out unless asked for or picked by version. */
+  devBuilds?: boolean
 }
 
 export type PlaytestDashboardMetrics = {
@@ -276,6 +280,7 @@ export function computePlaytestMetrics(
   const matchedSessions = allSessions.filter((s) => {
     if (filters.adventure && s.adventureId !== filters.adventure) return false
     if (filters.appVersion && s.appVersion !== filters.appVersion) return false
+    if (!filters.appVersion && !filters.devBuilds && s.appVersion.endsWith(DEV_VERSION_SUFFIX)) return false
     if (filters.platform && platformKey(s.os, s.arch) !== filters.platform && s.os !== filters.platform) return false
     if (filters.provider && s.provider !== filters.provider) return false
     if (filters.model && (s.model || "default") !== filters.model) return false

@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { arch as osArch, platform as osPlatform, release as osRelease } from "node:os"
 import { join } from "node:path"
 import {
+  DEV_VERSION_SUFFIX,
   PlaytestQueue,
   TELEMETRY_SCHEMA_VERSION,
   playtestEventSchema,
@@ -193,8 +194,10 @@ function saveQueue(dataDir: string, queue: PlaytestQueue) {
 function buildEnv(currentVersion?: string, gpuRenderer?: string): SessionEnv {
   const rawOs = osRelease()
   const cleanOsVer = rawOs.split("-")[0]?.slice(0, 32)
+  const version = currentVersion?.trim() || pkg.version || "0.0.0"
   return {
-    appVersion: sanitizeText(currentVersion?.trim() || pkg.version || "0.0.0", 40),
+    // The app in development says so (src-tauri/src/main.rs), and the dashboard leaves it out.
+    appVersion: sanitizeText(process.env.D20_DEV_BUILD === "1" ? `${version}${DEV_VERSION_SUFFIX}` : version, 40),
     os: osPlatform(),
     ...(cleanOsVer ? { osVersion: cleanOsVer } : {}),
     arch: osArch(),

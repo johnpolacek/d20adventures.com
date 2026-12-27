@@ -222,8 +222,8 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
         setState({ kind: "error", message: reason })
       })
       offContextRestored = liveStage.on("contextRestored", () => {
-        if (cancelled) return
-        setState({ kind: "ready", stage: liveStage })
+        // The old stage cannot draw again, so a new one is built in its place.
+        if (!cancelled) retry()
       })
       stageRef.current = created
       setState({ kind: "ready", stage: created })
@@ -262,7 +262,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
         if (sanctuary) sanctuaryRef.current = sanctuary
       }
       // Leave the stage's last picture up while the next one loads (flat screen only).
-      if (created && !sanctuaryRef.current && !cover.current?.hasCover && el.isConnected) {
+      if (created && !created.lostContext && !sanctuaryRef.current && !cover.current?.hasCover && el.isConnected) {
         try {
           const still = created.picture()
           still.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none"
@@ -278,7 +278,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       const w = window as unknown as { __stage?: Stage }
       if (w.__stage === created) delete w.__stage
     }
-  }, [container, opts, attempt])
+  }, [container, opts, attempt, retry])
 
   const stage = state.kind === "ready" ? state.stage : null
   const status = state.kind === "building" ? state.status : "Loading"

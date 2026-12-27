@@ -58,6 +58,23 @@ function sampleTranscript(installationId: string): SharedTranscriptV1 {
   }
 }
 
+test("the app in development reports its version as a dev build", async () => {
+  const dir = makeTempDir()
+  const before = process.env.D20_DEV_BUILD
+  const version = async () =>
+    ((await playtestingCommand({ kind: "playtestingState", currentVersion: "0.1.7" }, { dataDir: dir, site: "http://localhost:3000" })) as PlaytestingStateResponse).env.appVersion
+  try {
+    delete process.env.D20_DEV_BUILD
+    assert.equal(await version(), "0.1.7")
+    process.env.D20_DEV_BUILD = "1"
+    assert.equal(await version(), "0.1.7-dev")
+  } finally {
+    if (before === undefined) delete process.env.D20_DEV_BUILD
+    else process.env.D20_DEV_BUILD = before
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("disabling participation prevents any queuing or network transmission and hides local secret", async () => {
   const dir = makeTempDir()
   try {

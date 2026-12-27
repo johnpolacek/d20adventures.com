@@ -304,6 +304,17 @@ test("app-level diag_* diagnostic captures surface in error rollups without infl
   assert.equal(byFp.sessions[0]?.sessionId, "diag_title_screen_01")
 })
 
+test("dev builds stay off the dashboard until asked for or picked by version", () => {
+  const { sessions, errors } = bundlesToRows()
+  const dev = sessions[0].sessionId
+  const rows = sessions.map((s) => (s.sessionId === dev ? { ...s, appVersion: "0.1.15-dev" } : s))
+  const shows = (filters = {}) => computePlaytestMetrics(rows, errors, filters).sessions.some((s) => s.sessionId === dev)
+  assert.equal(shows(), false)
+  assert.equal(shows({ devBuilds: true }), true)
+  assert.equal(shows({ appVersion: "0.1.15-dev" }), true)
+  assert.ok(computePlaytestMetrics(rows, errors).facets.appVersions.includes("0.1.15-dev"))
+})
+
 test("IP extraction resists spoofed X-Forwarded-For and transcript route authorizes before S3 writes", () => {
   const spoofedWithVercel = new Request("http://localhost:3000/api/playtesting/events", {
     method: "POST",

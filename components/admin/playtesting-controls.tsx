@@ -51,6 +51,7 @@ export function PlaytestingFilterBar(props: {
       fingerprint: filters.fingerprint,
       onlyErrors: filters.onlyErrors,
       onlyTranscripts: filters.onlyTranscripts,
+      devBuilds: filters.devBuilds,
       ...patch,
     }
     delete merged.dataset
@@ -76,6 +77,7 @@ export function PlaytestingFilterBar(props: {
       filters.fingerprint ||
       filters.onlyErrors ||
       filters.onlyTranscripts ||
+      filters.devBuilds ||
       (filters.days && filters.days !== "30")
   )
 
@@ -193,6 +195,14 @@ export function PlaytestingFilterBar(props: {
         >
           With transcript
         </Button>
+        <Button
+          variant="plain"
+          type="button"
+          className={`up-btn is-xs ${filters.devBuilds ? "is-primary" : ""}`}
+          onClick={() => pushParams({ devBuilds: !filters.devBuilds })}
+        >
+          Dev builds
+        </Button>
 
         {hasFilters && (
           <Button
@@ -210,6 +220,7 @@ export function PlaytestingFilterBar(props: {
                 fingerprint: undefined,
                 onlyErrors: false,
                 onlyTranscripts: false,
+                devBuilds: false,
               })
             }
           >

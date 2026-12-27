@@ -26,7 +26,7 @@
  */
 import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, resolve, sep } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
@@ -69,7 +69,10 @@ function collectHeroProps(setSpecs: unknown[], out: Set<string>) {
     for (const raw of objs) {
       if (!raw || typeof raw !== "object") continue
       const o = raw as { type?: string; children?: unknown[] }
-      if (typeof o.type === "string" && HERO_PROPS[o.type]) out.add(o.type)
+      const def = typeof o.type === "string" ? HERO_PROPS[o.type] : undefined
+      // A variant, such as the library's smaller candle stand, is a prop of its own.
+      const variant = def?.variant?.(raw)
+      if (def && o.type) out.add(variant && variant !== def.id ? variant : o.type)
       if (Array.isArray(o.children)) walk(o.children)
     }
   }
@@ -138,7 +141,6 @@ async function gather(id: string, settingId: string) {
   const credits: Record<string, { owner: string; license: string; generator: string }> = {}
   // The files of each figure the app downloads, sized from its figure.json: the models are not in the workspace.
   const figureFiles: Record<string, { bytes: number }> = {}
-  const figurePaths = (f: string) => ["figure.json", "lod0.glb", "lod1.glb"].map((file) => `${figureFolder(f).slice(1)}/${file}`)
   for (const f of [...figureIds].sort()) {
     const file = join(ROOT, "asset-library/characters", f, "figure.json")
     if (!made(f)) {
@@ -154,8 +156,9 @@ async function gather(id: string, settingId: string) {
     if (extras.has(f)) {
       for (const file of ["lod1.glb", "lod2.glb"]) if (!lods.some(l => l.file === file)) missing.push(`crowd figure ${f}/${file}`)
     }
+    // The cast's lod2 stands in for them far off in a wide outdoor view (asset-library/play.ts).
     for (const l of lods) {
-      if (l.file === "lod1.glb" || (actors.has(f) && l.file === "lod0.glb") || (extras.has(f) && l.file === "lod2.glb")) {
+      if (l.file === "lod1.glb" || l.file === "lod2.glb" || (actors.has(f) && l.file === "lod0.glb")) {
         figureFiles[`${figureFolder(f).slice(1)}/${l.file}`] = { bytes: Math.round(l.megabytes * 1e6) }
       }
     }
@@ -164,12 +167,14 @@ async function gather(id: string, settingId: string) {
   // Hero hard-surface props (asset-library/props/<id>/) used by any set in this adventure.
   // Sized from report.json (which stays in git even when heavy GLBs are pruned), and downloaded on
   // demand from the shared asset host alongside figures (apps/desktop/runtime/files.ts).
-  const propTypes = new Set<string>(["arming-sword", ...BAKED_WEAPONS])
-  collectHeroProps(Object.values(sets), propTypes)
+  const setProps = new Set<string>()
+  collectHeroProps(Object.values(sets), setProps)
+  const propTypes = new Set<string>(["arming-sword", ...BAKED_WEAPONS, ...setProps])
   const props: Record<string, string> = {}
   const propFiles: Record<string, { bytes: number }> = {}
   const sceneModels = (encounter: string) => Object.values(modelsForScene(id, encounter))
   const storyModels = new Set(Object.keys(scenes).flatMap(sceneModels))
+  const lightProp = (type: string) => setProps.has(type) && !HERO_PROPS[type]?.file && type !== "globe"
   const propPath = (type: string, lod = "lod0") => {
     const def = HERO_PROPS[type]
     return `asset-library/props/${def?.id ?? type}/${def?.file ?? lod + ".glb"}`
@@ -186,7 +191,8 @@ async function gather(id: string, settingId: string) {
     const report = JSON.parse(body.toString("utf8")) as {
       export?: { lod0?: { file?: string; bytes?: number }; lod1?: { file?: string; bytes?: number } }
     }
-    if (storyModels.has(type)) {
+    // The app plays on Balanced, which draws a set's props (asset-library/hero-props.ts) and the story's from lod1.
+    if (storyModels.has(type) || lightProp(type)) {
       const bytes = report.export?.lod1?.bytes
       if (bytes) propFiles[propPath(type, "lod1")] = { bytes }
       else missing.push(`prop ${type}/lod1.glb`)
@@ -206,7 +212,8 @@ async function gather(id: string, settingId: string) {
     if (kit(rel)) return
     const full = join(PUBLIC, rel)
     if (!existsSync(full)) return void missing.push(`/${rel}`)
-    if (statSync(full).isDirectory()) for (const f of filesUnder(full)) files.add(f.slice(PUBLIC.length + 1))
+    // A package names files as addresses, with forward slashes, on Windows too.
+    if (statSync(full).isDirectory()) for (const f of filesUnder(full)) files.add(f.slice(PUBLIC.length + 1).split(sep).join("/"))
     else files.add(rel)
   }
   for (const p of paths) take(p.slice(1))
@@ -264,14 +271,19 @@ async function gather(id: string, settingId: string) {
     const castIds = sceneCast.map((c) => c.id)
     const premades = (scene.party?.length ? (runtime.artifacts.manifest.premadeCharacterIds ?? []) : []).filter((p) => !castIds.includes(p))
     const standing = [...castIds, ...premades].map((c) => looks[scene.set]?.figures?.[c] ?? cast[c]).filter((f): f is string => !!f)
-    const detail = !live && standing.length <= 3 ? "lod0.glb" : "lod1.glb"
-    for (const f of standing) for (const p of figurePaths(f).filter((p) => p.endsWith("figure.json") || p.endsWith(detail))) want.add(p)
+    const near = ["figure.json", "lod1.glb", ...(!live && standing.length <= 3 ? ["lod0.glb"] : [])]
+    // Outdoors, a cast of more than three also asks for its distant models (asset-library/play.ts).
+    const far = castIds.length + premades.length > 3 && !(sets[scene.set] as { rooms?: unknown[] } | undefined)?.rooms?.length ? ["lod2.glb"] : []
+    for (const f of standing) for (const file of [...near, ...far]) want.add(`${figureFolder(f).slice(1)}/${file}`)
     for (const { id } of looks[scene.set]?.crowdFigures ?? []) {
       for (const level of [1, 2]) want.add(`${figureFolder(id).slice(1)}/lod${level}.glb`)
     }
     const sceneProps = new Set<string>()
     collectHeroProps(setsOf.map((s) => sets[s]), sceneProps)
-    for (const type of sceneProps) want.add(propPath(type))
+    for (const type of sceneProps) {
+      want.add(propPath(type))
+      if (lightProp(type)) want.add(propPath(type, "lod1"))
+    }
     if (id === "welcome-to-kordavos" && encounter === "final-confrontation") {
       for (const card of Object.values(emptyJoran)) want.add(card.slice(1))
     }
@@ -280,6 +292,7 @@ async function gather(id: string, settingId: string) {
       if (npcs[c.id]) want.add(npcs[c.id].slice(1))
       if (cards[c.id]) want.add(cards[c.id].slice(1))
     }
+    for (const p of want) if (p.startsWith("asset-library/") && !figureFiles[p] && !propFiles[p]) missing.push(`${p} (scene ${encounter})`)
     needs[encounter] = [...want].filter((p) => hashed[p] || figureFiles[p] || propFiles[p]).sort()
   }
   const source = readFileSync(join(ROOT, "content/settings", settingId, "adventures", id, "adventure.md"), "utf8")

@@ -474,6 +474,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   const detail = !lowTier && cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
   // Only outdoor ensembles can fill a wide shot with tiny background skins.
   const far = lowTier && !set.rooms?.length && cast.length > 3
+  const packaged = new Set([...Object.values(shipped), ...Object.values(look.figures ?? {})].map((f) => figureFolder(f)))
   const env = q.figenv ? Number(q.figenv) : 0.55
   // &figrim=8fa8c8,0.5: a light of that colour and strength along the figures' edges.
   const [edge, strength] = q.figrim?.split(",") ?? []
@@ -490,7 +491,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
           ...(await motionOfFolder(folder)),
           ...preset,
           model: `${folder}/${detail}.glb`,
-          ...(far ? { farModel: `${folder}/lod2.glb` } : {}),
+          // Only the adventure's own figures ship one. A player's own hero has no lod2.
+          ...(far && packaged.has(folder) ? { farModel: `${folder}/lod2.glb` } : {}),
           env,
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),

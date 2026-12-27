@@ -88,6 +88,7 @@ export default async function AdminPlaytestingPage(props: {
     fingerprint: param(sp.fingerprint),
     onlyErrors: param(sp.onlyErrors) === "1",
     onlyTranscripts: param(sp.onlyTranscripts) === "1",
+    devBuilds: param(sp.devBuilds) === "1",
   }
 
   const data = await convex
@@ -112,6 +113,7 @@ export default async function AdminPlaytestingPage(props: {
     if (filters.platform) p.set("platform", filters.platform)
     if (filters.provider) p.set("provider", filters.provider)
     if (filters.model) p.set("model", filters.model)
+    if (filters.devBuilds) p.set("devBuilds", "1")
     for (const [k, v] of Object.entries(extra)) {
       if (v) p.set(k, v)
       else p.delete(k)
