@@ -20,6 +20,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>d20-desktop</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>D20 Adventures listens while you speak your move or a question to the GM.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>D20 Adventures turns what you say into text for your move or a question to the GM.</string>
 </dict>
 </plist>
 PLIST

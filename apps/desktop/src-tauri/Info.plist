@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Tauri merges these into the app's Info.plist. macos-dev-run.sh says the same for the dev app. -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key><string>D20 Adventures listens while you speak your move or a question to the GM.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>D20 Adventures turns what you say into text for your move or a question to the GM.</string>
+</dict>
+</plist>

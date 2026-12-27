@@ -5,6 +5,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { ArrowUpRight, BookOpen, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
 import { Presence } from "../presence"
+import { SpeechButton } from "../speech-button"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, staggered } from "../utils"
@@ -308,6 +309,7 @@ function Questions({ ask, close, compact, open }: { ask: NonNullable<PromptCardP
           }}
           className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1 font-serif text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
+        <SpeechButton field={field} value={draft} onChange={setDraft} disabled={!!pending} />
         <Button type="button" size="xs" disabled={!draft.trim() || !!pending} onClick={submit}>
           Ask
         </Button>
@@ -542,6 +544,7 @@ export function ActionDock({
             !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to send</span>
           )}
           <div className="ml-auto flex items-center gap-3">
+            {!demo && <SpeechButton field={box} value={draft} onChange={setDraft} />}
             {mode.suggestion && (
               <Pill variant="ai" onClick={() => mode.suggestion && choose(mode.suggestion)}>
                 Suggest

@@ -12,6 +12,7 @@ import { Button, buttonClassName } from "@d20/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@d20/ui/dialog"
 import { Input } from "@d20/ui/input"
 import { Presence } from "@d20/ui/presence"
+import { SpeechButton } from "@d20/ui/speech-button"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { useTurnContext } from "@/lib/context/TurnContext"
@@ -155,6 +156,8 @@ export default function GameChat({ adventureId, characterName, variant = "floati
   const unseenIds = useRef<Set<string>>(new Set())
   const initializedOlderRef = useRef(false)
   const isActiveRef = useRef(isActive)
+  const railField = useRef<HTMLInputElement>(null)
+  const dialogField = useRef<HTMLInputElement>(null)
   isActiveRef.current = isActive
 
   const follows = isLoaded && Boolean(isSignedIn) && Boolean(effectiveAdventureId) && effectiveAdventureId !== "demo-adventure"
@@ -340,6 +343,7 @@ export default function GameChat({ adventureId, characterName, variant = "floati
       {sendState.kind === "error" && <div className="text-xs text-red-300 px-1">{sendState.message}</div>}
       <div className="flex gap-2 items-center">
         <Input
+          ref={compact ? railField : dialogField}
           value={input}
           onChange={(e) => {
             setInput(e.target.value)
@@ -353,6 +357,7 @@ export default function GameChat({ adventureId, characterName, variant = "floati
             }
           }}
         />
+        <SpeechButton field={compact ? railField : dialogField} value={input} onChange={setInput} disabled={sendState.kind === "sending"} />
         <Button loading={sendState.kind === "sending"} loadingLabel="Sending…" variant="outline" size={compact ? "sm" : "default"} onClick={() => void handleSend()} disabled={!input.trim() || !effectiveAdventureId || sendState.kind === "sending"}>
           Send
         </Button>

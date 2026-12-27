@@ -97,8 +97,10 @@ if [[ ${#NESTED_BINS[@]} -gt 0 ]]; then
   done < <(printf '%s\n' "${NESTED_BINS[@]}" | awk '{ print length($0) "\t" $0 }' | sort -rn | cut -f2-)
 fi
 
+# The hardened runtime refuses the microphone, for speaking a move, unless the app is signed with leave to use it.
+ENTITLEMENTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/apps/desktop/src-tauri/entitlements.plist"
 echo "  codesign bundle: $APP"
-codesign --force --timestamp --options runtime --sign "$IDENTITY" ${CODESIGN_KEYCHAIN_ARGS[@]+"${CODESIGN_KEYCHAIN_ARGS[@]}"} "$APP"
+codesign --force --timestamp --options runtime --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" ${CODESIGN_KEYCHAIN_ARGS[@]+"${CODESIGN_KEYCHAIN_ARGS[@]}"} "$APP"
 
 echo "Verifying code signature..."
 codesign --verify --deep --strict --verbose=2 "$APP"

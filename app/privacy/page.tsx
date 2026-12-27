@@ -65,6 +65,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>On the website, what you type and the game state go to AI companies, such as OpenAI and Google, to write the story and make images and voices.</li>
         <li>In the desktop app, solo games are saved on your computer and run through the AI tool you sign in to there.</li>
+        <li>If you press the microphone to speak instead of typing, your browser or operating system turns your voice into text, and may send the audio to its maker, such as Apple or Google, to do it. We only get the text, never the audio.</li>
         <li>
           In a hosted multiplayer game, your hero, chat and actions are sent to the host’s computer and processed through the host’s chosen AI CLI (such as Claude Code, Codex, Grok or Antigravity), and optionally fal.ai if the host generates 3D figures. The host’s app may also upload narrated audio clips to our file storage so everyone at the table can hear them.
         </li>
@@ -126,7 +127,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 26, 2026"
+      updated="December 27, 2026"
       intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />

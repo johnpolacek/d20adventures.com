@@ -40,7 +40,8 @@ const nextConfig: NextConfig = {
   htmlLimitedBots:
     /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|Bluesky|Cardyb|TelegramBot|Mastodon|Signal|Embedly|Iframely/i,
   // Security headers on every response. No other site may frame these pages, a browser keeps to the type a file
-  // is sent as, other sites see only the origin in Referer, and the site asks for no camera, microphone or location.
+  // is sent as, other sites see only the origin in Referer, and the site asks for no camera
+  // or location. The microphone is for speaking a move, on our own pages only.
   // Vercel sends Strict-Transport-Security itself. A full Content-Security-Policy would also need Clerk's, Convex's and the bucket's origins kept current.
   async headers() {
     return [
@@ -51,7 +52,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
         ],
       },
       // The service worker is always fetched fresh, so a new one reaches players on their next visit.

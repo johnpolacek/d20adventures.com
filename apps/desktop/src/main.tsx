@@ -1,3 +1,4 @@
+import { Toaster } from "@d20/ui/toast"
 import "@fontsource-variable/literata/opsz.css"
 import "@fontsource-variable/literata/opsz-italic.css"
 import "@fontsource/rethink-sans/400.css"
@@ -48,6 +49,7 @@ const start = () =>
     createRoot(document.getElementById("root")!).render(
       <DesktopErrorBoundary>
         <DesktopGame />
+        <Toaster />
       </DesktopErrorBoundary>
     )
   )

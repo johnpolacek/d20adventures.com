@@ -1,7 +1,7 @@
 "use client"
 
 import type { CSSProperties, ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@d20/ui/alert"
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
 import { dock, Pill } from "@d20/ui/stage/hud"
 import { ActionDock } from "@d20/ui/stage/action-dock"
+import { SpeechButton } from "@d20/ui/speech-button"
 import { served } from "@/lib/served"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
@@ -87,6 +88,7 @@ import {
   Maximize2 as PenMaximize2,
   Menu as PenMenu,
   MessageSquare as PenMessageSquare,
+  Mic as PenMic,
   Minus as PenMinus,
   MoreHorizontal as PenMoreHorizontal,
   Package as PenPackage,
@@ -251,6 +253,17 @@ function TypographyDemo() {
           </span>
         </div>
       </div>
+    </div>
+  )
+}
+
+function SpeechDemo() {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [text, setText] = useState("")
+  return (
+    <div className="flex w-full items-end gap-2">
+      <Textarea ref={field} aria-label="Spoken text" placeholder="Press the microphone and speak" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+      <SpeechButton field={field} value={text} onChange={setText} />
     </div>
   )
 }
@@ -1276,6 +1289,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Maximize2", Icon: PenMaximize2, where: ["Site"] },
   { name: "Menu", Icon: PenMenu, where: ["Site"] },
   { name: "MessageSquare", Icon: PenMessageSquare, where: ["Site", "App", "Shared", "Dev"] },
+  { name: "Mic", Icon: PenMic, where: ["Shared"] },
   { name: "Minus", Icon: PenMinus, where: ["Shared"] },
   { name: "MoreHorizontal", Icon: PenMoreHorizontal, where: ["Shared"] },
   { name: "Package", Icon: PenPackage, where: ["Shared"] },
@@ -1416,6 +1430,7 @@ const tiles: Tile[] = [
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
   { name: "Stage Chrome", full: true, demo: <ChromeDemo /> },
+  { name: "Speech Button", demo: <SpeechDemo /> },
   { name: "Action Dock", full: true, demo: <ActionDemo /> },
   { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Hero Select", full: true, demo: <HeroSelectDemo /> },

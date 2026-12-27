@@ -3,6 +3,7 @@ import { type VRBoardRoll, VIEW_SLOTS } from "@d20/stage/vr-board"
 import type { VoteStance } from "@d20/gm-core/host/conversation-votes"
 import type { CardMode, CardTarget } from "@d20/ui/stage/prompt-card"
 import { BookOpen, ChevronLeft, ChevronRight, ChevronsRight, Eye, Gamepad2, MessageSquare, Play, Users } from "@d20/ui/pen-icons"
+import { microphoneAllowed, NO_MICROPHONE, speechRecognition, type SpeechRecognitionLike } from "@d20/ui/sound/speech-input"
 import { titleCase } from "@d20/ui/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { VRCardRoll } from "./vr-roll"
@@ -40,49 +41,9 @@ export interface VRVoiceState {
   clear: () => void
 }
 
-interface SpeechRecognitionResultLike {
-  isFinal: boolean
-  0: { transcript: string }
-}
-
-interface SpeechRecognitionEventLike {
-  resultIndex: number
-  results: ArrayLike<SpeechRecognitionResultLike>
-}
-
-interface SpeechRecognitionLike {
-  lang: string
-  interimResults: boolean
-  continuous: boolean
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null
-  onerror: ((e: { error?: string }) => void) | null
-  onend: (() => void) | null
-  start: () => void
-  stop: () => void
-  abort: () => void
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike
-
-function getSpeechCtor(): SpeechRecognitionCtor | null {
-  if (typeof window === "undefined") return null
-  const w = window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-
-// A page whose Permissions-Policy names no microphone, as the site's does, is refused without the player being asked.
-function microphoneAllowed(): boolean {
-  if (typeof document === "undefined") return false
-  const policy = (document as unknown as { featurePolicy?: { allowsFeature: (name: string) => boolean } }).featurePolicy
-  return policy?.allowsFeature("microphone") ?? true
-}
-
-// What the browser answers when there is no microphone to be had, however often it is asked.
-const NO_MICROPHONE = new Set(["not-allowed", "service-not-allowed", "audio-capture"])
-
 /** Lightweight Web Speech push-to-talk for speaking custom actions or table chat inside Quest Browser. */
 export function useVRVoice(): VRVoiceState {
-  const [supported, setSupported] = useState(() => getSpeechCtor() !== null && microphoneAllowed())
+  const [supported, setSupported] = useState(() => speechRecognition() !== null && microphoneAllowed())
   const [listening, setListening] = useState(false)
   const [transcript, setTranscript] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -103,7 +64,7 @@ export function useVRVoice(): VRVoiceState {
   }, [])
 
   const start = useCallback(() => {
-    const Ctor = getSpeechCtor()
+    const Ctor = speechRecognition()
     if (!Ctor) {
       setError("Voice input is not available in this browser.")
       return

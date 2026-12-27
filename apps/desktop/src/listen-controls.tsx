@@ -7,9 +7,10 @@ import {
   VOTE_STANCES,
   type VoteStance,
 } from "@d20/gm-core/host/conversation-votes"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
+import { SpeechButton } from "@d20/ui/speech-button"
 import { Portrait } from "@d20/ui/stage/frame"
 import { chip, chipLit, chipPress, eyebrow, Pill, panel, well } from "@d20/ui/stage/hud"
 import { Tip } from "@d20/ui/tooltip"
@@ -145,6 +146,7 @@ export function ListenVoteCard({
   onVote: (input: { stance?: VoteStance; nudge?: string; suggestionIndex?: number; suggestionLabel?: string }) => Promise<boolean>
   onClearVote: () => Promise<boolean>
 }) {
+  const nudgeField = useRef<HTMLInputElement>(null)
   const [nudgeDraft, setNudgeDraft] = useState(myVote?.nudge ?? "")
   const [saving, setSaving] = useState(false)
   useEffect(() => {
@@ -282,6 +284,7 @@ export function ListenVoteCard({
       >
         <Input
           plain
+          ref={nudgeField}
           value={nudgeDraft}
           maxLength={MAX_VOTE_NUDGE_LENGTH}
           onChange={(e) => setNudgeDraft(e.target.value)}
@@ -292,6 +295,7 @@ export function ListenVoteCard({
             compact ? "text-2xs" : "text-xs"
           )}
         />
+        <SpeechButton field={nudgeField} value={nudgeDraft} onChange={setNudgeDraft} disabled={saving || busy} />
         <Pill type="submit" disabled={saving || busy || (!nudgeDraft.trim() && !myVote?.nudge)}>
           {myVote?.nudge && nudgeDraft.trim() === myVote.nudge ? "Saved" : "Nudge"}
         </Pill>
