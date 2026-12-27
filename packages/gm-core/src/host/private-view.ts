@@ -30,6 +30,7 @@ export type StoryBeatLike = {
   success?: boolean
   attack?: { target?: string; critical?: true }
   private?: boolean
+  sensed?: string
 }
 
 export type KnownFactLike = {
@@ -117,6 +118,8 @@ export function beatPrivateTo(beat: StoryBeatLike): string[] | undefined {
   } else if (beat.kind === "line" && beat.speaker) {
     add(beat.speaker)
     add(beat.to)
+  } else if (beat.kind === "feature" && beat.sensed && beat.character) {
+    add(beat.character)
   } else {
     return undefined
   }

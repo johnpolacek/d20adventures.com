@@ -6,6 +6,7 @@ import { createAdventureFirstTurnService } from "../services/adventure-first-tur
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "../services/adventure-roll-result-service"
 import { createAdventureTurnReplyService } from "../services/adventure-turn-reply-service"
 import { createLegendaryActionService } from "../services/legendary-action-service"
+import { createStrangerService } from "../services/stranger-service"
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { characterKey, createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
@@ -60,6 +61,7 @@ export function createAdventure(ports: GmPorts) {
   const { processNpcTurnsAfterCurrent, processScopedNpcAnswer, scopedNpcsFor } = createNpcTurnService(ports)
   const { writeReply } = createNarrativeGenerationService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
+  const { noticeStrangers } = createStrangerService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
   const encounterFor = async (
     settingId: string,
@@ -116,6 +118,8 @@ export function createAdventure(ports: GmPorts) {
   // exploration each beat was answered as it was taken, so no NPC is readied, and a focus moment pulls in only a hero
   // whose beat began in it or reached it (`inFocus`): one that began elsewhere before it started is not.
   async function beatDone(turnId: string, characterId: string, spotlight: SpotlightMode | undefined, inFocus = true): Promise<void> {
+    // Where the hero now stands, one they have never met may notice them, or be noticed (../sheet/strangers).
+    await noticeStrangers(turnId)
     const latest = await ports.store.getTurn({ turnId })
     if (!latest) return
     const parallel = !!parallelLocks(latest, spotlight)

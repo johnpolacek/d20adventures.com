@@ -8,6 +8,7 @@ import { type DifficultyMode, resolveDeathRules } from "../sheet/difficulty"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
+import { spottedBy } from "../sheet/strangers"
 import { slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
@@ -37,6 +38,7 @@ import { premiseNote } from "../wiki-adventures/player-safety"
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "./adventure-roll-result-service"
 import { createAdventureTurnReplyService } from "./adventure-turn-reply-service"
 import { createLegendaryActionService } from "./legendary-action-service"
+import { createStrangerService } from "./stranger-service"
 import { primaryReadingOf, readingStartsCombat } from "./roll-requirement-service"
 
 // The character as a player knows them. Each line ends with a newline.
@@ -276,7 +278,9 @@ export function visibleForStanding(
     if (!fact.knownBy.includes(characterId)) continue
     for (const id of fact.knownBy) seenIds.add(id)
   }
-  return characters.filter((other) => other.id === characterId || other.type === "npc" || (!isHidden(other) && seenIds.has(other.id)))
+  // One they noticed is seen by them even while hidden from everyone else.
+  const spotted = spottedBy(characterId, [{ story: options.story }])
+  return characters.filter((other) => other.id === characterId || other.type === "npc" || spotted.has(other.id) || (!isHidden(other) && seenIds.has(other.id)))
 }
 
 // Replies offered to a player for their own character's turn, three at most. Like the AI companion's intent, they are
@@ -318,10 +322,10 @@ export function createAiPcTurnService(ports: GmPorts) {
     character: TurnCharacter,
     encounterId: string,
     lighting?: Lighting,
-    extra?: { encounter?: EncounterHazards; hazards?: HazardRuntimeState; worldObjects?: import("../sheet/world-objects").WorldObjectsState; worldState?: import("../story/world-state").WorldState; combat?: boolean }
+    extra?: { encounter?: EncounterHazards; hazards?: HazardRuntimeState; worldObjects?: import("../sheet/world-objects").WorldObjectsState; worldState?: import("../story/world-state").WorldState; combat?: boolean; spotted?: ReadonlySet<string> }
   ) => {
     const rawFloor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
-    const visible = characters.filter((other) => other.id === character.id || other.type === "npc")
+    const visible = characters.filter((other) => other.id === character.id || other.type === "npc" || extra?.spotted?.has(other.id))
     const floor = rawFloor
       ? effectiveFloor(rawFloor, {
           encounterId,
@@ -351,6 +355,7 @@ export function createAiPcTurnService(ports: GmPorts) {
   const { resolvePlayerRollNarrativeAndCharacters } = createAdventureRollResultService(ports)
   const { readTurnReply, applyReading } = createAdventureTurnReplyService(ports)
   const { afterHeroTurn } = createLegendaryActionService(ports)
+  const { noticeStrangers } = createStrangerService(ports)
   const loadAdventurePlanForRuntime = ports.content.loadPlan.bind(ports.content)
   // The AI companion's move, as its own beats: what it does and, at times, says.
   async function generateAiPcIntent(args: {
@@ -491,6 +496,7 @@ export function createAiPcTurnService(ports: GmPorts) {
           worldObjects: liveAdv?.worldObjects,
           worldState: currentWorldState,
           combat: inCombat(turn),
+          spotted: spottedBy(characterId, sceneTurnsOf(allTurns, turn)),
         }),
         exploration: !inCombat(turn) && !playsForMaster(character) && (turn.characters as TurnCharacter[]).some((c) => isHumanPc(c) && takesTurn(c)),
         sceneState: sceneStateNote({
@@ -537,7 +543,10 @@ export function createAiPcTurnService(ports: GmPorts) {
       const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, currentDifficulty), lighting })
       // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
       // So is it for one a blow dropped as they moved: what they meant to roll is lost.
-      if (!rollRequirement || fell) return afterHeroTurn(turnId, characterId)
+      if (!rollRequirement || fell) {
+        await afterHeroTurn(turnId, characterId)
+        return commit(turnId, () => noticeStrangers(turnId))
+      }
 
       const refreshedAdv = await ports.store.getAdventure({ adventureId: turn.adventureId })
       if (refreshedAdv) {
@@ -619,6 +628,8 @@ export function createAiPcTurnService(ports: GmPorts) {
       turn = (await ports.store.getTurn({ turnId })) ?? { ...before, story: rollResolution.story, characters: rollResolution.characters }
       character = (turn.characters as TurnCharacter[]).find((c) => c.id === characterId)
     }
+    // Where the companion now stands, one they have never met may notice them, or be noticed (../sheet/strangers).
+    await commit(turnId, () => noticeStrangers(turnId))
   }
   return { generateAiPcIntent, processAiPcTurn }
 }

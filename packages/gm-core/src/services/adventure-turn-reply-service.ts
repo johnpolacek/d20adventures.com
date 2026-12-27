@@ -15,6 +15,7 @@ import { resolveLightAttempt } from "../sheet/mundane-light"
 import { resolvePropAttempt } from "../sheet/props"
 import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
+import { hiddenStrangers } from "../sheet/strangers"
 import { ordered } from "../sheet/reactions"
 import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
@@ -54,7 +55,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     names: StoryNames,
     worldState?: Partial<WorldState>,
     hazards?: Partial<HazardRuntimeState>
-  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards }> {
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards; strangers?: boolean }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = activeEncounter(artifacts.encounters[encounterId], worldState)
@@ -75,6 +76,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
         ...(encounter.roundBudget !== undefined ? { roundBudget: encounter.roundBudget } : {}),
         encounter,
+        ...(artifacts.manifest.strangers ? { strangers: true } : {}),
       }
     }
 
@@ -137,7 +139,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter } = await resolveEncounterContent(
+    const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter, strangers } = await resolveEncounterContent(
       args.adventure.settingId,
       args.adventure.planId,
       args.turn.encounterId,
@@ -171,11 +173,19 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const longRestCooldown = args.adventure.clock ? canStartLongRest(args.adventure.clock) : undefined
     const recentLongRest = hasLongRestBeat(encounterTurns) || (longRestCooldown !== undefined && !longRestCooldown.allowed)
     const attitudes = args.adventure.worldState?.attitudes
+    const unmet = strangers
+      ? hiddenStrangers(String(args.characterPerformingAction.id ?? ""), {
+          characters: (args.turn.characters ?? []) as readonly TurnCharacter[],
+          turns: allTurns,
+          knowledge: (await ports.store.getAdventure({ adventureId: args.turn.adventureId }))?.knowledge,
+        })
+      : []
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
       encounterInstructions: [encounterInstructions, partyNameNote(args.adventure.partyName)].filter(Boolean).join("\n\n"),
       narrativeContext: recentTurnNarratives || turnScript(args.turn),
       encounterIntro,
       present: args.turn.characters,
+      ...(unmet.length ? { strangers: unmet } : {}),
       floor: await ports.content.floor?.(args.turn.encounterId),
       encounterMode,
       ...(roundBudget !== undefined ? { roundBudget } : {}),

@@ -39,6 +39,7 @@ import { upsertWorldObject } from "../sheet/world-objects"
 import { featureResolver, inspirationHelps, inspiredCheck } from "../sheet/features"
 import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
+import { hiddenStrangers, spottedBeat } from "../sheet/strangers"
 import { legendaryActionsOf } from "../sheet/legendary-actions"
 import { attackWithReactions, featherFallReactions, hellishRebukeOnDamage, ordered } from "../sheet/reactions"
 import { answeredSave, auraOnSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
@@ -568,9 +569,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // What the roll put at stake is settled here, by the engine: who it hurts or heals, and how they stand after.
       const staked = applyStakes({ characters: turnCharacters, stakes: effectiveStakes, outcome, roll: rollDie, rules })
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
+      const strangers = args.strangers ? hiddenStrangers(args.characterId, { characters: staked.characters, turns: [...(args.sceneTurns ?? []), args.turn], knowledge: args.knowledge }) : []
       const settled = {
         ...staked,
-        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting }),
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting, strangers }),
       }
       turnCharacters = settled.characters
       stakeFacts = [
@@ -589,6 +591,10 @@ export function createAdventureRollResultService(ports: GmPorts) {
           ...(required.hazard?.kind === "pickpocket" && required.hazard.targetId ? { theft: { target: required.hazard.targetId } } : {}),
         },
         ...noticeBeats(by, settled.noticed, turnCharacters),
+        ...(settled.spotted ?? []).flatMap((id) => {
+          const other = turnCharacters.find((character) => character.id === id)
+          return other ? [spottedBeat(args.character, other)] : []
+        }),
       ]
       numbers = { natural: result.natural, bonus: result.bonus, total: result.total, against: result.dc, success: result.success }
     }

@@ -103,10 +103,10 @@ const noticeFact = (seen: Noticed, everyone: readonly Hider[]): string =>
 /**
  * The roll the Search action asks for: a Wisdom (Perception) check against the lowest Stealth total among those who
  * hide from the searcher. None when no one hides from them. What it finds is settled by `hidingAfterRoll`: everyone
- * whose total the check meets.
+ * whose total the check meets. `strangers` are heroes who hide and whom the searcher has not met (./strangers).
  */
-export function searchRoll<T extends Hider>(character: T, everyone: readonly T[], lighting?: Lighting): Extract<RequiredRoll, { check: Check }> | undefined {
-  const hidden = hiddenFrom(character, everyone)
+export function searchRoll<T extends Hider>(character: T, everyone: readonly T[], lighting?: Lighting, strangers: readonly string[] = []): Extract<RequiredRoll, { check: Check }> | undefined {
+  const hidden = [...hiddenFrom(character, everyone), ...everyone.filter((other) => strangers.includes(other.id))]
   if (!hidden.length) return undefined
   // Every source the read of a turn counts for a check: the sheet, the class, the conditions borne, an ally's Help, and lighting.
   const sources = [
@@ -136,6 +136,9 @@ export function searchRoll<T extends Hider>(character: T, everyone: readonly T[]
  *
  * A Search finds every enemy hidden from the searcher whose total the check meets. Each stops being hidden.
  *
+ * A hidden hero the searcher has not met (`strangers`) is found by the searcher alone, and stays hidden from the rest:
+ * their id is in `spotted`.
+ *
  * Any other roll changes nothing here.
  */
 export function hidingAfterRoll<T extends Hider>(args: {
@@ -146,7 +149,8 @@ export function hidingAfterRoll<T extends Hider>(args: {
   conditions?: readonly ConditionChange[]
   facts?: readonly string[]
   lighting?: Lighting
-}): { characters: T[]; conditions: ConditionChange[]; facts: string[]; noticed?: Noticed } {
+  strangers?: readonly string[]
+}): { characters: T[]; conditions: ConditionChange[]; facts: string[]; noticed?: Noticed; spotted?: string[] } {
   const same = { characters: [...args.characters], conditions: [...(args.conditions ?? [])], facts: [...(args.facts ?? [])] }
   const roller = args.characters.find((character) => character.id === args.rollerId)
   if (!roller || !("check" in args.roll)) return same
@@ -164,9 +168,12 @@ export function hidingAfterRoll<T extends Hider>(args: {
     }
   }
   if (args.roll.rollType !== SEARCH_ROLL) return same
-  const hidden = hiddenFrom(roller, args.characters)
-  const reached = hidden.filter((other) => hideTotal(other) <= args.result.total)
-  if (!reached.length) {
+  const strangers = args.characters.filter((other) => args.strangers?.includes(other.id))
+  const hidden = [...hiddenFrom(roller, args.characters), ...strangers]
+  const met = hidden.filter((other) => hideTotal(other) <= args.result.total)
+  const spotted = met.filter((other) => strangers.includes(other))
+  const reached = met.filter((other) => !strangers.includes(other))
+  if (!met.length) {
     return hidden.length
       ? {
           ...same,
@@ -180,7 +187,12 @@ export function hidingAfterRoll<T extends Hider>(args: {
   return {
     characters: put(reached.map(found)),
     conditions: [...same.conditions, ...reached.map((other): ConditionChange => ({ target: other.id, condition: "invisible", ends: true }))],
-    facts: [...same.facts, ...reached.map((other) => `${roller.name} finds ${other.name}, who is no longer hidden.`)],
+    facts: [
+      ...same.facts,
+      ...reached.map((other) => `${roller.name} finds ${other.name}, who is no longer hidden.`),
+      ...spotted.map((other) => `${roller.name} alone spots ${other.name}, a stranger whose name ${roller.name} does not know. ${other.name} does not notice, and stays hidden from everyone else. Tell it privately.`),
+    ],
+    ...(spotted.length ? { spotted: spotted.map((other) => other.id) } : {}),
   }
 }
 

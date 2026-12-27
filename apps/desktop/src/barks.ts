@@ -1,5 +1,5 @@
 // The barks a turn's story gives the stage: a word in passing from a hero whose Passive Perception caught something.
-// Read from what the rules wrote on the beat (story/beats `sensed`), never from its words.
+// Read from what the rules wrote on the beat (story/beats `sensed`), never from its words. A private notice is kept quiet.
 
 import type { Sensed, StoryBeat } from "@d20/gm-core/story/beats"
 import { isDown } from "@d20/gm-core/utils/turn-actors"
@@ -23,7 +23,7 @@ export function stagedBarks(
   const barks = new Map<number, StagedBark>()
   if (!turn) return barks
   paragraphs.forEach((paragraph, at) => {
-    const beat = paragraph.beats.find((b) => b.kind === "feature" && b.sensed)
+    const beat = paragraph.beats.find((b) => b.kind === "feature" && b.sensed && !b.private)
     if (beat?.kind !== "feature" || !beat.sensed) return
     const hero = turn.characters.find((c) => c.id === beat.character)
     if (hero?.type !== "pc" || isDown(hero)) return

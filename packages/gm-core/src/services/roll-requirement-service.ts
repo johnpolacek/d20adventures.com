@@ -383,6 +383,8 @@ export function createRollRequirementService(ports: GmPorts) {
     narrativeContext?: string
     // Everyone in the scene. The roller can attack any of the others who is still up.
     present?: readonly Present[]
+    // Hidden heroes the roller has never met: a Search may find them (../sheet/strangers).
+    strangers?: readonly string[]
     // The encounter's floor. With it and a position, the roller moves before they act, and reach and range are measured.
     floor?: EncounterFloor
     // Explicit encounter mode: in "combat" a fight is always on; in "exploration" moves are out-of-fight unless attacking.
@@ -530,7 +532,7 @@ export function createRollRequirementService(ports: GmPorts) {
     // Who hides from the roller (../sheet/hiding): looking for them is the Search action, a Perception check against
     // the hider's Stealth total.
     const seeker = self ? ({ ...character, id: self } as Hider) : undefined
-    const hiders = seeker ? hiddenFrom(seeker, others as Hider[]) : []
+    const hiders = seeker ? [...hiddenFrom(seeker, others as Hider[]), ...(others as Hider[]).filter((other) => options?.strangers?.includes(other.id))] : []
     // Those a spell holds away for now (Banishment, Maze): no one's target until they return, and told so when named.
     const awayNow = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && isAway(other))
     const notHere = (other: Present, undone: string) => ({ name: "Not Here", text: `${other.name} is away, out of the encounter until the spell that took them ends. ${undone}` })
@@ -2520,7 +2522,7 @@ Action: "${action}"
       const hiding = !hazardCheck && pick.check === "hide" && self ? hideRoll({ ...character, id: self }) : undefined
       // Search is a Perception check against the Stealth total of whoever hides from the roller, and finds everyone
       // whose total it meets (../sheet/hiding). With no one hidden from them it is a plain Perception check.
-      const seeking = !hazardCheck && pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting) : undefined
+      const seeking = !hazardCheck && pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting, options?.strangers) : undefined
       let check = hazardCheck
         ? hazardCheck
         : hiding

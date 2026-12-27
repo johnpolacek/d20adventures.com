@@ -318,7 +318,7 @@ export function sanitizeDiagnosticEntry(input: {
 
 function sanitizeBeatForTranscript(beat: StoryBeat): StoryBeat | null {
   // Defensively exclude any private beat (multiplayer whispers/hidden beats are never shared).
-  if ((beat.kind === "action" || beat.kind === "line") && beat.private) return null
+  if ((beat.kind === "action" || beat.kind === "line" || (beat.kind === "feature" && beat.sensed)) && beat.private) return null
   if (beat.kind === "narration" || beat.kind === "action" || beat.kind === "line" || beat.kind === "reply") {
     return {
       ...beat,
