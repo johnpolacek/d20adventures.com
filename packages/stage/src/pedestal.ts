@@ -55,6 +55,10 @@ const REST = -0.24
 // The ground, below the table the hero stands on at 0.
 const GROUND = -0.46
 const TABLE = 0.92
+// How fast the table swings as one hero goes and the next comes, in radians a second, and how firmly it comes to rest.
+const SWING = 2.6
+const SETTLE = 4.4
+const EMBERS = 32
 
 // The candle stand's wicks, as the asset library built it (candleStand in builders/library.ts: five candles at 1.7 m).
 const WICKS = Array.from({ length: 5 }, (_, i) => {
@@ -138,6 +142,15 @@ export class HeroPedestal {
   private readonly glows: [THREE.PointLight, number][] = []
   private readonly flames: { sprite: THREE.Sprite; tall: number; seed: number }[] = []
   private motes: THREE.Points | null = null
+  private embers: { points: THREE.Points; from: THREE.Vector3[]; seeds: number[] } | null = null
+  // The candle stands, left and right. They draw in behind the hero where the page's panels would cover them.
+  private readonly stands = [new THREE.Group(), new THREE.Group()]
+  // The candles set down at the pedestal's foot, left and right.
+  private readonly clusters = [new THREE.Group(), new THREE.Group()]
+  // The candles' light where it pools on the ground.
+  private pool: THREE.MeshBasicMaterial | null = null
+  // How far the candles flare as a new hero comes into the light.
+  private flare = 0
   private readonly environment: THREE.WebGLRenderTarget
   private readonly figures = new Map<string, Promise<Figure>>()
   private readonly loaded = new Set<Figure>()
@@ -187,6 +200,7 @@ export class HeroPedestal {
     this.buildPedestal()
     this.buildCandles()
     this.buildMotes()
+    if (!still) this.buildEmbers()
     this.scene.add(this.table)
 
     host.replaceChildren(renderer.domElement)
@@ -291,8 +305,8 @@ export class HeroPedestal {
   }
 
   private buildLights() {
-    const key = new THREE.DirectionalLight("#ffdcae", 3.1)
-    key.position.set(-2.4, 4.2, 4.2)
+    const key = new THREE.DirectionalLight("#ffd3a0", 3)
+    key.position.set(-2.8, 3.8, 4)
     key.target.position.set(0, 0.8, 0)
     key.castShadow = true
     key.shadow.mapSize.set(2048, 2048)
@@ -300,16 +314,20 @@ export class HeroPedestal {
     key.shadow.normalBias = 0.015
     key.shadow.bias = -0.0004
     key.shadow.radius = 4
-    // Firelight along both edges, and a breath of cool from the front so the warm has something to be warm against.
-    const left = new THREE.DirectionalLight("#ff9a48", 3)
-    left.position.set(-3.4, 2.4, -2.8)
-    const right = new THREE.DirectionalLight("#ff8436", 3.6)
-    right.position.set(3.2, 2, -2.6)
-    const fill = new THREE.DirectionalLight("#9db8e6", 0.5)
+    // Moonlight down the side the key leaves dark and over the hair and shoulders, and firelight along the other edge.
+    // All three stand behind the hero, so none of them reaches the face, and shine a little upward, so they pass over the table and the floor and leave
+    // those to the candles.
+    const moon = new THREE.DirectionalLight("#6f7dff", 8)
+    moon.position.set(3.4, -0.3, -2.1)
+    const crown = new THREE.DirectionalLight("#8b95ff", 2.6)
+    crown.position.set(1, -0.2, -4)
+    const fire = new THREE.DirectionalLight("#ff9040", 2.6)
+    fire.position.set(-3.4, -0.3, -2.4)
+    const fill = new THREE.DirectionalLight("#8fa0e8", 0.45)
     fill.position.set(3, 1.4, 4)
-    const sky = new THREE.HemisphereLight("#c3cbe0", "#3a2212", 0.35)
-    for (const light of [key, left, right, fill, sky]) this.lamps.push([light, light.intensity])
-    this.scene.add(key, key.target, left, right, fill, sky)
+    const sky = new THREE.HemisphereLight("#b9bcd8", "#5a3014", 0.32)
+    for (const light of [key, moon, crown, fire, fill, sky]) this.lamps.push([light, light.intensity])
+    this.scene.add(key, key.target, moon, crown, fire, fill, sky)
   }
 
   private buildPedestal() {
@@ -339,22 +357,37 @@ export class HeroPedestal {
       return mesh
     }
     // Turned stone, from the foot to the lip. Its texture runs round at about the size it has on a wall.
-    const turned = (profile: [number, number][]) => {
-      const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 96)
+    const turned = (from: THREE.Vector2, to: THREE.Vector2, along: number) => {
+      const g = new THREE.LatheGeometry([from, to], 128)
       const uv = g.attributes.uv
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 0.6)
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, along + uv.getY(i) * from.distanceTo(to) * 0.75)
       return g
     }
     const T = TABLE
-    solid(turned([[T + 0.31, GROUND], [T + 0.31, GROUND + 0.1], [T + 0.28, GROUND + 0.135], [T + 0.02, GROUND + 0.14]]), stone)
-    solid(turned([[T + 0.07, GROUND + 0.14], [T + 0.06, GROUND + 0.17], [T, GROUND + 0.19], [T, -0.05], [T + 0.035, -0.035], [T + 0.035, -0.01], [T + 0.02, 0]]), stone)
+    // Two steps, then the drum. A lathe smooths over its corners, so each face of a bevel is turned by itself.
+    const faces = (profile: [number, number][]) => {
+      let along = 0
+      for (let i = 1; i < profile.length; i++) {
+        const [from, to] = [new THREE.Vector2(...profile[i - 1]), new THREE.Vector2(...profile[i])]
+        solid(turned(from, to, along), stone)
+        along += from.distanceTo(to) * 0.75
+      }
+    }
+    faces([[T + 0.4, GROUND], [T + 0.4, GROUND + 0.035], [T + 0.375, GROUND + 0.06], [T + 0.31, GROUND + 0.06]])
+    faces([[T + 0.31, GROUND + 0.06], [T + 0.31, GROUND + 0.115], [T + 0.285, GROUND + 0.14], [T + 0.02, GROUND + 0.14]])
+    faces([[T + 0.07, GROUND + 0.14], [T + 0.07, GROUND + 0.16], [T + 0.03, GROUND + 0.185], [T, GROUND + 0.19], [T, -0.05], [T + 0.035, -0.035], [T + 0.035, -0.012], [T + 0.02, 0]])
     const band = new THREE.CylinderGeometry(T + 0.006, T + 0.006, 0.21, 128, 1, true)
     const around = band.attributes.uv
     for (let i = 0; i < around.count; i++) around.setX(i, around.getX(i) * 18)
     solid(band.translate(0, -0.16, 0), carving)
     const hoop = (r: number, y: number, thick: number, parent?: THREE.Object3D) => solid(new THREE.TorusGeometry(r, thick, 10, 128).rotateX(Math.PI / 2).translate(0, y, 0), brass, parent)
     hoop(T + 0.03, -0.004, 0.011)
-    hoop(T + 0.29, GROUND + 0.132, 0.01)
+    hoop(T + 0.31, GROUND + 0.062, 0.008)
+    hoop(T + 0.07, GROUND + 0.142, 0.007)
+    // Brass let into the step round a band of the carving, and beads above and below the drum's own.
+    solid(carvedRing(T + 0.12, T + 0.235, 22).translate(0, GROUND + 0.1415, 0), carving).castShadow = false
+    for (const r of [T + 0.115, T + 0.24]) hoop(r, GROUND + 0.141, 0.005)
+    for (const y of [-0.054, -0.266]) hoop(T + 0.006, y, 0.006)
 
     // The table turns with whoever stands on it.
     const top = new THREE.CircleGeometry(T + 0.02, 96).rotateX(-Math.PI / 2)
@@ -364,6 +397,12 @@ export class HeroPedestal {
     solid(carvedRing(T - 0.25, T - 0.04, 16).translate(0, 0.002, 0), carving, this.table).castShadow = false
     solid(carvedRing(0.3, 0.46, 8).translate(0, 0.002, 0), carving, this.table).castShadow = false
     for (const r of [T - 0.03, T - 0.26, 0.47, 0.29]) hoop(r, 0.001, 0.005, this.table)
+    // The soft dark under the hero, which the key's one shadow leaves out.
+    const under = new THREE.Mesh(
+      new THREE.CircleGeometry(0.44, 48).rotateX(-Math.PI / 2).translate(0, 0.007, 0),
+      new THREE.MeshBasicMaterial({ map: radial([[0, "rgba(0,0,0,.62)"], [0.45, "rgba(0,0,0,.34)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false })
+    )
+    this.table.add(under)
 
     // The ground gives out into the dark, and the page's own picture is behind it.
     const paving = load("fair-stone.webp", true)
@@ -383,6 +422,20 @@ export class HeroPedestal {
     ground.receiveShadow = true
     ground.renderOrder = -1
     this.scene.add(ground)
+
+    // Candlelight pooled on the paving round the foot, and thrown back up at the carving.
+    this.pool = new THREE.MeshBasicMaterial({
+      map: radial([[0, "#ff9a4a"], [0.4, "#c2682a"], [0.62, "#4a230c"], [0.82, "#140903"], [1, "#000"]]),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(2.7, 64).rotateX(-Math.PI / 2).translate(0, GROUND + 0.004, 0), this.pool)
+    this.scene.add(pool)
+    const bounce = new THREE.PointLight("#ff9448", 1.1, 3.4, 2)
+    bounce.position.set(0, GROUND + 0.42, 1.9)
+    this.scene.add(bounce)
+    this.glows.push([bounce, 1.1])
   }
 
   private buildCandles() {
@@ -392,30 +445,30 @@ export class HeroPedestal {
     const fire = new THREE.SpriteMaterial({ map: flame, color: "#ffd9a0", blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
     const glow = new THREE.SpriteMaterial({ map: halo, color: "#ff9a44", opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
     const wax = new THREE.MeshStandardMaterial({ color: "#e9d9b8", roughness: 0.6, emissive: "#8a4a18", emissiveIntensity: 0.4 })
-    const burn = (at: THREE.Vector3, tall: number, spread: number) => {
+    const burn = (at: THREE.Vector3, tall: number, spread: number, parent: THREE.Object3D = this.scene) => {
       const sprite = new THREE.Sprite(fire)
       sprite.center.set(0.5, 0.08)
       sprite.position.copy(at)
       sprite.scale.set(tall * 0.62, tall, 1)
-      this.scene.add(sprite)
+      parent.add(sprite)
       this.flames.push({ sprite, tall, seed: rand(0, 50) })
       if (!spread) return
       const ring = new THREE.Sprite(glow)
       ring.position.copy(at)
       ring.scale.setScalar(spread)
-      this.scene.add(ring)
+      parent.add(ring)
     }
-    const lamp = (at: THREE.Vector3, strength: number, reach: number) => {
+    const lamp = (at: THREE.Vector3, strength: number, reach: number, parent: THREE.Object3D = this.scene) => {
       const light = new THREE.PointLight("#ff8f3c", strength, reach, 2)
       light.position.copy(at)
-      this.scene.add(light)
+      parent.add(light)
       this.glows.push([light, strength])
     }
 
-    const stands = [new THREE.Vector3(-1.52, GROUND, -0.62), new THREE.Vector3(1.52, GROUND, -0.62)]
-    for (const at of stands) {
-      WICKS.forEach((wick, i) => burn(wick.clone().add(at), 0.1, i === 0 ? 0.95 : 0))
-      lamp(at.clone().add(new THREE.Vector3(0, 1.95, 0.1)), 5, 5)
+    for (const stand of this.stands) {
+      WICKS.forEach((wick, i) => burn(wick, 0.1, i === 0 ? 0.95 : 0, stand))
+      lamp(new THREE.Vector3(0, 1.95, 0.1), 5, 5, stand)
+      this.scene.add(stand)
     }
     // The library's own candle stand. The flames burn without it until it comes.
     void loadModel(served("/asset-library/props/candle-stand/lod1.glb"))
@@ -424,25 +477,22 @@ export class HeroPedestal {
         scene.traverse((o) => {
           if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true
         })
-        for (const [i, at] of stands.entries()) {
-          const stand = i ? scene.clone(true) : scene
-          stand.position.copy(at)
-          this.scene.add(stand)
-        }
+        for (const [i, stand] of this.stands.entries()) stand.add(i ? scene.clone(true) : scene)
       })
       .catch(() => undefined)
 
     // Candles set down in two clusters at the pedestal's foot.
-    for (const side of [-1, 1]) {
-      const at = new THREE.Vector3(side * 1.36, GROUND, 0.42)
+    for (const [i, cluster] of this.clusters.entries()) {
+      const side = i ? 1 : -1
+      this.scene.add(cluster)
       for (const [x, z, h] of [[0, 0, 0.2], [0.09, 0.07, 0.12], [-0.05, 0.1, 0.08]]) {
         const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, h, 16).translate(0, h / 2, 0), wax)
-        candle.position.copy(at).add(new THREE.Vector3(side * x, 0, z))
+        candle.position.set(side * x, 0, z)
         candle.castShadow = true
-        this.scene.add(candle)
-        burn(candle.position.clone().add(new THREE.Vector3(0, h + 0.005, 0)), 0.085, h > 0.15 ? 0.6 : 0)
+        cluster.add(candle)
+        burn(candle.position.clone().add(new THREE.Vector3(0, h + 0.005, 0)), 0.085, h > 0.15 ? 0.6 : 0, cluster)
       }
-      lamp(at.clone().add(new THREE.Vector3(0, 0.36, 0.12)), 1.3, 2.4)
+      lamp(new THREE.Vector3(0, 0.36, 0.12), 1.3, 2.4, cluster)
     }
   }
 
@@ -454,6 +504,42 @@ export class HeroPedestal {
     this.motes = new THREE.Points(g, new THREE.PointsMaterial({ map, color: "#ffb866", size: 0.026, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }))
     this.motes.frustumCulled = false
     this.scene.add(this.motes)
+  }
+
+  // Sparks off the candles. Each rises from one wick, over and over, and fades as it goes. A spark is added to what is
+  // behind it, so one whose colour has gone to black is not there.
+  private buildEmbers() {
+    const rand = createRand(23)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(EMBERS * 3), 3))
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(EMBERS * 3), 3))
+    const map = radial([[0, "#fff"], [0.25, "rgba(255,255,255,.8)"], [0.5, "rgba(255,255,255,.18)"], [1, "rgba(255,255,255,0)"]])
+    const points = new THREE.Points(g, new THREE.PointsMaterial({ map, size: 0.085, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }))
+    points.frustumCulled = false
+    this.scene.add(points)
+    // Two in three come off the stands, and the rest off the candles at the pedestal's foot.
+    const from = Array.from({ length: EMBERS }, (_, i) =>
+      i % 3 ? WICKS[i % WICKS.length].clone() : new THREE.Vector3(rand(-0.06, 0.1), 0.2, rand(0, 0.12))
+    )
+    this.embers = { points, from, seeds: from.map(() => rand(0, 1)) }
+  }
+
+  private driftEmbers() {
+    if (!this.embers) return
+    const { points, from, seeds } = this.embers
+    const { position, color } = points.geometry.attributes
+    for (const [i, start] of from.entries()) {
+      const seed = seeds[i]
+      const life = (this.time / (4.5 + seed * 4) + seed * 7.3) % 1
+      const foot = (i % 3 ? this.stands : this.clusters)[i % 2].position
+      const sway = Math.sin(this.time * (0.7 + seed) + seed * 40) * 0.12 * life
+      // They lean toward the hero, on the draught between the candles.
+      const x = start.x + foot.x
+      position.setXYZ(i, x * (1 - 0.3 * life * seed) + sway, start.y + foot.y + life * (0.7 + seed * 0.8), start.z + foot.z + sway * 0.6)
+      const lit = Math.min(1, life * 8) * (1 - life) * 1.3 * (0.8 + 0.2 * Math.sin(this.time * 11 + seed * 60))
+      color.setXYZ(i, lit, lit * 0.52, lit * 0.16)
+    }
+    position.needsUpdate = color.needsUpdate = true
   }
 
   private watch(onLost?: () => void) {
@@ -515,6 +601,12 @@ export class HeroPedestal {
     this.camera.position.set(0, 0.74 + 1.2 * off, 8.6 * off)
     this.camera.lookAt(target)
     this.camera.updateProjectionMatrix()
+    const wide = THREE.MathUtils.smoothstep(this.camera.aspect, 1.3, 1.65)
+    const across = (near: number, far: number) => THREE.MathUtils.lerp(near, far, wide)
+    for (const [i, side] of [-1, 1].entries()) {
+      this.stands[i].position.set(side * across(0.98, 1.4), GROUND, across(-1.25, -0.72))
+      this.clusters[i].position.set(side * across(1.08, 1.38), GROUND, across(0.94, 0.42))
+    }
   }
 
   private readonly tick = (now: number) => {
@@ -540,8 +632,13 @@ export class HeroPedestal {
 
     if (!this.dragging) {
       if (this.settling) {
-        this.yaw += (REST - this.yaw) * (1 - Math.exp(-dt * 4.2))
-        if (Math.abs(this.yaw - REST) < 0.001) this.settling = false
+        // A spring that never overshoots from here, and keeps the speed the table already had.
+        this.spin += (SETTLE * SETTLE * (REST - this.yaw) - 2 * SETTLE * this.spin) * dt
+        this.yaw += this.spin * dt
+        if (Math.abs(this.yaw - REST) < 0.001 && Math.abs(this.spin) < 0.01) {
+          this.settling = false
+          this.spin = 0
+        }
       } else {
         this.yaw += this.spin * dt
         this.spin *= Math.exp(-dt * 3.4)
@@ -558,11 +655,17 @@ export class HeroPedestal {
     for (const [lamp, full] of this.lamps) lamp.intensity = full * up
     this.scene.environmentIntensity = 0.06 + 0.3 * up
     const t = this.time
-    for (const [i, [glow, full]] of this.glows.entries()) glow.intensity = full * (0.88 + 0.08 * Math.sin(t * 7.1 + i * 2.3) + 0.06 * Math.sin(t * 12.7 + i * 5.1))
+    // The candles sink with the light and flare as the next hero comes into it.
+    const flare = this.lit && !this.still ? Math.sin(Math.PI * this.light) : 0
+    this.flare += (flare - this.flare) * (1 - Math.exp(-dt * 9))
+    const burning = 0.7 + 0.3 * up + 0.4 * this.flare
+    for (const [i, [glow, full]] of this.glows.entries()) glow.intensity = full * burning * (0.88 + 0.08 * Math.sin(t * 7.1 + i * 2.3) + 0.06 * Math.sin(t * 12.7 + i * 5.1))
+    if (this.pool) this.pool.opacity = 0.3 * burning * (0.96 + 0.03 * Math.sin(t * 5.3) + 0.02 * Math.sin(t * 11.9))
     for (const { sprite, tall, seed } of this.flames) {
-      const lick = this.still ? 1 : 0.94 + 0.07 * Math.sin(t * 9 + seed) + 0.05 * Math.sin(t * 15.3 + seed * 1.7)
+      const lick = this.still ? 1 : 0.94 + 0.07 * Math.sin(t * 9 + seed) + 0.05 * Math.sin(t * 15.3 + seed * 1.7) + 0.14 * this.flare
       sprite.scale.set(tall * 0.62 * (2 - lick), tall * lick, 1)
     }
+    this.driftEmbers()
     if (this.motes && !this.still) {
       const at = this.motes.geometry.attributes.position
       for (let i = 0; i < at.count; i++) {
@@ -578,9 +681,10 @@ export class HeroPedestal {
   private changeOver(dt: number) {
     if (this.still) this.light = this.lit || this.next === undefined ? this.light : 0
     if (!this.lit && this.standing && !this.still) {
-      this.light = Math.max(0, this.light - dt / 0.2)
+      this.light = Math.max(0, this.light - dt / 0.26)
       this.settling = false
-      if (!this.dragging) this.spin = 2.6
+      // The table gathers speed as the light goes, and the next hero comes round on the same swing.
+      if (!this.dragging) this.spin += (SWING - this.spin) * (1 - Math.exp(-dt * 12))
     }
     if (this.next !== undefined && (this.light === 0 || !this.standing)) {
       if (this.standing !== this.next) this.standing?.root.removeFromParent()
@@ -588,10 +692,10 @@ export class HeroPedestal {
       if (this.standing) this.table.add(this.standing.root)
       this.next = undefined
       this.lit = true
-      this.spin = 0
+      this.spin = this.still ? 0 : SWING
       this.yaw = this.still ? REST : REST - 1.15
-      this.settling = true
+      this.settling = !this.still
     }
-    if (this.lit) this.light = this.still ? 1 : Math.min(1, this.light + dt / 0.6)
+    if (this.lit) this.light = this.still ? 1 : Math.min(1, this.light + dt / 0.7)
   }
 }

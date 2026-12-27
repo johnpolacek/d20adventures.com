@@ -11,6 +11,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { Button } from "../button"
 import { BowArrow, ChevronLeft, ChevronRight, Eye, Footprints, Heart, ScrollText, Shield, Sparkles, Star, Swords, Zap } from "../pen-icons"
 import { Swap } from "../presence"
+import { Tip } from "../tooltip"
 import { cn, firstWord } from "../utils"
 import { BrassRule, Portrait } from "./frame"
 import { HeroFigure, type Standing3D } from "./hero-figure"
@@ -18,6 +19,9 @@ import { eyebrow, IconButton, panel, Pill, useMedia } from "./hud"
 
 const STAT_ICONS = { health: Heart, armor: Shield, initiative: Zap, speed: Footprints, perception: Eye, magic: Sparkles, proficiency: Star }
 const HIGHLIGHT_ICONS = { melee: Swords, ranged: BowArrow, spell: Sparkles, feature: Star }
+const HIGHLIGHT_KINDS = { melee: "Melee", ranged: "Ranged", spell: "Spell", feature: "Feature" }
+// Lays a tip's trigger over the whole tile it sits in, which must be `relative`.
+const overTile = "after:absolute after:inset-0 after:content-['']"
 
 export type SelectStat = { icon: keyof typeof STAT_ICONS; label: string; value: string; tip?: string }
 export type SelectHero = {
@@ -75,10 +79,20 @@ function Numbers({ hero, onSheet }: { hero: SelectHero; onSheet?: () => void }) 
             {hero.stats.map(({ icon, label, value, tip }) => {
               const Icon = STAT_ICONS[icon]
               return (
-                <div key={label} title={tip} className="flex items-center gap-1.5 border border-brass/25 bg-black/40 px-2 py-1.5">
+                <div key={label} className="relative flex items-center gap-1.5 border border-brass/25 bg-black/40 px-1.5 py-1.5 xl:px-2 focus-within:border-accent">
                   <Icon aria-hidden="true" className="size-3.5 shrink-0 text-brass" />
                   <dt className="min-w-0 flex-1 text-3xs leading-tight text-soft-foreground">{label}</dt>
-                  <dd className="font-serif text-xs font-semibold whitespace-nowrap tabular-nums text-foreground xl:text-sm">{value}</dd>
+                  <dd className="font-serif text-xs font-semibold whitespace-nowrap tabular-nums text-foreground xl:text-sm">
+                    {tip ? (
+                      <Tip label={tip}>
+                        <span tabIndex={0} className={cn(overTile, "outline-none")}>
+                          {value}
+                        </span>
+                      </Tip>
+                    ) : (
+                      value
+                    )}
+                  </dd>
                 </div>
               )
             })}
@@ -88,9 +102,13 @@ function Numbers({ hero, onSheet }: { hero: SelectHero; onSheet?: () => void }) 
       <Section title="Abilities">
         <dl className="grid grid-cols-6 gap-1">
           {hero.abilities.map((ability) => (
-            <div key={ability.id} title={ability.name} className="flex flex-col items-center border border-brass/25 bg-black/40 py-1.5">
+            <div key={ability.id} className="relative flex flex-col items-center border border-brass/25 bg-black/40 py-1.5">
               <dt className="text-4xs font-medium tracking-wide text-brass uppercase">
-                <span aria-hidden="true">{ability.id}</span>
+                <Tip label={ability.name}>
+                  <span aria-hidden="true" className={overTile}>
+                    {ability.id}
+                  </span>
+                </Tip>
                 <span className="sr-only">{ability.name}</span>
               </dt>
               <dd className="flex flex-col items-center">
@@ -134,33 +152,39 @@ function Story({ hero, onSheet }: { hero: SelectHero; onSheet?: () => void }) {
             {hero.highlights.map((one, i) => {
               const Icon = HIGHLIGHT_ICONS[one.kind]
               return (
-                <Button
-                  key={`${one.kind}:${one.id}`}
-                  variant="plain"
-                  type="button"
-                  aria-pressed={one === shown}
-                  onClick={() => setPicked(i)}
-                  className={cn(
-                    "flex min-h-9 items-center gap-2 border px-2 py-1 text-left text-2xs leading-tight transition-colors duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-accent",
-                    one === shown ? "border-primary-300 bg-primary/35 text-white" : "border-brass/25 bg-black/40 text-soft-foreground hover:border-accent"
-                  )}
-                >
-                  <Icon aria-hidden="true" className={cn("size-4 shrink-0", one === shown ? "text-white" : "text-brass")} />
-                  <span className="min-w-0">{one.name}</span>
-                </Button>
+                <Tip key={`${one.kind}:${one.id}`} label={[one.tag, ...one.facts.slice(0, 2).map((fact) => `${fact.label} ${fact.value}`)].join(" · ")} side="left">
+                  <Button
+                    variant="plain"
+                    type="button"
+                    aria-pressed={one === shown}
+                    onClick={() => setPicked(i)}
+                    className={cn(
+                      "group flex min-h-11 items-center gap-1.5 rounded-hud border px-1.5 py-1 text-left leading-tight transition-colors duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-accent",
+                      one === shown ? "border-primary-300 bg-primary/35 text-white" : "border-brass/25 bg-black/40 text-foreground hover:border-accent"
+                    )}
+                  >
+                    <Icon aria-hidden="true" className={cn("size-4 shrink-0", one === shown ? "text-white" : "text-brass")} />
+                    <span className="min-w-0">
+                      <span className="block text-2xs [overflow-wrap:anywhere]">{one.name}</span>
+                      <span className={cn("mt-0.5 block text-4xs", one === shown ? "text-primary-50" : "text-muted-foreground")}>{HIGHLIGHT_KINDS[one.kind]}</span>
+                    </span>
+                  </Button>
+                </Tip>
               )
             })}
           </div>
           {/* Tall enough for the longest, so choosing another moves nothing under it. */}
-          <div aria-live="polite" className="mt-2 border border-brass/25 bg-black/40 px-3 py-2.5 lg:min-h-38">
-            <p className="font-display text-sm text-brass-pale">{shown.name}</p>
-            <p className="mt-0.5 text-3xs text-muted-foreground">{shown.tag}</p>
+          <div aria-live="polite" className="mt-2 rounded-hud border border-brass/25 bg-black/40 px-3 py-2.5 lg:min-h-38">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <p className="font-display text-base leading-tight text-brass-pale">{shown.name}</p>
+              <p className="text-3xs text-muted-foreground">{shown.tag}</p>
+            </div>
             {shown.facts.length > 0 && (
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-2xs">
                 {shown.facts.map((fact) => (
                   <div key={fact.label} className="contents">
                     <dt className="text-muted-foreground">{fact.label}</dt>
-                    <dd className="tabular-nums text-foreground">{fact.value}</dd>
+                    <dd className="font-semibold tabular-nums text-foreground">{fact.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -247,7 +271,7 @@ export function HeroSelect({
         />
       )}
 
-      <div className="pointer-events-none mx-auto flex max-w-[1800px] flex-col gap-5 px-4 pt-20 lg:grid lg:h-svh lg:min-h-[40rem] lg:grid-cols-[clamp(17rem,24vw,20rem)_minmax(0,1fr)_clamp(17rem,24vw,20rem)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:gap-y-4 lg:px-4 lg:pb-6 xl:gap-x-6 xl:px-8">
+      <div className="pointer-events-none mx-auto flex max-w-[1800px] flex-col gap-5 px-4 pt-20 lg:grid lg:h-svh lg:min-h-[40rem] lg:grid-cols-[clamp(16rem,23vw,20rem)_minmax(0,1fr)_clamp(16rem,23vw,20rem)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:gap-y-4 lg:px-4 lg:pb-6 xl:gap-x-10 xl:px-8">
         <header className="text-center lg:col-start-2 lg:row-start-1">
           <p className={eyebrow}>Choose Your Hero</p>
           <h1 className="mt-1 font-display text-2xl leading-tight text-foreground [text-shadow:0_2px_12px_#000] sm:text-3xl lg:text-2xl xl:text-3xl">{title}</h1>
@@ -268,7 +292,9 @@ export function HeroSelect({
         </div>
 
         {/* Before the panels, so a phone shows every hero before the first one's numbers. */}
-        <div className="pointer-events-auto flex min-w-0 items-center justify-center gap-2 lg:col-start-2 lg:row-start-3">
+        <div className="pointer-events-auto relative flex min-w-0 items-center justify-center gap-2 lg:col-start-2 lg:row-start-3">
+          {/* The dark the names are read against, over the candlelit floor. */}
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-6 -bottom-6 -z-10 hidden h-3/4 bg-gradient-to-t from-black/85 to-transparent [mask-image:linear-gradient(90deg,transparent,#000_20%,#000_80%,transparent)] lg:block" />
           {heroes.length > 1 && (
             <>
               <div className="hidden xl:block">
@@ -276,7 +302,7 @@ export function HeroSelect({
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
               </div>
-              <div ref={rail} role="group" aria-label="Heroes" onKeyDown={onKeyDown} className="flex min-w-0 items-end gap-2 overflow-x-auto px-1 pt-2 pb-1 sm:gap-3">
+              <div ref={rail} role="group" aria-label="Heroes" onKeyDown={onKeyDown} className="flex min-w-0 items-end gap-2 overflow-x-auto px-1 pt-2 pb-1 sm:gap-2">
                 {heroes.map((one) => (
                   <Button
                     key={one.id}
@@ -288,13 +314,25 @@ export function HeroSelect({
                     onClick={() => onChoose(one.id)}
                     className="group flex shrink-0 flex-col items-center gap-1.5 rounded-hud p-1 focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <Portrait
-                      src={one.portrait}
-                      name={one.name}
-                      lit={one === hero}
-                      className={cn("h-20 w-16 transition-[filter] duration-150", one !== hero && "brightness-[.6] group-hover:brightness-90")}
-                      initialsClass="text-xl"
-                    />
+                    {/* Each stands on a small table of their own, and the chosen one's is lit like the one above. */}
+                    <span className="relative block px-2 pb-2">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute inset-x-0 bottom-0 h-5 rounded-[50%] border bg-umber transition-[border-color,box-shadow] duration-150 ease-snap",
+                          one === hero
+                            ? "border-accent shadow-[inset_0_0_0_2px_var(--color-umber),inset_0_0_0_3px_var(--color-brass),0_0_16px_rgb(252_211_77/0.45)]"
+                            : "border-brass/40 group-hover:border-brass"
+                        )}
+                      />
+                      <Portrait
+                        src={one.portrait}
+                        name={one.name}
+                        lit={one === hero}
+                        className={cn("h-20 w-16 transition-[filter] duration-150", one !== hero && "brightness-[.7] group-hover:brightness-95")}
+                        initialsClass="text-xl"
+                      />
+                    </span>
                     <span className={cn("font-display text-2xs", one === hero ? "text-accent" : "text-soft-foreground")}>{firstWord(one.name)}</span>
                   </Button>
                 ))}
@@ -324,7 +362,7 @@ export function HeroSelect({
         </div>
 
         <div className="pointer-events-auto flex items-end justify-center max-lg:order-last max-lg:pb-4 lg:col-start-1 lg:row-start-3 lg:justify-start lg:pb-2">{back}</div>
-        <div className="pointer-events-auto sticky bottom-0 z-10 -mx-4 flex flex-col items-center justify-end gap-2 bg-gradient-to-t from-black via-black/90 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] text-center lg:static lg:col-start-3 lg:row-start-3 lg:mx-0 lg:bg-none lg:p-0 lg:pb-2">
+        <div className="pointer-events-auto sticky bottom-0 z-10 -mx-4 flex flex-col items-center justify-end gap-2 bg-gradient-to-t from-black via-black/90 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] text-center lg:static lg:col-start-3 lg:row-start-3 lg:mx-0 lg:bg-none lg:p-0 lg:pb-2 xl:-mx-5">
           <Button variant="epic" type="button" loading={busy} disabled={busy} onClick={() => onConfirm(hero.id)} className="max-w-full">
             Set out as {firstWord(hero.name)}
           </Button>

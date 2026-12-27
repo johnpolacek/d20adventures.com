@@ -80,8 +80,9 @@ export function HeroFigure({ hero, others = [], name, onStanding, className }: {
     <div
       ref={host}
       role="img"
+      aria-hidden={!there}
       aria-label={`${name} on a carved pedestal. Drag to turn.`}
-      className={cn("cursor-grab transition-opacity duration-500 active:cursor-grabbing", there ? "opacity-100" : "pointer-events-none opacity-0", className)}
+      className={cn("cursor-grab transition-opacity duration-500 motion-reduce:transition-none active:cursor-grabbing", there ? "opacity-100" : "pointer-events-none opacity-0", className)}
     />
   )
 }
