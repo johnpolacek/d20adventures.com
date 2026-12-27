@@ -612,7 +612,7 @@ export function VersionTwo() {
           </p>
           <p>
             Then we set the flames against the shade. The fires grow and flicker, the lamps that only fill the room dim, and the shadows go blue. The ground gets the same care: mud in the joints and
-            along the walls, with pebbles, straw and grass where the wind would leave them. So far the streets of Kordavos and one inn have it.
+            along the walls, with pebbles, straw and grass where the wind would leave them. So far Kordavos’s streets, its Grand Square and one inn have it.
           </p>
         </Step>
 

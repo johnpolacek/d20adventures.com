@@ -502,15 +502,30 @@ function grandSquare(ending: "dawn" | "funeral"): Look {
     },
     atmosphere: dawn ? {
       sun: { direction: [0.32, 0.4, 0.86], color: "#ffbf7b", intensity: 4.2 },
-      hemisphere: { sky: "#bcd1ec", ground: "#bd8567", intensity: 0.82 },
+      hemisphere: { sky: "#9dbdf2", ground: "#8a7f88", intensity: 0.86 },
       sky: { horizon: "#ffd19c", mid: "#e9bdb0", zenith: "#738dc7" },
-      fog: { color: "#ffcd9b", density: 0.009, start: 15 },
+      fog: { color: "#efc7a6", density: 0.008, start: 15 },
+      contrast: { cool: 0.8, warm: 0.6, flicker: 0.4 },
     } : {
       sun: { direction: [-0.42, 0.86, 0.55], color: "#e0eafa", intensity: 2.55 },
       hemisphere: { sky: "#c5d3ed", ground: "#817374", intensity: 0.86 },
       sky: { horizon: "#bcc5cd", mid: "#8092aa", zenith: "#526582", gain: 0.72 },
       fog: { color: "#a5b7ca", density: 0.011, start: 14 },
       grade: "neutral", fill: { color: "#e2ebff" },
+      contrast: { cool: 0.35, warm: 0.7, flicker: 0.5 },
+    },
+    // The great house keeps its square weeded, so it has dirt and no grass. The dawn crowd leaves straw off its boots, and
+    // dead leaves have blown in for the funeral.
+    ground: {
+      materials: ["cobbles", "flags", "ground"],
+      clean: ["void"],
+      box: [-14.5, -36.5, 14.5, 22.5],
+      mud: 0.68, colors: dawn ? ["#43372b", "#a8947a"] : ["#35322e", "#8c8474"], reach: 0.9, splash: 0.24, damp: 0.3, contact: 0.7,
+      scatter: [
+        { kind: "pebble", density: 18, edge: 0.75, size: 0.8, colors: ["#67625a", "#797267", "#5a5751"] },
+        { kind: "leaf", density: dawn ? 9 : 22, edge: 0.5, size: 1.4, colors: ["#7d5c2c", "#6a4a24", "#8a6a34", "#5a4a30"] },
+        { kind: "straw", density: dawn ? 18 : 6, edge: 0.35, size: 1.6, colors: ["#b09a62", "#8c7a4d", "#6f603a"] },
+      ],
     },
     open: "square",
     shots: {
