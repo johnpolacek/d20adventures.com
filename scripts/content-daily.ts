@@ -58,7 +58,7 @@ function us(day: string): string {
 export function pictures(markdown: string): Picture[] {
   const result: Picture[] = []
   for (const [tag] of markdown.matchAll(/<img\s[^>]+>/g)) {
-    const image = tag.match(/\bsrc="(https:\/\/d20-public\.s3\.us-east-1\.amazonaws\.com\/images\/updates\/[^"]+)"/)?.[1]
+    const image = tag.match(/\bsrc="(https:\/\/(?:d1dkwd3w4hheqw\.cloudfront\.net|d20-public\.s3\.us-east-1\.amazonaws\.com)\/images\/updates\/[^"]+)"/)?.[1]
     const alt = tag.match(/\balt="([^"]+)"/)?.[1].trim()
     if (image && alt) result.push({ image, alt })
   }

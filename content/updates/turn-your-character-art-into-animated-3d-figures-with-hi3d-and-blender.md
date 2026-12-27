@@ -2,7 +2,7 @@
 title: "Turn Your Character Art into Animated 3D Figures with Hi3D and Blender"
 date: 2026-11-23
 description: "How I turned painted character cards into rigged, animated 3D figures for about $2.30 each, with the prompts, the tools and everything that went wrong."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/gameplay-11-21.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/gameplay-11-21.webp"
 header: /images/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender.webp
 ---
 
@@ -33,7 +33,7 @@ The only steps that cost money are the model and the rig. Every answer gets save
 
 The 3D generator only knows what the picture shows it. So the most important step is free.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/pose-sheet.webp" alt="Thalbern’s pose sheet, standing with arms out and hands open on a flat grey background" width="900" height="1200" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/pose-sheet.webp" alt="Thalbern’s pose sheet, standing with arms out and hands open on a flat grey background" width="900" height="1200" />
 
 What makes a good sheet: arms held away from the body with background showing between them, hands empty and open, the face lit and in focus, flat grey behind, and a back view of the same person in the same clothes. Anything held in the hands gets fused into the arm, so weapons come off the sheet and the game puts them back in later. If the back view is missing, the generator makes one up. Wollandora’s leafy mantle came back as a plain dark cloak.
 
@@ -94,7 +94,7 @@ Score each from 0 to 2, in halves, for a total out of 10:
 Benchmark: a character in a shipping fantasy RPG seen from the same distance. Then list every fault you see, worst first, each with where it is on the figure.
 ```
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/rodin-vs-hi3d-2.webp" alt="Thalbern’s face and chest three ways: Rodin as shipped, Hi3D as made, and Hi3D with the gloss turned down and his face painted on" width="1600" height="1108" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/rodin-vs-hi3d-2.webp" alt="Thalbern’s face and chest three ways: Rodin as shipped, Hi3D as made, and Hi3D with the gloss turned down and his face painted on" width="1600" height="1108" />
 
 Rodin scored a 4. Hi3D as it came also scored a 4, but for different reasons. Its outfit and gear match the sheet much more closely, and the studs, buckles and straps are actual things instead of melted lumps. Two free fixes got it to a 5:
 
@@ -123,7 +123,7 @@ Wollandora carries a staff on her card. The trick that finally gave her real fin
 
 The other hand matters too. The build lays the fingers around a grip, hangs the empty hand at ease, and never lets an elbow go straight.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/hands.webp" alt="A dwarf fighter’s hands before and after the hand fix" width="1000" height="1200" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/hands.webp" alt="A dwarf fighter’s hands before and after the hand fix" width="1000" height="1200" />
 
 ### Borrowed Moves
 
@@ -131,17 +131,17 @@ The clips are borrowed from free libraries and copied onto each figure’s own s
 
 The [sword cut](https://d20adventures.com/settings/realm-of-myr/assets?id=thalbern&clip=Swing) was its own saga. I tried eight different cuts and had them ranked blind. The new swing was lame, and so was the new thrust. The one in the game now just stops where the blow lands instead of finishing in a crouch with the blade in the floor.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/sword-cuts.webp" alt="Three of the eight sword cuts tried on Thalbern, frame by frame" width="1600" height="883" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/sword-cuts.webp" alt="Three of the eight sword cuts tried on Thalbern, frame by frame" width="1600" height="883" />
 
 ### The Asset Library
 
 All of this lives in the [asset library](https://d20adventures.com/settings/realm-of-myr/assets), and it’s live. It has over 150 characters and 34 places from the Realm of Myr. Click a character with a figure and you can turn it around, play its clips and step through them a frame at a time. Places are built right in your browser, and you can fly the camera around with W A S D. Here’s [the owlbear fight in the Valkarr woods](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&scene=the-midnight-summons/owlbear-confrontation&view=stage).
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/library.webp" alt="The asset library’s character tab, with the party and the other characters made in 3D" width="1600" height="772" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/library.webp" alt="The asset library’s character tab, with the party and the other characters made in 3D" width="1600" height="772" />
 
 With so many tries it got hard to tell which figure was the real one. Thalbern alone had eight. So each character gets one card, and opening it shows the current version, the earlier ones and the trials, with who made the model, who rigged it and when.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/real-figures-on-the-stage/library-versions.webp" alt="Thalbern in the asset library, with his current version, two earlier versions and five trials listed beside the figure" width="1600" height="1035" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/real-figures-on-the-stage/library-versions.webp" alt="Thalbern in the asset library, with his current version, two earlier versions and five trials listed beside the figure" width="1600" height="1035" />
 
 Since the pipeline worked on Thalbern, the characters for Covert Cargo, the next adventure, are already in the library.
 

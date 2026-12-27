@@ -101,7 +101,7 @@ I wrote up the whole thing, every prompt included: [Turn Your Character Art into
 
 Every character, place and 3D figure lives in the [asset library](/settings/realm-of-myr/assets). Each figure has one card with every version of it, like [Thalbern’s](/settings/realm-of-myr/assets?id=thalbern), and you can open any place and fly around it, like [the Old Standing Stones](/settings/realm-of-myr/assets?env=old-standing-stones&view=stage).
 
-[![The asset library’s character cards marked 3D, grouped by adventure.](https://d20-public.s3.us-east-1.amazonaws.com/images/updates/asset-library/figures.webp)](/settings/realm-of-myr/assets)
+[![The asset library’s character cards marked 3D, grouped by adventure.](https://d1dkwd3w4hheqw.cloudfront.net/images/updates/asset-library/figures.webp)](/settings/realm-of-myr/assets)
 
 ### Making Your Own Adventures
 

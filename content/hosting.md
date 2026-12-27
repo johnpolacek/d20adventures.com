@@ -1,7 +1,7 @@
 ---
 title: How Hosting Works
 description: Host a game on your computer with your own AI as the Game Master, and your friends join from their browser.
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/how-a-turn-works.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/hosting/how-a-turn-works.webp"
 ---
 
 The solo demo plays right on the website, but every other adventure in D20 Adventures is hosted. One person runs the game in the [desktop app](https://github.com/johnpolacek/d20adventures.com/releases/latest) on their computer, and everyone else plays in a browser.
@@ -10,7 +10,7 @@ The Game Master is an AI CLI you already have: Claude Code, Codex, Grok or Antig
 
 ### What Happens on a Turn
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/how-a-turn-works.webp" alt="How a hosted turn works: friends play in any browser, d20adventures.com holds the live table and job queue, and your computer runs the desktop app, AI CLI and 5E rules engine" width="1600" height="820" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/hosting/how-a-turn-works.webp" alt="How a hosted turn works: friends play in any browser, d20adventures.com holds the live table and job queue, and your computer runs the desktop app, AI CLI and 5E rules engine" width="1600" height="820" />
 
 - A friend says what their hero does, on the website.
 - The website saves it as a job for your game.
@@ -38,7 +38,7 @@ Once the app is open and linked, pick an adventure and set each hero to You, AI 
 - [Covert Cargo](/settings/realm-of-myr/covert-cargo): 3
 - [Welcome to Kordavos](/settings/realm-of-myr/welcome-to-kordavos): 3 to 5
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/hosting/party-setup.webp" alt="Setting up Covert Cargo in the desktop app, with Lyra set to You, Poppen set to AI, Thalbern set to Invite and Claude chosen as the Game Master" width="1440" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/hosting/party-setup.webp" alt="Setting up Covert Cargo in the desktop app, with Lyra set to You, Poppen set to AI, Thalbern set to Invite and Claude chosen as the Game Master" width="1440" height="900" />
 
 You can play a hero too, or just watch. Friends pick from the premade heroes, bring their own, or either. The Hosting screen has an invite link for each open seat. When a friend makes a new hero, your GM writes the hero’s story and how they arrive in the opening scene, and you can choose to approve each one before they sit down. Once everyone is at the table, click Start.
 

@@ -2,7 +2,7 @@
 title: "Keep an AI Game Master Honest with Claude Code Playtest Agents"
 date: 2026-11-27
 description: "A Claude Code agent loop that catches an AI game master going off script, with subagents playing the heroes and judging every round."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/final-confrontation.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/final-confrontation.webp"
 header: /images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents.webp
 ---
 
@@ -112,7 +112,7 @@ We also had an agent play the whole adventure start to finish as a hosted game: 
 
 Playing it all the way through turned up bugs no single-scene probe would hit, like an old roll result carrying over into the next round. The agent’s own test script even messed up once and sent one hero’s reply under another hero’s name, so it caught that and added a check for it too.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/final-confrontation.webp" alt="Final Confrontation at round 65: Joran bound before the altar, the party portraits along the top, the city map in the corner and Adventure complete" width="1372" height="870" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/final-confrontation.webp" alt="Final Confrontation at round 65: Joran bound before the altar, the party portraits along the top, the city map in the corner and Adventure complete" width="1372" height="870" />
 
 ### Replace a Failed Session
 
@@ -134,7 +134,7 @@ if (attempt > 0) throw new Error(`${provider} could not finish this request${rea
 
 The GM also kept making up directions around the city. So agents pulled 463 spatial claims out of the adventure files, I ruled on the conflicts, and now every landmark in the city layout cites its source lines. Each scene hands the GM where it sits, what’s nearby, and where every exit leads.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/city-map.webp" alt="The in-game map of the Asterian Quarter, with the Blackthorn Mansion, the Drain Grate and the underground route to the Forgotten Temple" width="1372" height="870" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/keep-an-ai-game-master-honest-with-claude-code-playtest-agents/city-map.webp" alt="The in-game map of the Asterian Quarter, with the Blackthorn Mansion, the Drain Grate and the underground route to the Forgotten Temple" width="1372" height="870" />
 
 ### Rerun on the Last Commit
 

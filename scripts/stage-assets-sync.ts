@@ -1,23 +1,25 @@
 // Uploads the website's stage art to the public bucket, so deploys need not carry it. `next.config.ts` rewrites
 // `/stage/...`, `/stage-lab/...` and `/images/...` to CloudFront when a deploy has no local copy, and `.vercelignore` leaves
-// `public/stage`, `public/stage-lab` and `public/images/app/backgrounds` out.
+// `public/stage`, `public/stage-lab`, `public/images/app/backgrounds` and `public/images/updates` out.
 // Unchanged files (same size and MD5) are skipped. Run before pushing new or changed stage art.
 //
 //   pnpm stage:sync            # upload what changed
 //   pnpm stage:sync --dry      # list what would upload
-//   pnpm stage:sync public/stage/paintings public/stage/crowd   # only these folders, each inside one of the three
+//   pnpm stage:sync public/stage/paintings public/stage/crowd   # only these folders or files, each inside one of ALL
 
 import { createHash } from "node:crypto"
-import { readdir, readFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { readdir, readFile, stat } from "node:fs/promises"
 import { extname, join, relative } from "node:path"
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
-// public/images/updates holds the pictures inside posts, uploaded once John has checked a draft. public/images/app/characters
+// public/images/updates holds the pictures of posts, uploaded once John has checked a draft. Git ignores it and the bucket
+// keeps them, so a checkout may not have the folder. public/images/app/characters
 // holds the silhouette a guest's hero wears until painted, which lib/images.ts serves from the bucket.
 const ALL = ["public/stage", "public/stage-lab", "public/images/app/backgrounds", "public/images/updates", "public/images/app/characters"]
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"))
 for (const d of only) if (!ALL.some((root) => d === root || d.startsWith(`${root}/`))) throw new Error(`${d} is not inside ${ALL.join(", ")}`)
-const DIRS = only.length ? only : ALL
+const DIRS = only.length ? only : ALL.filter((d) => existsSync(d))
 const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -46,6 +48,7 @@ const dry = process.argv.includes("--dry")
 const s3 = new S3Client({ region: process.env.AWS_REGION, credentials: { accessKeyId: process.env.AWS_KEY, secretAccessKey: process.env.AWS_SECRET } })
 
 async function files(dir: string): Promise<string[]> {
+  if (!(await stat(dir)).isDirectory()) return [dir]
   const entries = await readdir(dir, { withFileTypes: true })
   const nested = await Promise.all(entries.map((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.startsWith(".") ? [] : [join(dir, e.name)])))
   return nested.flat()

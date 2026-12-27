@@ -2,8 +2,9 @@
 
 import type { CSSProperties, ReactNode } from "react"
 import { LedgerSeal } from "@d20/ui/ledger/board"
+import { served } from "@/lib/served"
 
-export const PICS = "/images/updates/pipeline"
+export const PICS = served("/images/updates/pipeline")
 export const LIBRARY = "/settings/realm-of-myr/assets"
 export const REPO = "https://github.com/johnpolacek/d20adventures.com"
 

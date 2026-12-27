@@ -34,7 +34,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 ## Step 2: Generate the Custom Header Engraving (`2172x724`)
 
-- Launch the `image-generator` subagent using two existing header engravings as style references (for example `public/images/updates/update-11-27-2026.webp` and `public/images/updates/hosting.webp`).
+- Launch the `image-generator` subagent using two existing header engravings as style references (for example `update-11-27-2026.webp` and `hosting.webp`, downloaded to the scratchpad from `https://d1dkwd3w4hheqw.cloudfront.net/images/updates/`).
 - Prompt requirements:
   - Fine monochrome sepia-brown pen-and-ink woodcut/line engraving on warm off-white paper (`#f7f4ee`). No color, no text, no letters, no borders.
   - Depict the day's two biggest themes on the **left** and **right** edges, keeping the **center** open, pale, and lightly sketched so centered title typography reads cleanly.
@@ -56,14 +56,14 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
   title: "Update MM-DD-YYYY"
   date: YYYY-MM-DD
   description: "Short one-sentence summary of the top 2–4 ships (100–145 chars, hard max 155)."
-  image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<hero>.webp"
+  image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-MM-DD-YYYY/<hero>.webp"
   header: /images/updates/update-MM-DD-YYYY.webp
   ---
   ```
 - Keep `description` tight: **100–145 characters, hard max 155 characters** (enforced by `pnpm updates:check`). Name only the day's top 2–4 ships so it wraps cleanly to two balanced lines in the open center of the title-page engraving without crowding the side illustrations. Never cram every commit group into a run-on list.
 - Open with:
   `Changes pushed to [D20 Adventures](https://d20adventures.com) since [Update <prev>](/updates/update-<prev>), covering N commits ([full diff on Github](https://github.com/johnpolacek/d20adventures.com/compare/<start>...<end>)).`
-- Embed screenshots as raw HTML `<img>` tags on their own paragraphs with real measured `width` and `height` and plain descriptive `alt` text pointing to `https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-MM-DD-YYYY/<file>.webp`.
+- Embed screenshots as raw HTML `<img>` tags on their own paragraphs with real measured `width` and `height` and plain descriptive `alt` text pointing to `https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-MM-DD-YYYY/<file>.webp`.
 - Credit every newly adopted, adapted, or trialed external tool, library, model, or asset surfaced by `pnpm evals:uncredited` or the commit diff (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`). Link the primary source URL/repo, name the creator and license (e.g., `adapted from [ArcDirector](https://github.com/danielsig/ArcDirector) by Daniel Sigurdsson (MIT)`), and link `credit.discoveredVia` when a specific post or reference led us to it.
 - Close with relevant live links to `d20adventures.com` (the pages shipped or updated that day, like `/settings/realm-of-myr/assets/props`, `/assets`, `/ui`, `/playtest`) and `d20bench.com` whenever the update touches D20 Bench, alongside Github and `[D20Adventures.com](https://d20adventures.com)`.
 - Run `pnpm updates:check` and a quick verification script checking:
@@ -78,11 +78,11 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
    ```sh
    pnpm evals:mark-credited update-MM-DD-YYYY <id1> <id2>
    ```
-2. Upload the post's screenshot folder to S3:
+2. Upload the post's header and screenshots to S3. Git ignores `public/images/updates`, so the bucket holds the only copy:
    ```sh
-   pnpm stage:sync public/images/updates/update-MM-DD-YYYY
+   pnpm stage:sync public/images/updates/update-MM-DD-YYYY public/images/updates/update-MM-DD-YYYY.webp
    ```
-3. Stage **only** your new post, image files, and `docs/evaluations.json` (if updated), commit, pull with `git pull --rebase --autostash`, and push to `origin main`.
+3. Stage **only** your new post and `docs/evaluations.json` (if updated), commit, pull with `git pull --rebase --autostash`, and push to `origin main`.
 4. Do **not** run `pnpm deploy:site` automatically — remind John to run `! pnpm deploy:site` when ready to publish the update to production.
 
 ## Step 6: Draft one standalone X post for players
@@ -95,7 +95,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 - Draft a concise thread (typically 3–7 posts, scaled to the day's ships so each major change or playtest fix gets room to breathe) in John's voice (`voice.md` Social threads + `docs/writing-voice.md`):
   - Lead with the commit count and biggest 1–2 concrete ships, keeping the timeframe unspecified (never say "today" or "yesterday"). Keep post 1 free of links.
-  - Attach a matching S3 screenshot URL (`https://d20-public.s3.us-east-1.amazonaws.com/images/updates/...`) with descriptive `altText` to **every post** in the thread.
+  - Attach a matching CloudFront screenshot URL (`https://d1dkwd3w4hheqw.cloudfront.net/images/updates/...`) with descriptive `altText` to **every post** in the thread.
   - On posts after the first, include a link back to a specific relevant page (such as an Asset Library view, `/ui`, `/assets`, or `d20bench.com`) when one fits. Do **not** add bare top-level `d20adventures.com` links or links to a different `/updates` post just to put a link in a middle post.
   - Final post links directly to `https://d20adventures.com/updates/update-MM-DD-YYYY` and includes relevant live `d20adventures.com` or `d20bench.com` links for what shipped when space allows.
   - Check both `pnpm evals:uncredited` and the commit diff for borrowed or adapted open-source projects (`Adapted from`, `Borrowed`, `Copyright`, `github.com/`) and credit them in the post and social threads. On X, tag every named tool and author once using verified handles from `lib/content-queue/handles.json` or `docs/evaluations.json` `credit.handle` (verify missing handles from their official site or GitHub profile, never guess, and save newly verified handles in both files). On Bluesky, use plain names instead of X `@handles`.

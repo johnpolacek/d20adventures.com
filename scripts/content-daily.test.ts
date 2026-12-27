@@ -3,7 +3,7 @@ import test from "node:test"
 import { pictures, playerItem } from "./content-daily"
 
 const day = "2026-12-19"
-const image = "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-12-19-2026/fireball.webp"
+const image = "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-19-2026/fireball.webp"
 const images = pictures(`<img src="${image}">
 <img src="https://example.org/not-ours" alt="Foreign">
 <img alt="Wollandora casts Fireball" src="${image}" width="1440" />`)

@@ -2,7 +2,7 @@
 title: "Add Real-Time Voice to Your Game’s AI-Generated Text"
 date: 2026-11-26
 description: "How D20 Adventures priced text-to-speech on a real game, picked Kokoro by ear, and runs it free locally in the desktop app and browser."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/add-real-time-voice-to-your-games-ai-generated-text/story-box.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/add-real-time-voice-to-your-games-ai-generated-text/story-box.webp"
 header: /images/updates/add-real-time-voice-to-your-games-ai-generated-text.webp
 draft: true
 ---
@@ -19,7 +19,7 @@ Some story text is written ahead in the adventure’s markdown, and the AI write
 
 The scene’s ambience dips about 6 dB while the voice speaks, then eases back. Nobody has tuned that by ear yet, or tried it on iOS.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/add-real-time-voice-to-your-games-ai-generated-text/story-box.webp" alt="A dark forest trail at night in the Owlbear Prowls, with the story box at the bottom left reading “Eyes shine in the shadows of the tree line, where the sound came from.”" width="1600" height="750" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/add-real-time-voice-to-your-games-ai-generated-text/story-box.webp" alt="A dark forest trail at night in the Owlbear Prowls, with the story box at the bottom left reading “Eyes shine in the shadows of the tree line, where the sound came from.”" width="1600" height="750" />
 
 ### Pricing a Real Game
 
@@ -84,7 +84,7 @@ The full-size model sounded about the same as the desktop voice to me, so that�
 
 It’s only been tried in Chrome on a Mac, and Claude watched it work without hearing it. Safari, phones, and reading paragraphs as the GM writes them are all untested.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/add-real-time-voice-to-your-games-ai-generated-text/read-aloud.webp" alt="The web demo’s turn view for Thalbern, with Sound and Read Aloud switches at the bottom left under the story text" width="560" height="392" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/add-real-time-voice-to-your-games-ai-generated-text/read-aloud.webp" alt="The web demo’s turn view for Thalbern, with Sound and Read Aloud switches at the bottom left under the story text" width="560" height="392" />
 
 ### Saying Made-Up Names
 

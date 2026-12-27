@@ -20,7 +20,7 @@ Read it in full before drafting and run its self-check. The rules below are only
 - **Headings** are fine in a long build log or tutorial (700+ words): a few `###` in Title Case, 2–4 words.
 - **Tables** only when the material is truly tabular, like a cost per step.
 - **Links.** A bare domain for the site itself, always capitalized as `[D20Adventures.com]` (never all lowercase). Always end `/updates` posts with relevant live links to `d20adventures.com` (the specific pages shipped or changed) or `d20bench.com` when the update touches D20 Bench (John, 2026-12-06).
-- **Images and video.** Raw HTML `<img>`, never markdown `![]()`: `<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/<post>/name.webp" alt="Plain description" width="1600" height="883" />` with the real measured dimensions. Video is a YouTube `youtube-nocookie.com` iframe.
+- **Images and video.** Raw HTML `<img>`, never markdown `![]()`: `<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/<post>/name.webp" alt="Plain description" width="1600" height="883" />` with the real measured dimensions. Video is a YouTube `youtube-nocookie.com` iframe.
 - **Code.** Filename as an italic line above the fence: `*lib/updates.ts*`.
 - **Frontmatter.** `title`, `date` (YYYY-MM-DD, the post shows from that day, Chicago time), `description` (one short sentence naming only the 2–4 biggest highlights, target 100–145 characters, hard max 155 so it sits cleanly in two lines inside the title engraving; enforced by `pnpm updates:check`), `image` (full bucket URL), and `draft: true` while it isn’t ready. Frontmatter values keep straight quotes.
 

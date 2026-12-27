@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { LedgerDivider } from "@d20/ui/ledger/board"
+import { served } from "@/lib/served"
 import type { RenderedPost } from "@/lib/updates"
 import "@/app/vision/vision.css"
 import "@/app/updates/look.css"
@@ -22,7 +23,7 @@ export function FollowUpdates() {
 export function TitlePage({ art, post, children }: { art?: string; post?: boolean; children: ReactNode }) {
   return (
     <header className={`vn-head ul-head${post ? " is-post" : ""}${art ? "" : " is-plain"}`}>
-      {art && <img className="ul-head-art" src={art} alt="" width={2172} height={724} />}
+      {art && <img className="ul-head-art" src={served(art)} alt="" width={2172} height={724} />}
       <div className="vn-head-inner">
         {children}
         <LedgerDivider className="vn-rule" />

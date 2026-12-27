@@ -85,6 +85,9 @@ convex/_generated/
 # Earlier versions of set paintings, listed in asset-library/paintings.json. The bucket keeps them (pnpm stage:sync).
 /public/stage/paintings/*/earlier/
 
+# Pictures of /updates posts and page headers. The bucket keeps them (pnpm stage:sync public/images/updates).
+/public/images/updates/
+
 # Content queue drafts stay local until we pick a private home (public repo)
 /content/queue/
 

@@ -2,7 +2,7 @@
 title: "Building Baldur’s Gate 3 as a Free Open Source Platform"
 date: 2026-11-29
 description: "The gameplay, rules, 3D worlds, battles, stories and multiplayer of Baldur's Gate 3, as a free open source platform for your own adventures."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp"
 header: /images/updates/building-baldurs-gate-3-as-a-free-open-source-platform.webp
 ---
 
@@ -16,7 +16,7 @@ That’s what [d20adventures.com](https://d20adventures.com) is becoming.
 
 I’m keeping track of how far along each part is [here](/vision).
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp" alt="An owlbear fight in Baldur’s Gate 3 on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." data-caption="An owlbear fight in &lt;a href=&quot;https://baldursgate3.game&quot;&gt;Baldur’s Gate 3&lt;/a&gt; by Larian Studios on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." width="2568" height="720" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/building-baldurs-gate-3-as-a-free-open-source-platform/bg3-and-midnight-summons.webp" alt="An owlbear fight in Baldur’s Gate 3 on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." data-caption="An owlbear fight in &lt;a href=&quot;https://baldursgate3.game&quot;&gt;Baldur’s Gate 3&lt;/a&gt; by Larian Studios on the left, and Thalbern fighting the owlbear in D20 Adventures’ The Midnight Summons on the right. We have a long way to go." width="2568" height="720" />
 
 It is a crazy goal. I’ll probably fail.
 

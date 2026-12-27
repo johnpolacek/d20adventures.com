@@ -4,8 +4,8 @@
 // and the relay carries nothing. The host must allow cross-origin reads, because the stage reads pictures as textures
 // and fetches models and sounds.
 
-// The stage's own folders, and the app's background textures, which sit in the same bucket.
-const ROOTS = /^\/(stage|stage-lab|asset-library|hero-art|hero-figures|images\/app\/backgrounds)\//
+// The stage's own folders, the app's background textures and the pictures of the site's updates, which sit in the same bucket.
+const ROOTS = /^\/(stage|stage-lab|asset-library|hero-art|hero-figures|images\/app\/backgrounds|images\/updates)\//
 let host = ""
 
 export function serveFrom(address: string) {

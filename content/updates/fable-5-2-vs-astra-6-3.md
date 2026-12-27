@@ -3,7 +3,7 @@ title: "Fable 5.2 vs Astra 6.3 for 3D Game Assets"
 date: 2026-12-13
 draft: true
 description: "GPT-6.3 Astra vs. Claude Fable 5.2 on two 3D environments and a rigged character for D20 Adventures, with prompts and live comparisons."
-image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp"
+image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp"
 header: /images/updates/fable-5-2-vs-astra-6-3.webp
 ---
 
@@ -44,15 +44,15 @@ When done, I want to be able to see it in asset library and be able to compare i
 
 What came back was much better on the first run. It built a separate set of custom builders under [packages/stage/src/builders/longhouse](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/stage/src/builders/longhouse) and generated six custom WebP textures with OpenAI image generation for quarried granite, pitted bone, embers, crackling roast skin, woven banners, and the dusk quayside outside the windows.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-fable.webp" alt="The Dragonbone Inn wide room built with Fable 5.2" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-fable.webp" alt="The Dragonbone Inn wide room built with Fable 5.2" width="1400" height="900" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-astra.webp" alt="The Dragonbone Inn wide room rebuilt with Astra 6.3" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/dragonbone-room-astra.webp" alt="The Dragonbone Inn wide room rebuilt with Astra 6.3" width="1400" height="900" />
 
 The biggest jump is the hearth. Instead of stacking cones and cylinders, Astra wrote a `MarchingCubes` sculpt in [drake.ts](https://github.com/johnpolacek/d20adventures.com/blob/main/packages/stage/src/builders/longhouse/drake.ts) for one continuous dragon cranium with real eye sockets and curling horns. It added a roasting spit, holly and dripping candles along the mantel, diamond-leaded windows, and local flame halos in place of a full-screen bloom haze.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-fable.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull built with Fable 5.2" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-fable.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull built with Fable 5.2" width="1400" height="900" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull rebuilt with Astra 6.3" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/dragonbone-hearth-astra.webp" alt="Close-up of the Dragonbone Inn hearth and dragon skull rebuilt with Astra 6.3" width="1400" height="900" />
 
 [Explore the Dragonbone Inn comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=dragonbone-inn&view=iso&scene=welcome-to-kordavos/the-dragonbone-inn&look=astra) and press **B** to toggle between Fable 5.2 and Astra 6.3.
 
@@ -87,9 +87,9 @@ In [Codex](https://github.com/openai/codex) (`gpt-6.3-astra`, `xhigh` effort), A
 
 Its blind judge score went from 3 to 6.5 out of 10, and every blind comparison preferred the newer pass. Even with up to 2.26 million triangles and 36 draw calls, it ran at 47.8 to 60.2 FPS on my M3 Mac.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable.webp" alt="Valkarr Forest Trail in Broken Silence built with Fable 5.2" width="1400" height="933" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/valkarr-fable.webp" alt="Valkarr Forest Trail in Broken Silence built with Fable 5.2" width="1400" height="933" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra-first.webp" alt="First Astra 6.3 pass on the Valkarr Forest Trail" width="1400" height="933" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra-first.webp" alt="First Astra 6.3 pass on the Valkarr Forest Trail" width="1400" height="933" />
 
 Astra’s version was way more detailed, though the original still had a few things I liked. I sent one short follow-up:
 
@@ -99,7 +99,7 @@ the newer version is much better. i think the things i like from the old version
 
 Astra removed the override that had dialed back the Stage camera’s depth of field, pulled the cyan mist and wet-trail glare down, and kept enough moonlight on Thalbern so he stays readable. Moving scenes held 45.2 to 48.5 FPS with the distance blur back on.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 pass on the Valkarr Forest Trail with darker midnight lighting and distance blur restored" width="1400" height="933" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/valkarr-astra.webp" alt="Final Astra 6.3 pass on the Valkarr Forest Trail with darker midnight lighting and distance blur restored" width="1400" height="933" />
 
 [Explore the Valkarr Forest Trail comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=valkarr-forest-trail&view=iso&scene=the-midnight-summons/broken-silence) and press **B** to switch between Astra 6.3 and Fable 5.2.
 
@@ -133,9 +133,9 @@ Right after starting it, I added one line: *“feel free to improve the cards if
 
 Astra generated eight reference and texture swatch plates ([thalbern-new/art/prompts.md](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/characters/thalbern-new/art/prompts.md)), sculpted a 211,408-triangle figure in local Blender, built a 67-bone rig with blinking eyelids, and wired up eight animations across all three detail levels for $0.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-face.webp" alt="Close-up of Thalbern Oak and Iron, built from scratch by Astra 6.3 in Blender for zero external cost" width="1400" height="975" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-face.webp" alt="Close-up of Thalbern Oak and Iron, built from scratch by Astra 6.3 in Blender for zero external cost" width="1400" height="975" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-turnaround.webp" alt="Full-body turnaround of Thalbern Oak and Iron in the Asset Library" width="1600" height="803" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/thalbern-oak-and-iron-turnaround.webp" alt="Full-body turnaround of Thalbern Oak and Iron in the Asset Library" width="1600" height="803" />
 
 Honestly, it’s pretty impressive that a coding agent sculpted and rigged that from nothing. Still, when I compared it side by side with our existing Hi3D Thalbern, the Hi3D body and proportions held together better, and the from-scratch mesh still had costume and hair intersections that failed our mesh check.
 
@@ -151,17 +151,17 @@ Astra’s take was to try a hybrid pipeline: keep paying the $2.30 to Hi3D and H
 
 The first pass (`bf11dd09`) generated a remastered portrait plate and a 2×2 PBR material swatch sheet ([thalbern-hi3d-polish/art/prompts.md](https://github.com/johnpolacek/d20adventures.com/blob/main/asset-library/characters/thalbern-hi3d-polish/art/prompts.md)), sculpted the brow, eye beds, and nose, added blinking eyelids, improved the shoulder skinning, and kept all 20 animation clips intact.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-portrait-before-after.webp" alt="Thalbern portrait comparison, original Hi3D figure on the left and Astra 6.3 Blender polish pass on the right" width="1600" height="1102" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/thalbern-portrait-before-after.webp" alt="Thalbern portrait comparison, original Hi3D figure on the left and Astra 6.3 Blender polish pass on the right" width="1600" height="1102" />
 
 That first pass was already a big upgrade, and then the real work started. Over the next couple hours I opened him in the Asset Library, took screenshots of what still looked off, and dropped them straight into Codex.
 
 First, the eyes: *“his eyes look weird like they are bulging forward and with too much of a shine reflection on them.”* Astra recessed the eyeballs 5 mm, reshaped the upper eyelids for a hooded gaze, and dialed back the reflections so the room lights stopped washing out his pupils.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-eye-revision.webp" alt="Thalbern eye fix, first polish pass on the left and recessed hooded eyes on the right" width="1600" height="732" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/thalbern-eye-revision.webp" alt="Thalbern eye fix, first polish pass on the left and recessed hooded eyes on the right" width="1600" height="732" />
 
 Next, I watched him draw his bow and asked: *“can you also improve the way he shoots.”* That’s where the limitations showed up. I went three rounds with screenshots pointing out the awkward arm bend, weird fingers, and twisted sleeve, and there was still almost no real improvement.
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after three rounds of fixes, showing almost no real improvement" width="1600" height="1222" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/thalbern-shoot-revision.webp" alt="Thalbern bow draw animation before and after three rounds of fixes, showing almost no real improvement" width="1600" height="1222" />
 
 That whole Thalbern session burned 136.4M tokens across nine prompts, and even though it still needs work, the figure was clearly improved. Polished Thalbern is now assigned to all four adventures, and every character in the Asset Library now gets the same **B**-key version history as environments so you can flip through older builds at the same camera angle and animation frame.
 
@@ -177,9 +177,9 @@ I also rolled what we learned straight back into the [asset pipeline](/assets). 
 
 I ran the updated pipeline across the rest of The Midnight Summons right away, including [the Old Standing Stones](https://d20adventures.com/settings/realm-of-myr/assets?env=old-standing-stones&view=iso&scene=the-midnight-summons/meeting-at-the-stones&look=astra-6.3), [the Owlbear](https://d20adventures.com/settings/realm-of-myr/assets?id=owlbear&lod=0&clip=Idle%20Heavy&at=0.6&compare=1&view=face), and [Thalbern’s forest home](https://d20adventures.com/settings/realm-of-myr/assets?env=thalberns-forest-home&view=iso&scene=the-midnight-summons/back-home&look=astra-6.3), which might be the biggest jump of the bunch:
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/cottage-fable.webp" alt="Thalbern’s forest home built with Fable 5.2" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/cottage-fable.webp" alt="Thalbern’s forest home built with Fable 5.2" width="1400" height="900" />
 
-<img src="https://d20-public.s3.us-east-1.amazonaws.com/images/updates/fable-5-2-vs-astra-6-3/cottage-astra.webp" alt="Thalbern’s forest home rebuilt with Astra 6.3 using the updated pipeline" width="1400" height="900" />
+<img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/fable-5-2-vs-astra-6-3/cottage-astra.webp" alt="Thalbern’s forest home rebuilt with Astra 6.3 using the updated pipeline" width="1400" height="900" />
 
 [Explore Thalbern’s forest home comparison](https://d20adventures.com/settings/realm-of-myr/assets?env=thalberns-forest-home&view=iso&scene=the-midnight-summons/back-home&look=astra-6.3) and press **B** to switch between Fable 5.2 and Astra 6.3.
 
