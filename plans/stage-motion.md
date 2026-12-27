@@ -12,7 +12,7 @@ The skills are in `.agents/skills`: `animaxxing` for the effects, `gsap-nextjs` 
 - A part told to leave goes from wherever it is. Told to come back, it returns from wherever it got to.
 - Durations, the stagger step and the two curves are read from the CSS tokens (`--motion-in`, `--motion-out`, `--motion-step`, `--ease-snap`, `--ease-in-snap`). The moves are in the `ARRIVE` and `LEAVE` tables.
 - The movement is written as the part's own `transform`. Tailwind's `translate`, `scale` and `rotate` are separate properties and are left alone.
-- The dice roll is its own timeline in `roll-result.tsx`. It plays in full for the roll that opens an encounter and 1.75 times faster after (`roll-pace.ts`), and a tap cuts it short.
+- The dice roll is its own timeline in `use-roll-play.ts`, shared by the card (`roll-result.tsx`) and the roll in the middle of the stage (`roll-ceremony.tsx`). It plays in full for the roll that opens an encounter and 1.75 times faster after (`roll-pace.ts`), and a tap cuts it short.
 
 ## The Feel
 
@@ -22,9 +22,14 @@ Quiet under play. Parts are set down like cards and tokens: short, close, and se
 
 - The motion module, and reduced motion guards for every stage keyframe.
 - The roll timeline, with its pace and its tap.
+- The roll in the middle of the stage (`roll-ceremony.tsx`), from Handoff 05 on 2026-12-26. A check, a save, a Death Saving Throw and the attack that opens an encounter take it (`takesStage` in `roll-pace.ts`). Later attacks and contests keep the card, so a fight stays in view.
+  - The stage dims behind the waiting die and blurs once it is thrown (`RollVeil`). The die flies up through gold embers (`RollEmbers`), the parts of the modifier join its number and it counts up to the total (`RollSum`), and a banner gives the verdict (`RollBanner`).
+  - The blur lifts 1.5 seconds after the verdict while the GM answers. Continue or a second chance keeps it until it is answered.
+  - Skip, or a tap anywhere, cuts it short. The Turn Order leaves while the roll is up, and its tip stands at the lower left. Reduced motion shows the result at once.
+- The die (`packages/stage/src/die.ts`) is burnished bronze with bevelled edges and cut numbers, and reflects a small candlelit room drawn in its own shader (`dieMaterial`). A 1 on the die that fails is charred black with ember numbers (`isCharred` in `roll-view.ts`), on the page and in a headset.
 - The controller, for the six `enter-*` and `exit-*` pairs, `plate-in`, `gm-musing-in`, `gm-musing-out` and `die-land`.
 - Rays behind a Critical Hit turn for five seconds and stop.
-- The Critical Hit verdict (`roll-result.tsx`): the words fall from further, the die flashes and jumps, a ring goes out, the rules draw away from the words and one glint crosses them. Each part goes back to its CSS at rest. Reduced motion shows the rays still and nothing else.
+- The Critical Hit verdict (`use-roll-play.ts`): the words fall from further, the die flashes and jumps, a ring goes out, the rules draw away from the words and one glint crosses them. Each part goes back to its CSS at rest. Reduced motion shows the rays still and nothing else.
 - A 20 on the die that succeeds takes the same gold verdict on a check, a save or a Death Saving Throw (`isGolden` in `roll-view.ts`). Under the SRD a 20 that still fails its check is a plain Failure, and so is its take. Chosen from `lab/natural-20-designs` on 2026-12-15, options A and B.
 - The limelight (`Stage.limelight`, the take's `light` in `director.ts`): when one of the party's rolls takes the gold, the place dims by a fifth to a third and one warm light finds them, with motes rising and a faint gold on the ground, as the die lands. The light is no lamp, which daylight drowned at any strength: the exposure falls by `LIMELIGHT.dim` and the one lit is given their colours back, a little warmer (`spotlit` on figures and cards). Measured at `/dev/stage` with `look=play`: on the Shipment's deck at night the one lit showed 109% of before and the rest 79%, at the Gates of Kordavos by day 89% and 68%. Seen on a card on a painted set too (the Gates of Kordavos with no played look), where it reads best. Not yet seen in the app. It lasts 2.4 seconds or until the next shot. A foe's roll gets the gold card and no light. The camera's jolt comes with the light, not before the die has landed.
 - A Critical Hit's blow hangs: after the hold, the figures and effects play at a third of their pace for 0.7 seconds and ease back (`slow` on the take's impact).

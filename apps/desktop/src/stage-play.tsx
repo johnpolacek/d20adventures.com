@@ -71,7 +71,7 @@ import { PrepareSpellsCard, useRestSpellsOffer } from "@d20/ui/stage/prepare-spe
 import { SummonCommandBar, useSummonCommandOptions } from "@d20/ui/stage/summon-command-bar"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
-import { rollPace } from "@d20/ui/stage/roll-pace"
+import { rollPace, takesStage } from "@d20/ui/stage/roll-pace"
 import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
 import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
@@ -2669,6 +2669,9 @@ export function StagePlay(props: {
   } else if (mode?.kind === "roll" && !held && !reading) tipsWanted.push(mode.roll.kind === "attack" ? "attack" : "roll")
   else if (mode?.kind === "hold" && !reading) tipsWanted.push("act", "sheet")
   const tips = useTip(tipsWanted)
+  // A roll in the middle of the stage has its heading at the top, so the Turn Order leaves for it and its tip stands at
+  // the lower left.
+  const rollCentered = mode?.kind === "roll" && !mode.roll.versus && takesStage(mode.roll.kind, cardPace)
   const react = (take: boolean) => {
     if (latest && reaction) void props.onReact?.(latest._id, reaction.offer.to, take)
   }
@@ -3626,7 +3629,7 @@ export function StagePlay(props: {
                 label={elapsed < 0 && care.kind === "rescue" ? "Binding wounds" : care.label} detail={outcome} />
             </div>
           )}
-          <Presence show={on && (combatMode || Boolean(props.observing && toldCharacters.some((c) => c.type === "pc"))) && !revealing} motion="drop" asChild>
+          <Presence show={on && (combatMode || Boolean(props.observing && toldCharacters.some((c) => c.type === "pc"))) && !revealing && !(showPrompt && rollCentered)} motion="drop" asChild>
             <TurnOrder
               order={(combatMode ? toldCharacters : toldCharacters.filter((c) => c.type === "pc")).map((c) => {
                 const standing = standingOf(c, toldSheets[c.id])
@@ -3898,7 +3901,7 @@ export function StagePlay(props: {
                 key={tips.tip}
                 tip={tips.tip}
                 compact={compact}
-                className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16" : "top-28"}`}
+                className={`absolute z-raised ${rollCentered ? (compact ? "bottom-14 left-3 max-w-[300px]" : "bottom-36 left-10") : `left-1/2 -translate-x-1/2 ${compact ? "top-16" : "top-28"}`}`}
                 onSeen={() => tips.tip && tips.seen(tips.tip)}
                 onNone={tips.none}
               />

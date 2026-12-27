@@ -1,6 +1,7 @@
 "use client"
 
-// The turn prompt docks across the stage for a decision and centres a smaller card for rolls and other states. It changes
+// The turn prompt docks across the stage for a decision, takes the middle of it for a roll that matters
+// (./roll-ceremony), and centres a smaller card for a fight's quick attacks, contests and other states. It changes
 // with the turn: whose turn it is and what the GM asks (with the party's portraits and a reply box), the dice roll the GM
 // calls for and how it came out while the GM answers it, the GM writing (with a changing line of what it is up to), and
 // the end of the encounter.
@@ -20,7 +21,8 @@ import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
 import { Portrait } from "./frame"
 import { Chevron, chip, chipLit, chipPress, dock, eyebrow, panel, Pill } from "./hud"
-import type { RollPace } from "./roll-pace"
+import { RollCeremony } from "./roll-ceremony"
+import { type RollPace, takesStage } from "./roll-pace"
 import { contestReducer, initialContestPhase, type SingleDieState } from "./roll-phase"
 import { RollResult } from "./roll-result"
 import { type DeathSavesView, keptDie, modeName, type RollKind, type RollMode, type RollView, thrownView } from "./roll-view"
@@ -304,8 +306,9 @@ function Total({ natural, modifier }: { natural: number | null; modifier: number
   )
 }
 
-// The roll, start to finish on one card: the player's d20, how it came out, the GM answering it, and Continue once
-// the answer is in. Left alone, Continue waits a second, fills from left to right, and presses itself.
+// The roll, start to finish on one card, or in the middle of the stage with `ceremony`: the player's d20, how it came
+// out, the GM answering it, and Continue once the answer is in. Left alone, Continue waits a second, fills from left to
+// right, and presses itself.
 function SingleRoll({
   roll,
   prompt,
@@ -316,6 +319,7 @@ function SingleRoll({
   resolving,
   result,
   pace,
+  ceremony,
   onRoll,
   onAssist,
   onContinue,
@@ -329,6 +333,7 @@ function SingleRoll({
   resolving?: boolean
   result?: RollView
   pace?: RollPace
+  ceremony: boolean
   onRoll: (dice: number[], rerolled?: number, extra?: CardRollExtra) => void
   onAssist?: (assistId: string, remove?: boolean) => void | Promise<unknown>
   onContinue?: () => void
@@ -396,143 +401,156 @@ function SingleRoll({
   // A player who has left the table keeps the roll, so the game never waits on them.
   const keeping = useAutoRoll(asking, keep, AUTO_KEEP_WAIT)
   const hasPreRollAssists = dice === null && Boolean(onAssist && ((roll.assists?.length ?? 0) > 0 || appliedAssists.length > 0))
-  return (
-    <div>
-      <div className={eyebrow}>{dice === null ? `${title} Needed` : title}</div>
-      {prompt && !compact && <p className="mx-auto mt-2 max-w-[440px] font-serif text-sm leading-[1.5] text-foreground">{prompt}</p>}
-      <div className={cn("mx-auto max-w-[440px] text-left", compact ? "mt-1.5" : "mt-3")}>
-        <RollResult
-          key={throws}
-          compact={compact}
-          roll={shown}
-          pace={pace}
-          auto={!hasPreRollAssists}
-          onRoll={() => {
-            const thrown = throwDice(roll, forced)
-            setMine(thrown)
-            if (!canRescueMiss) send(thrown)
-          }}
-          onVerdict={() => {
-            setVerdict(true)
-            if (!canRescueMiss || sent.current || !mine) return
-            const now = thrownView(ask, mine)
-            const canAskNow = Boolean(roll.inspiration || (!alwaysMisses(now) && postMissBardic.length > 0))
-            // A throw again with Heroic Inspiration stands. A first throw that succeeds (or cannot be rescued) is sent as it is.
-            if (choice === "spent" || now.success || !canAskNow) {
-              send(mine, choice === "spent" ? setAside.current : undefined, !now.success && postMissBardic.length > 0 && choice !== "spent" ? { keepInspiration: true } : undefined)
-            } else {
-              setChoice("asking")
-            }
-          }}
-        />
-      </div>
-      {hasPreRollAssists && (
-        <div
-          className={cn("mx-auto flex max-w-[440px] flex-wrap items-center justify-center gap-1.5", compact ? "mt-1.5" : "mt-2.5")}
-          role="group"
-          aria-label={`Teammate assists for ${actor.name}'s ${roll.skill}`}
-        >
-          {appliedAssists.map((assist) => {
-            const first = assist.byName.split(" ")[0]
-            const appliedLabel =
-              assist.kind === "help"
-                ? `Help · ${first} (${roll.mode === "advantage" ? "Adv" : "Cancels Disadv"})`
-                : assist.kind === "guidance"
-                  ? `Guidance · ${first} (+${assist.bonus ?? 1})`
-                  : `Bardic Inspiration · +${assist.bonus ?? 1}`
-            return assist.kind === "help" ? (
-              <Tip key={assist.id} label="Applied · Click to remove Help before rolling">
-                <Button
-                  variant="plain"
-                  type="button"
-                  disabled={assisting !== null}
-                  onClick={() => void toggleAssist(assist.id, true)}
-                  className={cn(
-                    chip, chipLit, chipPress, "gap-1 font-sans tracking-wide hover:bg-accent/25",
-                    compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
-                  )}
-                >
-                  <span>{appliedLabel}</span>
-                  <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-                </Button>
-              </Tip>
-            ) : (
-              <span
-                key={assist.id}
-                className={cn(
-                  chip, chipLit, "font-sans tracking-wide",
-                  compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
-                )}
-              >
-                {appliedLabel}
-              </span>
-            )
-          })}
-          {(roll.assists ?? []).map((assist) => (
+  const throwIt = () => {
+    const thrown = throwDice(roll, forced)
+    setMine(thrown)
+    if (!canRescueMiss) send(thrown)
+  }
+  const onVerdict = () => {
+    setVerdict(true)
+    if (!canRescueMiss || sent.current || !mine) return
+    const now = thrownView(ask, mine)
+    const canAskNow = Boolean(roll.inspiration || (!alwaysMisses(now) && postMissBardic.length > 0))
+    // A throw again with Heroic Inspiration stands. A first throw that succeeds (or cannot be rescued) is sent as it is.
+    if (choice === "spent" || now.success || !canAskNow) {
+      send(mine, choice === "spent" ? setAside.current : undefined, !now.success && postMissBardic.length > 0 && choice !== "spent" ? { keepInspiration: true } : undefined)
+    } else {
+      setChoice("asking")
+    }
+  }
+  const help = hasPreRollAssists && (
+    <div
+      className={cn("mx-auto flex max-w-[440px] flex-wrap items-center justify-center gap-1.5", compact ? "mt-1.5" : "mt-2.5")}
+      role="group"
+      aria-label={`Teammate assists for ${actor.name}'s ${roll.skill}`}
+    >
+      {appliedAssists.map((assist) => {
+        const first = assist.byName.split(" ")[0]
+        const appliedLabel =
+          assist.kind === "help"
+            ? `Help · ${first} (${roll.mode === "advantage" ? "Adv" : "Cancels Disadv"})`
+            : assist.kind === "guidance"
+              ? `Guidance · ${first} (+${assist.bonus ?? 1})`
+              : `Bardic Inspiration · +${assist.bonus ?? 1}`
+        return assist.kind === "help" ? (
+          <Tip key={assist.id} label="Applied · Click to remove Help before rolling">
+            <Button
+              variant="plain"
+              type="button"
+              disabled={assisting !== null}
+              onClick={() => void toggleAssist(assist.id, true)}
+              className={cn(
+                chip, chipLit, chipPress, "gap-1 font-sans tracking-wide hover:bg-accent/25",
+                compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+              )}
+            >
+              <span>{appliedLabel}</span>
+              <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </Button>
+          </Tip>
+        ) : (
+          <span
+            key={assist.id}
+            className={cn(
+              chip, chipLit, "font-sans tracking-wide",
+              compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+            )}
+          >
+            {appliedLabel}
+          </span>
+        )
+      })}
+      {(roll.assists ?? []).map((assist) => (
+        <Tip key={assist.id} label={assist.detail}>
+          <Button
+            variant="plain"
+            type="button"
+            disabled={assisting !== null}
+            onClick={() => void toggleAssist(assist.id)}
+            className={cn(
+              chip, chipPress, "font-sans tracking-wide",
+              compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
+            )}
+          >
+            {assist.label}
+          </Button>
+        </Tip>
+      ))}
+    </div>
+  )
+  // What follows the verdict.
+  const after = (
+    <Swap id={asking ? "inspiration" : resolving ? "resolving" : "continue"}>
+      {asking ? (
+        <div className={cn("flex flex-wrap items-center justify-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Rescue options for ${actor.name}`}>
+          <Pill className="relative shrink-0 overflow-hidden whitespace-nowrap" onClick={keep}>
+            <ButtonFill filling={keeping} />
+            <span className="relative">Keep the Roll</span>
+          </Pill>
+          {askableBardic.map((assist) => (
             <Tip key={assist.id} label={assist.detail}>
               <Button
-                variant="plain"
-                type="button"
-                disabled={assisting !== null}
-                onClick={() => void toggleAssist(assist.id)}
-                className={cn(
-                  chip, chipPress, "font-sans tracking-wide",
-                  compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
-                )}
+                variant="epic"
+                size="xs"
+                className={cn("shrink-0 gap-1.5", compact ? "px-3.5" : "px-4 py-1.5 text-sm")}
+                onClick={() => spendBardicAfterMiss(assist)}
               >
                 {assist.label}
+                <Chevron />
               </Button>
             </Tip>
           ))}
-        </div>
-      )}
-      {dice !== null && (
-        <div className={cn("grid place-items-center", compact ? "mt-1.5 min-h-8" : "mt-3 min-h-11")}>
-          {verdict && (
-            <Swap id={asking ? "inspiration" : resolving ? "resolving" : "continue"}>
-              {asking ? (
-                <div className={cn("flex flex-wrap items-center justify-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Rescue options for ${actor.name}`}>
-                  <Pill className="relative shrink-0 overflow-hidden whitespace-nowrap" onClick={keep}>
-                    <ButtonFill filling={keeping} />
-                    <span className="relative">Keep the Roll</span>
-                  </Pill>
-                  {askableBardic.map((assist) => (
-                    <Tip key={assist.id} label={assist.detail}>
-                      <Button
-                        variant="epic"
-                        size="xs"
-                        className={cn("shrink-0 gap-1.5", compact ? "px-3.5" : "px-4 py-1.5 text-sm")}
-                        onClick={() => spendBardicAfterMiss(assist)}
-                      >
-                        {assist.label}
-                        <Chevron />
-                      </Button>
-                    </Tip>
-                  ))}
-                  {roll.inspiration && (
-                    <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spendHeroic}>
-                      Spend Heroic Inspiration
-                      <Chevron />
-                    </Button>
-                  )}
-                </div>
-              ) : resolving ? (
-                <div className={cn(eyebrow, "animate-pulse")}>The GM is resolving the roll…</div>
-              ) : (
-                onContinue && (
-                  <Button variant="epic" size="xs" className={cn("relative overflow-hidden", compact ? "px-6" : "px-8 py-1.5 text-sm")} onClick={onContinue}>
-                    <ButtonFill filling={filling} />
-                    <span className="relative flex items-center gap-1.5">
-                      Continue
-                      <Chevron />
-                    </span>
-                  </Button>
-                )
-              )}
-            </Swap>
+          {roll.inspiration && (
+            <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spendHeroic}>
+              Spend Heroic Inspiration
+              <Chevron />
+            </Button>
           )}
         </div>
+      ) : resolving ? (
+        <div className={cn(eyebrow, "animate-pulse")}>The GM is resolving the roll…</div>
+      ) : (
+        onContinue && (
+          <Button variant="epic" size="xs" className={cn("relative overflow-hidden", compact ? "px-6" : "px-8 py-1.5 text-sm")} onClick={onContinue}>
+            <ButtonFill filling={filling} />
+            <span className="relative flex items-center gap-1.5">
+              Continue
+              <Chevron />
+            </span>
+          </Button>
+        )
       )}
+    </Swap>
+  )
+  const heading = dice === null ? `${title} Needed` : title
+  if (ceremony) {
+    return (
+      <RollCeremony
+        key={throws}
+        roll={shown}
+        title={heading}
+        prompt={prompt}
+        compact={compact}
+        pace={pace}
+        auto={!hasPreRollAssists}
+        working={!asking && !continuing}
+        help={help}
+        onRoll={throwIt}
+        onVerdict={onVerdict}
+      >
+        {verdict && after}
+      </RollCeremony>
+    )
+  }
+  return (
+    <div>
+      <div className={eyebrow}>{heading}</div>
+      {prompt && !compact && <p className="mx-auto mt-2 max-w-[440px] font-serif text-sm leading-[1.5] text-foreground">{prompt}</p>}
+      <div className={cn("mx-auto max-w-[440px] text-left", compact ? "mt-1.5" : "mt-3")}>
+        <RollResult key={throws} compact={compact} roll={shown} pace={pace} auto={!hasPreRollAssists} onRoll={throwIt} onVerdict={onVerdict} />
+      </div>
+      {help}
+      {dice !== null && <div className={cn("grid place-items-center", compact ? "mt-1.5 min-h-8" : "mt-3 min-h-11")}>{verdict && after}</div>}
     </div>
   )
 }
@@ -672,9 +690,13 @@ export function PromptCard({
   mode, actor, compact = false, onRoll, onAssist, onContinue, onTop, forcedRoll, rollPace, className, style, onAnimationEnd, ...action
 }: PromptCardProps) {
   const ref = useRef<HTMLElement>(null)
+  // A roll that matters has the middle of the stage. A contest keeps its card, which has two sides to show.
+  const ceremony = mode.kind === "roll" && !mode.roll.versus && takesStage(mode.roll.kind, rollPace)
   useEffect(() => {
     const el = ref.current
     if (!el || !onTop) return
+    // The stage is only a backdrop to it, so the shot stays as it is.
+    if (ceremony) return onTop(0)
     // The card is reported where it comes to rest: its entrance moves it a little on the way in.
     const report = () => {
       const rect = el.getBoundingClientRect()
@@ -693,7 +715,7 @@ export function PromptCard({
       el.removeEventListener("animationend", settled)
       onTop(0)
     }
-  }, [onTop, compact, mode.kind])
+  }, [onTop, compact, mode.kind, ceremony])
   return (
     <section
       ref={ref}
@@ -701,7 +723,9 @@ export function PromptCard({
         "absolute z-raised",
         mode.kind === "hold"
           ? cn(dock, "inset-x-0", compact ? "bottom-11" : "bottom-14")
-          : cn(candlelit, "left-1/2 -translate-x-1/2 text-center", compact ? "bottom-[50px] w-[min(430px,calc(100%-24px))] px-3 py-2" : "bottom-[118px] w-[min(520px,calc(100%-40px))] px-6 pt-4 pb-4"),
+          : ceremony
+            ? "pointer-events-none inset-0"
+            : cn(candlelit, "left-1/2 -translate-x-1/2 text-center", compact ? "bottom-[50px] w-[min(430px,calc(100%-24px))] px-3 py-2" : "bottom-[118px] w-[min(520px,calc(100%-40px))] px-6 pt-4 pb-4"),
         entrance("enter-rise", className)
       )}
       style={style}
@@ -724,6 +748,7 @@ export function PromptCard({
             resolving={mode.resolving}
             result={mode.result}
             pace={rollPace}
+            ceremony={ceremony}
             onRoll={onRoll}
             onAssist={onAssist}
             onContinue={onContinue}

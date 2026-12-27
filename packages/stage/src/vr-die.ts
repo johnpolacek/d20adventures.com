@@ -21,16 +21,13 @@ class Die {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
   /** How far its colour is taken out, for the die set aside. */
   readonly grey = { value: 0 }
-  private readonly faces: THREE.Vector3[]
   private readonly shades: THREE.BufferAttribute
   private tumble: Tumble | null = null
   private began = 0
   private lies = 0
   constructor() {
     const geo = dieGeometry(true)
-    const p = geo.getAttribute("position")
-    this.faces = Array.from({ length: 20 }, (_, f) => [0, 1, 2].reduce((sum, k) => sum.add(n.fromBufferAttribute(p, f * 3 + k)), new THREE.Vector3()).normalize())
-    this.shades = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)
+    this.shades = new THREE.BufferAttribute(new Float32Array(geo.getAttribute("position").count * 3), 3)
     geo.setAttribute("color", this.shades)
     this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }))
     this.mesh.material.onBeforeCompile = (shader) => {
@@ -63,15 +60,17 @@ class Die {
     return 0
   }
   shade(bright: number, gold: boolean) {
-    this.faces.forEach((face, f) => {
-      n.copy(face).applyQuaternion(this.mesh.quaternion)
+    // Each corner of a face is lit alike. Those of a bevel take the light of the faces beside it, so an edge shades round.
+    const normals = this.mesh.geometry.getAttribute("normal")
+    for (let i = 0; i < normals.count; i++) {
+      n.fromBufferAttribute(normals, i).applyQuaternion(this.mesh.quaternion)
       c.lerpColors(GROUND, SKY, n.y * 0.5 + 0.5)
       for (const l of LAMPS) c.add(lamp.copy(l.color).multiplyScalar(Math.max(0, n.dot(l.from))))
       // The gold glows a little of itself.
       if (gold) c.addScalar(0.22)
       c.multiplyScalar(bright)
-      for (let k = 0; k < 3; k++) this.shades.setXYZ(f * 3 + k, c.r, c.g, c.b)
-    })
+      this.shades.setXYZ(i, c.r, c.g, c.b)
+    }
     this.shades.needsUpdate = true
   }
 }
@@ -112,7 +111,7 @@ export class VRDice {
       const size = (at.w / 2) * m * REACH * pop * (lit && !made ? 1.06 : 1)
       mesh.scale.setScalar(size)
       mesh.position.set((at.x + at.w / 2) * m - BOARD_SIZE.width / 2, BOARD_SIZE.height / 2 - (at.y + at.h / 2) * m + lift * size, size)
-      const tone: DieTone = gold ? "gold" : "base"
+      const tone: DieTone = gold ? "gold" : landed && roll.charred && !dropped ? "char" : "base"
       let map = this.maps.get(tone)
       if (!map) this.maps.set(tone, (map = dieTexture(tone)))
       if (mesh.material.map !== map) {

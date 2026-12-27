@@ -405,7 +405,7 @@
 }
 
 /* A roll result: a ring beats out from the waiting die, and rays sit behind a Critical Hit. The roll itself, from the
-   landing to the verdict, is a GSAP timeline in @d20/ui/stage/roll-result. A die on the contest card lands with a
+   landing to the verdict, is a GSAP timeline in @d20/ui/stage/use-roll-play. A die on the contest card lands with a
    small jump in size. */
 @keyframes roll-pulse {
   from {

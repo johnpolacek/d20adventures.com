@@ -12,8 +12,8 @@ export type TipId = "act" | "roll" | "attack" | "reaction" | "sheet"
 
 export const TIPS: Record<TipId, { title: string; text: string }> = {
   act: { title: "Your Turn", text: "Type what your hero does, as you would tell a friend at the table. Anything goes. The game master decides what happens." },
-  roll: { title: "Roll the Die", text: "The game master asked for a roll. Your bonus and the number you need are on the card. Roll the d20 to see if you make it." },
-  attack: { title: "An Attack", text: "An attack rolls against the target’s Armor Class. Heroes and foes take turns in the order shown at the top." },
+  roll: { title: "Roll the Die", text: "The game master asked for a roll. Your bonus and the number you need are beside the die. Roll the d20 to see if you make it." },
+  attack: { title: "An Attack", text: "An attack rolls against the target’s Armor Class. Heroes and foes then take turns in the order shown at the top." },
   reaction: { title: "A Reaction", text: "Once a round you can act out of turn. Take it or let it pass before the time runs out." },
   sheet: { title: "Your Hero", text: "Click a portrait at the top to look at that hero. Click it again to open their sheet, with gear, spells and hit points." },
 }

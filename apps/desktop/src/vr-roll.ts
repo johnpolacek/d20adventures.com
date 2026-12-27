@@ -7,7 +7,7 @@ import { AUTO_ROLL_FILL, useAutoRoll } from "@d20/ui/stage/auto-roll"
 import { alwaysMisses, AUTO_KEEP_WAIT, bardicAfterMiss, cardAsk, cardRollTitle, cardShown, throwAgain, throwDice } from "@d20/ui/stage/card-roll"
 import type { CardMode, CardRollAssist, CardRollExtra } from "@d20/ui/stage/prompt-card"
 import { QUICK, ROLL_AT, type RollPace } from "@d20/ui/stage/roll-pace"
-import { againstLabel, conditionSentence, type HarmView, harmSentence, isGolden, marginText, modeName, type RollAsk, rollHeading, rollNeed, type RollView, takenDiffers, thrownView, verdictOf } from "@d20/ui/stage/roll-view"
+import { againstLabel, conditionSentence, type HarmView, harmSentence, isCharred, isGolden, marginText, modeName, type RollAsk, rollHeading, rollNeed, type RollView, takenDiffers, thrownView, verdictOf } from "@d20/ui/stage/roll-view"
 import { rattle, verdict as verdictSound } from "@d20/ui/sound/dice"
 import { criticalMoment } from "@d20/ui/sound/moments"
 import { titleCase } from "@d20/ui/utils"
@@ -67,7 +67,7 @@ export function boardRoll(view: RollAsk | RollView, play: { key: string; phase: 
     ],
     total: made?.total,
     against: { label: againstLabel(view.kind), dc: view.dc },
-    ...(made ? { verdict: { word: verdictOf(made), margin: marginText(made), tone: golden ? "critical" : made.success ? "success" : "failure" }, golden, notes: play.phase === "verdict" ? rollNotes(made) : [] } : {}),
+    ...(made ? { verdict: { word: verdictOf(made), margin: marginText(made), tone: golden ? "critical" : made.success ? "success" : "failure" }, golden, charred: isCharred(made), notes: play.phase === "verdict" ? rollNotes(made) : [] } : {}),
     ...(saves ? { saves } : {}),
   }
 }

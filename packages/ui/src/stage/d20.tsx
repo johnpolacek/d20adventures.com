@@ -1,14 +1,14 @@
 "use client"
 
 // The d20.
-// - D20Solid, the roll card's: a real icosahedron in three.js, shaded, that tumbles and settles with a face to you.
+// - D20Solid, the roll card's: a real icosahedron in three.js, in burnished metal, that tumbles and settles with a face to you.
 //   Numbered, its twenty faces carry their numbers and it comes to rest on the one rolled.
 // - D20Shape, kept for the dev lab: the outline a real one shows in photographs, seen slightly from above and to one
 //   side (a true icosahedron tilted 20° toward the viewer, turned 22° and rolled 8° from face-on, through a 30° lens),
 //   with the corners rounded the way tumbled dice are; face-on, a d20 is a plain regular hexagon and reads as any die.
 
 import { emitStageDiagnostic, errorDetails } from "@d20/stage/diagnostics"
-import { DIE_INKS, DIE_LENS, DIE_LIGHTS, DIE_TILTED, DIE_TONES, type DieTone, dieGeometry, dieTexture, idleDie, restOn, throwDie, type Tumble, tumbleDie } from "@d20/stage/die"
+import { DIE_INKS, DIE_LENS, DIE_LIGHTS, DIE_TILTED, DIE_TONES, type DieTone, dieGeometry, dieMaterial, dieTexture, idleDie, restOn, throwDie, type Tumble, tumbleDie } from "@d20/stage/die"
 import { served } from "@d20/stage/served"
 import { useEffect, useId, useRef, useState } from "react"
 import * as THREE from "three"
@@ -42,7 +42,7 @@ export function D20Shape({ className }: { className?: string }) {
 export type D20Tone = "gold" | "char"
 
 
-// A true icosahedron, shaded (flat facets and a soft fill light, no edge lines), at rest with one face square to the
+// A true icosahedron in burnished bronze, its edges bevelled when it is numbered, at rest with one face square to the
 // viewer and a corner up, so a number laid over the middle sits on that face. Each change of `roll` tumbles it about a
 // random axis, slowing, back to rest over `seconds`. A `tone` turns the die gold or charred over half a second.
 // `numbered` paints each face's number on it: the die then waits tilted, with no face square to the viewer, turns
@@ -114,7 +114,7 @@ export function D20Solid({
       scene.add(light)
     }
     const geo = dieGeometry(numbered)
-    const mat = new THREE.MeshStandardMaterial({ color: numbered ? 0xffffff : DIE_TONES.base.color, roughness: DIE_TONES.base.roughness, metalness: DIE_TONES.base.metalness, flatShading: true })
+    const mat = dieMaterial(numbered)
     // The painted sheets, one a tone, made as they are needed.
     const maps = new Map<DieTone, THREE.CanvasTexture>()
     const mapOf = (t: DieTone) => {
@@ -122,7 +122,10 @@ export function D20Solid({
       maps.set(t, map)
       return map
     }
-    if (numbered) mat.map = mapOf("base")
+    const paint = (t: DieTone) => {
+      mat.map = mat.emissiveMap = mapOf(t)
+    }
+    if (numbered) paint("base")
     const die = new THREE.Mesh(geo, mat)
     scene.add(die)
     die.quaternion.copy(numbered ? (settled.current ? restOn(geo, settled.current - 1) : DIE_TILTED) : restOn(geo, 0))
@@ -202,7 +205,7 @@ export function D20Solid({
     recolor.current = (next) => {
       const to = DIE_TONES[next ?? "base"]
       // A numbered die's colour is in its sheet, which changes at once. The shine and the glow follow.
-      if (numbered) mat.map = mapOf(next ?? "base")
+      if (numbered) paint(next ?? "base")
       toneFade = {
         startedAt: performance.now(),
         from: { color: mat.color.clone(), emissive: mat.emissive.clone(), glow: mat.emissiveIntensity, metalness: mat.metalness, roughness: mat.roughness },
@@ -210,8 +213,9 @@ export function D20Solid({
           color: new THREE.Color(numbered ? 0xffffff : to.color),
           emissive: new THREE.Color(to.emissive),
           glow: to.glow,
-          metalness: numbered ? Math.min(to.metalness, 0.4) : to.metalness,
-          roughness: to.roughness,
+          // One with no numbers has no relief sheet for these to be a share of.
+          metalness: to.metalness * (numbered ? 1 : 0.9),
+          roughness: to.roughness * (numbered ? 1 : 0.42),
         },
       }
       drive()

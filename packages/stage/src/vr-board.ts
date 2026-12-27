@@ -59,6 +59,8 @@ export interface VRBoardRoll {
   against: { label: string; dc: number }
   verdict?: { word: string; margin: string; tone: "success" | "failure" | "critical" }
   golden?: boolean
+  /** A 1 that fails chars its die. */
+  charred?: boolean
   /** What the roll did, once the verdict is in. */
   notes?: string[]
   saves?: { successes: number; failures: number }

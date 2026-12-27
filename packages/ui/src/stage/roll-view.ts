@@ -203,6 +203,8 @@ export const isCritical = (roll: Pick<RollView, "kind" | "success" | "critical">
  * Throw. Under the SRD a 20 on a check or a save is no success of itself, so one that still fails is a plain Failure.
  */
 export const isGolden = (roll: Pick<RollView, "kind" | "success" | "critical"> & { natural?: number }) => isCritical(roll) || (roll.natural === 20 && roll.success)
+/** A roll that takes the char: a 1 on the die that fails. A 1 whose bonus still carries it is a plain Success. */
+export const isCharred = (roll: Pick<RollView, "natural" | "success">) => roll.natural === 1 && !roll.success
 
 /**
  * The words beside the verdict. By how much the roll made or missed its number, when that agrees with the verdict.
@@ -247,6 +249,26 @@ export const signedTerm = (n: number) => `${n < 0 ? "minus" : "plus"} ${Math.abs
 export function rollHeading(roll: RollAsk, name: string): string {
   const what = roll.concentration && roll.spell ? `Concentration · ${roll.spell}` : roll.spell && roll.spell !== roll.check ? `${roll.check} · ${roll.spell}` : roll.check
   return `${name} · ${what}${roll.target ? ` → ${roll.target}` : ""}`
+}
+const ABILITIES = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]
+const signedNumber = (n: number) => (n < 0 ? `\u2212${-n}` : `+${n}`)
+
+/**
+ * What a roll is made with: the ability behind it, as the engine names it first among the parts of the modifier or in
+ * the check itself. A roll that names none is made with its attack, or with a plain modifier.
+ */
+export function rollWith(roll: RollAsk): string {
+  const ability = [roll.modifierParts?.[0]?.from, roll.check].flatMap((said) => ABILITIES.filter((a) => said?.includes(a)))[0]
+  return ability ?? (roll.kind === "attack" ? (roll.spell ? "Spell Attack" : "Attack") : "Modifier")
+}
+
+/** The bonus of a roll, said under its heading beside its DC: "Charisma +3". Nothing for a roll that has none. */
+export const rollBonus = (roll: RollAsk) => (roll.modifier === undefined ? "" : `${rollWith(roll)} ${signedNumber(roll.modifier)}`)
+
+/** Everything added to the die, each by name, in the order it is counted: the parts of the modifier, then the dice of a Bardic Inspiration and of lasting spells. */
+export function rollTerms(roll: RollView): AddView[] {
+  const parts = roll.modifierParts?.length ? roll.modifierParts.map((p) => ({ from: p.from, amount: p.value })) : roll.modifier ? [{ from: rollWith(roll), amount: roll.modifier }] : []
+  return [...parts, ...(roll.inspired !== undefined ? [{ from: "Inspiration", amount: roll.inspired }] : []), ...(roll.adds ?? [])].filter((t) => t.amount !== 0)
 }
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const diceWords = (dice: number[], sides?: number) => (dice.length ? `${sides ? `d${sides} ` : ""}${dice.join(" and ")}` : "")

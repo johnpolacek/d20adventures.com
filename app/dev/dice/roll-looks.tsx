@@ -17,6 +17,7 @@ import { Narration } from "@d20/ui/stage/narration"
 import { type CardCharacter, type CardMode, type CardRoll, PromptCard } from "@d20/ui/stage/prompt-card"
 import { ReactionCard, StandingOrders } from "@d20/ui/stage/reaction-card"
 import { heroReactions } from "@d20/ui/stage/reaction-view"
+import type { RollPace } from "@d20/ui/stage/roll-pace"
 import { FeatureEntry } from "@d20/ui/stage/roll-parts"
 import { RollResult } from "@d20/ui/stage/roll-result"
 import type { FeatureView, RollAsk, RollView } from "@d20/ui/stage/roll-view"
@@ -287,13 +288,13 @@ function Box({ title, className, children }: { title: string; className?: string
 
 // The roll card from its ask to the engine's answer: the player throws, the verdict reads off the dice, and the
 // engine's answer arrives two seconds later with what the roll did.
-function CardFlow({ roll, answer, actor }: { roll: CardRoll; answer: (dice: number[]) => RollView; actor: CardCharacter }) {
+function CardFlow({ roll, answer, actor, pace, compact }: { roll: CardRoll; answer: (dice: number[]) => RollView; actor: CardCharacter; pace?: RollPace; compact?: boolean }) {
   const [made, setMade] = useState<number[] | undefined>()
   const [result, setResult] = useState<RollView | undefined>()
   const [key, setKey] = useState(0)
   const mode: CardMode = { kind: "roll", roll, made, resolving: Boolean(made && !result), ...(result ? { result } : {}) }
   return (
-    <div className="relative h-[600px] overflow-hidden rounded-md border border-foreground/15 bg-background">
+    <div className="relative h-[880px] overflow-hidden rounded-md border border-foreground/15 bg-background">
       <Pill
         className="absolute top-3 left-3 z-panel"
         onClick={() => {
@@ -309,6 +310,8 @@ function CardFlow({ roll, answer, actor }: { roll: CardRoll; answer: (dice: numb
         mode={mode}
         actor={actor}
         party={PARTY}
+        rollPace={pace}
+        compact={compact}
         onReply={() => {}}
         onPick={() => {}}
         onRoll={(dice) => {
@@ -519,12 +522,16 @@ export function RollLooks() {
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(560px,1fr))] gap-6">
-        <Box title="Card · Attack, Answered with Damage">
-          <CardFlow actor={actor} roll={{ kind: "attack", skill: "Longsword", dc: 13, modifier: 5, target: "Owlbear" }} answer={(dice) => ({ ...ATTACK_ASK, ...hitOrMiss(dice[0]) })} />
+        <Box title="Middle of the Stage · Attack That Opens an Encounter">
+          <CardFlow actor={actor} compact={compact} roll={{ kind: "attack", skill: "Longsword", dc: 13, modifier: 5, target: "Owlbear" }} answer={(dice) => ({ ...ATTACK_ASK, ...hitOrMiss(dice[0]) })} />
         </Box>
-        <Box title="Card · Death Saving Throw">
+        <Box title="Card · A Later Attack, Quick">
+          <CardFlow actor={actor} compact={compact} pace="quick" roll={{ kind: "attack", skill: "Longsword", dc: 13, modifier: 5, target: "Owlbear" }} answer={(dice) => ({ ...ATTACK_ASK, ...hitOrMiss(dice[0]) })} />
+        </Box>
+        <Box title="Middle of the Stage · Death Saving Throw">
           <CardFlow
             actor={actor}
+            compact={compact}
             roll={{ kind: "death", skill: "Death Saving Throw", dc: 10, modifier: 0, deathSaves: { successes: 1, failures: 1 } }}
             answer={(dice) => ({
               ...DEATH_ASK,
@@ -537,9 +544,10 @@ export function RollLooks() {
             })}
           />
         </Box>
-        <Box title="Card · Attack with Disadvantage">
+        <Box title="Middle of the Stage · Attack with Disadvantage">
           <CardFlow
             actor={actor}
+            compact={compact}
             roll={{ kind: "attack", skill: "Longsword", dc: 15, modifier: 5, target: "Owlbear", mode: "disadvantage", reasons: ["Poisoned"] }}
             answer={(dice) => ({ ...ATTACK_ASK, dc: 15, mode: "disadvantage", dice, reasons: ["Poisoned"], ...hitOrMiss(Math.min(...dice), 15) })}
           />
@@ -561,9 +569,10 @@ export function RollLooks() {
             })}
           />
         </Box>
-        <Box title="1 · Card · Spell Attack, Answered with Damage">
+        <Box title="1 · Middle of the Stage · Spell Attack, Answered with Damage">
           <CardFlow
             actor={PARTY[3]}
+            compact={compact}
             roll={{ kind: "attack", skill: "Fire Bolt", spell: "Fire Bolt", dc: 13, modifier: 5, target: "Owlbear" }}
             answer={(dice) => ({
               ...SPELL_ASK,

@@ -1,7 +1,8 @@
 "use client"
 
-// The stage's three moments of drama, each on a small stage of its own with a button to play it again: the initiative
-// reveal as a fight begins, a Critical Hit's verdict, and a level gained. For /ui and the dev pages.
+// The stage's moments of drama, each on a small stage of its own with a button to play it again: the initiative reveal as
+// a fight begins, a roll in the middle of the stage, a Critical Hit's verdict, and a level gained. For /ui and the dev
+// pages.
 
 import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@d20/ui/utils"
@@ -10,6 +11,7 @@ import { eyebrow, panel, Pill } from "@d20/ui/stage/hud"
 import { type InitiativeEntry, InitiativeReveal } from "@d20/ui/stage/initiative-reveal"
 import { HitDiceCard, type HitDiceOffer } from "@d20/ui/stage/hit-dice-card"
 import { LevelGained } from "@d20/ui/stage/level-gained"
+import { type CardRoll, PromptCard } from "@d20/ui/stage/prompt-card"
 import { RollResult } from "@d20/ui/stage/roll-result"
 import type { RollView } from "@d20/ui/stage/roll-view"
 import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
@@ -94,6 +96,59 @@ export function InitiativeMoment({ compact: small = false, className }: { compac
       className={className}
     >
       {revealing ? <InitiativeReveal key={run} title="The Owlbear Attacks" order={INITIATIVE_ORDER} compact={compact} onDone={() => setRevealing(false)} /> : <TurnOrder order={STRIP} activeId="thalbern" turnId="thalbern" label="Thalbern" compact={compact} onPick={() => {}} />}
+    </Moment>
+  )
+}
+
+const PERSUASION: CardRoll = {
+  kind: "check",
+  skill: "Persuasion",
+  dc: 16,
+  modifier: 5,
+  modifierParts: [
+    { from: "Charisma", value: 3 },
+    { from: "Proficiency", value: 2 },
+  ],
+}
+
+/** A roll that takes the middle of the stage. `die` fixes what it lands on. */
+export function CeremonyMoment({ compact: small = false, className, die }: { compact?: boolean; className?: string; die?: number }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
+  const [run, setRun] = useState(1)
+  const [made, setMade] = useState<number[]>()
+  const [answered, setAnswered] = useState(false)
+  // The GM's answer, a moment after the throw.
+  useEffect(() => {
+    if (!made) return
+    const wait = setTimeout(() => setAnswered(true), 5000)
+    return () => clearTimeout(wait)
+  }, [made])
+  const again = () => {
+    setMade(undefined)
+    setAnswered(false)
+    setRun((n) => n + 1)
+  }
+  return (
+    <Moment
+      title="The Roll"
+      wide
+      note="A check, a save, a Death Saving Throw, or the attack that opens an encounter. The stage blurs, the die is thrown up through a stir of embers, its number takes the modifier, and a banner says how it came out. Skip or a tap cuts it short."
+      onAgain={again}
+      className={className}
+    >
+      <PromptCard
+        key={run}
+        mode={{ kind: "roll", roll: PERSUASION, made, resolving: Boolean(made) && !answered }}
+        actor={{ id: "thalbern", name: "Thalbern", role: "Ranger", portrait: RANGER_ART }}
+        party={[]}
+        compact={compact}
+        forcedRoll={die ? [die] : undefined}
+        onReply={() => {}}
+        onPick={() => {}}
+        onRoll={setMade}
+        onContinue={answered ? again : undefined}
+      />
     </Moment>
   )
 }
@@ -196,6 +251,7 @@ export function MomentsDemo() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <InitiativeMoment className="h-[400px]" />
       <EncounterTitleMoment className="h-[300px]" />
+      <CeremonyMoment className="h-[860px] max-sm:h-[430px]" />
       <CriticalMoment className="h-[430px]" />
       <LevelMoment className="h-[430px]" />
       <HitDiceMoment className="h-[300px]" />
