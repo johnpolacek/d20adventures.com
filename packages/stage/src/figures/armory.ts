@@ -23,6 +23,8 @@ export const isWeapon = (id: string): id is WeaponId => Object.hasOwn(WEAPONS, i
 export const throwable = (id: WeaponId) => ["handaxe", "light-hammer", "spear", "javelin", "trident", "dagger", "dart"].includes(id)
 export const rangedWeapon = (id: WeaponId) => ["bow", "sling", "dart", "blow", "aim", "crossbow"].includes(WEAPONS[id])
 export const twoHanded = (id: WeaponId) => ["heavy", "bow", "crossbow"].includes(WEAPONS[id]) || id === "pike" || id === "lance"
+// Whether the other hand is on the haft too, between blows as well as in them.
+export const bothHands = (id: WeaponId, shield: boolean) => twoHanded(id) || (["thrust", "staff"].includes(WEAPONS[id]) && id !== "javelin" && !shield)
 export const weaponName = (id: WeaponId) => id[0].toUpperCase() + id.slice(1).replace("-", " ")
 
 // Roll.check is the rules' attack name. Match whole words so "sword" and "bow" never choose a variant, and the longest

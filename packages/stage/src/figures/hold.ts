@@ -13,7 +13,7 @@ import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
 import { gripModel } from "./weapon-model"
 import { moveParts } from "./weapon-parts"
-import { poseWeapon } from "./weapon-poses"
+import { poseBow, poseCarry, poseShield, poseWeapon, strideOf } from "./weapon-poses"
 import { isWeapon, twoHanded, WEAPONS, type WeaponId } from "./armory"
 import { enchantment, heraldicShield } from "./relics"
 import { roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
@@ -202,8 +202,21 @@ function grip(h: Hand, turns: Map<string, [number, number, number]>) {
   }
 }
 
+// What a hand keeps ready as its bearer walks: a weapon, or the clip whose weapon it is, when the sheet names none.
+export interface Stride {
+  held?: WeaponId | string
+  // How much of the walk the arms may have, and how much of it the one with a shield on it may, 0 to 1.
+  weight: number
+  shield: number
+}
+export interface Wielded extends Armed {
+  // Called each frame after `present`, `after` or `rest`, while the figure walks: its arms carry what is in them, where
+  // the clip would swing them empty.
+  stride: (frame: Stride) => void
+}
+
 // Call with the figure at rest, before any clip has moved it.
-export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swingWeapon?: "warhammer" | "quarterstaff"): Armed {
+export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swingWeapon?: "warhammer" | "quarterstaff"): Wielded {
   const rig = rigFor(root)
   let previous: Pose | undefined
   root.updateWorldMatrix(true, true)
@@ -259,6 +272,13 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   const gripAt = bow?.group.position.clone()
   const string = bow && strings.get(bow)
   let hasBow = true
+  // Where the hand has the bow, for an arm still easing back once the bow is on its back.
+  const bowSeat = new THREE.Group()
+  if (wrist && gripAt && string) {
+    wrist.add(bowSeat)
+    bowSeat.position.copy(gripAt)
+    bowSeat.quaternion.copy(string.seated)
+  }
   function carryBow(inHand: boolean) {
     if (!socket || !bow || !wrist || !gripAt || !string) return
     const g = bow.group
@@ -348,6 +368,17 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     string.update(behind ? to : null, 1 - exit)
   }
 
+  // The string let down from the fingers that hooked it, `share` of the way still up, and its arrow away with it.
+  const STRUNG = new THREE.Vector3(0, 0, -0.1)
+  const slack = (bow: Weapon, share: number) => {
+    const string = strings.get(bow)
+    const [index, middle] = [at("RightHandIndex2"), at("RightHandMiddle2")]
+    if (!string) return
+    root.updateWorldMatrix(true, true)
+    const to = share > 0 && index && middle ? bow.group.worldToLocal(index.lerp(middle, 0.5)) : null
+    string.update(to && to.z < -0.17 ? STRUNG.clone().lerp(to, share) : null, 1)
+  }
+
   // The pouch swung on its cords as the fist moves: it falls, keeps going the way it was going less what the air takes,
   // and is held to the cords' length from the fist, which can pull it but not push it. Stepped by the clock and not
   // the clip, so it swings on as the figure stands ready, and in small steps, as a cast whips it round fast.
@@ -398,6 +429,19 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   // with no finger tracks, or the empty hand keeps the last weapon's curl.
   const fingers = [hands.L, hands.R].flatMap(h => h?.joints.map(j => ({ bone: j.bone, saved: new THREE.Quaternion() })) ?? [])
   let savedGrip = false
+  const saveGrip = () => {
+    if (savedGrip) return
+    for (const { bone, saved } of fingers) saved.copy(bone.quaternion)
+    savedGrip = true
+  }
+  // Fingers closed by `pose`, `weight` of the way from where they are.
+  const ease = (h: Hand, weight: number, pose: () => void) => {
+    const was = h.joints.map((j) => j.bone.quaternion.clone())
+    pose()
+    for (const [i, j] of h.joints.entries()) j.bone.quaternion.copy(was[i].slerp(j.bone.quaternion, weight))
+  }
+  // Whether `present` has both hands on a haft already this frame.
+  let hafted = false
   const originalScale = sword?.scale.clone()
   const bowScale = bow?.group.scale.clone()
   let equipped: WeaponId | undefined
@@ -466,8 +510,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       select(id)
       if (shield) shield.visible = wearingShield && !twoHanded(id)
       previous = rig.snapshot()
-      for (const { bone, saved } of fingers) saved.copy(bone.quaternion)
-      savedGrip = true
+      saveGrip()
       w.group.visible = clip !== "Throw" || time < land
       if (archery) {
         if (!posedShot) grip(h, grips.get(key)!)
@@ -478,11 +521,39 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       }
       // A figure's own clip has its arms wherever it has one. Otherwise they are posed for the weapon.
       const arms = frame.posed ? frame : { ...frame, clip: "Ready", time: 0, land: 0, weight: frame.rest }
-      if (poseWeapon(rig, w.group, support?.seat, arms)) support?.close(arms.weight)
+      hafted = poseWeapon(rig, w.group, support?.seat, arms)
+      if (hafted) support?.close(arms.weight)
       moveParts(w.group, frame, root.getWorldQuaternion(new THREE.Quaternion()), root.getWorldPosition(new THREE.Vector3()).y)
       if (w.group.visible) grip(h, grips.get(key)!)
       else close(h, GRIP, 0.18)
       if (key === "sling") whirl(w, !land || time < land)
+    },
+    stride({ held, weight, shield: guard }) {
+      const id = !held ? undefined : isWeapon(held) ? held : ((w) => (w === "sword" ? (equipped ?? "longsword") : w === "bow" ? "longbow" : w))(holds(held)?.what)
+      const archery = !!id && WEAPONS[id] === "bow"
+      const w = id && weapons.get(archery ? "bow" : id === "dagger" || id === "sling" ? id : "sword")
+      if (!shield?.visible) guard = 0
+      if (!(w && weight > 0) && guard <= 0) return
+      previous ??= rig.snapshot()
+      saveGrip()
+      if (guard > 0) {
+        brace = Math.max(brace, guard * 0.4)
+        poseShield(rig, guard)
+      }
+      if (!w || !id || weight <= 0) return
+      if (archery) {
+        const [bowHand, drawHand] = [hands.L, hands.R]
+        if (!bowHand || !drawHand) return
+        poseBow(rig, bowSeat, weight)
+        if (w !== shown) return
+        const seated = strings.get(w)?.seated
+        if (seated) w.group.quaternion.slerp(seated, weight)
+        ease(bowHand, weight, () => grip(bowHand, grips.get("bow")!))
+        ease(drawHand, weight, () => close(drawHand, GRIP, 0.3))
+        slack(w, 1 - THREE.MathUtils.smoothstep(weight, 0, 0.4))
+      } else if (!hafted) {
+        if (poseCarry(rig, w.group, support?.seat, id, weight, wearingShield)) support?.close(weight)
+      }
     },
     hideShield() { if (shield) shield.visible = false },
     alignShield() {
@@ -515,7 +586,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       brace = 0
       if (previous) rig.restore(previous)
       if (savedGrip) for (const { bone, saved } of fingers) bone.quaternion.copy(saved)
-      savedGrip = false
+      savedGrip = hafted = false
       previous = undefined
     },
     after: (clip, t, weight, pose, fromBowIdle) => {
@@ -538,6 +609,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
+      saveGrip()
       if (!posedShot || !archery) grip(h, grips.get(weapon.what) ?? new Map())
       if (weapon.what === "bow") {
         const low = ready ? 1 : fromBowIdle ? 1 - THREE.MathUtils.smoothstep(t, BOW_NOCK_TIME, 1) : 0
@@ -553,6 +625,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       const weapon = need ? weapons.get(need.what) : null
       const h = need ? hands[need.hand] : null
       if (!weapon || !h || weapon !== shown) return
+      saveGrip()
       grip(h, grips.get(weapon.what) ?? new Map())
       // A bow kept ready stays shown from the shot into the stance, so show() never clears the shot's aim. Clear it here.
       if (weapon.what === "bow") {
@@ -564,6 +637,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     },
     dispose: () => {
       support?.seat.removeFromParent()
+      bowSeat.removeFromParent()
       shieldSocket.removeFromParent()
       if (replacement) disposeWeaponGroup(replacement)
       if (shield) disposeWeaponGroup(shield)
@@ -618,7 +692,9 @@ const Y = new THREE.Vector3(0, 1, 0)
 // turned thumb uppermost with the staff across the palm under the knuckles, and the fingers are closed on it. The
 // staff turns on its foot as the hand sways, so it follows every clip. `update` is called each frame after the clip
 // has moved the figure. Its `weight` is how much the figure stands, 1 to 0: as it falls the arm goes back to the clip
-// and the staff is let fall beside it.
+// and the staff is let fall beside it. Its `stride` is how much the figure walks, 0 to 1: the staff is taken up off the
+// ground and carried aslant at the side, its foot trailing outside the legs, and planted again as they stop. Call
+// `before` ahead of the clip, to put the arm back as the clip had it.
 // Call with the figure at rest, before any clip has moved it. `ground` is where its feet are, in its own space.
 export function carry(root: THREE.Object3D, ground: number) {
   const held = heldBy(root)
@@ -646,6 +722,9 @@ export function carry(root: THREE.Object3D, ground: number) {
   // Where the wrist goes: out from the shoulder and forward of it, at the height of the chest. The elbow hangs under
   // it at the side, so the forearm rises to the hand.
   const reach = new THREE.Vector3(side * 0.1, -0.085, 0.15).multiplyScalar(tall)
+  // Where it goes walking, and the way the staff runs from its foot then.
+  const walking = new THREE.Vector3(side * 0.09, -0.22, 0.14).multiplyScalar(tall)
+  const across = side * -0.18
   const pole = new THREE.Vector3(side * 0.12, -1, -0.3).normalize()
   const wrist = h.wrist
   const atRest = turned(wrist).invert()
@@ -677,15 +756,35 @@ export function carry(root: THREE.Object3D, ground: number) {
     bone.updateWorldMatrix(false, true)
   }
   let foot: THREE.Vector3 | null = null
+  // How far up the staff the hand has it, from its foot.
+  let above = 0
   const stand = new THREE.Vector3(0, 1, 0)
   const lying = new THREE.Vector3(side * 0.3, 0.02, 1).normalize()
-  const update = (weight = 1) => {
+  const rig = rigFor(root)
+  const posed = [upper, fore, wrist, half, rolled, ...h.joints.map((j) => j.bone)].flatMap((bone) => (bone ? [{ bone, was: new THREE.Quaternion() }] : []))
+  let moved = false
+  const before = () => {
+    if (moved) for (const { bone, was } of posed) bone.quaternion.copy(was)
+    moved = false
+  }
+  // The way the staff runs carried, with the hand this high: steep, but laid lower as its bearer runs low, so its foot
+  // keeps off the ground.
+  const aslant = (high: number) => {
+    const up = THREE.MathUtils.clamp((high - ground - 0.1 * tall) / (above || 1), 0.15, 0.72)
+    return new THREE.Vector3(across, up, Math.sqrt(1 - up * up - across * across))
+  }
+  const shaft = (stride: number, carried?: THREE.Vector3) => (carried ? stand.clone().lerp(carried, stride).normalize() : stand.clone())
+  const update = (weight = 1, stride = 0) => {
+    for (const { bone, was } of posed) was.copy(bone.quaternion)
+    moved = true
     root.updateWorldMatrix(true, true)
     root.getWorldQuaternion(own)
     const clip = [upper.quaternion.clone(), fore.quaternion.clone(), wrist.quaternion.clone()]
     const [at, a, b] = [local(upper), local(upper).distanceTo(local(fore)), local(fore).distanceTo(local(wrist))]
     // The elbow, by the two lengths of the arm: on the side of the line from shoulder to wrist that the pole is.
+    const sway = stride > 0 ? side * -strideOf(rig) : 0
     const to = reach.clone()
+    if (stride > 0) to.lerp(walking.clone().add(new THREE.Vector3(0, 0, 0.02 * tall * sway)), stride)
     const d = THREE.MathUtils.clamp(to.length(), Math.abs(a - b) + 1e-3, a + b - 1e-3)
     to.normalize()
     const along = (a * a + d * d - b * b) / (2 * a * d)
@@ -698,8 +797,10 @@ export function carry(root: THREE.Object3D, ground: number) {
     aim(upper, fore, elbow.clone().sub(at).normalize())
     aim(fore, wrist, level)
     // The fist grips along its knuckles, thumb uppermost, pointing as near the forearm's way as the staff allows.
-    const points = level.clone().addScaledVector(stand, -level.dot(stand)).normalize()
-    const gripped = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(points, stand, points.clone().cross(stand)))
+    const carried = stride > 0 ? aslant(at.y + to.y * d) : undefined
+    const runs = shaft(stride, carried)
+    const points = level.clone().addScaledVector(runs, -level.dot(runs)).normalize()
+    const gripped = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(points, runs, points.clone().cross(runs)))
     const turnHand = turned(fore).invert().multiply(gripped).multiply(modelled.clone().invert())
     // What of that turn is a roll about the forearm is mostly the forearm's to make, and the rest is the wrist's
     // (props.ts says why it is read off the turn itself).
@@ -722,22 +823,25 @@ export function carry(root: THREE.Object3D, ground: number) {
     rolled?.quaternion.slerp(flat, weight)
     close(h, GRIP, way ? 0 : weight)
     upper.parent?.updateWorldMatrix(false, true)
-    follow(weight)
+    follow(weight, stride, carried)
   }
-  const follow = (weight: number) => {
+  const follow = (weight: number, stride = 0, carried?: THREE.Vector3) => {
     const grip = root.worldToLocal(wrist.localToWorld(seat.clone()))
     // Planted where it first stood, a hand's width farther from the feet than the hand is: it leans in a little.
     foot ??= new THREE.Vector3(grip.x + side * 0.03, ground, grip.z + 0.05)
-    stand.copy(grip).sub(foot).normalize()
+    stand.copy(grip).sub(foot)
+    const up = stand.length()
+    above ||= up
+    stand.divideScalar(up)
+    let runs = shaft(stride, carried)
+    // Carried, its foot goes where the hand has it, the same way up the staff as when it was planted.
+    const at = carried ? grip.addScaledVector(runs, -THREE.MathUtils.lerp(up, above, stride)) : foot.clone()
     // Let fall, it lies on the ground and not half in it.
-    prop.position.copy(foot).setY(foot.y + (1 - weight) * 0.03)
-    const runs =
-      weight < 1
-        ? stand
-            .clone()
-            .lerp(lying, 1 - weight)
-            .normalize()
-        : stand
+    if (weight < 1) {
+      at.lerp(foot, 1 - weight).y += (1 - weight) * 0.03
+      runs = runs.lerp(lying, 1 - weight).normalize()
+    }
+    prop.position.copy(at)
     prop.quaternion.setFromUnitVectors(Y, runs)
   }
   // Twice, so the fist has turned to the staff it stands on.
@@ -745,6 +849,7 @@ export function carry(root: THREE.Object3D, ground: number) {
   update()
   return {
     prop,
+    before,
     update,
     follow,
     dispose: () => {

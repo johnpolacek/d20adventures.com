@@ -23,7 +23,7 @@ import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type Gaze
 import { loadModel } from "./gltf"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
-import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, wield } from "./hold"
+import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, type Wielded, wield } from "./hold"
 import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
@@ -218,9 +218,12 @@ interface Model {
   // Its moves' clips, held: `update` runs them through once.
   actions: Map<string, THREE.AnimationAction>
   // The weapons its moves put in its hands, and its arms put where a move needs them (fight.ts).
-  armed: Armed | null
+  armed: (Armed & Partial<Wielded>) | null
+  // What its hands keep ready as it walks, and how far they are into carrying it, 0 swinging free to 1.
+  carrying?: string
+  carryT: number
   // What it holds, bent to its hand after each frame's clip.
-  carried: { prop?: THREE.Object3D; update: (weight?: number) => void; dispose: () => void } | null
+  carried: { prop?: THREE.Object3D; before?: () => void; update: (weight?: number, stride?: number) => void; dispose: () => void } | null
   // An object in its hand, given or being given (hold), and how far its arm is out to give it: 0 at its side, 1 held out.
   given: Given | null
   // Where a hand with fingers holds what it is given, each side, or null for a hand that is one bone.
@@ -594,6 +597,7 @@ export class Models {
     const seat = seated ? mixer.clipAction(seated, undefined, seatAdditive ? THREE.AdditiveAnimationBlendMode : THREE.NormalAnimationBlendMode).play() : null
     crouch?.play()
     crouch?.setEffectiveWeight(0)
+    carried?.before?.()
     mixer.update(0)
     carried?.update()
     const meshes: THREE.Mesh[] = []
@@ -660,6 +664,7 @@ export class Models {
     }
     if (idle && timing.time > 0) {
       idle.time = timing.time
+      carried?.before?.()
       mixer.update(0)
       carried?.update()
     }
@@ -716,6 +721,7 @@ export class Models {
       shown: null,
       actions,
       armed,
+      carryT: 0,
       hitT: null,
       fallT,
       yaw: null,
@@ -1135,6 +1141,14 @@ export class Models {
       m.readyWeight = motion ? THREE.MathUtils.clamp(draw, m.readyWeight - dt * 4, m.readyWeight + dt * 4) : draw
       if (!m.readyWeight || down) m.stowing = undefined
       const blade = m.readyId ?? m.stowing
+      // What is kept in hand is carried through a stride, where the walk would swing it (hold.ts, stride). A blow, a hit
+      // and a fall each take the arms back as they come in.
+      const readied = m.readyId ?? m.ready
+      if (readied) m.carrying = readied
+      const carries = readied && !m.tool && !down ? 1 : 0
+      m.carryT = motion ? THREE.MathUtils.clamp(carries, m.carryT - dt * 4, m.carryT + dt * 4) : carries
+      const stride = THREE.MathUtils.smoothstep(w, 0, 1)
+      const striding = m.tool ? 0 : (1 - f) * (1 - h) * (1 - v) * stride
       const swordWeight = !m.tool && m.swordIdle && blade && WEAPONS[blade] === "cut" ? (standing - bowWeight) * m.readyWeight : 0
       const available = motion && !down && !m.fallT && !h && !m.move && !this.standees.offstage.has(c.id)
       const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
@@ -1220,29 +1234,32 @@ export class Models {
         const holds = (side: "L" | "R") => both || (side === "L" && strapped) || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
         m.modelled.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow" })
       }
-      // Unwind post-mixer passes in reverse (LIFO) order of application (body -> armed -> gaze -> face -> feet).
+      // Unwind post-mixer passes in reverse (LIFO) order of application (body -> a staff -> armed -> gaze -> face -> feet).
       // armed snapshots all rig joints (including Spine2/Neck/Head) before gaze runs, so gaze must unwind before armed.
       m.feet?.before()
       m.face?.before()
       m.gaze?.before()
       m.armed?.before()
+      m.carried?.before?.()
       m.body?.before()
       m.mixer.update(step)
       m.body?.after()
       // Staves planted beside a caster must release the wrist during a weapon move.
       const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.fromBlock || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
-      if (carry) m.carried?.update(1 - f)
+      if (carry) m.carried?.update(1 - f, striding)
       if (hand && m.armed?.present) {
         const active = m.move
         // A stance of its own already holds up a weapon for one hand.
         const stance = !twoHanded(hand) && !rangedWeapon(hand) && !["staff", "thrust", "lash"].includes(WEAPONS[hand]) &&
           (WEAPONS[hand] === "cut" ? !!m.swordIdle || (!!m.guardIdle && m.guardT > 0) : !!m.guardIdle && m.guardT > 0)
+        const archery = WEAPONS[hand] === "bow"
         m.armed.present({
           id: hand, clip: active?.clip ?? "Ready", time: active?.action.time ?? 0,
           land: active?.land ?? 0, duration: active?.action.getClip().duration ?? 0,
-          weight: (1 - h) * (stance ? v : Math.max(m.readyWeight, v)), shield: !!this.gear.get(c.id)?.shield,
+          weight: (1 - h) * (stance ? v : Math.max(m.readyWeight * (archery ? 1 - stride : 1), v)), shield: !!this.gear.get(c.id)?.shield,
           posed: active ? !active.action.getClip().tracks.length : !stance, rest: stance ? 0 : (1 - h) * (1 - v) * m.readyWeight,
+          stride: (1 - f) * (1 - v) * stride,
         })
       } else if (m.move) {
         const { clip, action, fromBowIdle } = m.move
@@ -1250,6 +1267,7 @@ export class Models {
         m.armed?.after(clip, action.time, weight, undefined, fromBowIdle)
       } else if (kept === "Bow Idle" && m.bowIdle && bowWeight > 0) m.armed?.after(kept, m.bowIdle.time, bowWeight)
       else if (kept) m.armed?.rest(kept)
+      if (striding > 0) m.armed?.stride?.({ held: m.carrying, weight: striding * m.carryT, shield: striding })
       m.root.position.set(c.x, (c.y ?? 0) + m.lift, c.z)
       // A model with no fall clip is tipped onto its back, as a card is.
       // Which face shows is settled as a card's is: the back past 100 degrees off its facing, the front again under 80.
