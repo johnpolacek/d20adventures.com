@@ -34,6 +34,43 @@ const spot = z.object({
 }).strict().refine((s) => s.at.some((v, i) => v !== s.target[i]), "Aim the spot away from its source")
 const spots = z.array(spot).max(3).optional()
 const name = matName
+// Loose earth and litter over a set's level ground, so nothing stands on a bare, even floor. `box` is x0, z0, x1, z1.
+const GROUND_LITTER = ["pebble", "tuft", "leaf", "straw", "chip"] as const
+const ground = z
+  .object({
+    // The materials that make the ground. What stands on them is soiled at the foot.
+    materials: z.array(matName).min(1).max(8),
+    // Materials that stand on it and stay clean: the black behind an open door.
+    clean: z.array(matName).max(16).default([]),
+    level: coord.default(0),
+    box: z.tuple([coord, coord, coord, coord]),
+    // How much mud lies over the paving, dark and pale, and how far it banks out from a wall, in metres.
+    mud: num(0, 1).default(0.5),
+    colors: z.tuple([color, color]).default(["#2e241b", "#57462f"]),
+    reach: num(0, 1.5).default(0.7),
+    // How high it splashes up what stands there, in metres.
+    splash: num(0, 1).default(0.25),
+    damp: num(0, 1).default(0.3),
+    // The shade under and against what stands there.
+    contact: num(0, 1).default(0.6),
+    // `density` is pieces a square metre at the thickest, on the high tier. `edge` gathers them along walls.
+    scatter: z
+      .array(
+        z
+          .object({
+            kind: z.enum(GROUND_LITTER),
+            density: num(0, 60),
+            edge: num(0, 1).default(0.7),
+            size: num(0.2, 4).default(1),
+            colors: z.array(color).min(1).max(4),
+          })
+          .strict()
+      )
+      .max(6)
+      .default([]),
+  })
+  .strict()
+  .refine(({ box }) => box[0] < box[2] && box[1] < box[3], "The ground's box runs from its least corner to its greatest")
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/, "ids are lowercase slugs")
 const unit = num(0, 1)
 const varnish = { clearcoat: unit.optional(), clearcoatRoughness: unit.optional() }
@@ -486,9 +523,13 @@ export const setSpecSchema = z
           bloomThreshold: num(0.1, 8).optional(),
           bloomStrength: num(0, 1).optional(),
         }).strict().optional(),
+        // Sets warm firelight against cool shade, all through the set and its rooms (contrast.ts). `cool` takes light out
+        // of the sky's fill and turns it blue, `warm` lifts and widens the flames, and `flicker` is how far they waver.
+        contrast: z.object({ cool: unit.default(0), warm: unit.default(0), flicker: unit.default(0) }).strict().optional(),
         wind: num(0, 3).default(0.8),
       })
       .strict(),
+    ground: ground.optional(),
     // Rooms the camera can stand in, such as a boat's saloon. While it is inside one (`box` is [x0, y0, z0, x1, y1, z1]),
     // the sky's light (hemisphere and environment) drops to `ambient` of itself, the camera's fill to `fill`, and the
     // room's own lamps replace the set's lights, so the room is dark but for its lamps, as in a painting.
@@ -498,6 +539,8 @@ export const setSpecSchema = z
           .object({
             box: z.tuple([coord, coord, coord, coord, coord, coord]),
             ambient: unit.default(0.25),
+            // The light in its shadows, in the sky's colours (the hemisphere), over what `ambient` lets in.
+            shade: num(0, 2).optional(),
             fill: num(0, 50).optional(),
             exposure: num(0.1, 4).optional(),
             lights: lamps,
@@ -627,3 +670,4 @@ export const setSpecSchema = z
 
 export type SetSpecInput = z.input<typeof setSpecSchema>
 export type SetSpec = z.output<typeof setSpecSchema>
+export type GroundSpec = z.output<typeof ground>

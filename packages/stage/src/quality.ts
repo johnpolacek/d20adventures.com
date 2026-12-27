@@ -17,12 +17,14 @@ export interface Tier {
   cardRadius: number
   // Share of the drawing buffer a planar water reflection renders at (sets with mirrored water only); 0 is off.
   mirror: number
+  // Share of a set's ground litter that is drawn: pebbles, tufts and leaves (ground-scatter.ts).
+  scatter: number
 }
 export const TIERS = {
-  mobile: { ratio: 1, paint: 480, shadow: 1024, bloom: false, dof: false, aa: "off", ao: false, cardRadius: 200, mirror: 0 },
-  balanced: { ratio: 1, paint: 540, shadow: 2048, bloom: false, dof: false, aa: "fxaa", ao: false, cardRadius: 200, mirror: 0.25 },
-  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "smaa", ao: true, cardRadius: 200, mirror: 0.4 },
-  ultra: { ratio: 2, paint: 900, shadow: 4096, bloom: true, dof: true, aa: "msaa", ao: true, cardRadius: 200, mirror: 0.6 },
+  mobile: { ratio: 1, paint: 480, shadow: 1024, bloom: false, dof: false, aa: "off", ao: false, cardRadius: 200, mirror: 0, scatter: 0.2 },
+  balanced: { ratio: 1, paint: 540, shadow: 2048, bloom: false, dof: false, aa: "fxaa", ao: false, cardRadius: 200, mirror: 0.25, scatter: 0.5 },
+  high: { ratio: 1.5, paint: 720, shadow: 4096, bloom: true, dof: true, aa: "smaa", ao: true, cardRadius: 200, mirror: 0.4, scatter: 1 },
+  ultra: { ratio: 2, paint: 900, shadow: 4096, bloom: true, dof: true, aa: "msaa", ao: true, cardRadius: 200, mirror: 0.6, scatter: 1.5 },
 } as const satisfies Record<string, Tier>
 export type TierName = keyof typeof TIERS
 export const TIER_NAMES = Object.keys(TIERS) as TierName[]

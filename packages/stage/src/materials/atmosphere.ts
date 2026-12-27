@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { type bakeFireRadiance, FIRE_BOUNCE } from "./fire-radiance"
+import { type GroundUniforms, patchGround } from "./ground"
 import type { AtmosphereSpec } from "../room-lighting"
 import { createStageCobbleTexture, createStageNoiseTexture, NOISE, NOISE_TEX } from "./noise"
 
@@ -22,6 +23,8 @@ export interface SharedUniforms {
   sun: { value: THREE.Vector3 }
   cloudShadow: { value: number }
   fireBounce: ReturnType<typeof bakeFireRadiance>
+  // Loose earth on the set's ground and at the foot of what stands there (materials/ground.ts). Null: the set asks for none.
+  ground: GroundUniforms | null
   // The Asset Library switches the material and screen-space shadows together, mid-shot.
   beforeShadows: { value: boolean }
   beforePost: { value: boolean }
@@ -58,6 +61,7 @@ export function createShared(): SharedUniforms {
     sun: { value: new THREE.Vector3(-0.8, 0.55, 0.32).normalize() },
     cloudShadow: { value: 0 },
     fireBounce: null,
+    ground: null,
     beforeShadows: { value: false },
     beforePost: { value: false },
     beforeVfx: { value: false },
@@ -287,6 +291,7 @@ export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUnif
   atmospherePatched.add(m)
   m.onBeforeCompile = (s) => {
     patch?.(s)
+    if (shared.ground && m.userData.ground) patchGround(s, shared.ground, m.userData.ground)
     // Keep the same program on both sides. Three derives sheenColor from sheen on upload.
     if (m instanceof THREE.MeshPhysicalMaterial) {
       s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
@@ -299,7 +304,7 @@ export function stageMaterial<T extends THREE.Material>(m: T, shared: SharedUnif
     }
     patchFog(s, shared)
   }
-  m.customProgramCacheKey = () => `stage:${key}${shared.fireBounce ? "|fire" : ""}`
+  m.customProgramCacheKey = () => `stage:${key}${shared.fireBounce ? "|fire" : ""}${shared.ground && m.userData.ground ? `|${m.userData.ground}` : ""}`
   return m
 }
 

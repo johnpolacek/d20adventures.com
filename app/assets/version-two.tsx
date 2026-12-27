@@ -610,6 +610,10 @@ export function VersionTwo() {
             Indoors we start with one to three lights a player can see: a low fire across stone, a chandelier over the table, a lamp on the wall. The game takes a picture of the room in six directions
             so its color reaches the shadows and its light shows in the metal.
           </p>
+          <p>
+            Then we set the flames against the shade. The fires grow and flicker, the lamps that only fill the room dim, and the shadows go blue. The ground gets the same care: mud in the joints and
+            along the walls, with pebbles, straw and grass where the wind would leave them. We’ve tried this on a night street and an inn so far.
+          </p>
         </Step>
 
         <Step

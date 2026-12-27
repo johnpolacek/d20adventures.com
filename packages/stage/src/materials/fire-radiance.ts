@@ -2,16 +2,21 @@ import * as THREE from "three"
 import type { Anchor } from "../builders/types"
 
 type Source = readonly [number, number, number]
+// A lamp hung over the ground, and how strongly the ground under it glows.
+export interface LampPool { at: Source; gain: number }
 const size = 256
 const radius = 3.4
 
 // The builder knows where the flame is, even on a rotated or joined set.
 // Some older lamps are only marked by their authored ember source.
-export function bakeFireRadiance(anchors: readonly Anchor[], embers: readonly Source[] = []) {
-  const pools = anchors.filter(a => a.tag === "fire" || a.tag === "hearth-embers")
+export function bakeFireRadiance(anchors: readonly Anchor[], embers: readonly Source[] = [], lamps: readonly LampPool[] = []) {
+  const pools: { x: number; y: number; z: number; gain: number }[] = anchors
+    .filter(a => a.tag === "fire" || a.tag === "hearth-embers")
+    .map(({ x, y, z }) => ({ x, y, z, gain: 1 }))
   for (const [x, y, z] of embers) {
-    if (!pools.some(p => Math.hypot(p.x - x, p.y - y, p.z - z) < .75)) pools.push({ tag: "fire", x, y, z })
+    if (!pools.some(p => Math.hypot(p.x - x, p.y - y, p.z - z) < .75)) pools.push({ x, y, z, gain: 1 })
   }
+  for (const { at: [x, y, z], gain } of lamps) if (gain > 0) pools.push({ x, y, z, gain })
   if (!pools.length) return null
 
   const bounds = new THREE.Box3()
@@ -36,7 +41,7 @@ export function bakeFireRadiance(anchors: readonly Anchor[], embers: readonly So
           const h = (y0 + dy * band - p.y) / 2.6
           const energy = Math.max(0, 1 - d2 - h * h) ** 2
           const i = 4 * (z * size + x) + band
-          pixels[i] = Math.min(255, pixels[i] + Math.round(energy * 220))
+          pixels[i] = Math.min(255, pixels[i] + Math.round(energy * 220 * p.gain))
         }
       }
     }

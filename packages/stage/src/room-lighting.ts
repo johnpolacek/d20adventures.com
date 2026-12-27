@@ -25,7 +25,7 @@ interface LightEndpoint {
   spots: AtmosphereSpec["spots"]
 }
 
-type LitRoom = Pick<RoomSpec, "ambient" | "fill" | "exposure" | "lights" | "spots">
+type LitRoom = Pick<RoomSpec, "ambient" | "shade" | "fill" | "exposure" | "lights" | "spots">
 
 function endpointFor(atmosphere: AtmosphereSpec, room: LitRoom | null): LightEndpoint {
   if (!room) {
@@ -39,7 +39,7 @@ function endpointFor(atmosphere: AtmosphereSpec, room: LitRoom | null): LightEnd
     }
   }
   return {
-    hemisphereIntensity: atmosphere.hemisphere.intensity * room.ambient,
+    hemisphereIntensity: atmosphere.hemisphere.intensity * room.ambient + (room.shade ?? 0),
     environmentIntensity: atmosphere.environment * room.ambient,
     fillIntensity: atmosphere.fill ? (room.fill ?? atmosphere.fill.intensity * room.ambient) : null,
     exposure: room.exposure ?? atmosphere.exposure,

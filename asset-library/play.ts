@@ -57,6 +57,7 @@ export interface LookSet {
   life?: { dust?: { count: number; color?: string } }
   materials?: Record<string, { type?: string }>
   atmosphere?: Record<string, unknown>
+  ground?: unknown
   painted?: unknown
   crowd?: { library?: string; groups?: People[] }
 }
@@ -101,6 +102,7 @@ export function applyLook(set: LookSet, look: Look | undefined, q: Record<string
   }
   for (const [name, change] of Object.entries(look?.materials ?? {})) if (set.materials?.[name]) Object.assign(set.materials[name], change)
   applySurfaces(set, look)
+  if (look?.ground) set.ground = structuredClone(look.ground)
   if (set.atmosphere) {
     for (const [name, change] of Object.entries(look?.atmosphere ?? {})) {
       // Light lists replace the set's list. Only named properties like sun and fog merge.

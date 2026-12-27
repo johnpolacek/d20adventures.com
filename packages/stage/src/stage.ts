@@ -29,6 +29,9 @@ import { rescuePose } from "./figures/rescue"
 import { Models } from "./figures/models"
 import { movesFor, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
+import { contrasted, lampPools } from "./contrast"
+import { groundEdges } from "./ground-edges"
+import { type GroundScatter, scatterGround } from "./ground-scatter"
 import { CAMERA_NEAREST } from "./kit/camera"
 import { type CameraKeyFilter, type CameraKeyTracker, createCameraKeyTracker } from "./kit/camera-keys"
 import { V } from "./kit/geometry"
@@ -39,6 +42,7 @@ import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
 import { bakeFireRadiance } from "./materials/fire-radiance"
 import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms, sunlit } from "./materials/atmosphere"
+import { groundUniforms } from "./materials/ground"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { DepthFirst } from "./render/depth-first"
@@ -180,7 +184,7 @@ export type PickedTarget = { kind: "cast"; id: string } | { kind: "hotspot"; id:
 export async function createStage(o: StageOptions): Promise<Stage> {
   // Every file three.js loads, a painting, a texture or a model, is fetched from where the stage's files are served.
   THREE.DefaultLoadingManager.setURLModifier(served)
-  const parsed = setSpecSchema.parse(o.set)
+  const parsed = contrasted(setSpecSchema.parse(o.set))
   const staging = o.staging ? stagingSpecSchema.parse(o.staging) : null
   const set = staging && !staging.painted ? { ...parsed, painted: undefined } : parsed
   if (set.painted && staging) await photographs(staging)
@@ -424,6 +428,9 @@ export class Stage {
   private readonly spots: RoomSpots
   private readonly roomProbes?: RoomProbes
   private lamps: THREE.PointLight[] = []
+  // Each lamp's strength before its flame wavers.
+  private lampLevels: number[] = []
+  private litter: GroundScatter | null = null
   // Pre-allocated dynamic story point lights (lit torches, Light, Daylight, flame spells): zero at idle so shaders never recompile.
   private storyLights: THREE.PointLight[] = []
   // Room-to-room and outdoors-to-room lighting crossfade state machine.
@@ -680,7 +687,7 @@ export class Stage {
     this.shadowCache = createShadowCache(renderer, this.flags.shadowCache === false ? "off" : "dynamic")
     this.shadowCache.attach(sun)
     this.hemisphere = new THREE.HemisphereLight(A.hemisphere.sky, A.hemisphere.ground, A.hemisphere.intensity)
-    this.hemisphere.visible = A.hemisphere.intensity > 0
+    this.hemisphere.visible = A.hemisphere.intensity > 0 || set.rooms.some((r) => r.shade)
     this.scene.add(this.hemisphere)
     // One set of lamps serves outside and every room, so the light count, and with it the shaders, never changes.
     const count = Math.max(A.lights.length, ...set.rooms.map((r) => r.lights.length))
@@ -738,7 +745,16 @@ export class Stage {
     // Only an empty tug or a decorative skiff can move independently.
     const float = this.motion && !set.painted ? (staging?.cast.length ? "skiffs" : "all") : undefined
     const built = buildSetGeometry(set, this.materials, { partition, float })
-    if (!set.painted) this.shared.fireBounce = bakeFireRadiance(built.anchors, set.life.embers?.sources)
+    if (!set.painted) this.shared.fireBounce = bakeFireRadiance(built.anchors, set.life.embers?.sources, lampPools(set))
+    const edges = set.ground && !set.painted ? groundEdges(built.batch.entries(), set.materials, set.ground, this.tier === "mobile" ? 1024 : 2048) : null
+    if (set.ground && edges) {
+      this.shared.ground = groundUniforms(set.ground, edges)
+      for (const name of edges.feet) this.materials.get(name)!.userData.ground = "foot"
+      for (const name of set.ground.materials) {
+        const material = this.materials.get(name)
+        if (material) material.userData.ground = "floor"
+      }
+    }
     this.footprints = built.footprints
     this.sight = built.sight
     this.solids = built.footprints.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.top === undefined && f.hw * f.hd >= 1.5))
@@ -761,6 +777,8 @@ export class Stage {
       }
     }
     this.floor = new Floor(this.statics, set.materials)
+    this.litter = edges && scatterGround(set, edges, this.statics, this.floor, this.footprints, this.shared, rand.fork("ground"))
+    if (this.litter) this.world.add(this.litter.group)
     const water = this.statics.filter((m) => (m.material as THREE.Material).userData.mirror)
     if (water.length) {
       const level = Math.max(
@@ -1697,8 +1715,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     // 2. Hemisphere & environment bounce.
     this.hemisphere.color.copy(frame.hemisphereSky)
     this.hemisphere.groundColor.copy(frame.hemisphereGround)
-    this.hemisphere.intensity = frame.hemisphereIntensity
-    this.hemisphere.visible = frame.hemisphereIntensity > 0
+    this.hemisphere.intensity = frame.hemisphereIntensity + (this.lastRoomSample.room?.shade ?? 0)
+    this.hemisphere.visible = this.hemisphere.intensity > 0
     this.scene.environmentIntensity = frame.environmentIntensity
 
     // 3. Sky shader uniforms, fog tint, sun haze tint, cloud shadows, and painterly warmth.
@@ -2582,6 +2600,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.crowd.setRadius(f.cardRadius ?? t.cardRadius)
     this.effects.setTier(this.tier)
     for (const layer of this.air) layer.budget(this.tier)
+    this.litter?.setTier(this.tier)
+    if (this.shared.ground) this.shared.ground.uGroundFine.value = this.tier === "mobile" ? 0 : 1
     p.vfxSoftDepth = this.tier !== "mobile"
     p.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
@@ -2748,6 +2768,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.undim()
     this.unstoryExposure()
     this.lightRoom(dt)
+    this.waver()
     this.returnHealingLights()
     this.flames?.returnLights()
     this.effects.staffLights.returnLights()
@@ -2804,6 +2825,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private light(list: SetSpec["atmosphere"]["lights"], k: number) {
     this.lamps.forEach((lamp, i) => {
       const l = list[i]
+      this.lampLevels[i] = (l?.intensity ?? 0) * k
       if (!l) return void (lamp.intensity = 0)
       lamp.position.set(...l.at)
       lamp.color.set(l.color)
@@ -2811,6 +2833,15 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       lamp.decay = l.decay
       lamp.intensity = l.intensity * k
     })
+  }
+  // The set's own flames waver, each in its own time, as much as its contrast asks. Cool lamps hold still.
+  private waver() {
+    const amp = (this.set.atmosphere.contrast?.flicker ?? 0) * 0.14
+    if (!amp) return
+    const t = this.shared.time.value
+    const k = (light: THREE.Light, i: number) => (this.motion && light.color.r > light.color.b ? lightFlicker("torch", t, i * 2.37, amp) : 1)
+    this.lamps.forEach((lamp, i) => { lamp.intensity = this.lampLevels[i] * k(lamp, i) })
+    this.spots.waver((light, i) => k(light, i + 9))
   }
   // How near the camera is to open water, 1 at the water's edge or over it and 0 from 15 metres off, told to the
   // listeners a few times a second when it changes: a host turns the river up near it and the land's beds down.
@@ -2932,6 +2963,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
     }
     for (const boat of this.boats) boat(this.shared.time.value, this.motion && !before)
+    if (this.litter) this.litter.group.visible = !this.shared.beforeMaterials.value
     if (this.shared.beforeAA.value !== this.pipeline.beforeAA) {
       const scaled = this.resolution.scale !== 1
       this.syncAA()
@@ -3710,6 +3742,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()
     this.shared.fireBounce?.tFireBounce.value.dispose()
+    this.shared.ground?.tGroundEdge.value.dispose()
+    this.litter?.dispose()
     this.shared.noiseMap.value.dispose()
     this.shared.cobbleMap.value?.dispose()
     this.pipeline.dispose()

@@ -25,6 +25,7 @@ function cookie(soft: boolean) {
 // Reserve each capability per slot, even when a room uses only a subset.
 export class RoomSpots {
   private readonly lights: THREE.SpotLight[] = []
+  private readonly levels: number[] = []
   private readonly caps = new Map<THREE.SpotLight, number>()
   private soft?: THREE.DataTexture
   private white?: THREE.DataTexture
@@ -52,7 +53,7 @@ export class RoomSpots {
   apply(spots: Spots = [], scale: number, tierSize: number) {
     this.lights.forEach((light, i) => {
       const spec = spots[i]
-      light.intensity = spec ? spec.intensity * scale : 0
+      light.intensity = this.levels[i] = spec ? spec.intensity * scale : 0
       if (!spec) return
       light.position.set(...spec.at)
       light.target.position.set(...spec.target)
@@ -66,6 +67,11 @@ export class RoomSpots {
       this.caps.set(light, spec.shadowSize)
       this.resize(light, tierSize, spec.shadowSize)
     })
+  }
+
+  /** Each spot at a share of the strength it was set to. */
+  waver(share: (light: THREE.SpotLight, i: number) => number) {
+    this.lights.forEach((light, i) => { light.intensity = this.levels[i] * share(light, i) })
   }
 
   sizeFor(light: THREE.Light, tierSize: number) {

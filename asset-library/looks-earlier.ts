@@ -5,7 +5,8 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
-import { GATE_AND_SQUARE, LOOKS, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
+import inn from "./alternatives/dragonbone-inn-codex.json"
+import { DRAGONBONE_ROOM, GATE_AND_SQUARE, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -712,9 +713,81 @@ const NOTES_DEC_26: Record<string, string> = {
   "realm-of-myr/forgotten-temple": "Fluted stone oaks under a dark vault, a silver rose on its curve, in blue haze",
 }
 
+// The first two places with loose earth on the ground and firelight set against cool shade.
+const BEFORE_GROUND: Record<string, Look> = {
+  "realm-of-myr/kordavos-ambush-lanes": {
+    buildId: "codex-6",
+    play: true,
+    ambushLanes: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-21,-78,21,24",
+      isolight: "1.08", isofill: "0.86", isosoft: "3", isovignette: "0.36",
+      figenv: "0.4", figrim: "adcce0,0.3", dof: "off", bloom: "on",
+      // Lantern spill on the embedded shaft and the side lane. Cold light across both parapets.
+      isolamps: "-2.06,2.12,-0.4,4,3.6,ffbc78;9.5,2.2,-1.45,7,6,ffbd69;-3.18,13.65,-0.24,10,2.65,c1e3ff;2.1,14,-10.4,5,4,b5dcff",
+    },
+    atmosphere: {
+      sun: { direction: [0.02, 0.29, -0.96], color: "#c5e7fa", intensity: 1.1 },
+      hemisphere: { sky: "#94b9cf", ground: "#526574", intensity: 1.04 },
+      sky: { horizon: "#91aebe", mid: "#4f7287", zenith: "#1b2b43", gain: 0.2, moon: 1.8, clouds: 0.24 },
+      fog: { color: "#516b7b", density: 0.03, start: 8 },
+      glow: "#b5d3e1",
+      fill: { color: "#c3dceb" },
+    },
+    surfaces: {
+      ...NIGHT_STREET,
+      stoneTrim: { ...NIGHT_STREET.stoneTrim, a: "#50545a", b: "#70737b", scale: 0.66, mossAmount: 0.24 },
+      roof: { a: "#384655", b: "#435061", c: "#343e4a", joint: 0.014, grime: 0.66, relief: 0.045, wetness: 0.43 },
+      arrowShaft: { color: "#bd9260" },
+      fletching: { color: "#10131a" },
+    },
+    open: "lanes",
+    shots: {
+      lanes: { iso: "-3.93,13.17,43.44,58", isoat: "0.6,-40,4" },
+      crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
+      sideAlley: { iso: "-90.00,-0.92,12.40,56", isoat: "14,-6,1.8" },
+      bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+      spires: { iso: "0.20,-12.78,57.42,60", isoat: "0.2,-80,14" },
+      arrow: { iso: "46.97,2.79,2.05,40", isoat: "-2.9,-1.2,1.5" },
+    },
+  },
+  "realm-of-myr/dragonbone-inn": {
+    buildId: "astra",
+    // Keep Firelight's common-room rig and cameras with the longhouse furnishings.
+    longhouse: { materials: inn.dressing.materials, objects: inn.dressing.objects },
+    edit: { hearth: { roomEmbers: true } },
+    play: true,
+    // The common room carries its own lights. Its captured reflections are
+    // much dimmer than the figure studio, especially on dark leather.
+    params: {
+      ...DRAGONBONE_ROOM.params,
+      isolight: "1.69",
+      isohaze: "0.06",
+      isofill: "0",
+      figenv: "2",
+      figrim: "9fb4e0,0.35",
+    },
+    // The room probe supplies the bounce.
+    atmosphere: {
+      sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0 },
+      hemisphere: { intensity: 0 },
+      sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
+    },
+    open: "arrival",
+    shots: DRAGONBONE_ROOM.shots,
+  },
+}
+
+const NOTES_GROUND: Record<string, string> = {
+  "realm-of-myr/kordavos-ambush-lanes": "Mud in the joints and against the walls, grass and litter, and wider lantern light on a bluer night",
+  "realm-of-myr/dragonbone-inn": "Trodden dirt and straw on the boards, a stronger hearth and blue shade beyond the lamps",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-26", BEFORE_GROUND, NOTES_GROUND],
   ["2026-12-26", TEMPLES, NOTES_DEC_26],
   ["2026-12-22", PIERS, NOTES_DEC_22],
   ["2026-12-21", GATE_AND_SQUARE, NOTES_DEC_21],

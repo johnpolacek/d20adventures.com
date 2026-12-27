@@ -94,6 +94,8 @@ export interface Look {
   edit?: Record<string, Record<string, unknown> | null>
   // Changes to the set's atmosphere, for this view alone: its sky's colours, its haze, its light from all round.
   atmosphere?: Record<string, Record<string, unknown> | number | string | NonNullable<SetSpecInput["atmosphere"]["spots"]>>
+  // Loose earth and litter over the set's level ground (packages/stage/src/ground-edges.ts).
+  ground?: NonNullable<SetSpecInput["ground"]>
   // Indexed like the set's rooms. Use interiorLighting(), a point-only array or null to keep the room.
   roomLights?: (RoomLights | null)[]
   // Modelled trees stood where the set's own are built (trees.ts).
@@ -228,7 +230,7 @@ const DOCKS_DRESS = {
 // The Dragonbone Inn's common room, which the night and the next morning share: the whole room, roof and all, and where
 // it is seen from. Its surfaces are the sets' own, alike in both. What the hour lights it with, its lamps, its sky and
 // its exposure, is each entry's.
-const DRAGONBONE_ROOM: { params: Record<string, string>; shots: Look["shots"] } = {
+export const DRAGONBONE_ROOM: { params: Record<string, string>; shots: Look["shots"] } = {
   params: { paint: "0", isowhole: "1", bloom: "on" },
   shots: {
     // From inside the front door, low, looking up the hall to the hearth and the dragon's skull over it.
@@ -372,9 +374,9 @@ const auctionHall: Look = {
 }
 
 // Keep the party in shadow along Silverhand's moonlit route.
-const NIGHT_PARTY = { "branka-stoneveil": "#869aa2", "1749159962941": "#96a9b2", "1749307435667": "#95a6ae", "milos-radan": "#788b95" }
+export const NIGHT_PARTY = { "branka-stoneveil": "#869aa2", "1749159962941": "#96a9b2", "1749307435667": "#95a6ae", "milos-radan": "#788b95" }
 
-const NIGHT_STREET = {
+export const NIGHT_STREET = {
   cobbles: { a: "#54585a", b: "#797a72", c: "#3f4446", stones: 0.26, joint: 0.018, worn: 1, variance: 0.83, grime: 0.56, dust: 0.06, wetness: 0.59, roughness: 0.52 },
   gutter: { a: "#363835", b: "#525351", c: "#3f4446", block: [0.48, 0.27], joint: 0.014, relief: 0.034, dust: 0, wetness: 0.62, roughness: 0.5 },
   stone: { size: [2.1, 2.1], tint: "#c1bfaf", roughness: 0.74 },
@@ -1434,6 +1436,20 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fog: { color: "#516b7b", density: 0.03, start: 8 },
       glow: "#b5d3e1",
       fill: { color: "#c3dceb" },
+      contrast: { cool: 0.5, warm: 0.7, flicker: 0.6 },
+    },
+    // Street mud banked against the houses and trodden into the joints, with what the wind and the carts left in it.
+    ground: {
+      materials: ["cobbles", "gutter", "ground"],
+      box: [-18, -78, 18, 26],
+      mud: 0.58, colors: ["#362d24", "#7b6b54"], reach: 0.8, splash: 0.34, damp: 0.6, contact: 0.7,
+      scatter: [
+        { kind: "pebble", density: 26, edge: 0.75, colors: ["#59564f", "#6d6659", "#47464a"] },
+        { kind: "chip", density: 5, edge: 0.8, colors: ["#6b4a37", "#5b5750", "#7a6a52"] },
+        { kind: "leaf", density: 22, edge: 0.8, size: 1.3, colors: ["#6a4a24", "#7d5c2c", "#4c3a22", "#5d5a2c"] },
+        { kind: "straw", density: 26, edge: 0.6, colors: ["#857446", "#6b5d3a", "#57492c"] },
+        { kind: "tuft", density: 30, edge: 0.98, size: 1.1, colors: ["#1a2416", "#57693d"] },
+      ],
     },
     surfaces: {
       ...NIGHT_STREET,
@@ -1553,8 +1569,21 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
     // The room probe supplies the bounce.
     atmosphere: {
       sun: { direction: [0.2, 0.86, 0.47], color: "#9fb4e0", intensity: 0 },
-      hemisphere: { intensity: 0 },
+      // Off outdoors. Its blue is what the contrast puts in the room's shade.
+      hemisphere: { sky: "#6c9ad8", ground: "#3c5684", intensity: 0 },
       sky: { horizon: "#1c2c50", mid: "#141e3c", zenith: "#080e22", gain: 0.6, clouds: 0.3, stars: 0.15, moon: 0 },
+      contrast: { cool: 0.6, warm: 0.6, flicker: 0.6 },
+    },
+    // The day's boots: dirt trodden along the walls and under the tables, and rushes and hearth chips swept to the sides.
+    ground: {
+      materials: ["floor"],
+      clean: ["void"],
+      box: [-7.1, -8.7, 7.1, 5.1],
+      mud: 0.8, colors: ["#241a11", "#5c472f"], reach: 0.6, splash: 0.14, damp: 0.1, contact: 0.7,
+      scatter: [
+        { kind: "straw", density: 60, edge: 0.6, size: 1.1, colors: ["#8f7848", "#6f5c38", "#5a482b"] },
+        { kind: "chip", density: 7, edge: 0.8, size: 0.7, colors: ["#4b3524", "#2c241e", "#75583a"] },
+      ],
     },
     open: "arrival",
     shots: DRAGONBONE_ROOM.shots,
