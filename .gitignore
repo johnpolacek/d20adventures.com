@@ -88,6 +88,11 @@ convex/_generated/
 # Pictures of /updates posts and page headers. The bucket keeps them (pnpm stage:sync public/images/updates).
 /public/images/updates/
 
+# Pictures and clips kept as a record of a trial. The bucket keeps them (pnpm stage:sync <folder>).
+/asset-library/comparisons/rendering/*.webp
+/asset-library/characters/thalbern-new/art/*.png
+/lab/stage-art/results/
+
 # Content queue drafts stay local until we pick a private home (public repo)
 /content/queue/
 

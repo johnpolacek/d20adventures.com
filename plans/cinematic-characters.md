@@ -4,7 +4,7 @@ Finish the nine open character milestones in [Cinematic Graphics](../lib/vision.
 
 ## First implementation, 2026-12-17
 
-[Watch Thalbern and Lyra speak](../lab/stage-art/results/cinematic-dialogue.mp4). This is a close-up test with the Stage figures and local Kokoro voices. It uses a studio background and two test lines. The desktop player now drives mouth opening and rounding from each spoken audio chunk. Thalbern, Lyra and Poppen have fitted eyes, brows and mouths. Lip closures for specific speech sounds and a modeled mouth interior are still open.
+[Watch Thalbern and Lyra speak](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/cinematic-dialogue.mp4). This is a close-up test with the Stage figures and local Kokoro voices. It uses a studio background and two test lines. The desktop player now drives mouth opening and rounding from each spoken audio chunk. Thalbern, Lyra and Poppen have fitted eyes, brows and mouths. Lip closures for specific speech sounds and a modeled mouth interior are still open.
 
 Run `pnpm assets:coverage` against the local asset library. Add `--json` for each role, encounter, card, figure and clip. The four adventures use 26 models. Including the 23 stock choices gives 31 distinct models and 99 exports. A role below is one character sheet or a staged extra within an adventure. The public character count uses a different measure.
 

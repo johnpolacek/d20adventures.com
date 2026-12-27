@@ -1,6 +1,6 @@
 # River pier and strongbox, 14 December 2026
 
-Open [Before & after](http://localhost:3000/settings/realm-of-myr/assets?compare=rendering) in the local Asset Library. The lossless WebPs show the trials, including the rejected ones. The Stage images came from the same paused scene in Chromium on an 8 GB M3 MacBook Air.
+Open [Before & after](http://localhost:3000/settings/realm-of-myr/assets?compare=rendering) in the local Asset Library. The lossless WebPs are in the public bucket, not in git, and the library fetches them. They show the trials, including the rejected ones. The Stage images came from the same paused scene in Chromium on an 8 GB M3 MacBook Air.
 
 ## Stage
 

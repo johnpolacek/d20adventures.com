@@ -53,7 +53,7 @@ Its quadruped is a robot of rigid parts on 13 bones, with no skin. What carries 
 
 ## Mesh2Motion trial, 2026-12-13
 
-Watch [Fire_Breath and Roar on the Forest Drake](../lab/stage-art/results/forest-drake.mp4). The left view shows the head and the right shows the whole drake. This head study is separate from the eight clips on the quadruped.
+Watch [Fire_Breath and Roar on the Forest Drake](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/forest-drake.mp4). The left view shows the head and the right shows the whole drake. This head study is separate from the eight clips on the quadruped.
 
 - All eleven [dragon clips](https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/dragon/animations) decode on a 99-joint skeleton. [Mesh2Motion licenses its art CC0](https://github.com/Mesh2Motion/mesh2motion-app#licenses). Only Fire_Breath (3.125 s) and Roar (4.458 s) were played on the drake.
 - Fire_Breath sweeps across and back. Roar lifts the head and turns further. The lab uses the human retargeter's key reader and maps `spine_3`, `spine_4` and `mouth_upper` to `Neck`, `Neck1` and `Head` on the drake's 33-joint rig. Both moves ease back to rest. Across 76 and 108 samples respectively, all 1,305 vertices below the ankles (Y < -1.15 in the rest mesh) stayed put.
@@ -66,7 +66,7 @@ To repeat, put `fire-breath.glb` and `roar.glb` from the linked folder in `asset
 
 The owner approved one $0.20 Hyper3D `dragon` rig on the existing mesh. The $0.40 in the figure includes the original $0.20 mesh. The local trial `forest-drake-dragon` has 39 joints, three per wing, and no stock clips. Keep the quadruped in play.
 
-[Watch the wing tests](../lab/stage-art/results/forest-drake-wings.mp4). Fly Flap and Fly Glide drive both wings. The folded skin stretches into long points when asked to spread, even at one fifth of the turn. Some edges stretch over twenty times their length on the full flap. For flight, make a model with the wings spread and the membranes visible before rigging again.
+[Watch the wing tests](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/forest-drake-wings.mp4). Fly Flap and Fly Glide drive both wings. The folded skin stretches into long points when asked to spread, even at one fifth of the turn. Some edges stretch over twenty times their length on the full flap. For flight, make a model with the wings spread and the membranes visible before rigging again.
 
 For a small lift, the lab groups each hanging fold by connected triangles, softens the weights at the top and turns the fold as one piece about its root. Fly Flap gives the timing and elevation. This test keeps the feet still. It only tests the wings on a standing animal.
 
@@ -84,13 +84,13 @@ With the two head clips and the trial's three pilot exports on disk, run `pnpm e
 
 ### Forest Drake eyes, 2026-12-13
 
-Keep the original quadruped as the Forest Drake. [Open its face in the Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=forest-drake&compare=1&view=face&lod=0&clip=Idle&at=0) or [see the side view](../lab/stage-art/results/forest-drake-eyes.jpg). The original colour map has dark sockets. Two curved golden eyes with slit pupils now follow the head on both rigs at all three detail levels.
+Keep the original quadruped as the Forest Drake. [Open its face in the Asset Library](http://localhost:3000/settings/realm-of-myr/assets?id=forest-drake&compare=1&view=face&lod=0&clip=Idle&at=0) or [see the side view](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/forest-drake-eyes.jpg). The original colour map has dark sockets. Two curved golden eyes with slit pupils now follow the head on both rigs at all three detail levels.
 
 The dragon trial gets the same eyes through `--library`. Both use the same mesh coordinates. A replacement mesh would need a new fit.
 
 ### Grounding the quadruped, 2026-12-13
 
-[Watch the four loops together](../lab/stage-art/results/forest-drake-stance.mp4). The stock lizard Idle crossed the front legs and Charge left the lowest paw over 1.8 m in the air. Idle and Stunned now plant all four paws. Run moves diagonal pairs together. Charge drives off the hind legs with a shorter delay between the two paws of each pair. Walk, Rend, Tail and Fall keep their stock keys.
+[Watch the four loops together](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/forest-drake-stance.mp4). The stock lizard Idle crossed the front legs and Charge left the lowest paw over 1.8 m in the air. Idle and Stunned now plant all four paws. Run moves diagonal pairs together. Charge drives off the hind legs with a shorter delay between the two paws of each pair. Walk, Rend, Tail and Fall keep their stock keys.
 
 After rebuilding the quadruped, run `pnpm exec tsx lab/stage-art/drake-motion.ts --original`. This saves the untouched exports in `pilot/original-lod*.glb`, fits the eyes, adjusts the paw and shackle weights and bakes the four loops with their original durations. It checks each packed level for crossed paws and floor contact within 1 cm at every key and halfway between keys. The library disc grows to fit long figures.
 

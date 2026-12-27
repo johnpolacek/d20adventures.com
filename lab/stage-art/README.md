@@ -8,11 +8,11 @@ All tests use The Midnight Summons, Meeting at the Stones, at the high tier (DPR
 
 | Spike | Result | Evidence |
 |---|---|---|
-| (a) Painted backdrop | Works from every shot that faces it. The valley and moon read like the encounter art. Worth adopting. | `results/a-backdrop.jpg`: our render left, backdrop right, four shots. |
-| (b) Paint-over | GPT Image 2 keeps the layout. Gemini 3 Pro Image paints closer to the art but moves things. | `results/b-paintover.jpg`: plate, art, Gemini, GPT, then each painting with the render's edges in red. |
-| (b) Projection | Superb from the projector's own camera and nearby. Breaks from other shots. Not a scene method for us. | `results/b-projection.jpg`: our render left, projected GPT painting right. Rows: stones, Wollandora, meeting, river, then Gemini projected and stretched paint. |
-| (c) Animated standee | Veo 3.1 Fast made a clean 8 second loop. Looks alive and matches the still. Promising. | `results/c-idle.mp4`: still, Minimax H3, Veo. `results/c-idle-meeting.mp4`: in a wider shot. |
-| All three | The closest render to the encounter art so far, from the stones camera. | `results/all-three-stones.jpg` |
+| (a) Painted backdrop | Works from every shot that faces it. The valley and moon read like the encounter art. Worth adopting. | [a-backdrop.jpg](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/a-backdrop.jpg): our render left, backdrop right, four shots. |
+| (b) Paint-over | GPT Image 2 keeps the layout. Gemini 3 Pro Image paints closer to the art but moves things. | [b-paintover.jpg](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/b-paintover.jpg): plate, art, Gemini, GPT, then each painting with the render's edges in red. |
+| (b) Projection | Superb from the projector's own camera and nearby. Breaks from other shots. Not a scene method for us. | [b-projection.jpg](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/b-projection.jpg): our render left, projected GPT painting right. Rows: stones, Wollandora, meeting, river, then Gemini projected and stretched paint. |
+| (c) Animated standee | Veo 3.1 Fast made a clean 8 second loop. Looks alive and matches the still. Promising. | [c-idle.mp4](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/c-idle.mp4): still, Minimax H3, Veo. [c-idle-meeting.mp4](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/c-idle-meeting.mp4): in a wider shot. |
+| All three | The closest render to the encounter art so far, from the stones camera. | [all-three-stones.jpg](https://d1dkwd3w4hheqw.cloudfront.net/lab/stage-art/results/all-three-stones.jpg) |
 
 ### (a) Painted backdrop
 

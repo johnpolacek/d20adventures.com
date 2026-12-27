@@ -6,16 +6,17 @@
 
 Thalbern's worn oak decoration, stag clasp, moss cowl, scars, ageing beard and mismatched belts carry the design. Both hands are empty in the model. Both blades remain sheathed. Stowed kit is part of the costume. The library adds temporary hand props during actions.
 
-- The original identity cards remain at `public/stage/fixtures/the-midnight-summons/thalbern-{front,back}.webp`. The revised cards here are local to this figure. [Image prompts and inputs](art/prompts.md) accompany the eight source PNGs.
+- The original identity cards remain at `public/stage/fixtures/the-midnight-summons/thalbern-{front,back}.webp`. The revised cards here are local to this figure. [Image prompts and inputs](art/prompts.md) accompany the eight source PNGs, which the public bucket keeps and git does not.
 - `Thalbern.blend` contains the editable, textured bind pose and armature. The objects remain separate, with UVs and vertex groups. The GLBs get the final color adjustments, merged materials and animation tracks after Blender. Import a GLB to inspect those tracks.
 - The library keeps heavy output locally. The blend, GLBs, intermediate maps in `work/` and browser captures in `proof/` can be rebuilt. Keep a copy of any hand-edited blend before regenerating.
 - The local build uses Blender 5.3.0, Python 3.12.16, Node 24.14.1 and the repo's pnpm lockfile. Run `pnpm install` at the repo root if needed. It uses the existing free motion files under `asset-library/moves/`, listed below. No key or remote model service is involved.
 
 ## Rebuild
 
-Run from this directory. The full build replaces the local blend, cards, figure metadata and GLBs.
+Run from this directory. The first line fetches the source PNGs. The full build replaces the local blend, cards, figure metadata and GLBs.
 
 ```sh
+curl -fsS --create-dirs -o "art/#1.png" "https://d1dkwd3w4hheqw.cloudfront.net/asset-library/characters/thalbern-new/art/{back,card,coat,face,panels,rear,side,trim}.png"
 mkdir -p work proof
 uv venv work/env --python 3.12
 uv pip install --python work/env/bin/python numpy==2.5.5 scipy==1.18.1

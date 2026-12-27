@@ -16,7 +16,10 @@ import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s
 // public/images/updates holds the pictures of posts, uploaded once John has checked a draft. Git ignores it and the bucket
 // keeps them, so a checkout may not have the folder. public/images/app/characters
 // holds the silhouette a guest's hero wears until painted, which lib/images.ts serves from the bucket.
-const ALL = ["public/stage", "public/stage-lab", "public/images/app/backgrounds", "public/images/updates", "public/images/app/characters"]
+// REVIEW holds pictures and clips kept as a record of a trial, which only the docs and the dev library show. Git ignores
+// those too and keeps the notes and data beside them. They are stored under their path in the repo.
+const REVIEW = ["asset-library/comparisons/rendering", "asset-library/characters/thalbern-new/art", "lab/stage-art/results"]
+const ALL = [...REVIEW, "public/stage", "public/stage-lab", "public/images/app/backgrounds", "public/images/updates", "public/images/app/characters"]
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"))
 for (const d of only) if (!ALL.some((root) => d === root || d.startsWith(`${root}/`))) throw new Error(`${d} is not inside ${ALL.join(", ")}`)
 const DIRS = only.length ? only : ALL.filter((d) => existsSync(d))
@@ -50,7 +53,8 @@ const s3 = new S3Client({ region: process.env.AWS_REGION, credentials: { accessK
 async function files(dir: string): Promise<string[]> {
   if (!(await stat(dir)).isDirectory()) return [dir]
   const entries = await readdir(dir, { withFileTypes: true })
-  const nested = await Promise.all(entries.map((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.startsWith(".") ? [] : [join(dir, e.name)])))
+  const kept = REVIEW.includes(dir) ? entries.filter((e) => !/\.(md|json)$/.test(e.name)) : entries
+  const nested = await Promise.all(kept.map((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.startsWith(".") ? [] : [join(dir, e.name)])))
   return nested.flat()
 }
 
@@ -65,7 +69,7 @@ async function remoteEtag(key: string) {
 }
 
 async function sync(path: string) {
-  const key = relative("public", path)
+  const key = path.startsWith("public/") ? relative("public", path) : path
   const type = TYPES[extname(path).toLowerCase()]
   if (!type) throw new Error(`no content type for ${path}`)
   const body = await readFile(path)
