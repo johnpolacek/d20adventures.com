@@ -40,3 +40,16 @@ export function gaitRate(gait: Gait, own: number, speed: number) {
   const [least, most] = RATE[gait]
   return Math.min(most, Math.max(least, speed / (own || STRIDE)))
 }
+
+// How slow the legs may turn over as someone sets off or pulls up, as a share of what they do at the pace of the walk.
+const LEAST = 0.7
+
+// A gait while the figure gathers or loses speed: `cruise` is the pace of the walk and `going` how fast they move now.
+// The legs slow with the ground, and under LEAST the stride shortens instead (`share`, the weight of the gait over
+// standing), so the planted foot still keeps to the ground. At the pace of the walk it is `gaitRate` and a whole stride.
+export function gaitStep(gait: Gait, own: number, cruise: number, going = cruise) {
+  const full = gaitRate(gait, own, cruise)
+  const part = cruise > 0 ? Math.max(0, going / cruise) : 1
+  const rate = Math.min(RATE[gait][1], Math.max(RATE[gait][0], full * Math.max(LEAST, part)))
+  return { rate, share: Math.min(1, (part * full) / rate) }
+}

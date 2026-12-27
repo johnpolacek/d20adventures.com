@@ -2,14 +2,18 @@ import { z } from "zod"
 import { deg, idName, num, vec2 } from "./builders/types"
 import { type StagingShot, stagingShot } from "./spec/staging"
 import type { Stage } from "./stage"
+import { type Follow, partyFollow } from "./traversal-motion"
 
 // Beats: how a resolved turn plays out on the stage, in the set's vocabulary. Deterministic data (every player sees the same
 // sequence), validated like any other spec because it will be generated per turn by a model (Stageview phase 4).
 //
 //   { shot: "party" }                    camera move to a named or inline shot (does not block; follow with a wait);
 //                                        `duration` in seconds for a slower move (2.2 by default), `cut` for none
-//   { move: "branka", to: "front1" }     walk to a mark or point (does not block unless wait: true)
-//   { face: "garlan", to: "branka" }     turn toward a cast member, mark, point, or a heading in degrees
+//   { move: "branka", to: "front1" }     walk to a mark or point (does not block unless wait: true). Moves one after
+//                                        another with nothing between them are a party on the move: the first leads and
+//                                        the rest set off a moment behind, each at a pace of their own
+//   { face: "garlan", to: "branka" }     turn toward a cast member, mark, point, or a heading in degrees; someone
+//                                        walking turns there as they arrive
 //   { line: "garlan", text: "Next!" }    a spoken line: bubble at the head and a portrait plate; blocks for its duration
 //   { line: "gate-line", fromParty: -2, text }  a line from someone in a loop's queue (`group` counts from the front)
 //   { narrate: 2 }                       the narrative paragraph being told; it holds the scene for its reading time (or
@@ -83,6 +87,24 @@ export type BeatPlaybackState =
 export const lineSeconds = (text: string) => Math.min(9, 1.3 + text.length * 0.052)
 // Reading time for a narrated paragraph, at about 170 words a minute while the scene plays.
 export const readingSeconds = (text: string, wpm = 168) => 1.5 + text.trim().split(/\s+/).length / (wpm / 60)
+
+// How the mover of a beat sets off among those who move with them: the unbroken run of moves it is in, each of someone
+// else. A move that is waited for ends the run, since the next begins once it is over. Nothing for someone on their own.
+export function followOf(beats: readonly Beat[], i: number): Follow | undefined {
+  const mover = (j: number) => {
+    const b = beats[j]
+    return b && "move" in b ? b : undefined
+  }
+  let first = i
+  while (mover(first - 1) && !mover(first - 1)?.wait) first--
+  const ids: string[] = []
+  for (let j = first; mover(j); j++) {
+    ids.push(mover(j)!.move)
+    if (mover(j)!.wait) break
+  }
+  if (ids.length < 2 || new Set(ids).size < ids.length) return undefined
+  return partyFollow(ids)[i - first]
+}
 
 // Where the scene stood when a paragraph began: the camera's shot, and the cast members the beats move or turn.
 interface Mark {
@@ -409,7 +431,7 @@ export class BeatPlayer {
       this.lastShot = b.shot
       s.shot(b.shot, { instant: this.state.kind === "skipping" || !!b.cut, duration: b.duration === undefined ? undefined : b.duration * 1000 })
     } else if ("move" in b) {
-      const arrive = s.moveCast(b.move, b.to, { speed: b.speed, stop: b.stop })
+      const arrive = s.moveCast(b.move, b.to, { speed: b.speed, stop: b.stop, ...followOf(this.beats, i) })
       if (this.state.kind === "skipping") s.finishMoves()
       else if (b.wait) await this.orWake(arrive, token)
     } else if ("face" in b) s.faceCast(b.face, b.to)

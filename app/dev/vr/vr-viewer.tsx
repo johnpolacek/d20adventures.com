@@ -91,7 +91,8 @@ async function playTurn(stage: Stage, turn: Turn, outcome: Outcome, count: numbe
   const { from, to, near, spell, blow, shot } = turn
   if (!near && !spell && !shot) {
     const foe = stage.castAt(to)
-    for (const p of stage.route(from, stage.standingRoom(from, { x: foe.x, z: foe.z }, BESIDE), 40)) await stage.moveCast(from, [p.x, p.z], { speed: 3.2 })
+    const way = stage.route(from, stage.standingRoom(from, { x: foe.x, z: foe.z }, BESIDE), 40)
+    for (const [i, p] of way.entries()) await stage.moveCast(from, [p.x, p.z], { speed: 3.2, next: way[i + 1] && { to: [way[i + 1].x, way[i + 1].z] } })
     stage.faceCast(from, to)
   }
   shoot(stage, spell ? { kind: "spell", actor: from, target: to, outcome } : { kind: "strike", actor: from, target: to, outcome, ranged: shot }, count)

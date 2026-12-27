@@ -10,8 +10,9 @@ import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage
 
 type PlannedTake = Parameters<typeof compose>[0]
 import type { StagingShot } from "@d20/stage/spec/staging"
+import { type Follow, partyFollow, type StageTraversalLeg } from "@d20/stage/traversal-motion"
 import { castIdFor } from "./scenes"
-import { type CastFacingGoal, conversationalActorShot, facingGoalKey, resolveCastFacings } from "./stage-facing"
+import { type CastFacingGoal, conversationalActorShot, facingGoalKey, MAX_ACTION_LISTEN_DIST, resolveCastFacings } from "./stage-facing"
 
 // Explicit stage choreography controller owned per Stage instance.
 // Consolidates entrances, exits/falls, hero-down falls, weapons/props/FX/sounds,
@@ -268,6 +269,9 @@ const CREEP = 0.6
 export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | undefined): number | undefined {
   return pace === "prowl" ? PROWL : pace === "stroll" ? STROLL : pace ? PACE[pace] : undefined
 }
+
+// A place on a walk, and how the leg to it is gone over when it is not walked.
+type WalkPoint = { x: number; y?: number; z: number; traversal?: StageTraversalLeg }
 
 export type TrailMove = {
   at: number
@@ -728,12 +732,11 @@ export class StageChoreographer {
             this.endProwl(key)
             return
           }
-          for (const leg of [...(e.via ?? []), to]) {
-            const point = spot(leg)
-            if (!point || abort.signal.aborted || this.disposed) return
-            await this.stage.moveCast(e.cast, point, { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
-          }
-          if (abort.signal.aborted || this.disposed) return
+          const way = [...(e.via ?? []), to].map(spot)
+          const lost = way.findIndex((p) => !p)
+          const points = way.slice(0, lost < 0 ? undefined : lost).map((p) => ({ x: p![0], z: p![1] }))
+          const arrived = await this.walkThrough(e.cast, points, { speed: e.speed, pace: e.sneak ? "sneak" : undefined }, () => !abort.signal.aborted)
+          if (!arrived || lost >= 0) return
           const desired = this.desiredFacings.get(e.cast)
           if (desired?.fromStory) this.applyFacingGoal(e.cast, desired, facingGoalKey(desired))
           else {
@@ -816,13 +819,8 @@ export class StageChoreographer {
           this.setActor(id, { kind: "exiting", atKey: this.atKeyOf(id), abort })
           void (async () => {
             this.stage.setLow(id, false)
-            for (const leg of legs) {
-              for (const p of this.stage.route(id, leg, 40)) {
-                if (abort.signal.aborted || this.disposed || !this.ran.has(id)) return
-                await this.stage.moveCast(id, [p.x, p.z], { speed: e.speed, pace: e.sneak ? "sneak" : undefined })
-              }
-            }
-            if (!abort.signal.aborted && !this.disposed && this.ran.has(id)) {
+            const gone = await this.walkThrough(id, this.wayOver(id, legs, 40), { speed: e.speed, pace: e.sneak ? "sneak" : undefined }, () => !abort.signal.aborted && this.ran.has(id))
+            if (gone) {
               this.stage.setOnStage(id, false)
               if (this.actors.get(id)?.kind === "exiting") {
                 this.actors.set(id, { kind: "idle", atKey: this.atKeyOf(id) })
@@ -908,13 +906,8 @@ export class StageChoreographer {
         this.setActor(w.cast, { kind: "strolling", atKey: this.atKeyOf(w.cast), abort })
         this.stage.placeCast(w.cast, w.from, [legs[0].x, legs[0].z])
         void (async () => {
-          for (const leg of legs) {
-            for (const p of this.stage.route(w.cast, leg, 60)) {
-              if (abort.signal.aborted || this.disposed) return
-              await this.stage.moveCast(w.cast, [p.x, p.z], { speed: w.speed, pace: w.sneak ? "sneak" : undefined })
-            }
-          }
-          if (!abort.signal.aborted && !this.disposed && this.actors.get(w.cast)?.kind === "strolling") {
+          const arrived = await this.walkThrough(w.cast, this.wayOver(w.cast, legs, 60), { speed: w.speed, pace: w.sneak ? "sneak" : undefined }, () => !abort.signal.aborted)
+          if (arrived && this.actors.get(w.cast)?.kind === "strolling") {
             this.actors.set(w.cast, { kind: "idle", atKey: this.atKeyOf(w.cast) })
             this.applyDesiredFacing(w.cast)
           }
@@ -954,6 +947,7 @@ export class StageChoreographer {
       this.lastPositionParagraph = snap.paragraph
     }
 
+    const setOff: { id: string; go: (follow?: Follow, behind?: string) => void }[] = []
     for (const [id, { character, at: to, y, path, segments, walked, teleport, pace }] of snap.spots) {
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
@@ -1013,45 +1007,31 @@ export class StageChoreographer {
       this.strolled.add(id)
       const abort = new AbortController()
       this.setActor(id, { kind: "walking", atKey: key, abort })
-      void (async () => {
-        if (path && path.length >= 2) {
-          // Follow the rules engine's resolved 3D waypoints and traversal segments verbatim —
-          // never re-route through Stage.route() or silently detour around a climbed window/obstacle.
-          for (let i = 1; i < path.length; i++) {
-            if (abort.signal.aborted || this.disposed) return
-            const p = path[i]
-            const seg = segments?.find((s) => s.fromIndex <= i - 1 && s.toIndex >= i)
-            const now = this.stage.castAt(id)
-            const dx = p.x - now.x
-            const dz = p.z - now.z
-            const dy = p.y !== undefined ? Math.abs(p.y - (now.y ?? 0)) : 0
-            if (Math.hypot(dx, dz) < 0.02 && dy < 0.02 && !seg) continue
-            if (Math.hypot(dx, dz) > 0.05) this.stage.faceCast(id, [p.x, p.z])
-            const traversal = seg
-              ? {
-                  method: seg.method,
-                  ...(seg.animation ? { animation: seg.animation } : {}),
-                  ...(seg.peakZ !== undefined ? { peakY: metres(seg.peakZ) } : {}),
+      const go = async (follow?: Follow, behind?: string) => {
+        // Follow the rules engine's resolved 3D waypoints and traversal segments verbatim —
+        // never re-route through Stage.route() or silently detour around a climbed window/obstacle.
+        const points: WalkPoint[] =
+          path && path.length >= 2
+            ? path.slice(1).map((p, i) => {
+                const seg = segments?.find((s) => s.fromIndex <= i && s.toIndex >= i + 1)
+                return {
+                  ...p,
+                  ...(seg
+                    ? { traversal: { method: seg.method, ...(seg.animation ? { animation: seg.animation } : {}), ...(seg.peakZ !== undefined ? { peakY: metres(seg.peakZ) } : {}) } }
+                    : {}),
                 }
-              : undefined
-            await this.stage.moveCast(id, [p.x, p.z], {
-              ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}),
-              ...(p.y !== undefined ? { y: p.y } : {}),
-              ...(traversal ? { traversal } : {}),
-            })
-          }
-        } else {
-          for (const p of this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY)) {
-            if (abort.signal.aborted || this.disposed) return
-            const now = this.stage.castAt(id)
-            if (Math.hypot(p.x - now.x, p.z - now.z) > 0.05) this.stage.faceCast(id, [p.x, p.z])
-            await this.stage.moveCast(id, [p.x, p.z], {
-              ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}),
-              ...(y !== undefined ? { y } : {}),
-            })
-          }
-        }
-        if (abort.signal.aborted || this.disposed) return
+              })
+            : this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY).map((p) => ({ ...p, ...(y !== undefined ? { y } : {}) }))
+        // The camera frames whoever goes first by the way they are about to go. The stage turns their body there.
+        const first = points.find((p) => Math.hypot(p.x - curNow.x, p.z - curNow.z) > 0.05)
+        if (first && !follow?.delay) this.stage.faceCast(id, [first.x, first.z])
+        const arrived = await this.walkThrough(
+          id,
+          points,
+          { ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}), ...(follow?.delay ? follow : {}) },
+          () => !abort.signal.aborted
+        )
+        if (!arrived) return
         const now = this.stage.castAt(id)
         const offVert = y !== undefined && Math.abs(y - (now.y ?? 0)) > 0.05
         if (Math.hypot(to[0] - now.x, to[1] - now.z) > 0.05 || offVert) this.stage.placeCast(id, to, undefined, y)
@@ -1063,9 +1043,19 @@ export class StageChoreographer {
         }
         if (this.actors.get(id)?.kind === "walking") {
           this.actors.set(id, { kind: "idle", atKey: key })
-          this.applyDesiredFacing(id)
+          if (!this.applyDesiredFacing(id) && behind) this.faceWith(id, behind)
         }
-      })().catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`))
+      }
+      setOff.push({ id, go: (follow, behind) => void go(follow, behind).catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`)) })
+    }
+    // A party that goes somewhere together outside a fight does not march in step: whoever is acting leads, and the
+    // rest come a moment behind and turn to what the leader turns to.
+    const party = snap.guarding && snap.guarding !== "[]" ? [] : setOff.filter((s) => snap.heroes.includes(s.id))
+    party.sort((a, b) => Number(b.id === snap.actorCastId) - Number(a.id === snap.actorCastId))
+    const follows = party.length > 1 ? partyFollow(party.map((s) => s.id)) : []
+    for (const s of setOff) {
+      const i = follows.length ? party.indexOf(s) : -1
+      s.go(follows[i], i >= 0 ? party[0].id : undefined)
     }
 
     for (const c of snap.shown.characters) {
@@ -1102,11 +1092,68 @@ export class StageChoreographer {
     this.stage.lookCast(id, goal.gaze)
   }
 
-  private applyDesiredFacing(id: string) {
-    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+  private applyDesiredFacing(id: string): boolean {
+    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return false
     const goal = this.desiredFacings.get(id)
-    if (!goal || !goal.fromStory) return
+    if (!goal || !goal.fromStory) return false
     this.applyFacingGoal(id, goal, facingGoalKey(goal))
+    return true
+  }
+
+  // Turns one of a party, come to a place with nothing of their own to face there, to what the leader attends to: whom
+  // or what the story turns the leader to, else the nearest person there who is not one of the party. With neither, they
+  // look the way they came in.
+  private faceWith(id: string, leader: string) {
+    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+    const led = this.desiredFacings.get(leader)
+    const told = led?.fromStory ? (led.gaze ?? led.body) : null
+    const me = this.stage.castAt(id)
+    const heroes = this.latest?.heroes ?? []
+    const near = this.stage.cast
+      .filter((c) => c.id !== id && !heroes.includes(c.id) && this.stage.isOnStage(c.id) && !this.stage.isDown(c.id) && !this.stage.isLow(c.id) && this.stage.sameRoom(id, c.id))
+      .map((c) => ({ id: c.id, far: Math.hypot(c.x - me.x, c.z - me.z) }))
+      .filter((c) => c.far <= MAX_ACTION_LISTEN_DIST)
+      .sort((a, b) => a.far - b.far)[0]?.id
+    const focus = told !== null && typeof told !== "number" && told !== id ? told : near
+    if (!focus) return
+    this.stage.faceCast(id, focus)
+    // Held as the facing they have now, till the story gives them another or is stepped back.
+    const goal = this.desiredFacings.get(id)
+    if (goal) this.appliedFacingKeys.set(id, facingGoalKey(goal))
+    this.storyFacedIds.add(id)
+  }
+
+  // The way through several places in turn, each reached round what is solid, as the points to walk.
+  private wayOver(id: string, legs: readonly { x: number; z: number }[], budget: number): WalkPoint[] {
+    const out: WalkPoint[] = []
+    for (const leg of legs) out.push(...this.stage.route(id, leg, budget, out.at(-1)))
+    return out
+  }
+
+  // Walks a cast member through points in turn without a stop between them. False when they are called off on the way.
+  private async walkThrough(
+    id: string,
+    points: readonly WalkPoint[],
+    { delay, ...how }: { speed?: number; pace?: "sneak"; delay?: number; tempo?: number },
+    going: () => boolean
+  ): Promise<boolean> {
+    const apart = (a: { x: number; y?: number; z: number }, b: WalkPoint) => Math.hypot(b.x - a.x, b.z - a.z) >= 0.02 || (b.y !== undefined && Math.abs(b.y - (a.y ?? 0)) >= 0.02)
+    let wait = delay
+    for (let i = 0; i < points.length; i++) {
+      if (!going() || this.disposed) return false
+      const p = points[i]
+      if (!p.traversal && !apart(this.stage.castAt(id), p)) continue
+      const next = points.slice(i + 1).find((n) => n.traversal || apart(p, n))
+      await this.stage.moveCast(id, [p.x, p.z], {
+        ...how,
+        ...(wait ? { delay: wait } : {}),
+        ...(p.y !== undefined ? { y: p.y } : {}),
+        ...(p.traversal ? { traversal: p.traversal } : {}),
+        ...(next ? { next: { to: [next.x, next.z], y: next.y, traversal: next.traversal } } : {}),
+      })
+      wait = undefined
+    }
+    return going() && !this.disposed
   }
 
   private syncFacing(snap: ChoreographySnapshot) {

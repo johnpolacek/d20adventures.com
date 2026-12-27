@@ -15,7 +15,7 @@ import { measureBody, setBack } from "../spec/body"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
-import { type FigureGaits, type Gait, gaitRate, gaitShares, type Pace, STRIDE } from "./gaits"
+import { type FigureGaits, type Gait, gaitShares, gaitStep, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { shadowBodies } from "./shadow-body"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
@@ -30,6 +30,7 @@ import { holdProps } from "./props"
 import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
+import { swingToward } from "../traversal-motion"
 import type { MoveKind } from "./uses"
 
 // A cast member as a rigged, animated glTF figure in place of their standee (the `figures` flag, one figure so far: an
@@ -201,6 +202,8 @@ interface Model {
   lift: number
   // The way it is turned, which is the cast member's facing unless `turn` is cheating it; and the face it shows.
   yaw: number | null
+  // How fast it turns, in radians a second.
+  spin: number
   side: 0 | 1 | null
   meshes: THREE.Mesh[]
   materials: Mat[]
@@ -673,6 +676,7 @@ export class Models {
       hitT: null,
       fallT,
       yaw: null,
+      spin: 0,
       side: null,
       scale,
       lift: -box.min.y * scale,
@@ -693,8 +697,22 @@ export class Models {
     if (this.readied.has(cast.id)) this.ready(cast.id, this.readied.get(cast.id)!)
   }
   // Seconds between a figure's footfalls as it moves at `gait` metres a second: half the cycle of the gait it moves
-  // in most, at the rate that gait plays. Null for one with no walk of its own.
-  stepSeconds(id: string, gait: number, pace?: Pace) {
+  // in most, at the rate that gait plays, slower while it is only `going` at part of that. Null for one with no walk of
+  // its own.
+  stepSeconds(id: string, gait: number, pace?: Pace, going = gait) {
+    const most = this.mainGait(id, gait, pace)
+    return most ? most.action.getClip().duration / 2 / gaitStep(most.gait, most.speed, gait, going).rate : null
+  }
+  // The share of a whole stride a figure takes while it is `going` slower than its pace, setting off or pulling up.
+  tread(id: string, gait: number, going: number, pace?: Pace) {
+    const most = this.mainGait(id, gait, pace)
+    return most ? gaitStep(most.gait, most.speed, gait, going).share : undefined
+  }
+  // The way a figure is seen to face, which follows its cast member's facing. Undefined for one not drawn yet.
+  yaw(id: string) {
+    return (this.on ? this.items.get(id)?.yaw : undefined) ?? undefined
+  }
+  private mainGait(id: string, gait: number, pace?: Pace) {
     const m = this.on ? this.items.get(id) : undefined
     if (!m?.gaits.length) return null
     const shares = gaitShares(
@@ -702,8 +720,7 @@ export class Models {
       gait,
       pace
     )
-    const most = m.gaits.reduce((a, b) => ((shares[b.gait] ?? 0) > (shares[a.gait] ?? 0) ? b : a))
-    return most.action.getClip().duration / 2 / gaitRate(most.gait, most.speed, gait)
+    return m.gaits.reduce((a, b) => ((shares[b.gait] ?? 0) > (shares[a.gait] ?? 0) ? b : a))
   }
   // The clip a figure plays for a kind of move, if it has one: the first of several it has, when given several.
   // Where the hand it reaches out with is, the one nearer `toward`, as a cast puts it out: null for a figure with
@@ -1077,10 +1094,20 @@ export class Models {
       const freeHands = !m.tool && !m.given && !m.ready && !blade && !this.gear.get(c.id)?.shield
       const upright = !m.seat && !c.walking && !w
       const native = m.body?.advance(step, available, freeHands, upright, m.body.low || (!m.lowT && !this.standees.low.has(c.id))) ?? 0
-      const lowWant = !down && c.lowMove ? 0.88 : this.standees.low.has(c.id) && !down && !c.walking ? 1 - c.walk : 0
+      // Someone hidden who creeps goes from their crouch to the sneak and back, and never stands up between the two. A
+      // figure with no sneak of its own bends a little into its walk instead.
+      const hidden = this.standees.low.has(c.id)
+      const creeps = c.pace === "sneak" && (c.walking || c.walk > 0)
+      const sneaks = creeps && m.gaits.some((g) => g.gait === "sneak")
+      let lowWant = 0
+      if (down) lowWant = 0
+      else if (c.lowMove) lowWant = 0.88
+      else if (creeps && !sneaks && m.crouchAdditive) lowWant = Math.max(0.55, hidden ? 1 - c.walk : 0)
+      else if (hidden && sneaks) lowWant = 1
+      else if (hidden && !c.walking) lowWant = 1 - c.walk
       m.lowT = motion ? THREE.MathUtils.clamp(m.lowT + THREE.MathUtils.clamp(lowWant - m.lowT, -dt * 3, dt * 1.8), 0, 1) : lowWant
       const kneeling = m.body?.kneeling ?? 0
-      const crouchWeight = (1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1)
+      const crouchWeight = (1 - kneeling) * (1 - f) * THREE.MathUtils.smootherstep(m.lowT, 0, 1) * (hidden && sneaks ? 1 - w : 1)
       let seatWeight = 0
       if (m.seat) {
         if (c.walking) {
@@ -1115,7 +1142,7 @@ export class Models {
         if (share > 0 && g.share === 0 && lead && lead !== g) g.action.time = (lead.action.time / lead.action.getClip().duration) * g.action.getClip().duration
         g.share = share
         g.action.setEffectiveWeight((1 - f) * (1 - h) * (1 - v) * w * share)
-        g.action.setEffectiveTimeScale(gaitRate(g.gait, g.speed, speed))
+        g.action.setEffectiveTimeScale(gaitStep(g.gait, g.speed, speed, c.going).rate)
       }
       if (m.hit) {
         m.hit.time = m.hitT ?? 0
@@ -1176,7 +1203,15 @@ export class Models {
       } else if (m.yaw !== null && (down || m.fallT > 0)) want = m.yaw
       else if (m.aim !== null) want = m.aim
       this.drawBack(m, dt, motion && m.yaw !== null && !this.standees.offstage.has(c.id))
-      m.yaw = m.yaw === null || !motion ? want : m.yaw + wrap(want - m.yaw) * (1 - Math.exp(-dt * 4.5))
+      // It turns with weight. One walking keeps closer to the way it goes than one turning where it stands.
+      if (m.yaw === null || !motion) {
+        m.yaw = want
+        m.spin = 0
+      } else {
+        const swung = swingToward({ yaw: m.yaw, spin: m.spin }, want, dt, c.walking ? 12 : 8)
+        m.yaw = swung.yaw
+        m.spin = swung.spin
+      }
       if (c.back) m.root.position.set(c.x - Math.sin(m.yaw) * c.back, (c.y ?? 0) + m.lift, c.z - Math.cos(m.yaw) * c.back)
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
       if (m.gaze) {
@@ -1204,7 +1239,7 @@ export class Models {
         }
       }
       const shown = !this.standees.offstage.has(c.id)
-      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !m.lowT && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && crouchWeight < 0.001 && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
       if (m.tool) {
         m.armed?.hideShield?.()
         if (!m.tool.update(step)) this.tool(c.id, null)

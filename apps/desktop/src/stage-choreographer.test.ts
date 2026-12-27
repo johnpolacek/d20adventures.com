@@ -1045,6 +1045,39 @@ test("moveTrails preserves full 3D engine path and traversal segments", () => {
   assert.equal(trails[0].segments?.[0].peakZ, 4.5)
 })
 
+test("a party walks off one behind another with the actor in the lead and turns to whom they meet, and a fight keeps them apart", async () => {
+  for (const guarding of ["", '["branka"]']) {
+    const { stage, faced } = mockStage()
+    const heroes = stage.cast.slice(0, 2).map((c) => c.id)
+    const other = stage.cast.find((c) => !heroes.includes(c.id))
+    assert.ok(heroes.length === 2)
+    const opts = new Map<string, { delay?: number; tempo?: number }>()
+    stage.moveCast = async (id, to, how) => {
+      opts.set(id, how ?? {})
+      const c = stage.castAt(id)
+      if (Array.isArray(to)) Object.assign(c, { x: to[0], z: to[1] })
+    }
+    const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+    try {
+      const at = (x: number) => new Map(heroes.map((id, i) => [id, { character: id, at: [x + i, 2] as [number, number], walked: true as const }]))
+      c.sync(baseSnapshot({ heroes, guarding, spots: at(0) }))
+      c.sync(baseSnapshot({ heroes, guarding, paragraph: 1, actorCastId: heroes[1], spots: at(6) }))
+      await new Promise((r) => setTimeout(r, 5))
+      assert.equal(opts.size, 2)
+      assert.equal(opts.get(heroes[1])?.delay, undefined, "the one who acts leads")
+      const behind = opts.get(heroes[0])
+      if (guarding) assert.equal(behind?.delay, undefined)
+      else {
+        assert.ok(behind?.delay && behind.delay >= 0.18 && behind.delay <= 0.45)
+        assert.ok(behind.tempo && Math.abs(behind.tempo - 1) <= 0.05)
+        if (other) assert.deepEqual(faced.at(-1)?.to, other.id)
+      }
+    } finally {
+      c.dispose()
+    }
+  }
+})
+
 test("syncPositions walks exact engine 3D waypoints and traversal segments without calling stage.route, and replays exact elevation", async () => {
   const { stage } = mockStage()
   let routeCalls = 0

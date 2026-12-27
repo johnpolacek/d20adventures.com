@@ -48,6 +48,12 @@ export function isAirborneOrSwimTraversal(traversal?: StageTraversalLeg): boolea
   return m === "fly" || m === "jump" || m === "drop" || m === "swim"
 }
 
+/** Whether they leave the ground on this leg, and so neither gather speed nor pull up on it. */
+export function isLeap(traversal?: StageTraversalLeg): boolean {
+  const m = modeOf(traversal)
+  return m === "jump" || m === "vault" || m === "drop"
+}
+
 /** Speed multiplier giving non-walk traversal legs deliberate physical pacing. */
 export function traversalSpeedMultiplier(traversal?: StageTraversalLeg): number {
   switch (modeOf(traversal)) {
@@ -113,4 +119,207 @@ export function traversalElevation({ sy, ey, t: rawT, height, traversal, waterY 
   }
 
   return base
+}
+
+// ── How a walk sets off, turns, bends and pulls up ──
+// All of it is worked out from the time since the leg began, never from the frame before, so a walk ends in the same
+// place at the same moment at any frame rate.
+
+const TAU = Math.PI * 2
+/** An angle brought within half a turn of nought. */
+export const wrapAngle = (a: number) => a - TAU * Math.round(a / TAU)
+const smooth01 = (v: number) => {
+  const t = clamp01(v)
+  return t * t * (3 - 2 * t)
+}
+
+/** Seconds to come up to full speed from standing, and to come to rest from it. */
+export const SET_OFF = 0.3
+export const PULL_UP = 0.36
+
+export type StridePlan = {
+  /** How far the leg goes, and how long it takes. */
+  dist: number
+  seconds: number
+  /** The speed it ends at, for the next leg to carry on from. */
+  leave: number
+  /** How far along it they are, and how fast they go, at a time since it began. */
+  at(t: number): { dist: number; speed: number }
+}
+
+/**
+ * A leg of `dist` metres at `cruise` metres a second: up to speed from `enter`, along, and down to `leave`. One too
+ * short to reach its speed turns from the first to the last part way. It takes at most half of SET_OFF and PULL_UP
+ * longer than it would at its full speed throughout.
+ */
+export function stridePlan(dist: number, cruise: number, enter = 0, leave = 0): StridePlan {
+  const parts: { from: number; to: number; dist: number; seconds: number }[] = []
+  const part = (from: number, to: number, d: number) => {
+    if (d > 1e-9 && from + to > 1e-9) parts.push({ from, to, dist: d, seconds: (2 * d) / (from + to) })
+  }
+  const up = cruise / SET_OFF
+  const down = cruise / PULL_UP
+  const rise = Math.abs(cruise * cruise - enter * enter) / (2 * up)
+  const fall = Math.abs(cruise * cruise - leave * leave) / (2 * down)
+  if (dist > 0) {
+    if (rise + fall <= dist) {
+      part(enter, cruise, rise)
+      part(cruise, cruise, dist - rise - fall)
+      part(cruise, leave, fall)
+    } else {
+      const peak = Math.sqrt((2 * up * down * dist + down * enter * enter + up * leave * leave) / (up + down))
+      // No room to slow down, or to speed up, gently: one even change over what there is.
+      if (enter >= cruise || peak <= enter) part(enter, leave, dist)
+      else if (peak <= leave) part(enter, Math.sqrt(enter * enter + 2 * up * dist), dist)
+      else {
+        part(enter, peak, (peak * peak - enter * enter) / (2 * up))
+        part(peak, leave, (peak * peak - leave * leave) / (2 * down))
+      }
+    }
+  }
+  const seconds = parts.reduce((n, p) => n + p.seconds, 0)
+  const last = parts.at(-1)?.to ?? leave
+  return {
+    dist: Math.max(0, dist),
+    seconds,
+    leave: last,
+    at(t) {
+      let left = Math.max(0, t)
+      let done = 0
+      for (const p of parts) {
+        if (left < p.seconds) {
+          const gain = (p.to - p.from) / p.seconds
+          return { dist: done + p.from * left + 0.5 * gain * left * left, speed: p.from + gain * left }
+        }
+        left -= p.seconds
+        done += p.dist
+      }
+      return { dist: Math.max(0, dist), speed: last }
+    },
+  }
+}
+
+type Ground = { x: number; z: number }
+
+/** The way someone faces going from one point to another, or null for points in the same place. */
+export const headingOf = (a: Ground, b: Ground) => (Math.hypot(b.x - a.x, b.z - a.z) > 0.02 ? Math.atan2(b.x - a.x, b.z - a.z) : null)
+
+/** How much of their speed someone keeps through a turn of `angle` radians: all of it in a bend, less as they double back. */
+export const cornerSpeed = (angle: number) => 1 - 0.7 * smooth01((Math.abs(angle) - Math.PI / 3) / ((Math.PI * 2) / 3))
+
+/** Seconds someone standing turns before their first step, so they do not set off sideways: none for a glance aside, and 0.3 at most. */
+export const turnHold = (off: number) => Math.min(0.3, Math.max(0, (Math.abs(off) - Math.PI / 3) / 7.3))
+
+// The furthest from a corner a bend begins, in metres.
+const BEND = 0.45
+
+/**
+ * How far before a corner a walk leaves its line, to meet the next one as far past it. Nought keeps the corner: for a
+ * way that is nearly straight, one that doubles back, and one with no room, as `clear` tells of points on the bend.
+ */
+export function bendAt(from: Ground, corner: Ground, next: Ground, clear: (p: Ground) => boolean = () => true): number {
+  const into = headingOf(from, corner)
+  const out = headingOf(corner, next)
+  if (into === null || out === null) return 0
+  const turn = Math.abs(wrapAngle(out - into))
+  if (turn < 0.12 || turn > 2.6) return 0
+  let r = Math.min(BEND, 0.4 * Math.hypot(corner.x - from.x, corner.z - from.z), 0.4 * Math.hypot(next.x - corner.x, next.z - corner.z))
+  for (; r >= 0.08; r /= 2) {
+    const a = { x: corner.x - Math.sin(into) * r, z: corner.z - Math.cos(into) * r }
+    const b = { x: corner.x + Math.sin(out) * r, z: corner.z + Math.cos(out) * r }
+    if ([0.2, 0.35, 0.5, 0.65, 0.8].every((u) => clear(onBend(a, corner, b, u)))) return r
+  }
+  return 0
+}
+const onBend = (a: Ground, c: Ground, b: Ground, u: number): Ground => ({
+  x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x,
+  z: (1 - u) * (1 - u) * a.z + 2 * u * (1 - u) * c.z + u * u * b.z,
+})
+
+export type LegPath = {
+  /** Metres along the ground. */
+  length: number
+  /** The place `d` metres along it, and the way they face there. A leg with no length has no way of its own. */
+  at(d: number): { x: number; z: number; heading: number | null }
+}
+
+/** A leg along the ground: straight, or round the bend of a corner it began short of and then straight. */
+export function legPath(from: Ground, to: Ground, corner?: Ground): LegPath {
+  const r = corner ? Math.hypot(corner.x - from.x, corner.z - from.z) : 0
+  const on = corner ? Math.hypot(to.x - corner.x, to.z - corner.z) : 0
+  if (!corner || r < 1e-3 || on <= r) {
+    const length = Math.hypot(to.x - from.x, to.z - from.z)
+    const heading = headingOf(from, to)
+    return { length, at: (d) => ({ x: lerp(from.x, to.x, length ? clamp01(d / length) : 1), z: lerp(from.z, to.z, length ? clamp01(d / length) : 1), heading }) }
+  }
+  const joins = { x: lerp(corner.x, to.x, r / on), z: lerp(corner.z, to.z, r / on) }
+  const N = 16
+  const along = [0]
+  for (let i = 1, was = from as Ground; i <= N; i++) {
+    const p = onBend(from, corner, joins, i / N)
+    along.push(along[i - 1] + Math.hypot(p.x - was.x, p.z - was.z))
+    was = p
+  }
+  const round = along[N]
+  const heading = headingOf(corner, to)
+  return {
+    length: round + on - r,
+    at(d) {
+      if (d >= round) {
+        const t = clamp01((d - round) / Math.max(on - r, 1e-6))
+        return { x: lerp(joins.x, to.x, t), z: lerp(joins.z, to.z, t), heading }
+      }
+      const want = Math.max(0, d)
+      let i = 1
+      while (i < N && along[i] < want) i++
+      const u = (i - 1 + (want - along[i - 1]) / Math.max(along[i] - along[i - 1], 1e-9)) / N
+      const dx = (1 - u) * (corner.x - from.x) + u * (joins.x - corner.x)
+      const dz = (1 - u) * (corner.z - from.z) + u * (joins.z - corner.z)
+      return { ...onBend(from, corner, joins, u), heading: Math.atan2(dx, dz) }
+    },
+  }
+}
+
+/** A heading eased toward another by the shorter way round, the same at any frame rate. */
+export const turnToward = (from: number, to: number, dt: number, rate = 14) => from + wrapAngle(to - from) * (1 - Math.exp(-dt * rate))
+
+// The fastest a body turns, in radians a second.
+const SPIN = 7.5
+/**
+ * A body turned toward a heading with weight: it gathers into the turn, never passes `SPIN`, and settles without
+ * swinging past. `quick` is higher for someone walking, who faces where they go.
+ */
+export function swingToward(at: { yaw: number; spin: number }, to: number, dt: number, quick = 8): { yaw: number; spin: number } {
+  const off = wrapAngle(at.yaw - to)
+  const most = (2 * SPIN) / quick
+  const near = Math.min(most, Math.max(-most, off))
+  const fade = Math.exp(-quick * dt)
+  const pull = (at.spin + quick * near) * dt
+  const left = (near + pull) * fade
+  return { yaw: at.yaw - near + left, spin: (at.spin - quick * pull) * fade }
+}
+
+export type Follow = {
+  /** Seconds after the first of them that this one sets off. */
+  delay: number
+  /** How fast they go, as a share of the pace they were given. */
+  tempo: number
+}
+
+// The same share of one for the same words, every time.
+function shareOf(words: string) {
+  let h = 2166136261
+  for (let i = 0; i < words.length; i++) h = Math.imul(h ^ words.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 15), 2246822507)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+
+/**
+ * How each of a party that moves together sets off: the first at once and at the pace given, the rest 0.18 to 0.45
+ * seconds after, one behind another, each at a pace within a twentieth of it. Settled by who they are, so everyone
+ * watching sees the same walk.
+ */
+export function partyFollow(ids: readonly string[]): Follow[] {
+  const room = 0.27 / Math.max(1, ids.length - 1)
+  return ids.map((id, i) => (i ? { delay: 0.18 + room * (i - 1 + shareOf(`${id}:delay`)), tempo: 0.95 + 0.1 * shareOf(`${id}:tempo`) } : { delay: 0, tempo: 1 }))
 }

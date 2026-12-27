@@ -57,13 +57,30 @@ import { buildSetGeometry, populateCrowd } from "./spec/build"
 import { bodiesHide, bodyCrosses, bodyGap, bodyPoints } from "./spec/body"
 import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/resolve"
 import { type SetSpec, setSpecSchema } from "./spec/set"
-import { isAirborneOrSwimTraversal, isLowTraversal, type StageTraversalLeg, traversalElevation, traversalSpeedMultiplier } from "./traversal-motion"
+import {
+  bendAt,
+  cornerSpeed,
+  headingOf,
+  isAirborneOrSwimTraversal,
+  isLeap,
+  isLowTraversal,
+  type LegPath,
+  legPath,
+  type StageTraversalLeg,
+  type StridePlan,
+  stridePlan,
+  traversalElevation,
+  traversalSpeedMultiplier,
+  turnHold,
+  turnToward,
+  wrapAngle,
+} from "./traversal-motion"
 import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, solidAt, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
 import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseTick, SHADOW_MOVING_LAYER, type ShadowCache } from "./three-kit"
 import { clearView, type ViewCost } from "./spec/view"
-import { doorways, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
+import { BODY, doorways, footprintGap, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
 import { RoomLightingController, type RoomLightingSample } from "./room-lighting"
 import { RoomSpots } from "./room-spots"
@@ -477,14 +494,32 @@ export class Stage {
       tx: number
       ty?: number
       tz: number
-      totalDist: number
-      doneDist: number
+      // The ground it covers, how fast it is covered, and the seconds since it was asked for and before it begins.
+      way: LegPath
+      plan: StridePlan
+      t: number
+      wait: number
+      delay: number
       speed: number
+      // How fast they go this moment.
+      going: number
       pace?: Pace
+      creeps: boolean
       traversal?: StageTraversalLeg
+      // Where the walk goes after this leg, and how far short of the corner it bends that way.
+      next?: { x: number; z: number }
+      bend: number
+      // Whom or what they turn to once they are there.
+      face?: string | [number, number] | number
       resolve: () => void
       unseen?: boolean
     }
+  >()
+  // Who has come to the end of a leg and goes straight on, till the next leg is asked for: where the leg ended, how fast
+  // they go, how long ago in the frame that was, and the corner they are about to bend round.
+  private between = new Map<
+    string,
+    { from: { x: number; y: number; z: number }; speed: number; over: number; next: { x: number; z: number }; corner?: { x: number; z: number }; face?: string | [number, number] | number }
   >()
   // The take's dutch tilt now (radians), an impact waiting for the next blow to land, and the jolts playing.
   private roll = 0
@@ -566,8 +601,8 @@ export class Stage {
   private readyResolve: (() => void) | null = null
   readonly firstFrame: Promise<void>
   private effectListeners = new Set<(e: EffectEvent) => void>()
-  // Seconds since each seen walker's last footfall, who came on stage and has yet to walk on, and who sinks into cover
-  // once their walk ends.
+  // How far each seen walker is into their next step, 0 to 1, who came on stage and has yet to walk on, and who sinks
+  // into cover once their walk ends.
   private nextBreath = 12 + Math.random() * 10
   private trod = new Map<string, number>()
   private cameOn = new Set<string>()
@@ -2117,6 +2152,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // Walk (or traverse via climb/vault/jump/drop/swim/crawl/fly) a cast member to a mark or point, facing the way they
   // go, stopping `stop` metres short (beside someone rather than on them), in the gait for `pace` and `speed`
   // (figures/gaits.ts). Resolves on arrival.
+  // They turn as they set off, gather speed and pull up (traversal-motion.ts). A way of several legs names the point
+  // after each as `next`, and is walked through without a stop, its corners rounded where there is room. The next leg has
+  // to be asked for as soon as this one resolves. `delay` holds them where they stand for some seconds first, and `tempo`
+  // is their share of the speed, for a party that sets off one behind another (`partyFollow`).
   moveCast(
     id: string,
     to: string | [number, number],
@@ -2126,7 +2165,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       pace,
       y,
       traversal,
-    }: { speed?: number; stop?: number; pace?: Pace; y?: number; traversal?: StageTraversalLeg } = {}
+      next: onward,
+      delay = 0,
+      tempo = 1,
+    }: {
+      speed?: number
+      stop?: number
+      pace?: Pace
+      y?: number
+      traversal?: StageTraversalLeg
+      next?: { to: string | [number, number]; y?: number; traversal?: StageTraversalLeg }
+      delay?: number
+      tempo?: number
+    } = {}
   ) {
     const c = this.member(id)
     let p = this.point(to)
@@ -2135,54 +2186,90 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const k = Math.max(0, d - stop) / Math.max(d, 1e-6)
       p = { x: c.x + (p.x - c.x) * k, z: c.z + (p.z - c.z) * k }
     }
-    this.moves.get(id)?.resolve()
+    // Asked to go elsewhere on the way, they turn off at the speed they have.
+    const was = this.moves.get(id)
+    const ended = this.between.get(id)
+    const goesOn = ended && Math.hypot(ended.next.x - p.x, ended.next.z - p.z) < 0.02 ? ended : undefined
+    const on = ended ?? (was && was.going > 0 ? { speed: was.going } : undefined)
+    was?.resolve()
     this.moves.delete(id)
-    const sx = c.x
-    const sy = c.y ?? 0
-    const sz = c.z
-    const effSpeed = Math.max(0.25, speed * traversalSpeedMultiplier(traversal))
-    const horizDist = Math.hypot(p.x - sx, p.z - sz)
-    const vertDist = y !== undefined ? Math.abs(y - sy) : 0
-    const totalDist = Math.hypot(horizDist, vertDist)
+    this.between.delete(id)
+    const { x: sx, y: sy = 0, z: sz } = goesOn?.from ?? c
     if (!this.motion) {
+      c.ry = headingOf(c, p) ?? c.ry
       this.stepTo(c, p.x, p.z, y)
-      c.lowMove = false
+      this.halt(c)
       return Promise.resolve()
+    }
+    const speedOf = (leg?: StageTraversalLeg) => Math.max(0.25, speed * tempo * traversalSpeedMultiplier(leg))
+    const effSpeed = speedOf(traversal)
+    const flat = (from: number, to?: number) => to === undefined || Math.abs(to - from) < 0.05
+    // The end of the leg: the point itself, or a little short of it where the way bends on to the next.
+    const next = onward && this.point(onward.to)
+    const corner = goesOn?.corner
+    const from = corner ?? { x: sx, z: sz }
+    const into = headingOf(from, p)
+    const out = next ? headingOf(p, next) : null
+    let bend = 0
+    if (next && !traversal && !onward?.traversal && flat(sy, y) && flat(y ?? sy, onward?.y)) {
+      const room = Math.min(BODY, footprintGap(this.footprints, p.x, p.z))
+      bend = bendAt(from, p, next, (at) => footprintGap(this.footprints, at.x, at.z) >= room - 1e-6)
+    }
+    const end = bend && into !== null ? { x: p.x - Math.sin(into) * bend, z: p.z - Math.cos(into) * bend } : p
+    const way = legPath({ x: sx, z: sz }, end, corner)
+    const totalDist = Math.hypot(way.length, y !== undefined ? y - sy : 0)
+    // A leap goes at its own speed from the ground to the ground.
+    const leaps = isLeap(traversal)
+    const veer = (from: number | null, to: number | null) => (from === null || to === null ? 1 : cornerSpeed(wrapAngle(to - from)))
+    const enter = leaps ? effSpeed : on && delay <= 0 ? on.speed * (corner ? 1 : veer(c.ry, into)) : 0
+    const leave = leaps ? effSpeed : next && out !== null ? Math.min(effSpeed, speedOf(onward?.traversal)) * veer(into, out) : 0
+    const plan = stridePlan(totalDist, effSpeed, enter, leave)
+    // Someone standing turns before their first step.
+    const hold = on || into === null ? 0 : turnHold(wrapAngle(into - (this.models.yaw(id) ?? c.ry)))
+    const move = {
+      sx,
+      sy,
+      sz,
+      tx: p.x,
+      ty: y,
+      tz: p.z,
+      way,
+      plan,
+      t: goesOn?.over ?? 0,
+      wait: delay + hold,
+      delay,
+      speed: effSpeed,
+      going: enter,
+      pace,
+      // Someone hidden who goes no faster than a walk, and stays hidden, creeps.
+      creeps: this.isLow(id) && speed < 1.5,
+      traversal,
+      next: next && out !== null ? next : undefined,
+      bend,
+      face: ended?.face,
     }
     // No card is seen to walk (see PEOPLE_STILL).
     if (this.still(id)) {
       return new Promise<void>((resolve) => {
-        this.moves.set(id, { sx, sy, sz, tx: p.x, ty: y, tz: p.z, totalDist, doneDist: 0, speed: effSpeed, pace, traversal, resolve, unseen: true })
+        this.moves.set(id, { ...move, resolve, unseen: true })
         this.putUnseen(id)
       })
     }
     if (!this.cam.planted && !this.cam.followed.has(id) && (this.cam.framed.has(id) || this.inView(c))) this.cam.followed.set(id, { x: c.x, z: c.z })
     if (this.cameOn.delete(id)) this.body(id, "enter", effSpeed)
-    c.lowMove = isLowTraversal(traversal)
+    if (delay > 0) this.halt(c)
     // Frames stop while the window is hidden or covered. The walk still arrives on time, so nothing awaiting it stalls.
-    const due = (totalDist / effSpeed) * 1000 + 1000
+    const due = (move.wait + plan.seconds) * 1000 + 1000
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
         const m = this.moves.get(id)
         if (!m) return
-        this.stepTo(c, m.tx, m.tz, m.ty)
-        c.walking = false
-        c.lowMove = false
         this.moves.delete(id)
+        this.arrive(c, m)
         m.resolve()
       }, due)
       this.moves.set(id, {
-        sx,
-        sy,
-        sz,
-        tx: p.x,
-        ty: y,
-        tz: p.z,
-        totalDist,
-        doneDist: 0,
-        speed: effSpeed,
-        pace,
-        traversal,
+        ...move,
         resolve: () => {
           clearTimeout(timer)
           resolve()
@@ -2192,18 +2279,36 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // Every walk in progress arrives at once (skipping a beat sequence).
   finishMoves() {
-    for (const [id, m] of this.moves) {
-      const c = this.member(id)
-      this.stepTo(c, m.tx, m.tz, m.ty)
-      c.walking = false
-      c.lowMove = false
+    const moves = [...this.moves]
+    this.moves.clear()
+    for (const [id, m] of moves) {
+      this.arrive(this.member(id), m)
       m.resolve()
     }
-    this.moves.clear()
   }
-  // Turn a cast member toward another, a mark, a point, or to a heading in degrees.
+  // Puts someone at the end of their leg, facing the way they went or what they were told to face there.
+  private arrive(c: CastMember, m: { tx: number; ty?: number; tz: number; way: LegPath; face?: string | [number, number] | number }) {
+    this.between.delete(c.id)
+    c.ry = m.way.at(m.way.length).heading ?? c.ry
+    this.stepTo(c, m.tx, m.tz, m.ty)
+    this.halt(c)
+    if (m.face !== undefined) this.faceCast(c.id, m.face)
+  }
+  private halt(c: CastMember) {
+    c.walking = false
+    c.lowMove = false
+    c.going = undefined
+    c.tread = undefined
+  }
+  // Turn a cast member toward another, a mark, a point, or to a heading in degrees. Someone walking turns there once
+  // they arrive.
   faceCast(id: string, to: string | [number, number] | number) {
     const c = this.member(id)
+    const m = this.moves.get(id)
+    if (m && !m.unseen) {
+      m.face = to
+      return
+    }
     if (typeof to === "number") c.ry = THREE.MathUtils.degToRad(to)
     else {
       const p = this.point(to)
@@ -2302,9 +2407,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const p = this.point(at)
     this.moves.get(id)?.resolve()
     this.moves.delete(id)
+    this.between.delete(id)
     this.stepTo(c, p.x, p.z, y)
-    c.walking = false
-    c.lowMove = false
+    this.halt(c)
     this.cameOn.delete(id)
     this.sinking.delete(id)
     if (facing !== undefined) this.faceCast(id, facing)
@@ -2316,14 +2421,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!m) return
     m.unseen = true
     const c = this.member(id)
-    c.walking = false
-    c.lowMove = false
+    this.halt(c)
     void this.curtain.dip().then((ok) => {
       if (!ok || this.moves.get(id) !== m) return
-      // They end facing the way they went, as a walk leaves them.
-      if (Math.hypot(m.tx - c.x, m.tz - c.z) > 0.02) c.ry = Math.atan2(m.tx - c.x, m.tz - c.z)
-      this.stepTo(c, m.tx, m.tz, m.ty)
       this.moves.delete(id)
+      this.arrive(c, m)
       m.resolve()
     })
   }
@@ -2344,7 +2446,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       dz += c.z - was.z
       was.x = c.x
       was.z = c.z
-      if (!this.moves.has(id)) this.cam.followed.delete(id)
+      if (!this.moves.has(id) && !this.between.has(id)) this.cam.followed.delete(id)
     }
     const n = Math.max(1, this.cam.framed.size)
     dx /= n
@@ -2443,6 +2545,14 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     turn(this.camera.position, this.controls.target)
   }
   private stepMoves(dt: number) {
+    // Nobody asked for the leg they were ready to go on to, so they stop where they are.
+    for (const [id, on] of this.between) {
+      const c = this.member(id)
+      this.between.delete(id)
+      this.halt(c)
+      if (on.face !== undefined) this.faceCast(id, on.face)
+      if (this.sinking.delete(id) && this.standees.low.has(id)) this.body(id, "crouch")
+    }
     for (const [id, m] of this.moves) {
       if (m.unseen) continue
       const c = this.member(id)
@@ -2450,43 +2560,53 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         this.putUnseen(id)
         continue
       }
-      const dx = m.tx - c.x
-      const dz = m.tz - c.z
-      const horizDist = Math.hypot(dx, dz)
-      const remDist = Math.max(0, m.totalDist - m.doneDist)
-      if ((horizDist < 0.02 && (m.ty === undefined || Math.abs(m.ty - (c.y ?? 0)) < 0.02)) || remDist < 0.02) {
-        this.stepTo(c, m.tx, m.tz, m.ty)
-        c.walking = false
-        c.lowMove = false
-        m.resolve()
+      m.t += dt
+      if (m.t < m.delay) continue
+      const over = m.t - m.wait - m.plan.seconds
+      if (over >= 0 && !m.next) {
         this.moves.delete(id)
-        // A walk of several legs goes straight on to the next, so they sink only where no leg follows.
-        if (!this.moves.has(id) && this.sinking.delete(id) && this.standees.low.has(id)) this.body(id, "crouch")
+        this.arrive(c, m)
+        m.resolve()
+        if (this.sinking.delete(id) && this.standees.low.has(id)) this.body(id, "crouch")
         continue
       }
-      const step = Math.min(remDist, m.speed * dt)
-      m.doneDist += step
-      const t = m.totalDist > 1e-4 ? THREE.MathUtils.clamp(m.doneDist / m.totalDist, 0, 1) : 1
-      const nx = THREE.MathUtils.lerp(m.sx, m.tx, t)
-      const nz = THREE.MathUtils.lerp(m.sz, m.tz, t)
+      const { dist, speed } = m.plan.at(m.t - m.wait)
+      const going = m.t < m.wait ? 0 : speed
+      const t = over >= 0 || m.plan.dist < 1e-4 ? 1 : dist / m.plan.dist
+      const { x: nx, z: nz } = m.way.at(t * m.way.length)
       let ny: number | undefined
       if (m.traversal || m.ty !== undefined) {
         const endY = m.ty ?? (c.figure && this.floor ? this.floor.follow(m.sx, m.sz, m.sy, m.tx, m.tz) : m.sy)
         ny = traversalElevation({ sy: m.sy, ey: endY, t, height: c.height, traversal: m.traversal })
       }
       this.stepTo(c, nx, nz, ny)
-      if (horizDist > 0.02) c.ry = Math.atan2(dx, dz)
+      // They look a little way into a bend before they are in it.
+      const heading = m.way.at(t * m.way.length + going * 0.12).heading
+      if (heading !== null) c.ry = turnToward(c.ry, heading, dt)
+      m.going = going
       c.walking = true
       c.lowMove = isLowTraversal(m.traversal)
       c.gait = m.speed
-      c.pace = m.pace
+      c.going = going
+      c.pace = m.pace ?? (m.creeps && this.isLow(id) ? "sneak" : undefined)
+      c.tread = this.models.tread(id, m.speed, going, c.pace)
       // A footfall each time a foot of the figure's walk comes down, the first half a step in. One with no walk of
       // its own steps as someone of its height would: further for the tall and for the quick.
       if (!isAirborneOrSwimTraversal(m.traversal)) {
-        const every = this.models.stepSeconds(id, m.speed, m.pace) ?? (c.height * (0.16 + 0.18 * Math.min(m.speed, 3))) / m.speed
-        const since = (this.trod.get(id) ?? every / 2) + dt
-        this.trod.set(id, since >= every ? 0 : since)
-        if (since >= every && this.isOnStage(id)) this.body(id, "step", m.speed)
+        const every = this.models.stepSeconds(id, m.speed, c.pace, going) ?? (c.height * (0.16 + 0.18 * Math.min(m.speed, 3))) / m.speed
+        const trod = (this.trod.get(id) ?? 0.5) + (going > 0.05 ? dt / every : 0)
+        this.trod.set(id, trod % 1)
+        if (trod >= 1 && this.isOnStage(id)) this.body(id, "step", m.speed)
+      }
+      if (over >= 0 && m.next) {
+        this.moves.delete(id)
+        const from = { x: c.x, y: c.y ?? 0, z: c.z }
+        const corner = m.bend ? { x: m.tx, z: m.tz } : undefined
+        this.between.set(id, { from, speed: m.plan.leave, over, next: m.next, corner, face: m.face })
+        // The rest of the frame is walked on the way to the next point, so they do not wait a moment at the join.
+        const ahead = legPath(from, m.next, corner).at(m.plan.leave * over)
+        this.stepTo(c, ahead.x, ahead.z, m.ty === undefined ? undefined : from.y)
+        m.resolve()
       }
     }
   }
@@ -3245,8 +3365,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // The way a cast member walks toward a point: straight, or through a doorway when a wall is in the way, stopping at the
   // first solid thing or after `budget` metres. The points to walk through, in order.
-  route(id: string, to: { x: number; z: number }, budget: number) {
-    const c = this.member(id)
+  // It begins where they stand, or at `start`, for the later parts of a longer way.
+  route(id: string, to: { x: number; z: number }, budget: number, start?: { x: number; z: number }) {
+    const c = start ?? this.member(id)
     const out: { x: number; z: number }[] = []
     let from = { x: c.x, z: c.z }
     let left = budget

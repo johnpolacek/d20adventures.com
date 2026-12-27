@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { BeatPlayer, type BeatStage } from "./beats"
+import { type Beat, BeatPlayer, type BeatStage, followOf } from "./beats"
 
 function makeStage(): BeatStage & {
   shots: { which: unknown; instant?: boolean }[]
@@ -117,4 +117,22 @@ test("BeatPlayer next() and skip() transition through skipping and reach idle cl
   await run
   assert.deepEqual(narrated, [0, 1, 2])
   assert.equal(player.playback.kind, "idle")
+})
+
+test("moves given together set off one behind another, and a move on its own sets off at once", () => {
+  const beats: Beat[] = [
+    { move: "a", to: [1, 0] },
+    { move: "b", to: [2, 0] },
+    { move: "c", to: [3, 0], wait: true },
+    { move: "a", to: [4, 0] },
+    { wait: 1 },
+    { move: "b", to: [5, 0] },
+    { move: "b", to: [6, 0] },
+  ]
+  assert.deepEqual(followOf(beats, 0), { delay: 0, tempo: 1 })
+  assert.ok(followOf(beats, 1)!.delay >= 0.18)
+  assert.ok(followOf(beats, 2)!.delay > followOf(beats, 1)!.delay && followOf(beats, 2)!.delay <= 0.45)
+  assert.equal(followOf(beats, 3), undefined)
+  assert.equal(followOf(beats, 5), undefined)
+  assert.equal(followOf(beats, 6), undefined)
 })

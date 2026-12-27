@@ -38,6 +38,9 @@ export interface CastMember {
   walking: boolean
   // How fast they walk, in metres a second, while they do: a figure's steps keep time with it.
   gait?: number
+  // How fast they go this moment, as they set off or pull up, and the share of a whole stride they take at it.
+  going?: number
+  tread?: number
   // The pace the story gives the move, when it is not just a speed: a sneak (gaits.ts).
   pace?: Pace
   walk: number
@@ -546,7 +549,9 @@ export class Standees {
     const k = 1 - Math.exp(-dt * RATE)
     for (const s of this.items.values()) {
       const c = s.cast
-      c.walk += ((c.walking ? 1 : 0) - c.walk) * Math.min(1, dt * 6)
+      // A figure's stride grows and shrinks with its speed. A card's, and that of one stopped short, eases in and out.
+      if (c.walking && c.tread !== undefined) c.walk += THREE.MathUtils.clamp(c.tread - c.walk, -dt * 9, dt * 9)
+      else c.walk += ((c.walking ? 1 : 0) - c.walk) * Math.min(1, dt * 6)
       // The blend approaches zero forever. A settled walk must release the legs to posture clips.
       if (!c.walking && c.walk < 0.001) c.walk = 0
       if (c.walking) c.stride += dt * 5.6
