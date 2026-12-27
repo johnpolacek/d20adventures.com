@@ -8,7 +8,7 @@
 
 // Types only: the rules themselves load in their own chunk (../adventure/use-tactics).
 import type { AwareMark, TargetFacts, Tone, TurnFacts } from "@d20/gm-core/sheet/awareness"
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef } from "react"
 import { Button } from "../button"
 import { AlertTriangle, Eye, Shield, Sparkles } from "../pen-icons"
 import { Tip } from "../tooltip"
@@ -313,15 +313,25 @@ export function TacticsRail({
   /** The room the rows have, in pixels, where the caller knows it: the list scrolls past it. */
   maxHeight?: number
 }) {
+  const list = useRef<HTMLUListElement>(null)
+  const openRow = useRef<HTMLLIElement>(null)
+  // Brings the opened row into the list by scrolling the list alone. scrollIntoView would move the page too.
+  useEffect(() => {
+    if (!open || !list.current || !openRow.current) return
+    const room = list.current.getBoundingClientRect()
+    const row = openRow.current.getBoundingClientRect()
+    if (row.top < room.top) list.current.scrollTop -= room.top - row.top
+    else if (row.bottom > room.bottom) list.current.scrollTop += Math.min(row.bottom - room.bottom, row.top - room.top)
+  }, [open])
   return (
     <section aria-label="Everyone in the fight" className={cn(panel, compact ? "w-[230px] px-2.5 py-2" : "w-[300px] px-3.5 py-3")}>
       <div className={eyebrow}>In This Fight</div>
-      <ul className={cn("mt-1.5 divide-y divide-brass/15 overflow-y-auto", maxHeight === undefined && "max-h-[46vh]")} style={maxHeight === undefined ? undefined : { maxHeight }}>
+      <ul ref={list} className={cn("mt-1.5 divide-y divide-brass/15 overflow-y-auto", maxHeight === undefined && "max-h-[46vh]")} style={maxHeight === undefined ? undefined : { maxHeight }}>
         {targets.map((t) => {
           const tone = TACTICS_TONE[t.tone]
           const feet = feetOf(t)
           return (
-            <li key={t.id} ref={open === t.id ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
+            <li key={t.id} ref={open === t.id ? openRow : undefined}>
               <Button
                 variant="plain"
                 type="button"
