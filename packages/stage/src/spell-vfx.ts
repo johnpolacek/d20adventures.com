@@ -169,6 +169,21 @@ export const ELEMENT_PALETTES: Record<Element, ElementPalette> = {
   },
 }
 
+/** Dust, grit and split stone: what a blow with no element in it throws up and leaves. */
+export const EARTH_PALETTE: ElementPalette = {
+  core: C("#e9e2cf"),
+  primary: C("#bd9c74"),
+  secondary: C("#6e5a48"),
+  dark: C("#352b2a"),
+  light: "#e0c8a4",
+  sigilStyle: 11,
+  occlude: 0.5,
+}
+
+/** What a blow leaves on the floor for the rest of the encounter, by its style in the ground mark shader. */
+export const RESIDUE_STYLE = { char: 8, ice: 9, acid: 10, cracks: 11 } as const
+export type Residue = keyof typeof RESIDUE_STYLE
+
 export function paletteOf(element?: Element, fallback: Element = "arcane"): ElementPalette {
   return ELEMENT_PALETTES[element ?? fallback]
 }
@@ -1193,6 +1208,26 @@ export function createParticleCloud(
   }
 }
 
+/** How long a dust puff lasts, in seconds. */
+export const DUST_SECONDS = 1
+
+/** Dust kicked up at someone's feet as a heavy blow shoves them along `dir`. It keeps low, spreads and thins. */
+export function createDustPuff(at: THREE.Vector3, dir: { x: number; z: number }, tier: TierName, strength = 1): ParticleCloudHandle {
+  const between = (a: number, b: number) => a + Math.random() * (b - a)
+  const seeds: ParticleSeed[] = Array.from({ length: scaleCount(16 * strength, tier, 5) }, () => {
+    const a = Math.random() * Math.PI * 2
+    const speed = between(0.5, 1.5) * strength
+    return {
+      x: at.x + Math.cos(a) * 0.16, y: at.y + between(0.05, 0.12), z: at.z + Math.sin(a) * 0.16,
+      vx: Math.cos(a) * speed + dir.x * 0.9, vy: between(0.12, 0.45), vz: Math.sin(a) * speed + dir.z * 0.9,
+      birth: between(0, 0.06), life: between(0.45, 0.9), size0: between(0.1, 0.18), size1: between(0.34, 0.6) * strength, kind: 4,
+    }
+  })
+  const cloud = createParticleCloud(seeds, EARTH_PALETTE, { floorY: at.y, drag: 2.6, curl: 0.12, puffOpacity: 0.4, smokeDarken: true, renderOrder: 7 })
+  cloud.mesh.name = "dust"
+  return cloud
+}
+
 // ── 4. Procedural SDF Magic Sigils & Elemental Ground Marks (ultra-elements Sigils.js) ────────────────────────────────
 
 let sharedGroundGeo: THREE.BufferGeometry | null = null
@@ -1215,8 +1250,8 @@ const GROUND_FRAG =
   COMMON_GLSL +
   /* glsl */ `
 uniform float uTime;
-uniform vec4 uParams;   // x: style (0..6), y: reveal (0..1), z: fade (0..1), w: rot (rad)
-uniform vec4 uExtra;    // x: seed, y: intensity, z: heat (cooling 1..0), w: -
+uniform vec4 uParams;   // x: style (0..11), y: reveal (0..1), z: fade (0..1), w: rot (rad)
+uniform vec4 uExtra;    // x: seed, y: intensity, z: heat (cooling 1..0), w: charge (live current in the cracks)
 uniform vec3 uCore;
 uniform vec3 uPrimary;
 uniform vec3 uDark;
@@ -1228,6 +1263,25 @@ float sgSeg(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0));
 }
 float sgCircle(vec2 p, vec2 c, float r) { return abs(length(p - c) - r); }
+
+float sgSq(float x) { return x * x; }
+
+// Nearest cell of a jittered grid: x how far its point is, y how much further the next one is (0 on a seam), z its tone.
+vec3 sgCells(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  float d1 = 8.0, d2 = 8.0, tone = 0.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 o = g + 0.15 + 0.7 * vec2(hash12(i + g), hash12(i + g + 31.7)) - f;
+      float d = dot(o, o);
+      if (d < d1) { d2 = d1; d1 = d; tone = hash12(i + g + 77.3); }
+      else if (d < d2) d2 = d;
+    }
+  }
+  d1 = sqrt(d1);
+  return vec3(d1, sqrt(d2) - d1, tone);
+}
 
 // 8 futhark-inspired procedural rune SDFs (adapted from ultra-elements Sigils.js)
 float sigilGlyph(int id, vec2 p) {
@@ -1417,6 +1471,85 @@ void main() {
     return;
   }
 
+  // Styles 8 to 11: what stays on the floor once the blow is over. Mostly body and little light, since nothing here is
+  // lit by the set and these are still there when the room has gone dark. heat runs from the blow to what is left.
+  if (style > 7) {
+    float n1 = vNoise(q * 3.1 + seed);
+    float n2 = vNoise(q * 8.7 - seed * 1.7);
+    float lit = intensity * (0.35 + 0.65 * heat);
+    float body = 0.0;
+    vec3 col = vec3(0.0);
+    vec3 emit = vec3(0.0);
+
+    if (style == 8) {
+      // Char: a burnt ring about an ashen middle, with embers in its cracks that breathe and go out.
+      float e = r + (n1 - 0.5) * 0.3 + (n2 - 0.5) * 0.12;
+      float inside = (1.0 - smoothstep(0.86, 1.04, r)) * (1.0 - smoothstep(0.72 * reveal, 0.9 * reveal, e));
+      float ring = exp(-sgSq((e - 0.6 * reveal) / 0.17)) * inside;
+      body = min(0.88, (1.0 - smoothstep(0.6 * reveal, 0.98 * reveal, e)) * (0.44 + 0.2 * n2) + ring * 0.4);
+      float ash = (1.0 - smoothstep(0.12, 0.5, e)) * n2;
+      col = mix(uDark * 0.5, vec3(0.085, 0.078, 0.072), ash * 0.7);
+      float crack = 1.0 - smoothstep(0.012, 0.07, abs(n2 - 0.5) + abs(n1 - 0.5) * 0.3);
+      float breathe = 0.72 + 0.28 * sin(uTime * 1.3 + n1 * 11.0);
+      float glow = (crack * (1.2 - 0.6 * r) + ring * 0.7 * n1 * n2 * n2) * inside * heat * breathe;
+      emit = fireRamp(sgSat(glow * 0.9)) * glow * intensity;
+    } else if (style == 9) {
+      // Ice: facets of frozen floor with bright seams and a hoarfrost rim, a facet gleaming now and then.
+      vec2 way = q / max(r, 0.001);
+      float fern = vNoise(way * 3.4 + seed) * 0.6 + vNoise(way * 9.0 + q * 4.0 - seed) * 0.4;
+      float reach = reveal * (0.66 + 0.34 * fern);
+      float disc = 1.0 - smoothstep(reach - 0.1, reach, r);
+      vec3 cell = sgCells(q * 5.4 + (vec2(n1, n2) - 0.5) * 1.6 + seed);
+      float seam = 1.0 - smoothstep(0.0, 0.05 + px, cell.y);
+      float rim = exp(-sgSq((r - reach * 0.9) / 0.06));
+      float glint = smoothstep(0.93, 1.0, sin(cell.z * 40.0 + uTime * 0.55)) * (1.0 - seam);
+      body = disc * (0.24 + 0.12 * cell.z + 0.16 * n2 + 0.22 * rim);
+      col = mix(uPrimary * 0.1, mix(uPrimary, uCore, 0.35) * 0.32, 0.35 * cell.z + 0.65 * n1);
+      emit = mix(uPrimary, uCore, 0.55) * (seam * 0.13 * (0.3 + 0.7 * n2) + rim * 0.13 + glint * 0.1) * disc * lit;
+    } else if (style == 10) {
+      // Acid or venom: a dark pool with a hard wet edge, an oily sheen that drifts, and bubbles that swell and burst.
+      float e = r + (n1 - 0.5) * 0.46 + (n2 - 0.5) * 0.07;
+      float edge = 0.72 * reveal;
+      float pool = 1.0 - smoothstep(edge - 0.035, edge, e);
+      float swirl = vNoise(q * 2.6 + vec2(n2, n1) * 1.3 + vec2(uTime * 0.06, -uTime * 0.045) + seed);
+      float sheen = exp(-sgSq((swirl - 0.56) / 0.045));
+      float lip = exp(-sgSq((e - edge + 0.05) / 0.022));
+      vec3 cell = sgCells(q * 6.2 - seed);
+      float swell = fract(uTime * (0.16 + 0.2 * cell.z) + cell.z * 7.0);
+      float bubble = exp(-sgSq((cell.x - 0.36 * swell) / 0.045)) * step(0.5, cell.z)
+                   * smoothstep(0.0, 0.25, swell) * (1.0 - smoothstep(0.86, 1.0, swell)) * (0.3 + 0.7 * heat);
+      body = pool * 0.9;
+      col = mix(uPrimary * 0.045, uDark * 0.06, 1.0 - smoothstep(0.15, 0.7, e));
+      emit = (uPrimary * (sheen * 0.13 + bubble * 0.3 + lip * 0.13) + uCore * (sheen * sheen * 0.1 + bubble * 0.08)) * pool * lit;
+    } else {
+      // Cracks: spokes running out from a crushed middle. Lightning leaves them live for a moment, and more scorched.
+      float charge = uExtra.w;
+      float crack = 0.0;
+      for (int i = 0; i < 9; i++) {
+        float fi = float(i);
+        float a = (fi + hash11(fi * 3.7 + seed) * 0.75) * 6.283185 / 9.0;
+        vec2 d = vec2(cos(a), sin(a));
+        float along = dot(q, d);
+        if (along <= 0.0) continue;
+        float across = d.x * q.y - d.y * q.x + (vNoise(vec2(along * 7.0, fi * 13.0 + seed)) - 0.5) * 0.2 * along;
+        float t = along / ((0.55 + 0.45 * hash11(fi * 5.1 + seed * 1.3)) * reveal);
+        float w = 0.034 * (1.0 - sgSat(t));
+        crack = max(crack, (1.0 - smoothstep(w * 0.45, w + px, abs(across))) * (1.0 - smoothstep(0.85, 1.0, t)));
+      }
+      vec3 cell = sgCells(q * 3.4 + seed);
+      float crushed = 1.0 - smoothstep(0.22, 0.55, r + (n1 - 0.5) * 0.2);
+      crack = max(crack, (1.0 - smoothstep(0.015, 0.06 + px, cell.y)) * crushed * reveal * 0.85);
+      float scorch = 1.0 - smoothstep(0.12, 0.85, r + (n1 - 0.5) * 0.4);
+      body = max(crack * 0.86, scorch * reveal * mix(0.26, 0.5, charge));
+      col = mix(uDark * (0.7 + 0.5 * cell.z), uDark * 0.12, crack);
+      emit = mix(uPrimary, uCore, crack) * crack * heat * charge * (0.6 + 0.4 * sin(uTime * 23.0 + r * 19.0)) * (1.1 - 0.4 * r) * intensity;
+    }
+
+    if (body * fade + dot(emit, vec3(1.0)) * fade <= 0.004) discard;
+    gl_FragColor = vec4((col * body + emit) * fade, body * fade);
+    return;
+  }
+
   // Styles 0 (holy/radiant), 1 (arcane), 2 (void/shadow): procedural SDF rune sigil
   float cw = fract(atan(q.x, -q.y) / 6.283185);
   float pO = sgSat(reveal / 0.38);
@@ -1491,12 +1624,13 @@ export function createGroundMark(
     upright = false,
     seed = Math.random() * 100,
     intensity = 1.25,
-  }: { style?: number; radius?: number; upright?: boolean; seed?: number; intensity?: number } = {}
+    charge = 0,
+  }: { style?: number; radius?: number; upright?: boolean; seed?: number; intensity?: number; charge?: number } = {}
 ): GroundMarkHandle {
   const uniforms = {
     uTime: { value: 0 },
     uParams: { value: new THREE.Vector4(style, 1, 1, 0) },
-    uExtra: { value: new THREE.Vector4(seed, intensity, 1, 0) },
+    uExtra: { value: new THREE.Vector4(seed, intensity, 1, charge) },
     uCore: { value: palette.core.clone() },
     uPrimary: { value: palette.primary.clone() },
     uDark: { value: palette.dark.clone() },

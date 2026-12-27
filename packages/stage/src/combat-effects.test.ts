@@ -1,11 +1,14 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { AnimationClip, BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PointLight, Vector3 } from "three"
+import { AnimationClip, BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, PointLight, type ShaderMaterial, Vector3 } from "three"
 import { Effects } from "./effects"
 import { ContactHolds, HIT_STOP } from "./figures/contact"
 import { Models } from "./figures/models"
+import { AFTERMATH_TIER, type AftermathSpec, MagicLayer, natureResidue, WEAR } from "./lasting-magic"
 import { SimTimers } from "./sim-timers"
-import { Stage } from "./stage"
+import { BODY } from "./spec/walk"
+import { DUST_SECONDS, RESIDUE_STYLE } from "./spell-vfx"
+import { KNOCKBACK, Stage } from "./stage"
 
 // Contact audit inspired by Meng To's Game VFX (MIT, see .agents/skills/d20-combat-effects).
 // Use Stage's real targeting and Effects clock. Observe the events sent to sound,
@@ -35,7 +38,11 @@ function encounter(t: TestContext) {
       if (e.type === "effect") cues.push([frame, e.kind, e.phase, e.struck])
     },
   })
-  t.after(() => effects.dispose())
+  const magic = new MagicLayer(() => undefined, () => 0)
+  t.after(() => {
+    magic.clearAftermath()
+    effects.dispose()
+  })
   const idle = [...effects.group.children]
   effects.group.addEventListener("childadded", ({ child }) => {
     if (child.name === "weapon:block") blocks.push(frame)
@@ -43,7 +50,7 @@ function encounter(t: TestContext) {
     if (child.name.startsWith("finish:")) finishes.push([frame, child.name.slice(7)])
   })
   const stage: Stage = Object.assign(Object.create(Stage.prototype), {
-    effects, motion: true, lifecycle: { isDisposed: false },
+    effects, magic, motion: true, lifecycle: { isDisposed: false }, footprints: [], moves: new Map(), shoves: new Map(),
     cast: ["caster", "guard", "scout"].map((id, i) => ({ id, x: i * 4, z: 0, height: 1.8 })),
     standees: { offstage: new Set(), down, lay: (id: string, on: boolean) => on ? down.add(id) : down.delete(id) },
     floor: { sample: () => null },
@@ -69,7 +76,7 @@ function encounter(t: TestContext) {
     assert.equal(effects.light.intensity, 0)
     assert.deepEqual(effects.group.children, idle)
   }
-  return { stage, effects, options, advance, checkIdle, holds, bodies, finishes, hits, contacts, cues, flashes, impactPoints, blocks, wards }
+  return { stage, effects, magic, options, advance, checkIdle, holds, bodies, finishes, hits, contacts, cues, flashes, impactPoints, blocks, wards }
 }
 
 for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
@@ -410,66 +417,315 @@ test("pooled transient impact lights burst at impact coordinates, decay smoothly
   e.checkIdle()
 })
 
-test("fireball and elemental bursts emit tier-scaled lingering aftermath that fades out and disposes cleanly", async t => {
-  const { MagicLayer, AFTERMATH_TIER } = await import("./lasting-magic")
-  const aftermaths: import("./lasting-magic").AftermathSpec[] = []
-  const camera = new PerspectiveCamera()
-  const magic = new MagicLayer(() => undefined, () => 0)
-  const effects = new Effects({
-    camera,
-    hit() {},
-    aftermath: (spec) => {
-      aftermaths.push(spec)
-      magic.addAftermath(spec)
-    },
-  })
-  t.after(() => {
-    magic.clearAftermath()
-    effects.dispose()
-  })
+// ── What an impact leaves on the floor ──
 
-  // High tier Fireball spawns scorch crater + ember bed + 4 smoldering patches + ember particle cloud.
-  magic.setTier("high")
+const markOf = (root: Object3D) => (root.children[0] as Mesh).material as ShaderMaterial
+const styleOf = (root: Object3D) => markOf(root).uniforms.uParams.value.x
+// Counts what is freed under a root: every material, and the geometry of its particles, which nothing shares.
+function freed(root: Object3D) {
+  const count = { materials: 0, clouds: 0, wantMaterials: 0, wantClouds: 0 }
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    count.wantMaterials++
+    o.material.addEventListener("dispose", () => count.materials++)
+    if (!o.geometry.getAttribute("aOrigin")) return
+    count.wantClouds++
+    o.geometry.addEventListener("dispose", () => count.clouds++)
+  })
+  return count
+}
+function layer(t: TestContext) {
+  const magic = new MagicLayer(() => undefined, () => 0)
+  t.after(() => magic.clearAftermath())
+  return magic
+}
+
+test("a Fireball leaves char whose embers go within seconds and whose mark stays for the encounter", async t => {
+  const aftermaths: AftermathSpec[] = []
+  const camera = new PerspectiveCamera()
+  const magic = layer(t)
+  const effects = new Effects({ camera, hit() {}, aftermath: (spec) => { aftermaths.push(spec); magic.addAftermath(spec) } })
+  t.after(() => effects.dispose())
   const fb = effects.play("burst", { at: new Vector3(0, 1, 0) }, { at: new Vector3(4, 1, 0), floor: 0 }, "fire", undefined, fireball)
   for (let i = 0; i < 20; i++) effects.update(1 / 60)
-  assert.equal(aftermaths.length, 1)
-  assert.equal(aftermaths[0].element, "fire")
-  assert.equal(aftermaths[0].major, true)
+  assert.deepEqual(aftermaths.map((a) => [a.element, a.major]), [["fire", true]])
+  const [root] = magic.group.children
+  // The mark, the coal bed, the patches and one cloud of embers.
+  assert.equal(root.children.length, 1 + 1 + AFTERMATH_TIER.high.patchCount + 1)
+  const cloud = root.children.at(-1) as Mesh
+  const count = freed(root)
+  magic.update(1, camera)
+  // Particles are placed in the world, so they are told where the mark is.
+  assert.deepEqual((cloud.material as ShaderMaterial).uniforms.uAnchor.value.toArray(), [4, 0, 0])
+  const fresh = markOf(root).uniforms.uExtra.value.z
+  magic.update(7, camera)
+  assert.equal(root.children.length, 1)
+  assert.deepEqual([count.materials, count.clouds], [count.wantMaterials - 1, 1])
+  const embers = markOf(root).uniforms.uExtra.value.z
+  assert.ok(embers > 0 && embers < 0.2 * fresh, `embers ${embers}`)
+  // An hour on it is worn, and still there.
+  for (let i = 0; i < 60; i++) magic.update(60, camera)
   assert.equal(magic.aftermathCount, 1)
-  const highRoot = magic.group.children[0]
-  // 1 scorch decal + 1 core bed + 4 sub-patches + 1 ember cloud = 7 children on high tier.
-  assert.equal(highRoot.children.length, 1 + 1 + AFTERMATH_TIER.high.patchCount + 1)
-
-  // Track disposal when aftermath finishes its lifetime.
-  let disposedMats = 0
-  highRoot.traverse((o) => {
-    const mat = (o as Mesh).material as import("three").Material | undefined
-    mat?.addEventListener("dispose", () => disposedMats++)
-  })
-  // Step past full 7.5s lifetime.
-  magic.update(4.0, camera)
-  assert.equal(magic.aftermathCount, 1)
-  magic.update(4.0, camera)
-  assert.equal(magic.aftermathCount, 0)
+  assert.ok(Math.abs(markOf(root).uniforms.uParams.value.z - 0.92 * WEAR.least) < 1e-9)
+  assert.ok(markOf(root).uniforms.uExtra.value.z < 1e-6)
+  magic.clearAftermath()
   assert.equal(magic.group.children.length, 0)
-  assert.ok(disposedMats >= 7, `expected all aftermath materials disposed, got ${disposedMats}`)
-
-  // Mobile tier caps active aftermath at 2 and omits extra patches & ember clouds.
-  magic.setTier("mobile")
-  magic.addAftermath({ element: "fire", at: [0, 0, 0], major: true })
-  magic.addAftermath({ element: "frost", at: [2, 0, 0], major: false })
-  magic.addAftermath({ element: "radiant", at: [4, 0, 0], major: false })
-  assert.equal(magic.aftermathCount, AFTERMATH_TIER.mobile.maxActive)
-  // Oldest ("fire") was evicted, leaving frost + radiant.
-  assert.deepEqual(
-    magic.group.children.map((c) => c.name),
-    ["aftermath:frost", "aftermath:radiant"]
-  )
-  // Frost on mobile has decal only (no particle cloud).
-  assert.equal(magic.group.children[0].children.length, 1)
-
+  assert.deepEqual([count.materials, count.clouds], [count.wantMaterials, count.wantClouds])
   effects.clear()
   await fb
+})
+
+test("fire, frost, acid, lightning and steel each leave a mark of their own, under the turn ring", t => {
+  const magic = layer(t)
+  const camera = new PerspectiveCamera()
+  const at: [number, number, number] = [0, 0, 0]
+  for (const element of ["fire", "frost", "nature", "lightning", undefined] as const) magic.addAftermath({ element, at })
+  magic.update(30, camera)
+  const roots = magic.group.children
+  assert.deepEqual(roots.map((r) => r.name), ["fire", "frost", "nature", "lightning", "steel"].map((n) => `aftermath:${n}`))
+  assert.deepEqual(roots.map(styleOf), [RESIDUE_STYLE.char, RESIDUE_STYLE.ice, RESIDUE_STYLE.acid, RESIDUE_STYLE.cracks, RESIDUE_STYLE.cracks])
+  // Only lightning leaves its cracks live.
+  assert.deepEqual(roots.map((r) => markOf(r).uniforms.uExtra.value.w), [0, 0, 0, 1, 0])
+  for (const r of roots) {
+    assert.equal(r.children.length, 1)
+    assert.ok(r.children[0].renderOrder < 3)
+  }
+  assert.equal(new Set(roots.map((r) => r.children[0].renderOrder)).size, roots.length)
+})
+
+test("a seal of light, shadow or the arcane, or of leaves, goes with its glow", t => {
+  const magic = layer(t)
+  const camera = new PerspectiveCamera()
+  for (const element of ["radiant", "shadow", "arcane"] as const) magic.addAftermath({ element, at: [0, 0, 0], duration: 4 })
+  magic.addAftermath({ element: "nature", residue: null, at: [0, 0, 0], duration: 4 })
+  magic.update(3.5, camera)
+  assert.equal(magic.aftermathCount, 4)
+  magic.update(0.5, camera)
+  assert.equal(magic.aftermathCount, 0)
+  assert.equal(magic.group.children.length, 0)
+  // Acid Splash, Poison Spray, Earthquake, Spike Growth.
+  assert.deepEqual((["drop", "skull", "mountain", "leaf", undefined] as const).map((m) => natureResidue(m)), ["acid", "acid", "cracks", null, "acid"])
+})
+
+for (const tier of ["mobile", "balanced", "high", "ultra"] as const) {
+  test(`${tier} keeps its newest marks and frees the oldest`, t => {
+    const magic = layer(t)
+    magic.setTier(tier)
+    const cap = AFTERMATH_TIER[tier].maxActive
+    const counts = Array.from({ length: cap + 3 }, (_, i) => {
+      magic.addAftermath({ element: i % 2 ? "frost" : "fire", at: [i, 0, 0], major: true })
+      assert.ok(magic.aftermathCount <= cap)
+      return freed(magic.group.children.at(-1)!)
+    })
+    assert.deepEqual(magic.group.children.map((r) => r.position.x), Array.from({ length: cap }, (_, i) => i + 3))
+    counts.forEach((c, i) => assert.deepEqual([c.materials, c.clouds], i < 3 ? [c.wantMaterials, c.wantClouds] : [0, 0]))
+    if (tier === "mobile") assert.ok(magic.group.children.every((r) => r.children.length <= 2), "no particles on a phone")
+    // A lower tier drops down to its own cap at once.
+    magic.setTier("mobile")
+    assert.equal(magic.aftermathCount, AFTERMATH_TIER.mobile.maxActive)
+    magic.clearAftermath()
+    for (const c of counts) assert.deepEqual([c.materials, c.clouds], [c.wantMaterials, c.wantClouds])
+  })
+}
+
+// ── Knockback ──
+
+type Blow = NonNullable<Parameters<Stage["effect"]>[4]> & { kind?: "slash" | "impact"; element?: "fire" }
+// Lands a blow and follows where the guard is drawn, frame by frame from the blow.
+async function knocked(e: ReturnType<typeof encounter>, { kind = "impact", element, ...options }: Blow) {
+  const guard = e.stage.cast[1]
+  const mark = { ...guard }
+  const done = e.stage.effect(kind, "caster", "guard", element, { ...e.options, ...options })
+  const seen: { x: number; z: number }[] = []
+  const frame = (dt = 1 / 60) => {
+    e.stage["drawShoved"](dt, dt, () => seen.push({ x: guard.x - mark.x, z: guard.z - mark.z }))
+    // Between frames everyone is on their mark.
+    assert.deepEqual(guard, mark)
+  }
+  for (let i = 0; i < 30 && !e.contacts.length; i++) await e.advance(1)
+  assert.equal(e.contacts.length, 1)
+  return { done, frame, seen, guard, mark, far: () => Math.max(...seen.map((p) => Math.hypot(p.x, p.z))) }
+}
+const dust = (e: ReturnType<typeof encounter>) => e.magic.group.children.filter((c) => c.name === "dust")
+const finish = async (e: ReturnType<typeof encounter>, done: Promise<void>) => {
+  await e.advance(90)
+  await done
+}
+
+for (const [name, blow, push, cracks] of [
+  ["a maul", { using: "Maul" }, KNOCKBACK.heavy, 1],
+  ["a greataxe", { kind: "slash", using: "Greataxe" }, KNOCKBACK.heavy, 0],
+  ["a critical shortsword", { kind: "slash", using: "Shortsword", outcome: "crit" }, KNOCKBACK.crit, 1],
+  ["a critical maul", { using: "Maul", outcome: "crit" }, KNOCKBACK.both, 1],
+] as const) {
+  test(`${name} shoves its target ${push} m straight back, and they settle on their mark`, async t => {
+    const e = encounter(t)
+    // Off the axis, so the way back is checked and not only its sign.
+    e.stage.cast[1].z = 3
+    const { done, frame, seen, far } = await knocked(e, blow)
+    assert.equal(dust(e).length, 1)
+    assert.equal(e.magic.aftermathCount, cracks)
+    if (cracks) {
+      const [root] = e.magic.group.children.filter((c) => c.name === "aftermath:steel")
+      assert.deepEqual(root.position.toArray(), [4, 0, 3])
+      assert.equal(styleOf(root), RESIDUE_STYLE.cracks)
+    }
+    for (let i = 0; i < 60; i++) frame()
+    const want = push * Math.min(1.2, 1.85 / 1.8)
+    assert.ok(Math.abs(far() - Math.min(want, KNOCKBACK.max)) < 0.012, `went ${far()}`)
+    assert.ok(far() >= KNOCKBACK.min && far() <= KNOCKBACK.max)
+    for (const p of seen) if (Math.hypot(p.x, p.z) > 1e-6) assert.ok(Math.abs(p.x / Math.hypot(p.x, p.z) - 0.8) < 1e-6 && p.z > 0)
+    // Held by the hit-stop, out within a tenth of a second of it, and home inside 0.7 s with no swing past the mark.
+    const peak = seen.findIndex((p) => Math.hypot(p.x, p.z) === far())
+    assert.ok(peak >= 4 && peak <= 10, `peak on frame ${peak}`)
+    const home = seen.findLastIndex((p) => p.x || p.z) / 60
+    assert.ok(home >= 0.44 && home <= KNOCKBACK.seconds[1] + HIT_STOP.crit + 1 / 60, `home at ${home}`)
+    for (let i = peak + 1; i < seen.length; i++) assert.ok(seen[i].x <= seen[i - 1].x)
+    assert.equal(e.stage["shoves"].size, 0)
+    // The dust goes and is freed. The cracks stay.
+    const puff = freed(dust(e)[0])
+    e.magic.update(DUST_SECONDS, new PerspectiveCamera())
+    assert.equal(dust(e).length, 0)
+    assert.deepEqual([puff.materials, puff.clouds], [1, 1])
+    assert.equal(e.magic.aftermathCount, cracks)
+    await finish(e, done)
+  })
+}
+
+test("a flaming critical cut chars the floor, and a critical bolt shoves but leaves the floor to the spell", async t => {
+  const e = encounter(t)
+  const cut = await knocked(e, { kind: "slash", using: "Longsword", outcome: "crit", element: "fire" })
+  assert.deepEqual(e.magic.group.children.filter((c) => c.name !== "dust").map(styleOf), [RESIDUE_STYLE.char])
+  await finish(e, cut.done)
+  e.stage.clearEffects()
+  const bolt = e.stage.effect("bolt", "caster", "guard", "frost", { ...e.options, outcome: "crit" })
+  await e.advance(60)
+  assert.equal(e.magic.aftermathCount, 1)
+  assert.equal(e.stage["shoves"].size, 1)
+  await finish(e, bolt)
+})
+
+test("a plain hit, a miss, a block and a killing blow shove no one", async t => {
+  for (const { kills = false, ...blow } of [
+    { using: "Shortsword" }, { using: "Maul", miss: true }, { using: "Maul", miss: true, blocked: true },
+    { using: "Maul", outcome: "crit" as const, kills: true },
+  ]) {
+    const e = encounter(t)
+    const onContact = (id: string) => { if (kills) e.stage.setDown(id, true) }
+    const done = e.stage.effect("impact", "caster", "guard", undefined, { cinematic: false, onContact, ...blow })
+    await e.advance(20)
+    assert.equal(e.stage["shoves"].size, 0)
+    assert.equal(dust(e).length, 0)
+    await finish(e, done)
+  }
+})
+
+const walls = {
+  // Its near face is 0.42 m behind the guard, so a body's width leaves 0.12 m to give.
+  wall: [{ kind: "rect" as const, x: 4.92, z: 0, hw: 0.5, hd: 3, ry: 0 }],
+  pillar: [{ kind: "circle" as const, x: 4.82, z: 0, r: 0.4 }],
+}
+for (const [name, footprints] of Object.entries(walls)) {
+  test(`a ${name} at the target's back stops the shove a body short of it`, async t => {
+    const e = encounter(t)
+    Object.assign(e.stage, { footprints })
+    const { done, frame, far } = await knocked(e, { using: "Maul", outcome: "crit" })
+    for (let i = 0; i < 60; i++) frame()
+    assert.ok(far() > 0.08 && far() <= 0.42 - BODY + 1e-6, `went ${far()}`)
+    await finish(e, done)
+  })
+}
+
+test("no one is shoved off a ledge, into a wall they stand against, or through someone behind them", async t => {
+  const e = encounter(t)
+  const { stage } = e
+  // The floor ends 0.2 m behind the guard.
+  Object.assign(stage, { floor: { sample: (x: number) => (x <= 4.2 ? { y: 0 } : null), follow: () => 0 } })
+  const ledge = await knocked(e, { using: "Maul", outcome: "crit" })
+  for (let i = 0; i < 60; i++) ledge.frame()
+  assert.ok(ledge.far() > 0.1 && ledge.far() <= 0.2 + 1e-9, `went ${ledge.far()}`)
+  await finish(e, ledge.done)
+
+  Object.assign(stage, { floor: { sample: () => null }, footprints: [{ kind: "rect", x: 4.81, z: 0, hw: 0.5, hd: 3, ry: 0 }] })
+  e.contacts.length = 0
+  const pinned = await knocked(e, { using: "Maul", outcome: "crit" })
+  for (let i = 0; i < 60; i++) pinned.frame()
+  assert.equal(pinned.far(), 0)
+  await finish(e, pinned.done)
+
+  Object.assign(stage, { footprints: [] })
+  stage.cast[2].x = 4.8
+  e.contacts.length = 0
+  const crowded = await knocked(e, { using: "Maul", outcome: "crit" })
+  for (let i = 0; i < 60; i++) crowded.frame()
+  assert.ok(crowded.far() > 0.1 && crowded.far() <= 0.8 - 2 * BODY + 1e-6, `went ${crowded.far()}`)
+  await finish(e, crowded.done)
+})
+
+test("reduced motion neither shoves nor raises dust, and turned on mid-shove puts them on their mark", async t => {
+  const e = encounter(t)
+  Object.assign(e.stage, { motion: false })
+  await e.stage.effect("impact", "caster", "guard", undefined, { ...e.options, using: "Maul", outcome: "crit" })
+  e.stage["shove"]("guard", "caster", KNOCKBACK.both)
+  assert.equal(e.stage["shoves"].size, 0)
+  assert.equal(e.magic.group.children.length, 0)
+
+  Object.assign(e.stage, { motion: true })
+  const { done, frame, seen, far } = await knocked(e, { using: "Maul", outcome: "crit" })
+  for (let i = 0; i < 9; i++) frame()
+  assert.ok(far() > 0.4)
+  Object.assign(e.stage, { motion: false })
+  frame()
+  assert.deepEqual(seen.at(-1), { x: 0, z: 0 })
+  assert.equal(e.stage["shoves"].size, 0)
+  await finish(e, done)
+})
+
+test("a skip, a new place or a walk ends the shove without leaving anyone off their mark", async t => {
+  const e = encounter(t)
+  const guard = e.stage.cast[1]
+  const drawn = () => {
+    let x = Number.NaN
+    e.stage["drawShoved"](1 / 60, 1 / 60, () => { x = guard.x })
+    return x
+  }
+  const start = () => {
+    e.stage["shove"]("guard", "caster", KNOCKBACK.both)
+    for (let i = 0; i < 6; i++) drawn()
+    assert.ok(drawn() > guard.x + 0.3)
+  }
+  start()
+  e.stage.clearEffects()
+  assert.equal(drawn(), 4)
+  assert.equal(e.magic.group.children.length, 0)
+
+  start()
+  guard.x = 6
+  assert.equal(drawn(), 6)
+  guard.x = 4
+
+  // Walking off, they ease back onto their line and never jump.
+  start()
+  e.stage["moves"].set("guard", {} as never)
+  let last = drawn() - guard.x
+  for (let i = 0; i < 9; i++) {
+    guard.x += 1.4 / 60
+    const off = drawn() - guard.x
+    assert.ok(off >= 0 && last - off < 0.09, `jumped ${last - off}`)
+    last = off
+  }
+  assert.equal(last, 0)
+  assert.equal(e.stage["shoves"].size, 0)
+  // Nor is anyone shoved while they walk.
+  e.stage["shove"]("guard", "caster", KNOCKBACK.both)
+  assert.equal(e.stage["shoves"].size, 0)
+})
+
+test("a throw in the middle of a frame still puts the shoved back on their mark", t => {
+  const e = encounter(t)
+  e.stage["shove"]("guard", "caster", KNOCKBACK.both)
+  assert.throws(() => e.stage["drawShoved"](0.05, 0.05, () => { throw new Error("draw") }))
+  assert.equal(e.stage.cast[1].x, 4)
 })
 
 // ── Killing blows and hit-stop ──

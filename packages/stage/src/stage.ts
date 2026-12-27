@@ -1,6 +1,6 @@
 import { isImplement } from "./figures/tools"
 import { attackWeapon, missileOf, throwable, type WeaponId } from "./figures/armory"
-import { MagicLayer, type AftermathSpec, type LastingMagic } from "./lasting-magic"
+import { MagicLayer, natureResidue, type AftermathSpec, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
 import type { WeaponStyle } from "./weapon-traces"
 import type { SpellSignature } from "./spell-traces"
@@ -249,6 +249,22 @@ const HOLD = { base: 0.02, per: 0.06, max: 0.12, rate: 0.06 }
 // The slow beat after a Critical Hit's blow: the figures and effects play at `rate`, easing back to the pace of things
 // over the last `ease` seconds. Never longer than `max`.
 const SLOW = { rate: 0.3, ease: 0.3, max: 1.2 }
+// A heavy blow or a Critical Hit shoves whoever takes it straight back from the attacker, in metres, and they come back to
+// their mark. `out` is the seconds the shove itself takes, `seconds` the whole of it from the least shove to the most, and
+// `leave` how soon it gives way to a walk.
+export const KNOCKBACK = { min: 0.22, max: 0.48, heavy: 0.3, crit: 0.38, both: 0.48, out: 0.08, seconds: [0.45, 0.7], leave: 0.12 } as const
+type Offset = { x: number; z: number }
+// Offsets are from `mark`. `from` is where an earlier shove had them, `at` where they are now, and `left` the share of it
+// still shown once they walk off.
+interface Shove { mark: Offset; from: Offset; to: Offset; at: Offset; t: number; wait: number; seconds: number; left: number }
+const shoveAt = ({ from, to, t, seconds }: Shove): Offset => {
+  if (t < KNOCKBACK.out) {
+    const k = 1 - (1 - t / KNOCKBACK.out) ** 3
+    return { x: THREE.MathUtils.lerp(from.x, to.x, k), z: THREE.MathUtils.lerp(from.z, to.z, k) }
+  }
+  const k = 1 - THREE.MathUtils.smootherstep(t, KNOCKBACK.out, seconds)
+  return { x: to.x * k, z: to.z * k }
+}
 // How far the place dims while a roll has the light, as a share of its exposure, and how fast, in seconds. The tone
 // curve is gentle: three fifths of the exposure gone leaves the picture a third to a half darker. `warm` is the
 // light on the one who has it, as red, green and blue over what they showed before.
@@ -618,6 +634,10 @@ export class Stage {
   private trod = new Map<string, number>()
   private cameOn = new Set<string>()
   private sinking = new Set<string>()
+  // Who a heavy blow has shoved, till they are back on their mark (KNOCKBACK).
+  private shoves = new Map<string, Shove>()
+  // The mark of the last spell of nature cast, which tells acid from earth and leaves on the floor.
+  private natureMark?: SpellSignature["mark"]
   // Who a critical hit is on its way to, and who from: they reel from it as it lands.
   private reeling = new Map<string, string>()
   // What is underfoot anywhere in the set, for the sound of a step there.
@@ -908,7 +928,7 @@ export class Stage {
         for (const l of this.effectListeners) l(e)
       },
       impact: (pulse) => this.pipeline?.impact.trigger(pulse),
-      aftermath: (spec: AftermathSpec) => this.magic.addAftermath(spec),
+      aftermath: (spec: AftermathSpec) => this.magic.addAftermath(spec.element === "nature" ? { ...spec, residue: natureResidue(this.natureMark) } : spec),
       camera: this.camera,
     })
     this.magic = new MagicLayer(id => this.isOnStage(id) ? this.castAt(id) : undefined, (x, z) => this.effectFloor(x, z))
@@ -2964,10 +2984,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
-    this.standees.update(held, this.camera)
     if (this.groundMarks) updateGroundMarks(this.groundMarks, this.motion ? this.shared.time.value : 0)
-    this.rescue?.restore()
-    this.models.update(held, this.motion, this.camera, dt)
+    this.drawShoved(held, dt, () => {
+      this.standees.update(held, this.camera)
+      this.rescue?.restore()
+      this.models.update(held, this.motion, this.camera, dt)
+    })
     this.mending?.(Math.min(raw, 0.25))
     this.burn(held)
     this.effects.staffLights.update(held, this.motion, this.staffFocus, this.storyLights)
@@ -3497,7 +3519,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const shot: Shot | undefined = kind === "arrow" && item ? missileOf(item, !!thrown) : !item && move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
-    const stop = miss ? 0 : crit ? HIT_STOP.crit : weapon === "heavy" ? HIT_STOP.heavy : 0
+    const heavy = weapon === "heavy"
+    const stop = miss ? 0 : crit ? HIT_STOP.crit : heavy ? HIT_STOP.heavy : 0
     if (stop && this.waiting) this.waiting.local = true
     // Whoever the host lays down as it hears of the blow falls to this element.
     const tell = (id: string) => {
@@ -3529,6 +3552,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
       if (stop) for (const id of new Set([from, end.id, ...(victims ?? [])])) if (id) this.models.holds.stop(id, stop)
       if (end.id) tell(end.id)
+      if (stop && end.id && end.id === to) {
+        // A shot or a thrown blade splits no floor, and a spell leaves its own mark (effects.ts).
+        const splits = weapon && weapon !== "ranged" && weapon !== "throw" && (crit || (heavy && kind === "impact"))
+        if (splits) this.scar(end.id, element, crit && heavy ? 1.25 : weapon === "stab" ? 0.7 : 0.95)
+        // It goes as the hit-stop lets it. Whoever the blow felled falls instead.
+        this.shove(end.id, from, crit ? (heavy ? KNOCKBACK.both : KNOCKBACK.crit) : KNOCKBACK.heavy, stop)
+      }
       for (const id of victims ?? []) {
         if (id === end.id || !this.isOnStage(id)) continue
         this.hit(id, effectColor(element), 0.85)
@@ -3547,6 +3577,99 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (this.effectGen !== gen || this.lifecycle.isDisposed) return
     const stumble = miss && outcome === "fumble" ? this.models.moveFor(from, "stumble") : null
     if (stumble) this.models.act(from, stumble, toward)
+  }
+  // The floor under someone's feet: its height, null when they are off the ground, and their own height where the set
+  // has no floor to measure.
+  private footing(c: CastMember) {
+    const y = c.y ?? 0
+    const under = this.floor.sample(c.x, c.z, y, 0.35, 50)
+    return !under ? y : y - under.y > 0.35 ? null : under.y
+  }
+  // The mark a heavy blow leaves on the floor about whoever took it.
+  private scar(id: string, element: Element | undefined, radius: number) {
+    const c = this.member(id)
+    const floor = this.footing(c)
+    if (floor !== null) this.magic.addAftermath({ element, at: [c.x, floor, c.z], radius, duration: 3.2, intensity: 0.85 })
+  }
+  // Shoves someone standing back from whoever struck them, with dust at their feet, and lets them come back to their
+  // mark. `wait` holds it till the hit-stop is over. Someone down, seated or on their way elsewhere is not shoved.
+  private shove(id: string, from: string, strength: number, wait = 0) {
+    const c = this.member(id)
+    if (!this.motion || !this.isOnStage(id) || this.isDown(id) || c.seated || this.moves.has(id)) return
+    const a = this.member(from)
+    const far = Math.hypot(c.x - a.x, c.z - a.z)
+    if (far < 1e-3) return
+    const dir = { x: (c.x - a.x) / far, z: (c.z - a.z) / far }
+    // The big are moved less, and the small more.
+    const heft = c.body ? 0.7 : THREE.MathUtils.clamp(1.85 / c.height, 0.7, 1.2)
+    const push = THREE.MathUtils.clamp(strength * heft, KNOCKBACK.min, KNOCKBACK.max)
+    const share = (push - KNOCKBACK.min) / (KNOCKBACK.max - KNOCKBACK.min)
+    const floor = this.footing(c)
+    if (floor !== null) this.magic.addDust(new THREE.Vector3(c.x, floor, c.z), dir, 0.8 + 0.4 * share)
+    const reach = this.shoveRoom(c, dir, push)
+    const was = this.shoves.get(id)
+    if (!reach && !was) return
+    this.shoves.set(id, {
+      mark: { x: c.x, z: c.z }, from: was?.at ?? { x: 0, z: 0 }, to: { x: dir.x * reach, z: dir.z * reach }, at: was?.at ?? { x: 0, z: 0 },
+      t: 0, wait, seconds: THREE.MathUtils.lerp(...KNOCKBACK.seconds, share), left: 1,
+    })
+  }
+  // How far someone can be shoved before their body meets something solid or someone else, or their feet leave the floor.
+  private shoveRoom(c: CastMember, dir: { x: number; z: number }, push: number) {
+    const y = c.y ?? 0
+    const room = Math.min(BODY, footprintGap(this.footprints, c.x, c.z)) - 1e-6
+    const floored = !!this.floor.sample(c.x, c.z, y, 0.35, 0.35)
+    const others = this.cast.filter((o) => o !== c && this.isOnStage(o.id) && !this.isDown(o.id))
+    const gaps = others.map((o) => Math.min(2 * BODY, Math.hypot(o.x - c.x, o.z - c.z)) - 1e-6)
+    const steps = Math.ceil(push / 0.02)
+    let reach = 0
+    for (let i = 1; i <= steps; i++) {
+      const d = (push * i) / steps
+      const x = c.x + dir.x * d
+      const z = c.z + dir.z * d
+      if (onFootprint(this.footprints, x, z, y) || footprintGap(this.footprints, x, z) < room) break
+      if (floored && !this.floor.sample(x, z, y, 0.35, 0.35)) break
+      if (others.some((o, n) => Math.hypot(o.x - x, o.z - z) < gaps[n])) break
+      reach = d
+    }
+    return reach
+  }
+  // Draws the cast with whoever is shoved off their mark, and puts them back on it. The rules, walks and the camera only
+  // ever see the mark, so nothing drifts. `real` is the frame before any slow motion, which a hit-stop is measured in.
+  private drawShoved(dt: number, real: number, draw: () => void) {
+    if (!this.motion) this.shoves.clear()
+    const marks: { c: CastMember; x: number; y?: number; z: number }[] = []
+    for (const [id, s] of this.shoves) {
+      const c = this.member(id)
+      const walks = this.moves.has(id)
+      // Put somewhere else, they are there.
+      if (!walks && s.left === 1 && (c.x !== s.mark.x || c.z !== s.mark.z)) {
+        this.shoves.delete(id)
+        continue
+      }
+      const held = Math.min(real, s.wait)
+      s.wait -= held
+      s.t += real > 0 ? dt * (1 - held / real) : 0
+      // Off on a walk, they are back on its line within a few steps' time.
+      if (walks || s.left < 1) s.left -= dt / KNOCKBACK.leave
+      if (s.t >= s.seconds || s.left <= 0) {
+        this.shoves.delete(id)
+        continue
+      }
+      s.at = shoveAt(s)
+      const x = c.x + s.at.x * s.left
+      const z = c.z + s.at.z * s.left
+      if (onFootprint(this.footprints, x, z, c.y ?? 0)) continue
+      marks.push({ c, x: c.x, y: c.y, z: c.z })
+      if (c.figure) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
+      c.x = x
+      c.z = z
+    }
+    try {
+      draw()
+    } finally {
+      for (const { c, x, y, z } of marks) Object.assign(c, { x, z }, c.figure && { y })
+    }
   }
   bodyCue(id: string, cue: BodyCue | null) {
     this.models.bodyCue(id, this.motion ? cue : null)
@@ -3579,6 +3702,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const hand = aim && ((cast && (kind === "bolt" || kind === "beam" || signature?.motion === "fireball")) || kind === "arrow") ? this.models.handAt(from, aim) : null
     const focus = this.effects.staffLights.release(from, element)
     const origin = focus ?? hand
+    if (element === "nature") this.natureMark = signature?.mark
     const start: EffectEnd = origin ? { at: origin, id: from, hand: true, floor: this.member(from).y ?? 0 } : this.chest(from)
     start.weapon = weapon
     start.track = track
@@ -3678,6 +3802,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effectGen++
     this.effectTimers.clear()
     this.reeling.clear()
+    this.shoves.clear()
+    this.magic.clearDust()
     this.models.holds.clear()
     this.slow = this.stop = 0
     this.combatCamera.clear()
