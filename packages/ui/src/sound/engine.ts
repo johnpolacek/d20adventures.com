@@ -22,6 +22,7 @@ const level = (name: Bus) => LEVELS[name] * volumeGain(volume(KIND[name]))
 
 let context: AudioContext | null = null
 let master: GainNode | null = null
+let musicDuck: GainNode | null = null
 let reverbSend: GainNode | null = null
 let convolver: ConvolverNode | null = null
 let desiredReverb: ReverbSpace = "open"
@@ -40,7 +41,14 @@ function create() {
   for (const name of BUSES) {
     const g = c.createGain()
     g.gain.value = mixedLevel(name)
-    g.connect(master)
+    if (name === "music") {
+      musicDuck = c.createGain()
+      musicDuck.gain.value = 1
+      g.connect(musicDuck)
+      musicDuck.connect(master)
+    } else {
+      g.connect(master)
+    }
     buses.set(name, g)
   }
   if (typeof c.createConvolver === "function") {
@@ -149,7 +157,7 @@ export function audioSnapshot() {
   const voiceCounts: Partial<Record<Bus, number>> = {}
   for (const name of BUSES) {
     const g = buses.get(name)
-    if (g) busGains[name] = g.gain.value
+    if (g) busGains[name] = name === "music" && musicDuck ? g.gain.value * musicDuck.gain.value : g.gain.value
     voiceCounts[name] = pool.count(name)
   }
   return {
@@ -260,6 +268,178 @@ export function duck(): () => void {
   }
 }
 
+// Brief music-bus ducking for heavy combat impacts and spell bursts (~3–5 dB for ~250–400 ms).
+// Runs on a dedicated gain stage after the music bus so it never fights narrator ducking or volume glides,
+// and schedules its full dip-hold-release envelope on the audio clock so it can never get stuck ducked.
+export const MUSIC_DUCK = {
+  /** Default gain multiplier during the dip (~ -4 dB). */
+  depth: 0.63,
+  /** Seconds to glide down on impact (clears transient without clicking). */
+  attack: 0.02,
+  /** Default milliseconds to hold the dip before recovery begins. */
+  holdMs: 150,
+  /** Default milliseconds to glide smoothly back to 1.0. */
+  releaseMs: 160,
+} as const
+
+export interface MusicDuckOptions {
+  /** Target gain multiplier during the dip (clamped to [0.25, 1]). Default 0.63 (~ -4 dB). */
+  depth?: number
+  /** Milliseconds to hold the dip before recovery begins. Default 150. */
+  holdMs?: number
+  /** Milliseconds to glide smoothly back to 1.0. Default 160. */
+  releaseMs?: number
+  /** Attack ramp in seconds. Default 0.02. */
+  attack?: number
+  /** Optional audio-clock delay in seconds before starting the dip. */
+  delay?: number
+}
+
+interface DuckWindow {
+  start: number
+  holdEnd: number
+  releaseEnd: number
+  depth: number
+  attack: number
+}
+
+interface DuckPoint {
+  t: number
+  v: number
+  mode: "anchor" | "ramp" | "hold"
+}
+
+export class MusicDucker {
+  private ctx: AudioContext | null = null
+  private windows: DuckWindow[] = []
+  private points: DuckPoint[] = []
+
+  gainAt(t: number): number {
+    if (this.points.length === 0) return 1
+    if (t <= this.points[0].t) return this.points[0].v
+    const last = this.points[this.points.length - 1]
+    if (t >= last.t) return last.v
+    for (let i = 1; i < this.points.length; i++) {
+      const a = this.points[i - 1]
+      const b = this.points[i]
+      if (t <= b.t) {
+        const span = b.t - a.t
+        if (span <= 1e-9) return b.v
+        return a.v + (b.v - a.v) * ((t - a.t) / span)
+      }
+    }
+    return 1
+  }
+
+  duck(c: AudioContext, param: AudioParam, options: MusicDuckOptions = {}): void {
+    const depth = Math.min(1, Math.max(0.25, options.depth ?? MUSIC_DUCK.depth))
+    if (depth >= 1) return
+    const now = c.currentTime
+    const delay = Math.max(0, options.delay ?? 0)
+    const attack = Math.min(0.1, Math.max(0.005, options.attack ?? MUSIC_DUCK.attack))
+    const hold = Math.min(1.5, Math.max(0.04, (options.holdMs ?? MUSIC_DUCK.holdMs) / 1000))
+    const release = Math.min(0.8, Math.max(0.05, (options.releaseMs ?? MUSIC_DUCK.releaseMs) / 1000))
+    const start = now + delay
+    const holdEnd = start + attack + hold
+    const releaseEnd = holdEnd + release
+
+    if (this.ctx !== c) {
+      this.ctx = c
+      this.windows = []
+      this.points = []
+    }
+
+    const vNow = this.gainAt(now)
+    const active = this.windows.filter((w) => w.releaseEnd > now && (delay > 0 || w.holdEnd > now))
+
+    const merged: DuckWindow = { start, holdEnd, releaseEnd, depth, attack }
+    const next: DuckWindow[] = []
+    for (const w of active) {
+      if (w.holdEnd > now && w.start <= merged.holdEnd && merged.start <= w.holdEnd) {
+        merged.start = Math.min(merged.start, w.start)
+        merged.holdEnd = Math.max(merged.holdEnd, w.holdEnd)
+        merged.releaseEnd = Math.max(merged.releaseEnd, w.releaseEnd)
+        merged.depth = Math.min(merged.depth, w.depth)
+        merged.attack = Math.min(merged.attack, w.attack)
+      } else {
+        next.push(w)
+      }
+    }
+    next.push(merged)
+    next.sort((a, b) => a.start - b.start)
+    this.windows = next
+
+    const points: DuckPoint[] = [{ t: now, v: vNow, mode: "anchor" }]
+    const push = (t: number, v: number, mode: "ramp" | "hold") => {
+      const prev = points[points.length - 1]
+      if (t <= prev.t + 1e-6) return
+      points.push({ t, v, mode })
+    }
+
+    for (let i = 0; i < next.length; i++) {
+      const w = next[i]
+      const nextStart = next[i + 1]?.start ?? Infinity
+      if (w.holdEnd <= now) {
+        // Releasing tail of an older dip while a delayed future dip is queued.
+        if (w.releaseEnd <= nextStart) {
+          push(w.releaseEnd, 1, "ramp")
+        } else if (nextStart > now) {
+          const frac = (nextStart - now) / (w.releaseEnd - now)
+          push(nextStart, vNow + (1 - vNow) * frac, "ramp")
+        }
+        continue
+      }
+      const prev = points[points.length - 1]
+      if (w.start > prev.t + 1e-6) {
+        push(w.start, prev.v, "hold")
+      }
+      const dipFrom = points[points.length - 1].t
+      const dipAt = Math.min(w.holdEnd, dipFrom + w.attack)
+      push(dipAt, w.depth, "ramp")
+      if (w.holdEnd > dipAt + 1e-6) {
+        push(w.holdEnd, w.depth, "hold")
+      }
+      if (w.releaseEnd <= nextStart) {
+        push(w.releaseEnd, 1, "ramp")
+      } else if (nextStart > w.holdEnd + 1e-6) {
+        const frac = (nextStart - w.holdEnd) / (w.releaseEnd - w.holdEnd)
+        push(nextStart, w.depth + (1 - w.depth) * frac, "ramp")
+      }
+    }
+
+    if (param.cancelAndHoldAtTime) {
+      param.cancelAndHoldAtTime(now)
+    } else {
+      param.cancelScheduledValues(now)
+      param.setValueAtTime(vNow, now)
+    }
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i]
+      if (p.mode === "hold") param.setValueAtTime(p.v, p.t)
+      else param.linearRampToValueAtTime(p.v, p.t)
+    }
+    this.points = points
+  }
+
+  reset(c: AudioContext, param: AudioParam): void {
+    const now = c.currentTime
+    param.cancelScheduledValues(now)
+    param.setValueAtTime(1, now)
+    this.ctx = c
+    this.windows = []
+    this.points = []
+  }
+}
+
+const musicDucker = new MusicDucker()
+
+/** Briefly dips the music bus (~3–5 dB for ~250–400 ms) so major combat hits land cleanly over loud score. */
+export function duckMusic(options: MusicDuckOptions = {}): void {
+  const c = context
+  if (!c || !musicDuck || c.state !== "running" || !soundOn() || !volume("music")) return
+  musicDucker.duck(c, musicDuck.gain, options)
+}
+
 // A volume moved: its buses follow within a moment, the ambience still under the voice if it is speaking.
 onVolume((kind, value) => {
   audioDiag("setting.volume", { kind, value, gain: volumeGain(value) })
@@ -321,6 +501,7 @@ export function stopBus(to: Bus) {
   if (active > 0) audioDiag("bus.stop", { bus: to, active, t: context?.currentTime })
   generations.set(to, (generations.get(to) ?? 0) + 1)
   pool.stop(to)
+  if (to === "music" && context && musicDuck) musicDucker.reset(context, musicDuck.gain)
 }
 
 function fadeEvict(c: AudioContext, gain: GainNode, stoppable: { stop: (when?: number) => void }) {

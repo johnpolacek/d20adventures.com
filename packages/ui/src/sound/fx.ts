@@ -1,7 +1,7 @@
 "use client"
 
 import type { BodyEvent, EffectEvent, Element, PropKind, Surface, Voice } from "@d20/stage"
-import { audio, type PlayOptions, play, preload, speaking, thump, whoosh } from "./engine"
+import { audio, duckMusic, type MusicDuckOptions, type PlayOptions, play, preload, speaking, thump, whoosh } from "./engine"
 
 // The stage's effects as sound: recorded takes for blades, blows, fire and spells (CC0, see public/stage/sounds/SOURCES.md),
 // and made air for what has no recording, a flight or a swing that misses. All soft and short. Only divination adds pitched glass. A character's own body is heard as well: footfalls, a fall, a beast's growl (`bodySound`).
@@ -211,7 +211,33 @@ function resonance(inspect: boolean, pan = 0) {
   }
 }
 
-export function effectSound(e: EffectEvent, outdoors = false) {
+// Brief music-bus ducking for major combat hits and spell bursts (priority >= 2 impacts/bursts).
+export function impactDuckFor(e: EffectEvent, outdoors = false): MusicDuckOptions | null {
+  if (e.type === "body") {
+    if (e.act !== "shriek") return null
+    const size = Math.min(2.2, Math.max(0.6, e.height / 1.8))
+    const cue = voiceCue(e.voice, e.act, size, speaking())
+    if (!cue || cue.priority < 2) return null
+    const air = distanceFx(e.near, outdoors, { delay: cue.delay })
+    return { depth: 0.64, holdMs: 150, releaseMs: 160, delay: air.delay }
+  }
+  if (e.type !== "effect") return null
+  const delay = distanceFx(e.near, outdoors, {}).delay ?? 0
+  if (e.spell === "fireball") {
+    return e.phase === "land" ? { depth: 0.56, holdMs: 180, releaseMs: 200, delay } : null
+  }
+  if (e.phase === "start") {
+    if (e.kind === "slash" && e.struck) return { depth: 0.65, holdMs: 130, releaseMs: 140, delay }
+    if (e.kind === "impact" && e.struck) return { depth: 0.62, holdMs: 140, releaseMs: 150, delay }
+    if (e.kind === "burst") return { depth: 0.6, holdMs: 160, releaseMs: 160, delay }
+    if (e.kind === "beam") return { depth: 0.64, holdMs: 140, releaseMs: 150, delay }
+    return null
+  }
+  if (e.kind === "arrow") return e.struck ? { depth: 0.67, holdMs: 110, releaseMs: 130, delay } : null
+  return e.struck ? { depth: 0.63, holdMs: 140, releaseMs: 150, delay } : null
+}
+
+function playEffectSound(e: EffectEvent, outdoors: boolean) {
   if (e.type === "body") return bodySound(e, outdoors)
   if (e.type === "prop") return recorded(e, outdoors, PROPS[e.kind] ?? FX.cloth, { gain: 0.8 * LEVEL, priority: 0 })
   if (e.type === "room" || e.type === "place") return
@@ -275,4 +301,10 @@ export function effectSound(e: EffectEvent, outdoors = false) {
   // A missile lands: on someone, a blow, or a spell's element. A miss strikes wood or stone, softer.
   if (kind === "arrow") return recorded(e, outdoors, struck ? FX.hit : FX.thunk, { gain: (struck ? 0.7 : 0.45) * LEVEL, muffle: struck ? 3000 : 2200, priority: struck ? 2 : 0 })
   element(e.element, struck ? 0.8 : 0.5, e, outdoors)
+}
+
+export function effectSound(e: EffectEvent, outdoors = false) {
+  playEffectSound(e, outdoors)
+  const impact = impactDuckFor(e, outdoors)
+  if (impact) duckMusic(impact)
 }
