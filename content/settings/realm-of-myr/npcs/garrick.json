@@ -1,7 +1,7 @@
 {
   "id": "garrick",
   "name": "Garrick",
-  "voice": "mx_smuggler",
+  "voice": "mx_brute",
   "type": "npc",
   "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726436888924",
   "archetype": "Fighter",

@@ -4,7 +4,7 @@
 // smaller ones heard on the graphics card were duller.
 
 import { env, Tensor } from "@huggingface/transformers"
-import { accentOf, alterSpeech, baseVoice } from "./altered"
+import { accentOf, alterSpeech, baseVoice, speedOf } from "./altered"
 import { mixedStyle, sayWithStyle } from "./mixed"
 import { NARRATOR_MODEL, narratorCache } from "./narrator-cache"
 import { KokoroTTS } from "kokoro-js"
@@ -90,7 +90,7 @@ self.onmessage = (e: MessageEvent<Request>) => {
       const sounds = await phonemize(req.text, accentOf(req.voice), names)
       const { input_ids } = tts.tokenizer(sounds, { truncation: true })
       const style = await mixedStyle(voice, input_ids.dims.at(-1) ?? 0, readSource)
-      const out = style ? await sayWithStyle(tts, Tensor, input_ids, style) : await tts.generate_from_ids(input_ids, { voice: voice as Voice })
+      const out = style ? await sayWithStyle(tts, Tensor, input_ids, style, speedOf(voice)) : await tts.generate_from_ids(input_ids, { voice: voice as Voice })
       const audio = alterSpeech(out.audio as Float32Array, out.sampling_rate, req.voice)
       post({ type: "spoken", id: req.id, audio, rate: out.sampling_rate }, [audio.buffer])
     } catch (err) {

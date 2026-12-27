@@ -4,12 +4,12 @@ import { availableParallelism, setPriority } from "node:os"
 import { dirname, join } from "node:path"
 import { createInterface } from "node:readline"
 import { AutoTokenizer, env, StyleTextToSpeech2Model, Tensor } from "@huggingface/transformers"
-import { accentOf, alterSpeech, baseVoice } from "@d20/ui/sound/altered"
+import { accentOf, alterSpeech, baseVoice, speedOf } from "@d20/ui/sound/altered"
 import { mixedStyle, sayWithStyle } from "@d20/ui/sound/mixed"
 import type { Pronunciations } from "@d20/ui/sound/pronunciations"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "@d20/ui/sound/phonemize"
-import { mixedVoice } from "@d20/ui/sound/voices"
+import { mixedVoice, mixSources } from "@d20/ui/sound/voices"
 import { resolveBundledVoice } from "./narrator-voice"
 
 // The narrator's voice for the desktop app: Kokoro on the processor, kept running while the app is open so the model
@@ -97,12 +97,12 @@ function readSource(source: string) {
 async function speak(tts: KokoroTTS, text: string, voice: string) {
   const mixed = mixedVoice(voice)
   // A mixed voice with a source missing is said by the voice it is mostly made of.
-  const whole = mixed && Object.keys(mixed.mix).every(hasVoiceFile)
+  const whole = mixed && mixSources(mixed).every(hasVoiceFile)
   const chosen = whole ? voice : resolveBundledVoice(mixed ? Object.keys(mixed.mix)[0] : baseVoice(voice), hasVoiceFile)
   const sounds = await phonemize(text, accentOf(chosen), names)
   const { input_ids } = tts.tokenizer(sounds, { truncation: true })
   const style = await mixedStyle(chosen, input_ids.dims.at(-1) ?? 0, readSource)
-  const out = style ? await sayWithStyle(tts, Tensor, input_ids, style) : await tts.generate_from_ids(input_ids, { voice: chosen as Voice })
+  const out = style ? await sayWithStyle(tts, Tensor, input_ids, style, speedOf(chosen)) : await tts.generate_from_ids(input_ids, { voice: chosen as Voice })
   return { audio: alterSpeech(out.audio as Float32Array, out.sampling_rate, voice), rate: out.sampling_rate }
 }
 

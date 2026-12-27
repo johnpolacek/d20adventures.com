@@ -7,7 +7,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 import { baseVoice } from "@d20/ui/sound/altered"
-import { isVoice, mixedVoice, VOICE_IDS } from "@d20/ui/sound/voices"
+import { isVoice, mixedVoice, mixSources, VOICE_IDS } from "@d20/ui/sound/voices"
 import { speechTrack } from "../../packages/ui/src/sound/speech-pose"
 
 const line = "Keep your voice down. Two more riders are coming through the woods."
@@ -27,7 +27,8 @@ async function generate() {
   const tracks: Record<string, number[]> = named.length ? JSON.parse(readFileSync(tracksFile, "utf8")) : {}
   try {
     for (const voice of wanted) {
-      const files = Object.keys(mixedVoice(voice)?.mix ?? { [baseVoice(voice)]: 1 })
+      const mixed = mixedVoice(voice)
+      const files = mixed ? mixSources(mixed) : [baseVoice(voice)]
       if (!files.every((file) => existsSync(join(narrator, "voices", file + ".bin")))) throw new Error("Missing voice " + voice)
       child.stdin.write(JSON.stringify({ kind: "speak", voice, text: line }) + "\n")
       const { value } = await replies.next()

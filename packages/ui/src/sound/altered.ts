@@ -16,7 +16,19 @@ type Layer = {
 // `slow` is how much longer the words take, at the same pitch, and `hall` how much of the hall is heard,
 // with none for someone who stands in the room. `rasp` is a rough throat: how deep its flutter goes, and how hard the
 // voice is pushed. Keep it off the deepest voices, where it is heard as a broken recording (John, 2026-12-27).
-type Recipe = { layers: Layer[]; slow?: number; hall?: number; rasp?: { depth: number; drive: number } }
+// `played` is how fast the recording is played, under 1 for lower and longer, and `speed` how fast the words are spoken
+// before it, to win back the time. It lowers a voice further than a layer's pitch can with nothing heard to break up.
+type Recipe = { layers: Layer[]; slow?: number; hall?: number; rasp?: { depth: number; drive: number }; speed?: number; played?: number }
+
+// A very big man: spoken faster, then played slower, with a little more weight at the bottom.
+const huge = (speed: number, played: number): Recipe => ({
+  layers: [
+    { pitch: 1, gain: 1 },
+    { pitch: 1, gain: 0.33, dull: 200 },
+  ],
+  speed,
+  played,
+})
 
 // A voice moved to another pitch, with more chest under the words when `chest` is given.
 const shaped = (pitch: number, slow = 1, chest = 0, rasp?: Recipe["rasp"]): Recipe => ({
@@ -37,6 +49,13 @@ const RECIPES: Record<AlteredVoiceId, Recipe> & Partial<Record<MixedVoiceId, Rec
     hall: 0.22,
   },
   fx_whisper: { layers: [{ pitch: 1, gain: 1 }], hall: 0.25 },
+  mx_giant: huge(1.15, 0.8),
+  mx_ogre: huge(1.1, 0.88),
+  mx_old_bear: huge(1, 0.9),
+  mx_brute: huge(1.12, 0.84),
+  mx_gravel: huge(1.12, 0.84),
+  mx_quarry: huge(1.12, 0.86),
+  mx_warlord: huge(1.05, 0.92),
   mx_smuggler: shaped(1, 1, 0, { depth: 0.25, drive: 1.4 }),
   mx_captain: shaped(0.92, 1.02, 0.4),
   mx_stranger: shaped(0.94, 1.05, 0.2),
@@ -60,11 +79,17 @@ export function baseVoice(voice: string): string {
 /** Whose English the words are sounded out in: "a" for American, "b" for British. */
 export const accentOf = (voice: string) => (voiceById(baseVoice(voice))?.accent === "american" ? "a" : "b")
 
+const recipeFor = (voice: string) => (RECIPES as Partial<Record<string, Recipe>>)[voice]
+
+/** How fast Kokoro says the words for this voice, before they are altered. */
+export const speedOf = (voice: string) => recipeFor(voice)?.speed ?? 1
+
 /** The speech as this voice says it. A voice with nothing to change is given back as it came. */
-export function alterSpeech(audio: Float32Array, rate: number, voice: string): Float32Array {
-  const recipe = (RECIPES as Partial<Record<string, Recipe>>)[voice]
-  if (!recipe || !audio.length) return audio
-  const { layers, slow = 1, hall = 0, rasp } = recipe
+export function alterSpeech(spoken: Float32Array, rate: number, voice: string): Float32Array {
+  const recipe = recipeFor(voice)
+  if (!recipe || !spoken.length) return spoken
+  const { layers, slow = 1, hall = 0, rasp, played = 1 } = recipe
+  const audio = played === 1 ? spoken : slowed(spoken, played)
   const length = Math.round(audio.length * slow)
   const mixed = new Float32Array(length + Math.ceil(rate * Math.max(0, ...layers.map((l) => l.late ?? 0))))
   for (const { pitch, gain, late = 0, dull } of layers) {
@@ -93,6 +118,25 @@ function rasped(x: Float32Array, depth: number, drive: number, rate: number) {
     phase += (2 * Math.PI * hz) / rate
     return Math.tanh((v / level) * drive * 0.4) * (1 - depth * (0.5 + 0.5 * Math.sin(phase)))
   })
+}
+
+// Played slower with nothing added: each new sample is weighed from the sixteen around it, since a straight line
+// between two leaves a hiss above the voice.
+const REACH = 8
+function slowed(x: Float32Array, by: number) {
+  const out = new Float32Array(Math.floor(x.length / by))
+  for (let i = 0; i < out.length; i++) {
+    const at = i * by
+    const k = Math.floor(at)
+    let sum = 0
+    for (let j = k - REACH + 1; j <= k + REACH; j++) {
+      const d = Math.PI * (at - j)
+      const near = d === 0 ? 1 : (Math.sin(d) / d) * (0.5 + 0.5 * Math.cos(d / REACH))
+      sum += (x[j] ?? 0) * near
+    }
+    out[i] = sum
+  }
+  return out
 }
 
 // Played slower or faster: lower and longer, or higher and shorter.

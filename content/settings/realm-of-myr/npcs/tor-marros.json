@@ -1,7 +1,7 @@
 {
   "id": "tor-marros",
   "name": "Tor Marros",
-  "voice": "mx_smuggler",
+  "voice": "mx_giant",
   "type": "npc",
   "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726344982001",
   "archetype": "Fighter",

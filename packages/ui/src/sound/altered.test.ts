@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { accentOf, alterSpeech, baseVoice } from "./altered"
+import { accentOf, alterSpeech, baseVoice, speedOf } from "./altered"
 import { mixedStyle } from "./mixed"
 import { ALTERED_VOICES, assignCastVoices, CASTABLE_VOICES, isKokoroVoice, isVoice, MIXED_VOICES, voiceById } from "./voices"
 
@@ -65,6 +65,15 @@ test("a mixed voice is shaped lower, with more chest, and no hall after it", () 
   assert.equal(said.length, Math.round(speech.length * 1.04))
 })
 
+test("the biggest voices are played slower, and spoken faster to win back the time", () => {
+  const said = alterSpeech(speech, RATE, "mx_giant")
+  const middle = said.subarray(RATE * 0.2, RATE * 0.8)
+  assert.ok(tone(middle, 88) > 3 * tone(middle, 110), "it is not lower")
+  assert.equal(said.length, Math.floor(speech.length / 0.8))
+  assert.equal(speedOf("mx_giant"), 1.15)
+  assert.equal(speedOf("am_onyx"), 1)
+})
+
 test("a mixed voice speaks with its sources' row for the sentence's length, each by its share", async () => {
   const read = async (source: string) => Float32Array.from({ length: 510 * 256 }, (_, i) => (source === "am_onyx" ? 1 : 2) * Math.floor(i / 256))
   const row = await mixedStyle("mx_cellar", 12, read)
@@ -72,6 +81,9 @@ test("a mixed voice speaks with its sources' row for the sentence's length, each
   assert.ok(row?.every((v) => Math.abs(v - (1.35 * 10 - 0.35 * 20)) < 1e-4))
   assert.equal((await mixedStyle("mx_cellar", 9999, read))?.every(Number.isFinite), true)
   assert.equal(await mixedStyle("am_onyx", 12, read), null)
+  // Old Bear sounds like one voice and speaks like another.
+  const bear = await mixedStyle("mx_old_bear", 12, read)
+  assert.deepEqual([bear?.[0], bear?.[127], bear?.[128], bear?.[255]], [20, 20, 10, 10])
 })
 
 test("each mix is a whole voice, and its accent is sounded out as listed", () => {

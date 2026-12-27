@@ -66,8 +66,15 @@ export const KOKORO_VOICE_IDS: readonly KokoroVoiceId[] = KOKORO_VOICES.map((v) 
 // Voices mixed from Kokoro's own as they speak (mixed.ts), each a share of its sources, and some shaped after
 // (altered.ts). A share below nothing takes that voice's sound away, which reaches lower than any one voice goes.
 // Players may choose them and sheets may name them, but none is cast by itself: a new name in that pool would change
-// the voice of everyone cast from it.
+// the voice of everyone cast from it. Where a mix has a `manner`, its tune and pace come from those voices instead.
 export const MIXED_VOICES = [
+  { id: "mx_giant", name: "Giant", label: "Giant · American", gender: "male", accent: "american", tone: "Deepest of all, vast", tags: ["rugged"], castable: false, mix: { am_onyx: 1.35, am_liam: -0.35 } },
+  { id: "mx_ogre", name: "Ogre", label: "Ogre · American", gender: "male", accent: "american", tone: "Deepest, heavy", tags: ["rugged"], castable: false, mix: { am_onyx: 1.35, am_liam: -0.35 } },
+  { id: "mx_old_bear", name: "Old Bear", label: "Old Bear · American", gender: "male", accent: "american", tone: "Deep, slow", tags: ["rugged", "warm"], castable: false, mix: { am_fenrir: 1 }, manner: { am_onyx: 1 } },
+  { id: "mx_brute", name: "Brute", label: "Brute · American", gender: "male", accent: "american", tone: "Deep, blunt", tags: ["rugged"], castable: false, mix: { am_onyx: 0.5, am_echo: 0.5 } },
+  { id: "mx_gravel", name: "Gravel", label: "Gravel · American", gender: "male", accent: "american", tone: "Deep, coarse", tags: ["rugged"], castable: false, mix: { am_adam: 0.8, am_onyx: 0.6, am_puck: -0.4 } },
+  { id: "mx_quarry", name: "Quarry", label: "Quarry · American", gender: "male", accent: "american", tone: "Deep, solid", tags: ["rugged", "formal"], castable: false, mix: { am_onyx: 0.6, am_adam: 0.4 } },
+  { id: "mx_warlord", name: "Warlord", label: "Warlord · American", gender: "male", accent: "american", tone: "Deep, forceful", tags: ["rugged", "theatrical"], castable: false, mix: { am_adam: 0.8, am_onyx: 0.6, am_puck: -0.4 } },
   { id: "mx_cellar", name: "Cellar", label: "Cellar · American", gender: "male", accent: "american", tone: "Deepest, cold", tags: ["rugged"], castable: false, mix: { am_onyx: 1.35, am_liam: -0.35 } },
   { id: "mx_smuggler", name: "Smuggler", label: "Smuggler · American", gender: "male", accent: "american", tone: "Deep, rough", tags: ["rugged"], castable: false, mix: { am_onyx: 0.6, im_nicola: 0.4 } },
   { id: "mx_captain", name: "Captain", label: "Captain · American", gender: "male", accent: "american", tone: "Deep, commanding", tags: ["rugged", "formal"], castable: false, mix: { am_onyx: 0.6, zm_yunjian: 0.4 } },
@@ -90,8 +97,11 @@ export type MixedVoiceId = (typeof MIXED_VOICES)[number]["id"]
 
 export const mixedVoice = (id: unknown) => MIXED_VOICES.find((v) => v.id === id)
 
+/** The voices a mix is made of. */
+export const mixSources = (v: (typeof MIXED_VOICES)[number]) => [...new Set([...Object.keys(v.mix), ...("manner" in v ? Object.keys(v.manner) : [])])]
+
 /** Every Kokoro voice file the app needs: its own voices, and those only heard in a mix. */
-export const VOICE_FILES: readonly string[] = [...new Set<string>([...KOKORO_VOICE_IDS, ...MIXED_VOICES.flatMap((v) => Object.keys(v.mix))])]
+export const VOICE_FILES: readonly string[] = [...new Set<string>([...KOKORO_VOICE_IDS, ...MIXED_VOICES.flatMap(mixSources)])]
 
 /** The voices a player may give their hero. */
 export const HERO_VOICES: readonly VoiceEntry[] = [...CASTABLE_VOICES, ...MIXED_VOICES]
