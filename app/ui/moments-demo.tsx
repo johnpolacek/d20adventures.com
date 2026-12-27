@@ -54,14 +54,47 @@ export const CRITICAL_HIT: RollView = {
 // A small stage: a painted dusk for the moment to play over, and room for nothing else.
 const stage = "relative overflow-hidden rounded-hud border border-foreground/15 bg-[radial-gradient(ellipse_at_50%_120%,#3b2a4d_0%,#17121f_45%,#07060a_100%)]"
 
+// True from when the box reaches the middle half of the window until it has left the window. `onEnter` is called as it
+// turns true.
+function useInView(onEnter: () => void) {
+  const box = useRef<HTMLDivElement>(null)
+  const enterRef = useRef(onEnter)
+  enterRef.current = onEnter
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    if (!box.current) return
+    let playing = false
+    const enter = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || playing) return
+      playing = true
+      enterRef.current()
+      setInView(true)
+    }, { rootMargin: "-25% 0px" })
+    const leave = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return
+      playing = false
+      setInView(false)
+    })
+    enter.observe(box.current)
+    leave.observe(box.current)
+    return () => {
+      enter.disconnect()
+      leave.disconnect()
+    }
+  }, [])
+  return { box, inView }
+}
+
+// Plays only while it is in view, from the start each time, so no sound comes from a moment off the screen.
 function Moment({ title, note, onAgain, wide, className, children }: { title: string; note: string; onAgain: () => void; wide?: boolean; className?: string; children: ReactNode }) {
+  const { box, inView } = useInView(onAgain)
   return (
     <section data-moment={title} className={cn("flex min-w-0 flex-col gap-2", wide && "lg:col-span-2")}>
       <div className="flex items-center justify-between gap-3">
         <h3 className={eyebrow}>{title}</h3>
         <Pill onClick={onAgain}>Play Again</Pill>
       </div>
-      <div className={cn(stage, className)}>{children}</div>
+      <div ref={box} className={cn(stage, className)}>{inView && children}</div>
       <p className="font-serif text-xs leading-relaxed text-muted-foreground">{note}</p>
     </section>
   )

@@ -1768,10 +1768,11 @@ function Tiles({ list }: { list: Tile[] }) {
   return (
     <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
       {list.map((tile, i) => (
+        // Isolated, so a panel's page layer (z-panel) stays in its tile and passes under the site header.
         <section
           key={tile.name}
           id={tile.name.toLowerCase().replace(/\s+/g, "-")}
-          className={cn(cardVariants({ variant: "quiet" }), "enter-rise relative flex min-w-0 flex-col gap-4 overflow-hidden p-4", tile.wide && "md:col-span-2", tile.full && "md:col-span-2 lg:col-span-4")}
+          className={cn(cardVariants({ variant: "quiet" }), "enter-rise relative isolate flex min-w-0 flex-col gap-4 overflow-hidden p-4", tile.wide && "md:col-span-2", tile.full && "md:col-span-2 lg:col-span-4")}
           style={{ "--i": Math.min(i, 8) } as CSSProperties}
         >
           <h2 className={siteLabel}>
