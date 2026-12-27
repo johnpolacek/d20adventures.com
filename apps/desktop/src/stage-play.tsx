@@ -116,6 +116,7 @@ import {
   prowlingKeyOf,
   viewingTurnIdOf,
 } from "./playback-machine"
+import { continueKeyOf } from "./continue-key"
 import {
   type Aim,
   entrancePace,
@@ -2698,7 +2699,7 @@ export function StagePlay(props: {
   const ahead = Boolean(autoContinue && !props.writing && (!mode || (held && !props.busy)) && (next || latest === turn))
   const continueKey =
     !past && !finished && !busy && !stageBlocked && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
-      ? `${latest._id}:${next?.id ?? "round"}${reaction ? `:${reaction.expiresAt}` : ""}`
+      ? continueKeyOf(latest, next?.id)
       : null
   useEffect(() => {
     if (!autoContinue || !onContinue || !continueKey || continued === continueKey) return
