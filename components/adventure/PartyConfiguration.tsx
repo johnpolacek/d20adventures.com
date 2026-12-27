@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from "react"
 import { createAdventure } from "@/app/_actions/create-adventure"
 import { Button } from "@d20/ui/button"
 import { Presence } from "@d20/ui/presence"
-import { scrollToBottom } from "@d20/ui/scroll"
 import { cn } from "@/lib/utils"
 import type { CharacterChoiceMode } from "./character-selection"
 
@@ -97,15 +96,6 @@ const PartyConfiguration: React.FC<PartyConfigurationProps> = ({ characterChoice
     await startSelectedAdventure(false)
   }
 
-  // Scroll to reveal the start controls for the multi-character button, but not
-  // for solo adventures (status shows in a centered overlay) and not when signed
-  // out (the sign-in prompt is a dialog) — scrolling would tuck the title under the fixed header
-  useEffect(() => {
-    if (isSignedIn && !isSoloAdventure(characterChoices)) {
-      scrollToBottom()
-    }
-  }, [isSignedIn, characterChoices])
-
   // If only one character, show status in a centered overlay
   if (isSoloAdventure(characterChoices)) {
     if (!isLoaded) {
@@ -145,7 +135,7 @@ const PartyConfiguration: React.FC<PartyConfigurationProps> = ({ characterChoice
   }
 
   return (
-    <div className="enter-rise p-4 sm:p-8 space-y-4 divide-y divide-white/20">
+    <div className="enter-rise space-y-4 divide-y divide-white/20">
       {characterChoices.length > 1 &&
         characterChoices.map((choice) => (
           <div key={choice.characterId} className="character-choice flex justify-between items-center w-full pb-4">

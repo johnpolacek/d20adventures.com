@@ -23,6 +23,7 @@ import { served } from "@/lib/served"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
 import { ChromeDemo } from "./chrome-demo"
+import { HeroSelectDemo } from "./hero-select-demo"
 import { ExamineDemo } from "./examine-demo"
 import { MomentsDemo } from "./moments-demo"
 import { NarratorDemo } from "./narrator-demo"
@@ -37,6 +38,7 @@ import {
   ArrowUpRight as PenArrowUpRight,
   BookOpen as PenBookOpen,
   BookText as PenBookText,
+  BowArrow as PenBowArrow,
   Box as PenBox,
   Boxes as PenBoxes,
   Camera as PenCamera,
@@ -64,10 +66,12 @@ import {
   Eye as PenEye,
   FileCode2 as PenFileCode2,
   Flag as PenFlag,
+  Footprints as PenFootprints,
   Gamepad2 as PenGamepad2,
   GitBranch as PenGitBranch,
   Hammer as PenHammer,
   HandCoins as PenHandCoins,
+  Heart as PenHeart,
   Home as PenHome,
   Image as PenImage,
   ImagePlus as PenImagePlus,
@@ -116,6 +120,7 @@ import {
   Wand2 as PenWand2,
   X as PenX,
   XCircle as PenXCircle,
+  Zap as PenZap,
   ZoomIn as PenZoomIn,
   ZoomOut as PenZoomOut,
 } from "@d20/ui/pen-icons"
@@ -1222,6 +1227,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "ArrowUpRight", Icon: PenArrowUpRight, where: ["Shared"] },
   { name: "BookOpen", Icon: PenBookOpen, where: ["App", "Shared", "Dev"] },
   { name: "BookText", Icon: PenBookText, where: ["Site"] },
+  { name: "BowArrow", Icon: PenBowArrow, where: ["Shared"] },
   { name: "Box", Icon: PenBox, where: ["Site"] },
   { name: "Boxes", Icon: PenBoxes, where: ["Site"] },
   { name: "Camera", Icon: PenCamera, where: ["Site", "Dev"] },
@@ -1249,10 +1255,12 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Eye", Icon: PenEye, where: ["Site", "App", "Shared", "Dev"] },
   { name: "FileCode2", Icon: PenFileCode2, where: ["Site"] },
   { name: "Flag", Icon: PenFlag, where: ["Site", "Shared"] },
+  { name: "Footprints", Icon: PenFootprints, where: ["Shared"] },
   { name: "Gamepad2", Icon: PenGamepad2, where: ["Site", "App"] },
   { name: "GitBranch", Icon: PenGitBranch, where: ["Site"] },
   { name: "Hammer", Icon: PenHammer, where: ["Dev"] },
   { name: "HandCoins", Icon: PenHandCoins, where: ["Site"] },
+  { name: "Heart", Icon: PenHeart, where: ["Shared"] },
   { name: "Home", Icon: PenHome, where: ["Site"] },
   { name: "Image", Icon: PenImage, where: ["Site"] },
   { name: "ImagePlus", Icon: PenImagePlus, where: ["Site"] },
@@ -1301,6 +1309,7 @@ const penIcons: { name: string; Icon: PenIcon; where: Where[] }[] = [
   { name: "Wand2", Icon: PenWand2, where: ["Site", "App", "Dev"] },
   { name: "X", Icon: PenX, where: ["Site", "App", "Shared", "Dev"] },
   { name: "XCircle", Icon: PenXCircle, where: ["Site"] },
+  { name: "Zap", Icon: PenZap, where: ["Shared"] },
   { name: "ZoomIn", Icon: PenZoomIn, where: ["Site"] },
   { name: "ZoomOut", Icon: PenZoomOut, where: ["Site"] },
 ]
@@ -1409,6 +1418,7 @@ const tiles: Tile[] = [
   { name: "Stage Chrome", full: true, demo: <ChromeDemo /> },
   { name: "Action Dock", full: true, demo: <ActionDemo /> },
   { name: "Party", full: true, demo: <PartyDemo /> },
+  { name: "Hero Select", full: true, demo: <HeroSelectDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Examine", full: true, demo: <ExamineDemo /> },
   { name: "Tactics Lens", full: true, demo: <TacticsDemo /> },

@@ -6,6 +6,7 @@ import CharacterSelection from "@/components/adventure/character-selection"
 import FullPageImage from "@/components/layout/fullpage-image"
 import AccountRequired from "@/components/nav/account-required"
 import ChooseCharacterView from "@/components/views/choose-character-view"
+import { selectHeroes } from "@/lib/hero-select"
 import { isMissingS3Object, listAndReadJsonFilesInS3Directory, readJsonFromS3 } from "@/lib/s3-utils"
 import { getImageUrl } from "@/lib/utils"
 import { isLocalWikiAdventure, playsOnSite } from "@/lib/wiki-adventures/local-runtime"
@@ -39,7 +40,8 @@ export default async function CharacterSelectPage({ params }: PageProps) {
 
   // Premade heroes only, unless the adventure takes the player's own.
   if (!adventurePlan.availableCharacterOptions) {
-    return <CharacterSelection adventurePlan={adventurePlan} settingId={settingId} adventurePlanId={adventurePlanId} />
+    const heroes = await selectHeroes(adventurePlan.premadePlayerCharacters, adventurePlanId)
+    return <CharacterSelection adventurePlan={adventurePlan} heroes={heroes} settingId={settingId} adventurePlanId={adventurePlanId} />
   }
 
   // Otherwise, show user character selection
