@@ -11,7 +11,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
 import { Portrait } from "@d20/ui/stage/frame"
-import { Pill, eyebrow, panel } from "@d20/ui/stage/hud"
+import { chip, chipLit, chipPress, eyebrow, Pill, panel, well } from "@d20/ui/stage/hud"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@d20/ui/utils"
 
@@ -39,7 +39,7 @@ export function ListenStrip({
     <div
       className={cn(
         panel,
-        "enter-drop pointer-events-auto absolute left-1/2 z-raised flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1",
+        "enter-drop pointer-events-auto absolute left-1/2 z-raised flex -translate-x-1/2 items-center gap-3 px-4 py-2",
         compact ? "top-2" : "top-6"
       )}
     >
@@ -56,9 +56,9 @@ export function ListenStrip({
                 variant="plain"
                 type="button"
                 onClick={() => onListen(h.heroId)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 bg-black/45 py-0.5 pr-2.5 pl-1 font-sans text-3xs text-foreground/90 transition-[border-color,background-color,color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/15 hover:text-accent active:scale-95"
+                className={cn(chip, chipPress, "py-1 pr-2.5 pl-1.5 font-sans text-3xs")}
               >
-                {h.portrait && <img src={h.portrait} alt="" className="h-4 w-4 rounded-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />}
+                <Portrait src={h.portrait} name={h.name} className="h-5 w-4 p-px" initialsClass="text-4xs" />
                 <span>{first}</span>
               </Button>
             </Tip>
@@ -231,13 +231,13 @@ export function ListenVoteCard({
               aria-pressed={active}
               onClick={() => toggleStance(stance)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border font-sans transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97] disabled:opacity-50",
+                chip, chipPress, "font-sans",
                 compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs",
-                active ? "border-accent bg-accent/20 text-accent" : "border-foreground/20 bg-black/40 text-foreground/85 hover:border-accent/70 hover:text-accent"
+                active && chipLit
               )}
             >
               <span>{VOTE_STANCE_LABELS[stance]}</span>
-              {count > 0 && <span className="rounded-full bg-accent/20 px-1.5 text-4xs font-semibold text-accent">{count}</span>}
+              {count > 0 && <span className="rounded-hud bg-accent/20 px-1.5 text-4xs font-semibold text-accent">{count}</span>}
             </Button>
           )
         })}
@@ -258,13 +258,13 @@ export function ListenVoteCard({
                   aria-pressed={active}
                   onClick={() => toggleSuggestion(i, s.label)}
                   className={cn(
-                    "inline-flex max-w-full items-center gap-1.5 truncate rounded-full border font-serif italic transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97] disabled:opacity-50",
+                    chip, chipPress, "font-serif italic",
                     compact ? "px-2.5 py-0.5 text-2xs" : "px-3 py-1 text-xs",
-                    active ? "border-accent bg-accent/15 text-accent" : "border-foreground/20 bg-black/30 text-foreground/80 hover:border-accent/60 hover:text-accent"
+                    active && chipLit
                   )}
                 >
                   <span className="truncate">{s.label}</span>
-                  {count > 0 && <span className="shrink-0 rounded-full bg-accent/20 px-1.5 font-sans text-4xs font-semibold text-accent not-italic">{count}</span>}
+                  {count > 0 && <span className="shrink-0 rounded-hud bg-accent/20 px-1.5 font-sans text-4xs font-semibold text-accent not-italic">{count}</span>}
                 </Button>
               </Tip>
             )
@@ -288,7 +288,7 @@ export function ListenVoteCard({
           placeholder={`Nudge ${speakerFirst} (e.g. Ask about the iron seal)…`}
           aria-label={`One-line nudge for ${speakerName}`}
           className={cn(
-            "min-w-0 flex-1 rounded-full border border-foreground/20 bg-black/50 px-3 py-1.5 font-serif text-foreground transition-colors placeholder:text-muted-foreground/60 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/30",
+            well, "min-w-0 flex-1 px-3 py-1.5 font-serif text-foreground placeholder:text-muted-foreground/60",
             compact ? "text-2xs" : "text-xs"
           )}
         />
@@ -304,8 +304,8 @@ export function ListenVoteCard({
             const who = voterLookup(v.voterHeroId)
             const label = [v.stance ? VOTE_STANCE_LABELS[v.stance] : undefined, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
             return (
-              <span key={v.voterUserId} className="inline-flex max-w-full items-center gap-1 rounded-full border border-foreground/15 bg-black/35 py-0.5 pr-2 pl-1 text-4xs text-soft-foreground">
-                {who.portrait && <img src={who.portrait} alt="" className="h-3.5 w-3.5 rounded-full object-cover object-top" />}
+              <span key={v.voterUserId} className={cn(chip, "py-1 pr-2 pl-1.5 text-4xs text-soft-foreground")}>
+                <Portrait src={who.portrait} name={who.name} className="h-5 w-4 p-px" initialsClass="text-4xs" />
                 <span className="font-medium text-accent">{who.name.split(" ")[0]}</span>
                 {label && <span className="truncate">{label}</span>}
                 {v.nudge && <span className="truncate font-serif italic">“{v.nudge}”</span>}

@@ -54,6 +54,17 @@ export const panel = "stage-frame rounded-hud border border-brass/40 bg-panel/95
 /** The bar the action dock sits in, edge to edge: a brass line along its top, brightest at the gem in its middle. */
 export const dock =
   "stage-grain border-y border-brass/30 bg-panel/95 shadow-[0_-18px_44px_#0009,inset_0_1px_0_#f3d6a61f,inset_0_24px_40px_-24px_#e3b67c24] before:pointer-events-none before:absolute before:inset-x-0 before:-top-px before:h-px before:brass-rule after:pointer-events-none after:absolute after:-top-[5px] after:left-1/2 after:size-[9px] after:-translate-x-1/2 after:rotate-45 after:border after:border-brass after:bg-umber"
+/** A row or a small group set into a panel: a weapon carried, an item for sale. */
+export const inset = "rounded-hud border border-brass/20 bg-black/25 shadow-[inset_0_1px_8px_#0006]"
+/** Where the player writes: sunk into the surface it is in, and lit while it has the focus. */
+export const well =
+  "rounded-hud border border-brass/40 bg-black/60 shadow-[inset_0_2px_16px_#0009,0_1px_0_#f3d6a614] transition-[border-color,box-shadow] duration-150 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/35"
+/** A small tag: a vote cast, a hero to listen to, help on offer. The caller gives it a size, and `chipLit` marks the chosen one. */
+export const chip = "inline-flex max-w-full items-center gap-1.5 rounded-hud border border-brass/35 bg-black/45 text-foreground/90"
+export const chipLit = "border-accent/70 bg-accent/15 text-accent"
+/** A chip that is pressed. */
+export const chipPress =
+  "transition-[color,background-color,border-color,scale,opacity] duration-150 ease-snap hover:border-accent hover:bg-accent/15 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.97] disabled:opacity-50"
 
 /** The HUD's small button: the outline button at its smallest, in a brass hairline. `active` marks the chosen one of a set, and
  * `variant="primary"` the action a panel waits on. */

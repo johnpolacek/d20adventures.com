@@ -13,7 +13,7 @@ import { Presence, Swap } from "../presence"
 import { Ornament } from "../typography/ornament"
 import { dropCapSmall } from "../typography/styles"
 import { cn } from "../utils"
-import { eyebrow } from "./hud"
+import { eyebrow, well } from "./hud"
 
 // The container width, in px, from which the book lays out as a folio. The `@min-[640px]` classes below say the same.
 const WIDE = 640
@@ -317,7 +317,7 @@ export function LoreBook({ entries, compact = false }: { entries: readonly LoreE
       {locked.length > 0 && (
         <>
           {/* What is still to find, as one sealed line and a tally, never a list of blanks. */}
-          <div className={cn("px-3", visible.length > 0 && "mt-2 border-t border-foreground/10 pt-3")}>
+          <div className={cn("px-3", visible.length > 0 && "mt-2 border-t border-brass/20 pt-3")}>
             <p className="flex items-center gap-2 font-serif text-2xs text-muted-foreground/75 italic">
               <Lock size={11} className="shrink-0 opacity-70" />
               {category && unfound(category, locked.length)}
@@ -334,7 +334,7 @@ export function LoreBook({ entries, compact = false }: { entries: readonly LoreE
   return (
     <div ref={root} className="@container flex h-full min-h-0 w-full flex-1 flex-col">
       {/* Narrow, an open entry takes the whole page: its way back stands in for the categories and the search. */}
-      <div className={cn("flex shrink-0 flex-col gap-2.5 border-b border-foreground/15 px-5 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:gap-6 @min-[640px]:px-6", compact ? "gap-2 py-2" : "pt-3 pb-3", reading && "@max-[640px]:hidden")}>
+      <div className={cn("flex shrink-0 flex-col gap-2.5 border-b border-brass/20 px-5 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:gap-6 @min-[640px]:px-6", compact ? "gap-2 py-2" : "pt-3 pb-3", reading && "@max-[640px]:hidden")}>
         {/* Each category filters the one index below, so these are pressed buttons, not tabs with panels of their own. */}
         <div role="group" aria-label="Lore categories" className="-my-2.5 flex min-w-0 gap-4 overflow-x-auto py-2.5 [scrollbar-width:none]">
           {categories.map((c) => {
@@ -378,7 +378,7 @@ export function LoreBook({ entries, compact = false }: { entries: readonly LoreE
             aria-label="Search the lore book"
             autoComplete="off"
             spellCheck={false}
-            className="w-full min-w-0 rounded-hud border border-foreground/20 bg-black/35 py-1.5 pr-8 pl-8 font-serif text-xs text-foreground transition-colors duration-150 placeholder:text-muted-foreground/60 placeholder:italic focus:border-accent/60 focus:ring-2 focus:ring-accent/30 focus:outline-none"
+            className={cn(well, "w-full min-w-0 py-1.5 pr-8 pl-8 font-serif text-xs text-foreground placeholder:text-muted-foreground/60 placeholder:italic")}
           />
           <Presence show={searching} motion="fade" asChild>
             <Button
@@ -426,7 +426,7 @@ export function LoreBook({ entries, compact = false }: { entries: readonly LoreE
           )}
         >
           {!wide && reading && (
-            <div className="stage-grain sticky top-0 z-10 flex items-center gap-3 border-b border-foreground/10 bg-panel px-3 py-1.5">
+            <div className="stage-grain sticky top-0 z-10 flex items-center gap-3 border-b border-brass/20 bg-panel px-3 py-1.5">
               <Button variant="plain" type="button" onClick={back} className={cn(eyebrow, "relative inline-flex items-center gap-1 py-1 text-muted-foreground hover:text-accent", reach)}>
                 <ChevronLeft size={12} />
                 Back to the Index

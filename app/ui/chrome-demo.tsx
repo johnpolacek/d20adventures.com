@@ -3,9 +3,11 @@
 // The stage's frame for /ui: the parts in @d20/ui/stage/frame that every overlay of the game is built from, and the
 // surfaces and buttons in @d20/ui/stage/hud they sit on.
 
+import { Button } from "@d20/ui/button"
+import { Input } from "@d20/ui/input"
 import { Eye, Settings } from "@d20/ui/pen-icons"
 import { ArmorBadge, BrassRule, HealthBar, healthOf, PanelClose, Portrait, TurnDie } from "@d20/ui/stage/frame"
-import { dock, eyebrow, IconButton, JournalTrigger, panel, Pill } from "@d20/ui/stage/hud"
+import { chip, chipLit, chipPress, dock, eyebrow, IconButton, inset, JournalTrigger, panel, Pill, well } from "@d20/ui/stage/hud"
 import { WOUND_TONE } from "@d20/ui/stage/standing"
 import { tooltipClass } from "@d20/ui/tooltip"
 import { cn } from "@d20/ui/utils"
@@ -27,6 +29,7 @@ function Labelled({ name, children }: { name: string; children: ReactNode }) {
 export function ChromeDemo() {
   const [journal, setJournal] = useState(false)
   const [open, setOpen] = useState(true)
+  const [chosen, setChosen] = useState(false)
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="flex min-h-64 items-start">
@@ -41,6 +44,21 @@ export function ChromeDemo() {
               <Pill>Outline</Pill>
               <Pill active>Chosen</Pill>
               <Pill disabled>Disabled</Pill>
+            </div>
+            <div className={cn(inset, "mt-4 flex items-center justify-between gap-2 px-2.5 py-1.5")}>
+              <span className="font-serif text-xs text-foreground">Inset, a Row in a Panel</span>
+              <Pill>Equip</Pill>
+            </div>
+            <Input plain aria-label="A well" placeholder="Well, where the player writes" className={cn(well, "mt-2 w-full px-3 py-2 font-serif text-xs text-foreground placeholder:text-muted-foreground/60")} />
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 font-sans text-3xs">
+              <span className={cn(chip, "py-1 pr-2.5 pl-1.5")}>
+                <Portrait src={face("lyra")} name="Lyra Silvanus" className="h-5 w-4 p-px" />
+                Chip
+              </span>
+              <Button variant="plain" aria-pressed={chosen} onClick={() => setChosen((was) => !was)} className={cn(chip, chipPress, chosen && chipLit, "px-3 py-1")}>
+                Pressable
+              </Button>
+              <span className={cn(chip, chipLit, "px-3 py-1")}>Lit</span>
             </div>
           </section>
         ) : (

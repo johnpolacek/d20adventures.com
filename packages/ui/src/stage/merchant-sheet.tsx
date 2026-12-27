@@ -12,7 +12,7 @@ import { CoinsIcon, LockIcon, StoreIcon } from "../pen-icons"
 import { useEffect, useMemo, useState } from "react"
 import { cn, entrance, firstWord, type MotionProps } from "../utils"
 import { PanelClose } from "./frame"
-import { eyebrow, panel, Pill } from "./hud"
+import { eyebrow, inset, panel, Pill } from "./hud"
 
 export interface MerchantHero {
   id: string
@@ -103,7 +103,7 @@ export function MerchantSheet({
         <StoreIcon aria-hidden="true" className="size-4 text-accent" />
         <span className={eyebrow}>Merchant</span>
         {view.fixedPrice && (
-          <span className="inline-flex items-center gap-1 rounded-hud border border-foreground/20 bg-black/30 px-1.5 py-0.5 font-sans text-4xs uppercase tracking-label text-muted-foreground">
+          <span className={cn(inset, "inline-flex items-center gap-1 px-1.5 py-0.5 font-sans text-4xs uppercase tracking-label text-muted-foreground")}>
             <LockIcon aria-hidden="true" className="size-2.5" />
             Fixed Prices
           </span>
@@ -137,7 +137,7 @@ export function MerchantSheet({
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-hud border border-foreground/20 bg-black/25 px-3 py-2 text-xs">
+      <div className={cn(inset, "mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs")}>
         <div className="flex items-center gap-2">
           <CoinsIcon aria-hidden="true" className="size-3.5 text-accent" />
           <span className="font-serif tabular-nums text-foreground">Hero: {formatCopper(heroCopper)}</span>
@@ -189,7 +189,8 @@ export function MerchantSheet({
               <li
                 key={item.key}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-2",
+                  inset,
+                  "flex items-center justify-between gap-2 px-2.5 py-2",
                   soldOut && "opacity-50"
                 )}
               >
@@ -238,7 +239,7 @@ export function MerchantSheet({
               {sellables.map((entry) => (
                 <li
                   key={`${entry.source}:${entry.index}:${entry.name}`}
-                  className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-2"
+                  className={cn(inset, "flex items-center justify-between gap-2 px-2.5 py-2")}
                 >
                   <div className="min-w-0">
                     <div className="truncate font-serif text-xs text-foreground">

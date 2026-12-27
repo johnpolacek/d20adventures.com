@@ -109,7 +109,7 @@ export function TurnStrip({ turn, on, onShow, lens, onLens, compact = false }: {
                 aria-label={`Concentrating on ${turn.concentration}${on ? `, on ${on}` : ""}`}
                 onClick={onShow}
                 className={cn(
-                  "inline-flex min-w-0 items-center gap-1.5 rounded-full border border-primary-200/50 bg-primary-700/40 py-0.5 text-4xs text-primary-50 transition-[border-color,scale] duration-150 ease-snap hover:border-accent focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.97]",
+                  "inline-flex min-w-0 items-center gap-1.5 rounded-hud border border-primary-200/50 bg-primary-700/40 py-0.5 text-4xs text-primary-50 transition-[border-color,scale] duration-150 ease-snap hover:border-accent focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.97]",
                   compact ? "px-1.5" : "px-2"
                 )}
               >
@@ -133,7 +133,7 @@ export function MarkChip({ mark }: { mark: AwareMark }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-sans text-4xs font-medium tracking-wide whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-hud border px-1.5 py-px font-sans text-4xs font-medium tracking-wide whitespace-nowrap",
         mark.mine ? "border-accent/60 bg-accent/15 text-accent" : mark.kind === "spell" ? "border-primary-200/50 bg-primary-700/40 text-primary-50" : "border-roll-failure/50 bg-roll-failure/10 text-roll-failure"
       )}
     >

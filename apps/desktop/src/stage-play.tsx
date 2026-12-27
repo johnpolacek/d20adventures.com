@@ -54,7 +54,8 @@ import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
-import { IconButton, JournalTrigger, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
+import { Portrait } from "@d20/ui/stage/frame"
+import { IconButton, inset, JournalTrigger, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
@@ -3801,14 +3802,8 @@ export function StagePlay(props: {
                     const hero = latest?.characters.find((c) => c.id === entry.characterId)
                     const src = hero ? portrait(hero) : undefined
                     return (
-                      <div key={entry.characterId} className="flex gap-3 rounded-lg border border-white/10 bg-black/25 p-3">
-                        {src ? (
-                          <img src={src} alt="" className={`h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-white/15 ${entry.fallen ? "grayscale opacity-70" : ""}`} />
-                        ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-sm text-accent">
-                            {entry.name.slice(0, 1).toUpperCase()}
-                          </div>
-                        )}
+                      <div key={entry.characterId} className={`${inset} flex gap-3.5 p-3`}>
+                        <Portrait src={src} name={entry.name} dead={entry.fallen} className="h-[62px] w-[50px]" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             <span className="font-display text-sm">{entry.name}</span>

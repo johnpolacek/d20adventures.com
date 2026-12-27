@@ -695,7 +695,7 @@ export function LevelUp({
         )}
       </div>
 
-      <footer className="mt-4 border-t border-foreground/20 pt-3">
+      <footer className="mt-4 border-t border-brass/25 pt-3">
         <Presence show={Boolean(stopped) || left.length > 0} motion="fade" initial={false} asChild>
           <p className={cn("mb-2 font-serif text-2xs", stopped ? "text-roll-failure" : "text-foreground/70")} role={stopped ? "alert" : undefined}>
             {stopped ?? `Still to choose: ${left.join(", ")}.`}

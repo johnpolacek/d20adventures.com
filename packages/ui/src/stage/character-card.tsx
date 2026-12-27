@@ -16,7 +16,7 @@ import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, formatStatParts, onBrokenImage, type MotionProps } from "../utils"
 import { PanelClose } from "./frame"
-import { eyebrow, panel, Pill } from "./hud"
+import { eyebrow, inset, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
 import type { Order, OrderRow, ReactionId } from "./reaction-view"
@@ -205,7 +205,7 @@ export function CharacterCard({
 
 const stat = (label: string, value: string, tip?: string) => (
   <Tip label={tip}>
-    <span className="flex items-baseline gap-1.5 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
+    <span className={cn(inset, "flex items-baseline gap-1.5 px-2 py-1")}>
       <span className={cn(eyebrow, "text-muted-foreground")}>{label}</span>
       <span className="font-serif text-sm font-semibold tabular-nums text-foreground">{value}</span>
     </span>
@@ -314,7 +314,7 @@ function GearSection({
 
       {/* Equipped Armor & Shield */}
       <div className="space-y-1.5 text-xs">
-        <div className="flex items-start justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+        <div className={cn(inset, "flex items-start justify-between gap-2 px-2.5 py-1.5")}>
           <div className="min-w-0 [overflow-wrap:anywhere]">
             <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Armor</span>
             <span className="font-serif text-foreground">{gear.armor ? gear.armor.name : "Unarmored"}</span>
@@ -327,7 +327,7 @@ function GearSection({
         </div>
 
         {gear.shield && (
-          <div className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+          <div className={cn(inset, "flex items-center justify-between gap-2 px-2.5 py-1.5")}>
             <div className="min-w-0">
               <span className={cn(eyebrow, "mr-2 text-muted-foreground")}>Shield</span>
               <span className="font-serif text-foreground">Shield (+2 AC)</span>
@@ -342,7 +342,7 @@ function GearSection({
         {gear.weapons.length > 0 && (
           <ul className="space-y-1">
             {gear.weapons.map((weapon) => (
-              <li key={weapon.id} className="flex items-start justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+              <li key={weapon.id} className={cn(inset, "flex items-start justify-between gap-2 px-2.5 py-1.5")}>
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-baseline gap-x-1.5">
                     <span className="font-serif text-foreground">{weapon.name}</span>
@@ -370,7 +370,7 @@ function GearSection({
           <h4 className={cn(eyebrow, "mb-1.5 text-muted-foreground")}>Backpack</h4>
           <ul className="space-y-1 text-xs">
             {gear.pack.map((entry) => (
-              <li key={`${entry.index}:${entry.kind}:${entry.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+              <li key={`${entry.index}:${entry.kind}:${entry.id}`} className={cn(inset, "flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5")}>
                 <div className="min-w-0 flex-1 basis-32">
                   <Tip label={entry.name}>
                     <div className="truncate font-serif text-foreground">
@@ -433,13 +433,13 @@ function StandingRow({ standing: s, attitude, coinLabel, breakdown }: { standing
             {s.temporary ? stat("Temporary Hit Points", String(s.temporary)) : null}
             {stat("Armor Class", String(s.armorClass), formatStatParts(breakdown?.armorClass))}
             {coinLabel ? (
-              <span className="flex items-center gap-1 rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
+              <span className={cn(inset, "flex items-center gap-1 px-2 py-1")}>
                 <CoinsIcon aria-hidden="true" className="size-3 text-accent" />
                 <span className="font-serif text-sm font-semibold tabular-nums text-foreground">{coinLabel}</span>
               </span>
             ) : null}
             {s.inspired ? (
-              <span className="flex items-baseline rounded-hud border border-foreground/25 bg-black/30 px-2 py-1">
+              <span className={cn(inset, "flex items-baseline px-2 py-1")}>
                 <span className={cn(eyebrow, "text-foreground")}>Heroic Inspiration</span>
               </span>
             ) : null}

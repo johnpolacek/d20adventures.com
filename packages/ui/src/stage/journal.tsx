@@ -12,7 +12,7 @@ import { Ornament } from "../typography/ornament"
 import { dropCapSmall } from "../typography/styles"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
 import { PanelClose } from "./frame"
-import { eyebrow, Pill, panel, useJoined } from "./hud"
+import { eyebrow, Pill, panel, useJoined, well } from "./hud"
 import { LoreBook } from "./lore-book"
 import { QuestJournalView } from "./quest-journal"
 import { DeathSaveMarks, FeatureEntry, RollDetails } from "./roll-parts"
@@ -82,7 +82,7 @@ export function RollLine({ roll, className }: { roll: RollView; className?: stri
     </>
   )
   return (
-    <div className={cn("my-3 flex items-start gap-3 rounded-hud border border-l-2 border-foreground/15 bg-black/30 py-2 pr-3 pl-2", className)} style={{ borderLeftColor: tone }}>
+    <div className={cn("my-3 flex items-start gap-3 rounded-hud border border-l-2 border-brass/20 bg-black/30 py-2 pr-3 pl-2", className)} style={{ borderLeftColor: tone }}>
       <span className="sr-only">{rollSpeech(roll)}</span>
       <div className="flex shrink-0 gap-0.5">
         {dice.map((d, i) => (
@@ -158,7 +158,7 @@ function ChatBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
   }
   return (
     <form
-      className="flex gap-2 border-t border-foreground/20 px-5 py-3"
+      className="flex gap-2 border-t border-brass/25 px-5 py-3"
       onSubmit={(e) => {
         e.preventDefault()
         void send()
@@ -171,7 +171,7 @@ function ChatBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Say something"
         aria-label="Table chat message"
-        className="min-w-0 flex-1 rounded-hud border border-foreground/25 bg-black/35 px-3 py-2 font-serif text-xs text-foreground transition-colors duration-150 placeholder:text-muted-foreground/60 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/35"
+        className={cn(well, "min-w-0 flex-1 px-3 py-2 font-serif text-xs text-foreground placeholder:text-muted-foreground/60")}
       />
       <Pill type="submit" disabled={sending || !draft.trim()}>
         Send

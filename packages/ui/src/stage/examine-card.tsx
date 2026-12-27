@@ -213,7 +213,7 @@ function PrimaryOdds({ odds }: { odds: ExamineOdds }) {
 function OtherOdds({ odds }: { odds: ExamineOdds }) {
   const Icon = odds.kind === "save" ? Sparkles : Swords
   return (
-    <div aria-hidden="true" className="mt-2.5 flex items-baseline gap-2 border-t border-foreground/10 pt-2">
+    <div aria-hidden="true" className="mt-2.5 flex items-baseline gap-2 border-t border-brass/15 pt-2">
       <Icon aria-hidden="true" className="size-3 shrink-0 self-center text-muted-foreground" />
       <span className="truncate font-serif text-xs text-foreground">{odds.name}</span>
       <span className="truncate font-mono text-4xs text-muted-foreground">{odds.barred ?? mathOf(odds)}</span>

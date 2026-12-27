@@ -300,7 +300,7 @@ export function SummonCommandBar({
           </div>
 
           {panelOpen === "attack" && (
-            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-foreground/10 pt-2">
+            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-brass/15 pt-2">
               {readyAttacks.flatMap((attack) =>
                 attack.targets.map((target) => (
                   <Pill
@@ -328,7 +328,7 @@ export function SummonCommandBar({
           )}
 
           {panelOpen === "help" && (
-            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-foreground/10 pt-2">
+            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-brass/15 pt-2">
               {options.help.map((h) => (
                 <Pill
                   key={`${h.kind}:${h.targetId}:${h.skill ?? ""}`}
@@ -345,7 +345,7 @@ export function SummonCommandBar({
           )}
 
           {panelOpen === "move" && (
-            <div className="mt-2 space-y-1.5 border-t border-foreground/10 pt-2">
+            <div className="mt-2 space-y-1.5 border-t border-brass/15 pt-2">
               <div className="flex items-center gap-1.5">
                 <span className={cn(eyebrow, "text-4xs")}>Pace</span>
                 {(["move", "dash", "disengage"] as const).map((mode) => (

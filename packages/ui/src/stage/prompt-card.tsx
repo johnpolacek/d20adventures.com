@@ -19,7 +19,7 @@ import { alwaysMisses, AUTO_KEEP_WAIT, bardicAfterMiss, cardAsk, cardRollTitle, 
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
 import { Portrait } from "./frame"
-import { Chevron, dock, eyebrow, panel, Pill } from "./hud"
+import { Chevron, chip, chipLit, chipPress, dock, eyebrow, panel, Pill } from "./hud"
 import type { RollPace } from "./roll-pace"
 import { contestReducer, initialContestPhase, type SingleDieState } from "./roll-phase"
 import { RollResult } from "./roll-result"
@@ -448,7 +448,7 @@ function SingleRoll({
                   disabled={assisting !== null}
                   onClick={() => void toggleAssist(assist.id, true)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full border border-accent/70 bg-accent/15 font-sans tracking-wide text-accent transition-[background-color,border-color,opacity] duration-150 hover:bg-accent/25 disabled:opacity-50",
+                    chip, chipLit, chipPress, "gap-1 font-sans tracking-wide hover:bg-accent/25",
                     compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
                   )}
                 >
@@ -460,7 +460,7 @@ function SingleRoll({
               <span
                 key={assist.id}
                 className={cn(
-                  "inline-flex items-center rounded-full border border-accent/60 bg-accent/15 font-sans tracking-wide text-accent",
+                  chip, chipLit, "font-sans tracking-wide",
                   compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
                 )}
               >
@@ -476,7 +476,7 @@ function SingleRoll({
                 disabled={assisting !== null}
                 onClick={() => void toggleAssist(assist.id)}
                 className={cn(
-                  "rounded-full border border-foreground/20 bg-black/45 font-sans tracking-wide text-foreground/90 transition-[color,background-color,border-color,scale,opacity] duration-150 ease-snap hover:border-accent hover:bg-accent/10 hover:text-accent active:scale-[0.97] disabled:opacity-50",
+                  chip, chipPress, "font-sans tracking-wide",
                   compact ? "px-2.5 py-0.5 text-4xs" : "px-3 py-1 text-3xs"
                 )}
               >

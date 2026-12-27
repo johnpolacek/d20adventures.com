@@ -15,7 +15,7 @@ import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
 import { PanelClose } from "./frame"
-import { eyebrow, Pill, panel } from "./hud"
+import { eyebrow, inset, Pill, panel, well } from "./hud"
 
 export type FeedbackStart = { kind: FeedbackDraft["kind"]; rating?: number; attachDiagnostics?: boolean }
 
@@ -41,8 +41,7 @@ export function FeedbackButton({ active, onClick }: { active: boolean; visible?:
 
 const NO_FILES: File[] = []
 
-const field =
-  "w-full resize-none rounded-hud border border-foreground/25 bg-black/40 px-3 py-2 font-serif text-sm leading-snug text-foreground transition-colors duration-150 placeholder:text-foreground/35 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/35"
+const field = cn(well, "w-full resize-none px-3 py-2 font-serif text-sm leading-snug text-foreground placeholder:text-foreground/35")
 
 function Stars({ value, onChange, size = "size-6" }: { value: number; onChange: (rating: number) => void; size?: string }) {
   const [hover, setHover] = useState(0)
@@ -69,7 +68,7 @@ function Stars({ value, onChange, size = "size-6" }: { value: number; onChange: 
 /** The rating row on an adventure's closing panel. A star opens the feedback panel with that rating. */
 export function EndingRating({ sent, onRate }: { sent: boolean; onRate: (rating: number) => void }) {
   return (
-    <div className="mt-5 border-t border-foreground/15 pt-4">
+    <div className="mt-5 border-t border-brass/20 pt-4">
       <div className={eyebrow}>{sent ? "Thank You" : "How Was It?"}</div>
       <Swap id={sent ? "sent" : "ask"}>
         {sent ? <p className="mt-2 font-serif text-sm text-foreground/75">Your feedback was sent.</p> : <div className="mt-2">{<Stars value={0} onChange={onRate} />}</div>}
@@ -229,13 +228,13 @@ export function FeedbackPanel({
                 <ul className="flex flex-wrap gap-2">
                   {shots.map((shot) => (
                     <li key={shot.url} className="enter-pop relative">
-                      <img src={shot.url} alt={shot.file.name} className="h-16 w-24 rounded-hud border border-foreground/25 object-cover" />
+                      <img src={shot.url} alt={shot.file.name} className="h-16 w-24 rounded-hud border border-brass/40 object-cover" />
                       <Button
                         variant="plain"
                         type="button"
                         aria-label={`Remove ${shot.file.name}`}
                         onClick={() => remove(shot.url)}
-                        className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-foreground/40 bg-panel text-foreground transition-[border-color,scale] duration-150 ease-snap hover:border-accent active:scale-90"
+                        className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-brass/50 bg-panel text-foreground transition-[border-color,scale] duration-150 ease-snap hover:border-accent active:scale-90"
                       >
                         <X className="size-3" />
                       </Button>
@@ -244,7 +243,7 @@ export function FeedbackPanel({
                 </ul>
               )}
               {diagnosticsSummary && (
-                <div className="flex items-start justify-between gap-3 rounded-hud border border-foreground/15 bg-black/35 px-3 py-2">
+                <div className={cn(inset, "flex items-start justify-between gap-3 px-3 py-2")}>
                   <div className="min-w-0">
                     <p id="feedback-diag-label" className="font-sans text-xs font-medium text-foreground/90">
                       Attach sanitized diagnostics ({diagnosticsSummary.count})

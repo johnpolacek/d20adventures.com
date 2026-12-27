@@ -36,9 +36,9 @@ Pick the surface that matches what the page is doing. Never mix their palettes o
 
 Every overlay on the stage is one kit. Build from it and do not restyle a border, a portrait or a close button by hand. `/ui` shows it under Stage Chrome.
 
-- **Surfaces (`@d20/ui/stage/hud`):** `panel` for a card, drawer or modal: black paper, brass hairline, a gem at each corner. `dock` for a bar across the stage. `seal` for a round button. A panel brings its own shadow, so add no `shadow-*` to it.
+- **Surfaces (`@d20/ui/stage/hud`):** `panel` for a card, drawer or modal: black paper, brass hairline, a gem at each corner. `dock` for a bar across the stage. `seal` for a round button. Within a panel, `inset` is a row or a group, `well` is where the player writes, and `chip` is a small tag (`chipLit` when chosen, `chipPress` when it is a button). A panel brings its own shadow, so add no `shadow-*` to it.
 - **Parts (`@d20/ui/stage/frame`):** `Portrait` (`lit` for whose turn it is, `foe`, `dead`), `HealthBar`, `ArmorBadge`, `TurnDie`, `BrassRule` and `PanelClose`. A face on the stage is an upright `Portrait`, never a circle.
-- **Lines:** `border-brass` at 25% to 60%, `brass-rule` for a line that tapers at both ends and `brass-rule-start` for one that leaves a heading. `text-brass-pale` is a name set in the frame, and `umber` is the dark seat under brass.
+- **Lines:** `border-brass` at 25% to 60%, `brass-rule` for a line that tapers at both ends and `brass-rule-start` for one that leaves a heading. Never a grey or white hairline. `text-brass-pale` is a name set in the frame, and `umber` is the dark seat under brass.
 - **Room:** The frame is all background and shadow. It adds no element, moves nothing on hover, and leaves the middle of the picture clear.
 
 ---

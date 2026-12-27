@@ -9,14 +9,12 @@ import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, staggered } from "../utils"
 import { Portrait } from "./frame"
-import { Pill } from "./hud"
+import { chip, chipLit, chipPress, Pill, well } from "./hud"
 import type { CardCharacter, CardListenable, CardMode, PromptCardProps, RecentLine } from "./prompt-card"
 import { standingWords } from "./standing"
 
 // A brass line down the left of a column, fading at both ends.
 const divider = "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-linear-to-b before:from-transparent before:via-brass/55 before:to-transparent"
-// Where the player writes: sunk into the dock.
-const well = "rounded-hud border border-brass/40 bg-black/60 shadow-[inset_0_2px_16px_#0009,0_1px_0_#f3d6a614]"
 
 function Heading({ children }: { children: ReactNode }) {
   return (
@@ -425,9 +423,7 @@ export function ActionDock({
               const summary = [v.stanceLabel, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
               const content = (
                 <>
-                  {v.voterPortrait && (
-                    <img src={v.voterPortrait} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-                  )}
+                  <Portrait src={v.voterPortrait} name={v.voterName} className="h-5 w-4 p-px" initialsClass="text-4xs" />
                   <span className="shrink-0 font-sans text-4xs font-medium tracking-wide text-accent uppercase">{first}</span>
                   {summary && <span className="truncate font-sans text-4xs text-foreground/80">{summary}</span>}
                   {v.nudge && <span className="truncate font-serif text-2xs text-foreground italic">“{v.nudge}”</span>}
@@ -440,7 +436,7 @@ export function ActionDock({
                       variant="plain"
                       type="button"
                       onClick={() => choose(v.nudge!)}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 py-0.5 pr-2.5 pl-1 text-left transition-[border-color,background-color,scale] duration-150 ease-snap hover:border-accent hover:bg-accent/20 active:scale-[0.98]"
+                      className={cn(chip, chipPress, "border-accent/40 bg-accent/10 py-1 pr-2.5 pl-1.5 text-left")}
                     >
                       {content}
                     </Button>
@@ -450,7 +446,7 @@ export function ActionDock({
               return (
                 <span
                   key={v.voterHeroId}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/20 bg-black/45 py-0.5 pr-2.5 pl-1"
+                  className={cn(chip, "py-1 pr-2.5 pl-1.5")}
                 >
                   {content}
                 </span>
@@ -460,7 +456,7 @@ export function ActionDock({
         )}
         {target && (
           <div className={cn("flex items-center justify-start", compact ? "mb-1" : "mb-2")}>
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/45 bg-accent/12 py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide text-accent shadow-[0_2px_10px_#0006]">
+            <span className={cn(chip, chipLit, "py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide")}>
               {target.kind === "exit" ? (
                 <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
               ) : target.kind === "npc" ? (
@@ -480,7 +476,7 @@ export function ActionDock({
                     onClearTarget()
                     box.current?.focus()
                   }}
-                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
+                  className="grid h-4 w-4 shrink-0 place-items-center rounded-hud text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </Button>
@@ -649,7 +645,7 @@ export function ActionDock({
                     >
                       <span className="line-clamp-2 flex-1 [overflow-wrap:anywhere]">{s.label}</span>
                       {supporters.length > 0 && (
-                        <span className="rounded-full border border-accent/45 bg-accent/15 px-1.5 text-3xs text-accent">{supporters.length}</span>
+                        <span className={cn(chip, chipLit, "shrink-0 px-1.5 text-3xs tabular-nums")}>{supporters.length}</span>
                       )}
                       <ChevronRight className="size-3 shrink-0 text-brass" />
                     </Button>

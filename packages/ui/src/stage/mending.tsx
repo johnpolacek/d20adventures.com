@@ -1,7 +1,10 @@
 "use client"
 
 import { audio, play, preload, thump, whoosh } from "../sound/engine"
-import { initials } from "../utils"
+import { cn } from "../utils"
+import { Portrait } from "./frame"
+import { panel } from "./hud"
+import { WOUND_TONE } from "./standing"
 
 const cloth = [1, 2, 3].map(i => `/stage/sounds/fx/cloth-soft-${i}.mp3`)
 export const prepareLinen = () => preload(cloth)
@@ -46,20 +49,21 @@ export function Mending({ people, label, detail, inOrder, finished }: {
       style={{ top: inOrder ? "min(24%, 10rem)" : "max(0.9rem, 3%)", left: inOrder ? "50%" : "max(40%, min(50%, 21rem))" }}>
       {!inOrder && <div className="flex gap-2">
         {people.map((p, i) => (
-          <div key={i} className="relative h-16 w-14 overflow-hidden rounded-sm border border-accent bg-background text-accent shadow-lg max-sm:h-12 max-sm:w-10">
-            {p.image ? <img src={p.image} alt={p.name} className="h-full w-full object-cover object-top" /> : initials(p.name)}
+          <Portrait key={i} src={p.image} name={p.name} lit className="h-[72px] w-14 max-sm:h-14 max-sm:w-11">
+            <span className="sr-only">{p.name}</span>
             <Linen count={p.wraps} />
-            <div className="absolute inset-x-0 bottom-0 bg-background/90 font-sans text-xs tabular-nums text-foreground">
+            <span className="absolute inset-x-0 bottom-0 block bg-background/90 font-sans text-xs tabular-nums text-foreground">
               {!p.current ? finished ? "Stable" : "Dying" : p.current + (p.max ? "/" + p.max : " HP")}
-              <div className="relative h-1 bg-black">
-                {p.max && [0, 1].map(layer => <div key={layer} className="absolute inset-0 origin-left motion-safe:transition-transform"
-                  style={{ transform: `scaleX(${p.current / p.max!})`, transitionDuration: layer ? "850ms" : "240ms", background: layer ? "#86b97e" : "#ffedbf" }} />)}
-              </div>
-            </div>
-          </div>
+              {/* The gain shows pale at once and fills in behind it, which a HealthBar does not do. */}
+              <span className="relative block h-1 bg-background">
+                {p.max && [0, 1].map(layer => <span key={layer} className="absolute inset-0 origin-left motion-safe:transition-transform"
+                  style={{ transform: `scaleX(${p.current / p.max!})`, transitionDuration: layer ? "850ms" : "240ms", background: layer ? WOUND_TONE.Unhurt : "var(--color-accent-soft)" }} />)}
+              </span>
+            </span>
+          </Portrait>
         ))}
       </div>}
-      <output aria-live="polite" className="max-w-[75vw] rounded-sm bg-background/90 px-3 py-1.5 shadow-lg">
+      <output aria-live="polite" className={cn(panel, "max-w-[75vw] px-6 py-2")}>
         <span className="block font-display text-sm text-accent">{label}</span>
         <span className="block font-sans text-xs text-foreground">{detail}</span>
       </output>

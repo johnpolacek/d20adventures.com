@@ -219,7 +219,7 @@ export function QuestJournalView({ quests }: { quests: QuestJournal }) {
             {standings.map((s) => {
               const r = rise(`standing:${s.id}`)
               return (
-                <li key={s.id} className={cn("border-t border-foreground/10 py-2.5 first:border-t-0 first:pt-0", r.className)} style={r.style}>
+                <li key={s.id} className={cn("border-t border-brass/15 py-2.5 first:border-t-0 first:pt-0", r.className)} style={r.style}>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className={cn("min-w-0 truncate font-display text-sm", INK)}>{s.name}</span>
                     <span className="shrink-0 font-sans text-4xs font-medium tracking-label uppercase" style={{ color: FACTION_TIER_TONE[s.tier] }}>
@@ -243,7 +243,7 @@ export function QuestJournalView({ quests }: { quests: QuestJournal }) {
               const r = rise(`companion:${c.id}`)
               const tier = APPROVAL_TO_TIER[c.band]
               return (
-                <li key={c.id} className={cn("border-t border-foreground/10 py-2.5 first:border-t-0 first:pt-0", r.className)} style={r.style}>
+                <li key={c.id} className={cn("border-t border-brass/15 py-2.5 first:border-t-0 first:pt-0", r.className)} style={r.style}>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className={cn("min-w-0 truncate font-display text-sm", INK)}>
                       {c.name}

@@ -10,7 +10,7 @@ import type { OwnedItem } from "@d20/gm-core/sheet/sheet"
 import { CoinsIcon } from "../pen-icons"
 import { useEffect, useState } from "react"
 import { cn, firstWord } from "../utils"
-import { eyebrow, Pill } from "./hud"
+import { eyebrow, inset, Pill } from "./hud"
 
 export interface PartyPackHero {
   id: string
@@ -73,7 +73,7 @@ export function PartyPackContents({
       )}
 
       {/* Shared Coin */}
-      <div className="mb-4 rounded-hud border border-foreground/20 bg-black/25 p-3">
+      <div className={cn(inset, "mb-4 p-3")}>
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5">
             <CoinsIcon aria-hidden="true" className="size-3.5 text-accent" />
@@ -124,7 +124,7 @@ export function PartyPackContents({
               const label = itemName(owned)
               const count = owned.count ?? 1
               return (
-                <li key={`${index}:${owned.id}:${owned.variant ?? ""}:${owned.base ?? ""}`} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <li key={`${index}:${owned.id}:${owned.variant ?? ""}:${owned.base ?? ""}`} className={cn(inset, "flex items-center justify-between gap-2 px-2.5 py-1.5")}>
                   <span className="min-w-0 font-serif text-xs text-foreground [overflow-wrap:anywhere]">
                     {label}
                     {count > 1 && <span className="tabular-nums text-muted-foreground"> ×{count}</span>}
@@ -151,7 +151,7 @@ export function PartyPackContents({
             {normalized.gear.map((entry, index) => {
               const count = packEntryCount(entry)
               return (
-                <li key={`${index}:${entry.kind}:${entry.id}`} className="flex items-center justify-between gap-2 rounded-hud border border-foreground/15 bg-black/20 px-2.5 py-1.5">
+                <li key={`${index}:${entry.kind}:${entry.id}`} className={cn(inset, "flex items-center justify-between gap-2 px-2.5 py-1.5")}>
                   <div className="min-w-0">
                     <div className="truncate font-serif text-xs text-foreground">
                       {packEntryName(entry)}
