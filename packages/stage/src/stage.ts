@@ -20,6 +20,7 @@ import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
 import type { FigureCondition } from "./figures/conditions"
+import { FINISH_HOLD, HIT_STOP, isFinish } from "./figures/contact"
 import { Crowd } from "./figures/crowd"
 import { crowdLimits } from "./figures/crowd-figures"
 import type { Pace } from "./figures/gaits"
@@ -238,8 +239,8 @@ const KNEEL_LOW = 0.76
 const DRIFT_SECONDS = 7
 const DRIFT_PUSH = 0.03
 // A blow that lands holds the figures and the effects all but still for an instant, so it reads as weight. Seconds,
-// from the take's shake: a plain hit about 0.05, a crit 0.08. The camera's jolt plays on through it. After Brushwild
-// (kevintngo/procedural-rpg, MIT).
+// from the take's shake: a plain hit about 0.05. The camera's jolt plays on through it. A heavy blow or a crit stops only the figures it
+// touches instead (HIT_STOP). After Brushwild (kevintngo/procedural-rpg, MIT).
 const HOLD = { base: 0.02, per: 0.06, max: 0.12, rate: 0.06 }
 // The slow beat after a Critical Hit's blow: the figures and effects play at `rate`, easing back to the pace of things
 // over the last `ease` seconds. Never longer than `max`.
@@ -525,7 +526,10 @@ export class Stage {
   >()
   // The take's dutch tilt now (radians), an impact waiting for the next blow to land, and the jolts playing.
   private roll = 0
-  private waiting: (Impact & { until: number }) | null = null
+  // `local` when the blow stops the figures it touches on its own (HIT_STOP), and not everything.
+  private waiting: (Impact & { until: number; local?: boolean }) | null = null
+  // The element of the blow being told of now, for whoever it fells (setDown).
+  private blow?: Element
   private jolts: { shake: number; punch: number; at: number; seed: number }[] = []
   // Stage-clocked timers: cameraTimers tick with dt (hit-stop never stops the camera), effectTimers tick with held dt
   // alongside Effects and Models (figure windups and hand-prop waits), and both pause when the stage is suspended.
@@ -1689,7 +1693,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (!w || this.shared.time.value >= w.until) return
     this.waiting = null
     this.jolt(w.shake, w.punch ?? 0)
-    this.hold(HOLD.base + HOLD.per * w.shake)
+    if (!w.local) this.hold(HOLD.base + HOLD.per * w.shake)
     if (w.slow && this.motion) this.slow = Math.min(w.slow, SLOW.max)
   }
   // Holds the figures and effects for a blow (HOLD). Holds do not add up: the longest asked for wins.
@@ -2374,10 +2378,18 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const p = this.point(lands)
       c.ry = Math.atan2(c.x - p.x, c.z - p.z)
     }
+    const falls = down && !instant && this.motion && !this.standees.down.has(id)
+    const finish = falls && isFinish(this.blow) ? this.blow : undefined
+    if (finish) void this.effects.killingBlow(this.chest(id), finish)
     // Nobody is seen to fall: they are down when the picture comes back. A 3D figure has a fall of its own, and is seen.
     if (PEOPLE_STILL && this.motion && !instant && down !== this.standees.down.has(id) && !this.models.active(id))
       return void this.curtain.dip().then((ok) => ok && this.standees.lay(id, down, true))
-    if (down && !instant && this.motion && !this.standees.down.has(id)) this.body(id, "fall")
+    if (!down || instant) this.models.holds.release(id)
+    if (finish) this.models.holds.finish(id, finish)
+    const wait = finish ? FINISH_HOLD[finish] : 0
+    // Heard as the body goes, once the element lets it.
+    if (falls && wait) void this.effectTimers.wait(wait).then((ok) => ok && this.isDown(id) && this.body(id, "fall"))
+    else if (falls) this.body(id, "fall")
     this.standees.lay(id, down, instant)
     if (instant) this.models.settle(id)
   }
@@ -2942,7 +2954,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.standees.update(held, this.camera)
     if (this.groundMarks) updateGroundMarks(this.groundMarks, this.motion ? this.shared.time.value : 0)
     this.rescue?.restore()
-    this.models.update(held, this.motion, this.camera)
+    this.models.update(held, this.motion, this.camera, dt)
     this.mending?.(Math.min(raw, 0.25))
     this.burn(held)
     this.effects.staffLights.update(held, this.motion, this.staffFocus, this.storyLights)
@@ -3472,6 +3484,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       : item === "sling" || (!item && move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
+    const stop = miss ? 0 : crit ? HIT_STOP.crit : weapon === "heavy" ? HIT_STOP.heavy : 0
+    if (stop && this.waiting) this.waiting.local = true
+    // Whoever the host lays down as it hears of the blow falls to this element.
+    const tell = (id: string) => {
+      this.blow = element
+      try {
+        onContact?.(id)
+      } finally {
+        this.blow = undefined
+      }
+    }
     let deflection: Promise<unknown> | undefined
     const contact = (end: EffectEnd) => {
       if (miss && blocked) {
@@ -3484,7 +3507,6 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         this.combatCamera.follow(end.at, crit ? "crit" : "blast")
         if (crit && !this.waiting) {
           this.jolt(0.38, 0.34)
-          this.hold(0.075)
           this.slow = Math.min(0.36, SLOW.max)
         }
       }
@@ -3492,11 +3514,12 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         onMiss?.()
         return
       }
-      if (end.id) onContact?.(end.id)
+      if (stop) for (const id of new Set([from, end.id, ...(victims ?? [])])) if (id) this.models.holds.stop(id, stop)
+      if (end.id) tell(end.id)
       for (const id of victims ?? []) {
         if (id === end.id || !this.isOnStage(id)) continue
         this.hit(id, effectColor(element), 0.85)
-        onContact?.(id)
+        tell(id)
       }
       if (victims?.length) this.landed()
     }
@@ -3642,6 +3665,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effectGen++
     this.effectTimers.clear()
     this.reeling.clear()
+    this.models.holds.clear()
     this.slow = this.stop = 0
     this.combatCamera.clear()
     this.jolts.length = 0

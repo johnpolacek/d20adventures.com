@@ -31,6 +31,7 @@ import { reachArm } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { swingToward } from "../traversal-motion"
+import { ContactHolds } from "./contact"
 import type { MoveKind } from "./uses"
 
 // A cast member as a rigged, animated glTF figure in place of their standee (the `figures` flag, one figure so far: an
@@ -251,6 +252,8 @@ export class Models {
   private pendingConditions = new Map<string, readonly FigureCondition[]>()
   items = new Map<string, Model>()
   private hits = new Map<string, { color: THREE.Color; strength: number; t: number }>()
+  // Hit-stop, and the moment a figure felled by an element stands before it falls.
+  readonly holds = new ContactHolds()
   // Figures held in the light (`spotlit`): what their colours are multiplied by, and those let go, to be put back once.
   private gains = new Map<string, THREE.Color>()
   private released = new Set<string>()
@@ -1021,9 +1024,10 @@ export class Models {
     }
   }
   // With motion off the figure holds its pose, and a fall or a rise is put at its end. A flash still fades.
-  update(dt: number, motion: boolean, camera: THREE.Camera) {
+  // `real` is the frame before any slow motion, which a hit-stop is measured in.
+  update(elapsed: number, motion: boolean, camera: THREE.Camera, real = elapsed) {
+    if (!motion) this.holds.clear()
     if (!this.on) return
-    const step = motion ? dt : 0
     camera.updateMatrixWorld()
     const view = camera.matrixWorldInverse.elements
     for (const m of this.items.values()) {
@@ -1045,7 +1049,11 @@ export class Models {
         }
       }
       const c = m.cast
-      const down = this.standees.down.has(c.id)
+      const own = this.holds.pace(c.id, elapsed, real)
+      const dt = own.dt
+      const step = motion ? dt : 0
+      // Down by the rules at once. Its body keeps its feet until the finish lets it go.
+      const down = this.standees.down.has(c.id) && !own.finish
       if (m.tool && (down || !motion)) this.tool(c.id, null)
       m.tool?.before()
       const length = m.fall?.getClip().duration ?? 1
@@ -1214,6 +1222,11 @@ export class Models {
       }
       if (c.back) m.root.position.set(c.x - Math.sin(m.yaw) * c.back, (c.y ?? 0) + m.lift, c.z - Math.cos(m.yaw) * c.back)
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
+      if (own.finish === "lightning") {
+        m.root.position.x += Math.sin(own.left * 190) * 0.025
+        m.root.position.z += Math.sin(own.left * 233) * 0.025
+        m.root.rotation.z = Math.sin(own.left * 211) * 0.045
+      }
       if (m.gaze) {
         const g = this.gazes.get(c.id)
         // Only layer conversational head/neck gaze when unarmed and calm (standing or seated),

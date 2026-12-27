@@ -1,5 +1,7 @@
 import { FIREBALL_RADIUS } from "./fireball"
+import { FINISH_HOLD, type Finish } from "./figures/contact"
 import { implementModel, isImplement } from "./figures/tools"
+import { createScorchMark, disposeGroundMarks } from "./ground-marks"
 import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import type { AftermathSpec } from "./lasting-magic"
@@ -2012,6 +2014,91 @@ export class Effects {
     }
     const sparks = weaponTrace("block", from, at)
     return this.add(0.46, [sparks.mesh], t => sparks.update(t))
+  }
+
+  // An element's last word on someone it fells, over whatever the blow itself showed (Stage.setDown). Embers and char at
+  // once for fire. Frost shatters off them as its hold on the figure ends, and lightning crawls over them for as long as
+  // it has them (FINISH_HOLD).
+  killingBlow(at: EffectEnd, element: Finish) {
+    const pal = paletteOf(element)
+    const { x, z } = at.at
+    const floor = this.ground(at)
+    const tall = at.height ?? 1.8
+    const hold = FINISH_HOLD[element]
+    const root = new THREE.Group()
+    root.name = `finish:${element}`
+    const disposers: (() => void)[] = []
+    const seeds: ParticleSeed[] = []
+    const count = scaleCount(element === "fire" ? 46 : 26, this.tier, 10)
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2
+      const out = rng(0.1, 0.3)
+      const from = { x: x + Math.cos(a) * out, y: floor + tall * rng(0.12, 0.92), z: z + Math.sin(a) * out }
+      const push = (speed: number, vy: number) => ({ vx: Math.cos(a) * speed, vy, vz: Math.sin(a) * speed })
+      if (element === "fire") {
+        const flame = i % 4 === 0
+        seeds.push({ ...from, ...push(rng(0.4, flame ? 0.9 : 2.4), rng(1.1, flame ? 2 : 3.6)), birth: rng(0, 0.16), life: flame ? rng(0.25, 0.45) : rng(0.6, 1.4),
+          size0: flame ? rng(0.18, 0.3) : rng(0.012, 0.03), size1: flame ? 0.05 : 0.005, spin: 0.035, kind: flame ? 0 : 1 })
+      } else if (element === "frost") {
+        const mist = i % 3 === 0
+        seeds.push({ ...from, ...push(rng(0.4, mist ? 0.9 : 2), rng(-0.1, 0.8)), birth: hold + rng(0, 0.05), life: rng(0.4, 0.8),
+          size0: mist ? 0.16 : rng(0.05, 0.1), size1: mist ? rng(0.4, 0.62) : 0.012, kind: mist ? 4 : 2 })
+      } else {
+        seeds.push({ ...from, ...push(rng(1, 3.2), rng(0.2, 2)), birth: rng(0, hold), life: rng(0.14, 0.34), size0: rng(0.018, 0.034), size1: 0.006, spin: 0.03, kind: 1 })
+      }
+    }
+    const cloud = createParticleCloud(seeds, pal, { ...this.physics(at), gravity: element === "fire" ? -0.5 : 3.5, drag: 1.6, curl: 0.3, emissive: 2.2, useFireRamp: element === "fire" })
+    root.add(cloud.mesh)
+    disposers.push(() => cloud.dispose())
+
+    const scorch = element === "fire" ? createScorchMark({ x, z, y: floor }, 0.36 + tall * 0.2) : null
+    if (scorch) {
+      root.add(scorch.group)
+      disposers.push(() => disposeGroundMarks(scorch.group))
+    }
+    const shards = element === "frost" ? createShardBurst(
+      Array.from({ length: Math.max(10, Math.round(26 * tierBudget(this.tier).shards)) }, () => {
+        const a = Math.random() * Math.PI * 2
+        const speed = rng(0.9, 3)
+        return { x: x + Math.cos(a) * 0.2, y: floor + tall * rng(0.1, 0.95), z: z + Math.sin(a) * 0.2, birth: hold,
+          vx: Math.cos(a) * speed, vy: rng(0.4, 2.6), vz: Math.sin(a) * speed, life: rng(0.55, 0.9), size: rng(0.07, 0.17) }
+      }), pal, { ...this.physics(at), gravity: 7 }) : null
+    if (shards) {
+      root.add(shards.mesh)
+      disposers.push(() => shards.dispose())
+    }
+    const arcs = element === "lightning" ? [0, 1].map(() => createLightningBolt(pal, { branches: 2, subBranches: 1 })) : []
+    for (const arc of arcs) {
+      root.add(arc.mesh)
+      disposers.push(() => arc.dispose())
+    }
+    const a = new THREE.Vector3()
+    const b = new THREE.Vector3()
+    const seed = Math.random() * 100
+    let leap = -1
+    let burst = false
+    const D = { fire: 2.4, frost: hold + 0.95, lightning: hold + 0.36 }[element]
+    return this.add(D, [root], (t) => {
+      const s = t * D
+      cloud.update(s, { viewportH: this.viewportH })
+      shards?.update(s)
+      scorch?.update(fade(t, 0.05, 0.6))
+      if (!burst && s >= (element === "frost" ? hold : 0)) {
+        burst = true
+        this.burstLight(at.at, element, { color: pal.light, scale: 0.7, duration: 0.4 })
+      }
+      const step = Math.floor(s / 0.05)
+      if (step === leap) return
+      leap = step
+      arcs.forEach((arc, i) => {
+        arc.mesh.visible = s < hold
+        // Down one flank from a shoulder to the ground, outside the body, somewhere new at each leap.
+        const turn = seed + step * 2.4 + i * Math.PI
+        a.set(x + Math.cos(turn) * 0.3, floor + tall * 0.94, z + Math.sin(turn) * 0.3)
+        b.set(x + Math.cos(turn + 0.7) * 0.46, floor + 0.05, z + Math.sin(turn + 0.7) * 0.46)
+        arc.set({ a, b, reveal: 1, intensity: 1.7, width: 0.02, jag: 0.2, seed: seed + step * 13.7 + i, branchSeed: seed + step * 7.1, viewportH: this.viewportH })
+      })
+    }, () => disposers.forEach((free) => free()))
   }
 
   // Sweeping tapered blade slash (adapted from The Lost Storm effect-shapes.ts slashMesh, MIT).

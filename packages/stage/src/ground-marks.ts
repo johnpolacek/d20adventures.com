@@ -435,6 +435,43 @@ export function updateGroundMarks(group: THREE.Group, time: number) {
   }
 }
 
+/**
+ * The char fire leaves under someone it fells: ragged discs laid over each other in one mesh, so it darkens softly to
+ * the middle. It shares the plain marks' material, so it compiles no shader of its own. Free it with `disposeGroundMarks`.
+ */
+export function createScorchMark(at: GroundPoint, radius: number) {
+  const discs = 10
+  const around = 40
+  const turn = Math.random() * Math.PI * 2
+  const positions: number[] = []
+  const indices: number[] = []
+  for (let d = 0; d < discs; d++) {
+    const center = positions.length / 3
+    positions.push(0, 0, 0)
+    for (let i = 0; i < around; i++) {
+      const a = (i / around) * Math.PI * 2
+      const ragged = 1 + 0.08 * Math.sin(a * 3 + turn) + 0.06 * Math.sin(a * 7 + turn * 2) + 0.05 * Math.sin(a * 13 + d * 0.7)
+      const r = radius * (1 - (d / discs) * 0.72) * ragged
+      positions.push(Math.cos(a) * r, Math.sin(a) * r, 0)
+      indices.push(center, center + 1 + i, center + 1 + ((i + 1) % around))
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3))
+  geo.setIndex(indices)
+  const mat = material("#120b08", 0)
+  const mesh = flat(new THREE.Mesh(geo, mat), at)
+  const group = new THREE.Group()
+  group.name = "scorch"
+  group.add(mesh)
+  return {
+    group,
+    update(strength: number) {
+      mat.opacity = 0.13 * strength
+    },
+  }
+}
+
 /** Frees what a group of marks holds. */
 export function disposeGroundMarks(group: THREE.Group) {
   group.traverse((o) => {

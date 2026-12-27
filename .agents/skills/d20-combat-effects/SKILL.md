@@ -13,6 +13,7 @@ Start with the outcome a player should recognize, such as “the guard blocks th
 2. In `apps/desktop/src/stage-effects.ts`, check the effect key, paragraph and recipients. In `stage-choreographer.ts`, check deduplication, cast ids, the shot wait and replay cancellation. A reply and its roll can describe the same blow. Keep separate rolls for separate rays.
 3. Follow `Stage.effect` and `fire` in `packages/stage/src/stage.ts`. Track the actor's move, release, travel, contact and recovery. Use contact for the fall. In `effects.ts`, check the visual impact, figure hit and event sent to `packages/ui/src/sound/fx.ts`. A projectile can land on scenery. A beam or slash can sound at the start. A block can spark without a damage reaction.
 4. For a wrong origin or grip, inspect the [played pose](../build-rigged-game-assets/SKILL.md#check-contacts-in-d20). For a persistent ward, wall or field, follow `apps/desktop/src/stage-conditions.ts` and `packages/stage/src/lasting-magic.ts` through removal.
+5. For a killing blow or a hit-stop, start with `packages/stage/src/figures/contact.ts`. A host that calls `Stage.setDown` inside `onContact` gets the finish for that blow's element. The figure is down for targeting at once, and only its fall waits. Heavy melee blows and crits stop the two figures, never the particles or the camera.
 
 ## Shape the effect
 
