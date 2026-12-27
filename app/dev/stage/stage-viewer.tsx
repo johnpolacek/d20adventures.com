@@ -287,7 +287,8 @@ export function StageViewer({ setKey, stagingKey, params, sets, stagings }: Prop
       const built = selected ? await builtPlay(set, staging, selected, { tier, changes: params.changes?.split(",") }) : null
       stage = await createStage({
         container,
-        set: built?.set ?? set,
+        // &ambient=leaves,mist: try presets on any set, in place of its own.
+        set: params.ambient === undefined ? (built?.set ?? set) : { ...((built?.set ?? set) as object), ambientMotion: { layers: params.ambient.split(",").filter(Boolean).map((preset) => ({ preset })) } },
         staging: built?.staging ?? (stagedSet === key ? staging : null),
         tier,
         flags: { ...built?.flags, ...flagsFrom(params) },

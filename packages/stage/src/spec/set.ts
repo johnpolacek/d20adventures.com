@@ -441,6 +441,38 @@ export const AMBIENCE_BEDS = ["hearth", "crowd", "wind", "night", "birds", "rive
 export type AmbienceBed = (typeof AMBIENCE_BEDS)[number]
 export const ambienceSchema = z.array(z.enum(AMBIENCE_BEDS)).max(3).optional()
 
+// What drifts through a set's air, drawn by the graphics card alone (`ambient` in ../life.ts), and how much the set stirs
+// with it. Each layer is a preset by name: `density` is a share of the preset's own thickness. A `box` (x0, y0, z0, x1,
+// y1, z1) keeps a layer to a room or a glade. Without one it hangs round whatever the camera looks at, from `level` up.
+// Embers rise from `sources`, or from every fire the set's builders light. Rain, snow, leaves and petals stop while the
+// camera stands in a room.
+export const AMBIENT_PRESETS = ["dust", "embers", "mist", "leaves", "petals", "rain", "snow"] as const
+export type AmbientPreset = (typeof AMBIENT_PRESETS)[number]
+const ambientLayer = z
+  .object({
+    preset: z.enum(AMBIENT_PRESETS),
+    density: num(0.05, 4).default(1),
+    colors: z.array(color).min(1).max(4).optional(),
+    box: z.tuple([coord, coord, coord, coord, coord, coord]).optional(),
+    sources: z.array(vec3).min(1).max(16).optional(),
+  })
+  .strict()
+  .refine(({ box: b }) => !b || (b[0] < b[3] && b[1] < b[4] && b[2] < b[5]), "A layer's box runs from its least corner to its greatest")
+  .refine(({ preset, sources }) => !sources || preset === "embers", "Only embers rise from sources")
+  .refine(({ preset, box }) => !box || preset !== "embers", "Embers take sources, not a box")
+export const ambientMotionSchema = z
+  .object({
+    layers: z.array(ambientLayer).max(4).default([]),
+    // The ground the open layers fall to.
+    level: coord.default(0),
+    // How far leaves bend in the wind where their own material does not say (`sway`), and how far warm lamps waver where
+    // `atmosphere.contrast` does not say (`flicker`).
+    sway: num(0, 2).default(0.3),
+    flicker: unit.default(0.4),
+  })
+  .strict()
+export type AmbientMotion = z.output<typeof ambientMotionSchema>
+
 export const setSpecSchema = z
   .object({
     format: z.literal("d20.stage.set"),
@@ -655,6 +687,7 @@ export const setSpecSchema = z
       })
       .strict()
       .default({}),
+    ambientMotion: ambientMotionSchema.optional(),
   })
   .strict()
   .superRefine((s, ctx) => {

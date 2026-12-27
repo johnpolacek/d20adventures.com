@@ -2056,6 +2056,12 @@
       }
     }
   },
+  "ambientMotion": {
+    "layers": [
+      { "preset": "mist" },
+      { "preset": "leaves", "density": 0.5 }
+    ]
+  },
   "life": {
     "dust": {
       "count": 140,

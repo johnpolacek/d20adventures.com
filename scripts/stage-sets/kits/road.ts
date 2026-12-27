@@ -32,6 +32,7 @@ export interface RoadDress {
   backdrops?: Obj[]
   // Parts of the woods' atmosphere to replace.
   atmosphere?: Obj
+  ambientMotion?: Obj
   marks?: Record<string, Obj>
   shots: Record<string, Obj>
   crowd?: Obj
@@ -347,6 +348,7 @@ export function roadSet(d: RoadDress): Obj {
     ...(d.crowd ? { crowd: d.crowd } : {}),
     marks: d.marks ?? {},
     shots: d.shots,
+    ...(d.ambientMotion ? { ambientMotion: d.ambientMotion } : {}),
     life: { dust: { count: 200, box: [x0 / 2, 0.4, z0 / 2, x1 / 2, 6, z1 / 2] } },
   }
 }

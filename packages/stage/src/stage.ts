@@ -37,7 +37,7 @@ import { type CameraKeyFilter, type CameraKeyTracker, createCameraKeyTracker } f
 import { V } from "./kit/geometry"
 import { createRand, hash01, hashSeed } from "./kit/rng"
 import { type CameraMove, type Ease, eased, type Impact, type Limelight } from "./director"
-import { birds, buoyancy, type Disposable, dust, embers, type LifeUpdate, land, rain, smoke } from "./life"
+import { ambient, birds, buoyancy, type Disposable, dust, embers, type Layer, type LifeUpdate, land, rain, smoke, swayed } from "./life"
 import { LookControls } from "./look"
 import { QueueLoop } from "./loops/queue"
 import { bakeFireRadiance } from "./materials/fire-radiance"
@@ -186,7 +186,7 @@ export async function createStage(o: StageOptions): Promise<Stage> {
   THREE.DefaultLoadingManager.setURLModifier(served)
   const parsed = contrasted(setSpecSchema.parse(o.set))
   const staging = o.staging ? stagingSpecSchema.parse(o.staging) : null
-  const set = staging && !staging.painted ? { ...parsed, painted: undefined } : parsed
+  const set = swayed(staging && !staging.painted ? { ...parsed, painted: undefined } : parsed)
   if (set.painted && staging) await photographs(staging)
   const library = set.crowd ? await (o.crowdLibrary ?? defaultCrowdLibrary)(set.painted?.crowd ?? set.crowd.library).catch(() => null) : null
   const stage = new Stage(o, set, staging, library)
@@ -454,7 +454,7 @@ export class Stage {
   private wet = -1
   private sinceWet = 0
   private extras: THREE.Object3D[] = []
-  private readonly air: ReturnType<typeof embers>[] = []
+  private readonly air: Layer[] = []
   private readonly oldSparks: THREE.Mesh[] = []
   private readonly boats: ReturnType<typeof buoyancy>[] = []
   private life: (LifeUpdate & Disposable)[] = []
@@ -819,6 +819,12 @@ export class Stage {
       if (sources.length) this.air.push(embers(this.world, rand.fork("hearth"), { count: 34, sources, span: 1.15, height: 1.12 }))
       if (set.life.smoke) this.air.push(smoke(this.world, rand.fork("smoke"), set.life.smoke))
       if (set.life.rain) this.air.push(rain(this.world, rand.fork("rain"), set.life.rain, () => this.camera.position))
+      if (set.ambientMotion) {
+        const fires = built.anchors.filter(a => a.tag === "fire").map(a => [a.x, a.y, a.z] as const)
+        const layers = ambient(this.world, this.shared, rand.fork("ambient"), set.ambientMotion, { haze: (this.scene.fog as THREE.FogExp2).color, fires })
+        this.air.push(...layers)
+        this.mirror?.addSkip(layers.map(l => l.points))
+      }
     }
 
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
@@ -2842,9 +2848,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       lamp.intensity = l.intensity * k
     })
   }
-  // The set's own flames waver, each in its own time, as much as its contrast asks. Cool lamps hold still.
+  // The set's own flames waver, each in its own time, as much as its contrast or its ambient motion asks. Cool lamps
+  // hold still.
   private waver() {
-    const amp = (this.set.atmosphere.contrast?.flicker ?? 0) * 0.14
+    const amp = (this.set.atmosphere.contrast?.flicker || (this.set.ambientMotion?.flicker ?? 0)) * 0.14
     if (!amp) return
     const t = this.shared.time.value
     const k = (light: THREE.Light, i: number) => (this.motion && light.color.r > light.color.b ? lightFlicker("torch", t, i * 2.37, amp) : 1)
@@ -2962,7 +2969,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effects.beforeVfx = this.pipeline.impact.beforeVfx = before
     for (const mesh of this.oldSparks) mesh.visible = before
     for (const layer of this.air) {
-      layer.points.visible = this.motion && (!before || layer.points.userData.compareEmbers === true) && !(layer.points.name === "rain" && this.heard)
+      layer.points.visible = this.motion && (!before || layer.points.userData.compareEmbers === true) && !(layer.points.userData.outdoors && this.heard)
       if (layer.points.visible) layer(this.shared.time.value)
       else if (this.frame === 0) {
         // Warm the real HDR variant even when the library opens in Before.

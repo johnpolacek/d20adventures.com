@@ -96,6 +96,7 @@ function hillRoad() {
       road: HILL_ROAD,
       width: 4.4,
       bounds: [-40, 0.4, -80, 40, 30, 40],
+      ambientMotion: { layers: [{ preset: "leaves", colors: ["#8f8a34", "#b99a3a", "#6f7d32", "#a5702e"] }] },
       clear: [
         [SHRINE[0], SHRINE[1], 3.2],
         [-2.2, -1.5, 3.4],

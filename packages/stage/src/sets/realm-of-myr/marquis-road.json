@@ -4179,6 +4179,11 @@
       "label": "The shrine"
     }
   },
+  "ambientMotion": {
+    "layers": [
+      { "preset": "leaves", "colors": ["#8f8a34", "#b99a3a", "#6f7d32", "#a5702e"] }
+    ]
+  },
   "life": {
     "dust": {
       "count": 200,
