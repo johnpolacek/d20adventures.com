@@ -1,8 +1,8 @@
-import { type AlteredVoiceId, alteredVoice, type KokoroVoiceId } from "./voices"
+import { type AlteredVoiceId, alteredVoice, type MixedVoiceId, voiceById } from "./voices"
 
 // The altered voices: a Kokoro voice made into something Kokoro cannot say by itself, such as someone speaking
 // from behind a mask. Each engine calls this on the speech it has made, away from the page's thread, so the desktop
-// app, the website and a hosted game's guests hear the same.
+// app, the website and a hosted game's guests hear the same. Some of the mixed voices (mixed.ts) are shaped here too.
 
 type Layer = {
   // How far the pitch is moved: under 1 is lower. The words do not get longer by it.
@@ -14,10 +14,18 @@ type Layer = {
   dull?: number
 }
 // `slow` is how much longer the words take, at the same pitch, and `hall` how much of the hall is heard,
-// with none for someone who stands in the room.
-type Recipe = { layers: Layer[]; slow?: number; hall?: number }
+// with none for someone who stands in the room. `rasp` is a rough throat: how deep its flutter goes, and how hard the
+// voice is pushed. Keep it off the deepest voices, where it is heard as a broken recording (John, 2026-12-27).
+type Recipe = { layers: Layer[]; slow?: number; hall?: number; rasp?: { depth: number; drive: number } }
 
-const RECIPES: Record<AlteredVoiceId, Recipe> = {
+// A voice moved to another pitch, with more chest under the words when `chest` is given.
+const shaped = (pitch: number, slow = 1, chest = 0, rasp?: Recipe["rasp"]): Recipe => ({
+  layers: [{ pitch, gain: 1 }, ...(chest ? [{ pitch, gain: chest, dull: 500 }] : [])],
+  slow,
+  rasp,
+})
+
+const RECIPES: Record<AlteredVoiceId, Recipe> & Partial<Record<MixedVoiceId, Recipe>> = {
   // The Covenant's: a low voice through a wooden mask, its edge taken off and its chest left in.
   fx_masked: {
     layers: [
@@ -29,26 +37,34 @@ const RECIPES: Record<AlteredVoiceId, Recipe> = {
     hall: 0.22,
   },
   fx_whisper: { layers: [{ pitch: 1, gain: 1 }], hall: 0.25 },
-  // A big, gruff man: lower and a little slower, with more chest under the words.
-  fx_gruff: {
-    layers: [
-      { pitch: 0.86, gain: 1 },
-      { pitch: 0.86, gain: 0.5, dull: 500 },
-    ],
-    slow: 1.06,
-  },
+  mx_smuggler: shaped(1, 1, 0, { depth: 0.25, drive: 1.4 }),
+  mx_captain: shaped(0.92, 1.02, 0.4),
+  mx_stranger: shaped(0.94, 1.05, 0.2),
+  mx_innkeeper: shaped(0.86, 1.04, 0.5),
+  mx_magistrate: shaped(0.96),
+  mx_farmer: shaped(0.94, 1.04, 0, { depth: 0.2, drive: 1.3 }),
+  mx_old_king: shaped(1, 1.08, 0.3),
+  mx_old_soldier: shaped(0.9, 1.08, 0.4, { depth: 0.4, drive: 1.6 }),
+  mx_lord: shaped(0.93, 1.03, 0.3),
+  mx_shield_maiden: shaped(0.92, 1, 0.2),
+  mx_landlady: shaped(0.92, 1.03),
+  mx_matriarch: shaped(0.86, 1.06, 0.2),
+  mx_crone: shaped(0.94, 1.1, 0, { depth: 0.45, drive: 1.6 }),
 }
 
 /** The Kokoro voice that says the words, whether or not they are altered after. */
-export function baseVoice(voice: string): KokoroVoiceId | string {
+export function baseVoice(voice: string): string {
   return alteredVoice(voice)?.base ?? voice
 }
 
-/** The speech as this voice says it. Any voice that is not an altered one is given back as it came. */
+/** Whose English the words are sounded out in: "a" for American, "b" for British. */
+export const accentOf = (voice: string) => (voiceById(baseVoice(voice))?.accent === "american" ? "a" : "b")
+
+/** The speech as this voice says it. A voice with nothing to change is given back as it came. */
 export function alterSpeech(audio: Float32Array, rate: number, voice: string): Float32Array {
-  const altered = alteredVoice(voice)
-  if (!altered || !audio.length) return audio
-  const { layers, slow = 1, hall = 0 } = RECIPES[altered.id]
+  const recipe = (RECIPES as Partial<Record<string, Recipe>>)[voice]
+  if (!recipe || !audio.length) return audio
+  const { layers, slow = 1, hall = 0, rasp } = recipe
   const length = Math.round(audio.length * slow)
   const mixed = new Float32Array(length + Math.ceil(rate * Math.max(0, ...layers.map((l) => l.late ?? 0))))
   for (const { pitch, gain, late = 0, dull } of layers) {
@@ -57,7 +73,26 @@ export function alterSpeech(audio: Float32Array, rate: number, voice: string): F
     const start = Math.round(late * rate)
     for (let i = 0; i < layer.length; i++) mixed[start + i] += gain * layer[i]
   }
-  return leveled(hall ? inHall(mixed, hall, rate) : eased(mixed, rate), loudness(audio))
+  const said = rasp ? rasped(mixed, rasp.depth, rasp.drive, rate) : mixed
+  return leveled(hall ? inHall(said, hall, rate) : eased(said, rate), loudness(audio))
+}
+
+// Roughened as a worn throat is: the loudness flutters 28 to 48 times a second, never evenly, and the peaks are pushed.
+// The same words flutter the same way each time.
+function rasped(x: Float32Array, depth: number, drive: number, rate: number) {
+  const level = loudness(x) || 1
+  const turn = Math.round(rate / 40)
+  let seed = 7
+  let phase = 0
+  let hz = 38
+  return x.map((v, i) => {
+    if (i % turn === 0) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      hz = 28 + (20 * seed) / 0x7fffffff
+    }
+    phase += (2 * Math.PI * hz) / rate
+    return Math.tanh((v / level) * drive * 0.4) * (1 - depth * (0.5 + 0.5 * Math.sin(phase)))
+  })
 }
 
 // Played slower or faster: lower and longer, or higher and shorter.

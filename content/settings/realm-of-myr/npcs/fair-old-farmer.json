@@ -1,6 +1,7 @@
 {
   "id": "fair-old-farmer",
   "name": "Old Farmer",
+  "voice": "mx_farmer",
   "type": "npc",
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/welcome-to-kordavos/patron-farmer-portrait.jpg",
   "archetype": "Commoner",

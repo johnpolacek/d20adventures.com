@@ -5,8 +5,8 @@ export type VoiceGender = "female" | "male"
 export type VoiceAccent = "british" | "american"
 export type VoiceTone = "warm" | "refined" | "crisp" | "gentle" | "rugged" | "lively" | "formal" | "theatrical"
 
-export interface KokoroVoiceEntry {
-  readonly id: KokoroVoiceId
+export interface VoiceEntry {
+  readonly id: KokoroVoiceId | MixedVoiceId
   readonly name: string
   readonly label: string
   readonly gender: VoiceGender
@@ -63,29 +63,63 @@ export const CASTABLE_VOICES = KOKORO_VOICES.filter((v) => v.castable)
 
 export const KOKORO_VOICE_IDS: readonly KokoroVoiceId[] = KOKORO_VOICES.map((v) => v.id)
 
-const VOICE_MAP = new Map<string, KokoroVoiceEntry>(KOKORO_VOICES.map((v) => [v.id, v]))
+// Voices mixed from Kokoro's own as they speak (mixed.ts), each a share of its sources, and some shaped after
+// (altered.ts). A share below nothing takes that voice's sound away, which reaches lower than any one voice goes.
+// Players may choose them and sheets may name them, but none is cast by itself: a new name in that pool would change
+// the voice of everyone cast from it.
+export const MIXED_VOICES = [
+  { id: "mx_cellar", name: "Cellar", label: "Cellar · American", gender: "male", accent: "american", tone: "Deepest, cold", tags: ["rugged"], castable: false, mix: { am_onyx: 1.35, am_liam: -0.35 } },
+  { id: "mx_smuggler", name: "Smuggler", label: "Smuggler · American", gender: "male", accent: "american", tone: "Deep, rough", tags: ["rugged"], castable: false, mix: { am_onyx: 0.6, im_nicola: 0.4 } },
+  { id: "mx_captain", name: "Captain", label: "Captain · American", gender: "male", accent: "american", tone: "Deep, commanding", tags: ["rugged", "formal"], castable: false, mix: { am_onyx: 0.6, zm_yunjian: 0.4 } },
+  { id: "mx_stranger", name: "Stranger", label: "Stranger · American", gender: "male", accent: "american", tone: "Low, guarded", tags: ["formal"], castable: false, mix: { am_onyx: 0.6, hm_omega: 0.4 } },
+  { id: "mx_innkeeper", name: "Innkeeper", label: "Innkeeper · American", gender: "male", accent: "american", tone: "Low, hearty", tags: ["warm"], castable: false, mix: { am_onyx: 0.5, am_santa: 0.5 } },
+  { id: "mx_magistrate", name: "Magistrate", label: "Magistrate · American", gender: "male", accent: "american", tone: "Measured, official", tags: ["formal"], castable: false, mix: { am_michael: 0.5, bm_george: 0.5 } },
+  { id: "mx_farmer", name: "Farmer", label: "Farmer · American", gender: "male", accent: "american", tone: "Plain, weathered", tags: ["warm", "rugged"], castable: false, mix: { am_eric: 0.5, am_echo: 0.5 } },
+  { id: "mx_scout", name: "Scout", label: "Scout · American", gender: "male", accent: "american", tone: "Quick, wry", tags: ["lively"], castable: false, mix: { am_michael: 0.6, em_alex: 0.4 } },
+  { id: "mx_old_king", name: "Old King", label: "Old King · British", gender: "male", accent: "british", tone: "Deep, aged", tags: ["formal", "refined"], castable: false, mix: { bm_lewis: 1, am_onyx: 0.45, am_liam: -0.45 } },
+  { id: "mx_knight", name: "Knight", label: "Knight · British", gender: "male", accent: "british", tone: "Deep, steady", tags: ["rugged", "formal"], castable: false, mix: { bm_lewis: 0.55, am_onyx: 0.45 } },
+  { id: "mx_old_soldier", name: "Old Soldier", label: "Old Soldier · British", gender: "male", accent: "british", tone: "Deep, hoarse", tags: ["rugged"], castable: false, mix: { bm_lewis: 0.6, am_adam: 0.4 } },
+  { id: "mx_lord", name: "Lord", label: "Lord · British", gender: "male", accent: "british", tone: "Low, noble", tags: ["refined", "formal"], castable: false, mix: { bm_george: 0.55, am_onyx: 0.45 } },
+  { id: "mx_bard", name: "Bard", label: "Bard · British", gender: "male", accent: "british", tone: "Smooth, expressive", tags: ["theatrical"], castable: false, mix: { bm_daniel: 0.5, bm_fable: 0.5 } },
+  { id: "mx_shield_maiden", name: "Shield Maiden", label: "Shield Maiden · American", gender: "female", accent: "american", tone: "Low, strong", tags: ["rugged"], castable: false, mix: { af_sarah: 0.7, am_onyx: 0.3 } },
+  { id: "mx_landlady", name: "Landlady", label: "Landlady · American", gender: "female", accent: "american", tone: "Low, easy", tags: ["warm"], castable: false, mix: { af_river: 0.5, af_alloy: 0.5 } },
+  { id: "mx_matriarch", name: "Matriarch", label: "Matriarch · British", gender: "female", accent: "british", tone: "Low, stately", tags: ["refined", "formal"], castable: false, mix: { bf_isabella: 0.6, af_river: 0.4 } },
+  { id: "mx_crone", name: "Crone", label: "Crone · British", gender: "female", accent: "british", tone: "Hoarse, aged", tags: ["gentle"], castable: false, mix: { bf_emma: 0.6, af_nicole: 0.4 } },
+] as const
+export type MixedVoiceId = (typeof MIXED_VOICES)[number]["id"]
+
+export const mixedVoice = (id: unknown) => MIXED_VOICES.find((v) => v.id === id)
+
+/** Every Kokoro voice file the app needs: its own voices, and those only heard in a mix. */
+export const VOICE_FILES: readonly string[] = [...new Set<string>([...KOKORO_VOICE_IDS, ...MIXED_VOICES.flatMap((v) => Object.keys(v.mix))])]
+
+/** The voices a player may give their hero. */
+export const HERO_VOICES: readonly VoiceEntry[] = [...CASTABLE_VOICES, ...MIXED_VOICES]
+
+const VOICE_MAP = new Map<string, VoiceEntry>([...KOKORO_VOICES, ...MIXED_VOICES].map((v) => [v.id, v]))
+const KOKORO_IDS = new Set<string>(KOKORO_VOICE_IDS)
 
 export function isKokoroVoice(value: unknown): value is KokoroVoiceId {
-  return typeof value === "string" && VOICE_MAP.has(value)
+  return typeof value === "string" && KOKORO_IDS.has(value)
 }
 
 // A Kokoro voice altered after it has spoken (altered.ts), for someone who should not sound like a person in the next
-// room, or for a man bigger than any Kokoro voice. Never given to anyone by itself: a sheet names one in `voice`.
+// room. Never given to anyone by itself: a sheet names one in `voice`.
 export const ALTERED_VOICES = [
   { id: "fx_masked", label: "Masked", base: "am_onyx" },
   { id: "fx_whisper", label: "Whisper", base: "af_nicole" },
-  { id: "fx_gruff", label: "Gruff", base: "am_echo" },
 ] as const satisfies readonly { id: string; label: string; base: KokoroVoiceId }[]
 export type AlteredVoiceId = (typeof ALTERED_VOICES)[number]["id"]
 
 export const alteredVoice = (id: unknown) => ALTERED_VOICES.find((v) => v.id === id)
 
 /** Any voice a character can speak in. */
-export type VoiceId = KokoroVoiceId | AlteredVoiceId
-export const VOICE_IDS: readonly VoiceId[] = [...KOKORO_VOICE_IDS, ...ALTERED_VOICES.map((v) => v.id)]
-export const isVoice = (value: unknown): value is VoiceId => isKokoroVoice(value) || alteredVoice(value) !== undefined
+export type VoiceId = KokoroVoiceId | MixedVoiceId | AlteredVoiceId
+export const VOICE_IDS: readonly VoiceId[] = [...KOKORO_VOICE_IDS, ...MIXED_VOICES.map((v) => v.id), ...ALTERED_VOICES.map((v) => v.id)]
+export const isVoice = (value: unknown): value is VoiceId => typeof value === "string" && (VOICE_IDS as readonly string[]).includes(value)
 
-export function voiceById(id: string | undefined): KokoroVoiceEntry | undefined {
+/** A voice that sounds like a person, Kokoro's own or a mixed one. An altered voice has no entry. */
+export function voiceById(id: string | undefined): VoiceEntry | undefined {
   return id ? VOICE_MAP.get(id) : undefined
 }
 

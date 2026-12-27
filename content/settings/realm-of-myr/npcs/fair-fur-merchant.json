@@ -1,6 +1,7 @@
 {
   "id": "fair-fur-merchant",
   "name": "Fur Merchant",
+  "voice": "am_santa",
   "type": "npc",
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/stage/fixtures/welcome-to-kordavos/patron-merchant-portrait.jpg",
   "archetype": "Commoner",

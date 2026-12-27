@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { alterSpeech, baseVoice } from "./altered"
-import { ALTERED_VOICES, assignCastVoices, CASTABLE_VOICES, isKokoroVoice, isVoice } from "./voices"
+import { accentOf, alterSpeech, baseVoice } from "./altered"
+import { mixedStyle } from "./mixed"
+import { ALTERED_VOICES, assignCastVoices, CASTABLE_VOICES, isKokoroVoice, isVoice, MIXED_VOICES, voiceById } from "./voices"
 
 const RATE = 24000
 // Two seconds of a buzz at 110 Hz with a pause in the middle, as speech has.
@@ -28,16 +29,22 @@ test("a plain voice is given back untouched", () => {
   assert.equal(baseVoice("am_onyx"), "am_onyx")
 })
 
-test("every altered voice speaks from a real one and stays clean, as loud and nearly as long", () => {
+test("an altered voice speaks from a real one", () => {
   for (const { id, base } of ALTERED_VOICES) {
     assert.ok(isKokoroVoice(base))
     assert.equal(baseVoice(id), base)
+  }
+})
+
+test("every altered or mixed voice stays clean, as loud and nearly as long", () => {
+  for (const { id } of [...ALTERED_VOICES, ...MIXED_VOICES]) {
     const said = alterSpeech(speech, RATE, id)
     assert.ok(said.every(Number.isFinite), `${id} has a hole in it`)
     assert.ok(said.reduce((m, v) => Math.max(m, Math.abs(v)), 0) <= 1, `${id} clips`)
     assert.ok(Math.abs(loudness(said) / loudness(speech) - 1) < 0.25, `${id} is ${loudness(said) / loudness(speech)} times as loud`)
     assert.ok(said.length - speech.length < RATE * 0.8, `${id} keeps the next words waiting`)
-    assert.ok(Math.abs(said[said.length - 1]) < 0.001, `${id} ends on a click`)
+    // A mix with nothing done to it after ends as Kokoro ended it.
+    if (said !== speech) assert.ok(Math.abs(said[said.length - 1]) < 0.001, `${id} ends on a click`)
   }
 })
 
@@ -49,19 +56,39 @@ test("the masked voice is lower and duller, as if through wood", () => {
   assert.ok(tone(middle, 92.4 * 29) / tone(middle, 92.4) < 0.7 * (tone(before, 110 * 29) / tone(before, 110)), "it is as bright as before")
 })
 
-test("the gruff voice is lower, with more chest, and no hall after it", () => {
-  const said = alterSpeech(speech, RATE, "fx_gruff")
+test("a mixed voice is shaped lower, with more chest, and no hall after it", () => {
+  const said = alterSpeech(speech, RATE, "mx_innkeeper")
   const middle = said.subarray(RATE * 0.2, RATE * 0.8)
   const before = speech.subarray(RATE * 0.2, RATE * 0.8)
   assert.ok(tone(middle, 94.6) > 3 * tone(middle, 110), "it is not lower")
   assert.ok(tone(middle, 94.6 * 20) / tone(middle, 94.6) < 0.85 * (tone(before, 110 * 20) / tone(before, 110)), "it has no more chest")
-  assert.equal(said.length, Math.round(speech.length * 1.06))
+  assert.equal(said.length, Math.round(speech.length * 1.04))
+})
+
+test("a mixed voice speaks with its sources' row for the sentence's length, each by its share", async () => {
+  const read = async (source: string) => Float32Array.from({ length: 510 * 256 }, (_, i) => (source === "am_onyx" ? 1 : 2) * Math.floor(i / 256))
+  const row = await mixedStyle("mx_cellar", 12, read)
+  assert.equal(row?.length, 256)
+  assert.ok(row?.every((v) => Math.abs(v - (1.35 * 10 - 0.35 * 20)) < 1e-4))
+  assert.equal((await mixedStyle("mx_cellar", 9999, read))?.every(Number.isFinite), true)
+  assert.equal(await mixedStyle("am_onyx", 12, read), null)
+})
+
+test("each mix is a whole voice, and its accent is sounded out as listed", () => {
+  for (const { id, mix, accent } of MIXED_VOICES) {
+    const whole = Object.values(mix).reduce((n: number, share) => n + share, 0)
+    assert.ok(Math.abs(whole - 1) < 1e-9, `${id} adds up to ${whole}`)
+    assert.equal(accentOf(id), accent === "american" ? "a" : "b")
+    assert.equal(voiceById(id)?.id, id)
+  }
+  assert.equal(accentOf("fx_masked"), "a")
+  assert.equal(accentOf("bf_emma"), "b")
 })
 
 test("an altered voice is only ever given by a sheet", () => {
   assert.equal(isKokoroVoice("fx_masked"), false)
   assert.ok(isVoice("fx_masked"))
-  assert.ok(CASTABLE_VOICES.every((v) => !v.id.startsWith("fx_")))
+  assert.ok(CASTABLE_VOICES.every((v) => isKokoroVoice(v.id)))
   const cast = assignCastVoices([{ id: "cultist", voice: "fx_masked" }, { id: "guard" }], "bf_emma")
   assert.equal(cast.get("cultist"), "fx_masked")
   assert.ok(isKokoroVoice(cast.get("guard")))

@@ -1,6 +1,7 @@
 {
   "id": "eldrin-varokich",
   "name": "Eldrin Varokich",
+  "voice": "mx_old_king",
   "type": "npc",
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
   "archetype": "Archivist",

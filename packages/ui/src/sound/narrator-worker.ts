@@ -3,8 +3,9 @@
 // (about 330 MB, fetched once and kept in the browser's cache) is the one that sounds like the desktop app's: the
 // smaller ones heard on the graphics card were duller.
 
-import { env } from "@huggingface/transformers"
-import { alterSpeech, baseVoice } from "./altered"
+import { env, Tensor } from "@huggingface/transformers"
+import { accentOf, alterSpeech, baseVoice } from "./altered"
+import { mixedStyle, sayWithStyle } from "./mixed"
 import { NARRATOR_MODEL, narratorCache } from "./narrator-cache"
 import { KokoroTTS } from "kokoro-js"
 import { phonemize } from "./phonemize"
@@ -41,6 +42,28 @@ const load = () => {
   return model
 }
 
+// A mixed voice's sources, from the same place and cache kokoro-js keeps its voices in.
+const sources = new Map<string, Promise<Float32Array>>()
+async function fetchSource(source: string) {
+  const url = `https://huggingface.co/${NARRATOR_MODEL}/resolve/main/voices/${source}.bin`
+  const cache = await caches.open("kokoro-voices").catch(() => undefined)
+  const kept = await cache?.match(url).catch(() => undefined)
+  if (kept) return new Float32Array(await kept.arrayBuffer())
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`The voice ${source} could not be fetched (${res.status}).`)
+  await cache?.put(url, res.clone()).catch(() => undefined)
+  return new Float32Array(await res.arrayBuffer())
+}
+function readSource(source: string) {
+  let table = sources.get(source)
+  if (!table) {
+    table = fetchSource(source)
+    table.catch(() => sources.delete(source))
+    sources.set(source, table)
+  }
+  return table
+}
+
 let names: Pronunciations = {}
 
 // One sentence at a time, so the first sentence of a paragraph is never stuck behind a sentence of the next.
@@ -64,9 +87,10 @@ self.onmessage = (e: MessageEvent<Request>) => {
       const tts = await load()
       // The sounds are made here, as the desktop's are, so a listed name is said as listed.
       const voice = baseVoice(req.voice)
-      const sounds = await phonemize(req.text, voice.startsWith("a") ? "a" : "b", names)
+      const sounds = await phonemize(req.text, accentOf(req.voice), names)
       const { input_ids } = tts.tokenizer(sounds, { truncation: true })
-      const out = await tts.generate_from_ids(input_ids, { voice: voice as Voice })
+      const style = await mixedStyle(voice, input_ids.dims.at(-1) ?? 0, readSource)
+      const out = style ? await sayWithStyle(tts, Tensor, input_ids, style) : await tts.generate_from_ids(input_ids, { voice: voice as Voice })
       const audio = alterSpeech(out.audio as Float32Array, out.sampling_rate, req.voice)
       post({ type: "spoken", id: req.id, audio, rate: out.sampling_rate }, [audio.buffer])
     } catch (err) {

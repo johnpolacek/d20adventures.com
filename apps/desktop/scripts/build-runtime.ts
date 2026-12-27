@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { basename, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { KOKORO_VOICES } from "@d20/ui/sound/voices"
+import { VOICE_FILES } from "@d20/ui/sound/voices"
 import { build } from "esbuild"
 import { adventureList } from "../runtime/game"
 import { SKIRMISHES } from "./skirmish"
@@ -181,5 +181,5 @@ await cp(ortCommon, resolve(modules, "onnxruntime-common"), { recursive: true })
 for (const part of ["package.json", "dist"]) await cp(resolve(ort, part), resolve(modules, "onnxruntime-node", part), { recursive: true })
 const binding = `bin/napi-v3/${process.platform}/${process.arch}`
 await cp(resolve(ort, binding), resolve(modules, "onnxruntime-node", binding), { recursive: true })
-for (const voice of KOKORO_VOICES) await cp(resolve(kokoro, `voices/${voice.id}.bin`), resolve(narrator, `voices/${voice.id}.bin`))
+for (const voice of VOICE_FILES) await cp(resolve(kokoro, `voices/${voice}.bin`), resolve(narrator, `voices/${voice}.bin`))
 console.log(`Bundled ${ADVENTURES.join(", ")}, the local GM runtime, the narrator, ${verified.checkedStageFiles} /stage/ files, ${verified.checkedBundledFiles} bundled adventure assets, and the figures of ${SHIPPED.join(", ")}.`)

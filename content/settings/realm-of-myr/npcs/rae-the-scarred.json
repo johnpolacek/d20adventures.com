@@ -1,6 +1,7 @@
 {
   "id": "rae-the-scarred",
   "name": "Rae the Scarred",
+  "voice": "mx_shield_maiden",
   "type": "npc",
   "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726439232056",
   "archetype": "Fighter",

@@ -1,6 +1,7 @@
 {
   "id": "merrick-the-musician",
   "name": "Merrick the Musician",
+  "voice": "mx_bard",
   "type": "npc",
   "image": "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725142728914",
   "archetype": "Bard",

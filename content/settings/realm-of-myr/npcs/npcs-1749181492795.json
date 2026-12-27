@@ -1,5 +1,6 @@
 {
   "name": "Silas",
+  "voice": "mx_scout",
   "archetype": "Rogue",
   "race": "Human",
   "gender": "Male",

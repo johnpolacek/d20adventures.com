@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { assignCastVoices, KOKORO_VOICE_IDS } from "@d20/ui/sound/voices"
+import { assignCastVoices, VOICE_IDS } from "@d20/ui/sound/voices"
 import { buildLibrary } from "./library"
 import { sampleTalk, talkDuration, talkSource } from "./ui/speech-preview"
 
@@ -29,7 +29,7 @@ test("the library uses the same sheets and voices as play, including early cast 
 
 test("each game voice has its own recorded line and mouth motion, quiet at both ends", () => {
   const takes = new Set<string>()
-  for (const voice of KOKORO_VOICE_IDS) {
+  for (const voice of VOICE_IDS) {
     const audio = readFileSync("public" + talkSource(voice))
     assert.ok(audio.length > 10000, voice)
     takes.add(audio.toString("base64"))
@@ -39,5 +39,5 @@ test("each game voice has its own recorded line and mouth motion, quiet at both 
     assert.equal(sampleTalk(voice, duration - 0.1).open, 0)
     assert.ok(Array.from({ length: Math.floor(duration * 60) }, (_, i) => sampleTalk(voice, i / 60)).some(p => p.open > 0.2 && p.round > 0), voice)
   }
-  assert.equal(takes.size, KOKORO_VOICE_IDS.length)
+  assert.equal(takes.size, VOICE_IDS.length)
 })

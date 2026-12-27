@@ -1,5 +1,6 @@
 {
   "name": "Elven Fighter",
+  "voice": "mx_knight",
   "archetype": "Fighter",
   "race": "Elf",
   "species": "elf",

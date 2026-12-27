@@ -16,7 +16,7 @@ import { Label } from "@d20/ui/label"
 import { Presence, Swap } from "@d20/ui/presence"
 import { siteLabel } from "@d20/ui/site"
 import { type Speaking, narratorAvailable, narratorReady, narratorVoice, onNarratorChange, speak, warmNarrator } from "@d20/ui/sound/narrator"
-import { CASTABLE_VOICES, isKokoroVoice, parseVoiceGender, type VoiceId, voiceById, voiceForCharacter, voicePreviewLine } from "@d20/ui/sound/voices"
+import { HERO_VOICES, parseVoiceGender, type VoiceId, voiceById, voiceForCharacter, voicePreviewLine } from "@d20/ui/sound/voices"
 import { Textarea } from "@d20/ui/textarea"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -27,7 +27,7 @@ import { defaultFigure, type FigureArt, figuresFor } from "./figures"
 // The races and classes an adventure allows, by name.
 type Options = { races: string[]; archetypes: string[] }
 /** What the player says of a new hero beside their rules. */
-// `people` is the id of the people of Myr they come from, or empty for none. `voice` is a Kokoro voice id or empty for automatic.
+// `people` is the id of the people of Myr they come from, or empty for none. `voice` is one of HERO_VOICES or empty for automatic.
 export type HeroIdea = { name: string; gender: string; voice: string; idea: string; hook: string; people: string }
 /** A new hero's rules as the player chose them. The host builds the sheet from these and checks it. */
 export type HeroMaking = { pick: CreationPick; choices: CreationChoices }
@@ -866,7 +866,7 @@ function VoiceChoice({
   const pendingVoiceRef = useRef<VoiceId | null>(null)
 
   const parsedGender = parseVoiceGender({ gender })
-  const chosen = isKokoroVoice(value) ? voiceById(value) : undefined
+  const chosen = voiceById(value)
   const autoVoiceId = useMemo(
     () =>
       voiceForCharacter({
@@ -883,8 +883,8 @@ function VoiceChoice({
   const previewVoiceId: VoiceId = chosen?.id ?? autoVoiceId
 
   const visibleVoices = useMemo(() => {
-    if (showAll || !parsedGender) return CASTABLE_VOICES
-    return CASTABLE_VOICES.filter((v) => v.gender === parsedGender || v.id === value)
+    if (showAll || !parsedGender) return HERO_VOICES
+    return HERO_VOICES.filter((v) => v.gender === parsedGender || v.id === value)
   }, [showAll, parsedGender, value])
 
   const stopPreview = () => {

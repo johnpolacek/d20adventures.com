@@ -1,6 +1,7 @@
 {
   "id": "lady-yvanna-raskov",
   "name": "Lady Yvanna Raskov",
+  "voice": "mx_matriarch",
   "type": "npc",
   "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
   "archetype": "Broker",

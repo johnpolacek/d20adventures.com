@@ -20,6 +20,7 @@
     "./sound/dice": "./src/sound/dice.ts",
     "./sound/engine": "./src/sound/engine.ts",
     "./sound/fx": "./src/sound/fx.ts",
+    "./sound/mixed": "./src/sound/mixed.ts",
     "./sound/moments": "./src/sound/moments.ts",
     "./sound/music": "./src/sound/music.ts",
     "./sound/narrator": "./src/sound/narrator.ts",

@@ -3,19 +3,19 @@ import { existsSync, realpathSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import { KOKORO_VOICES } from "@d20/ui/sound/voices"
+import { VOICE_FILES } from "@d20/ui/sound/voices"
 import { resolveBundledVoice } from "./narrator-voice"
 
-test("every Kokoro voice in KOKORO_VOICES exists in kokoro-js/voices", () => {
+test("every voice file the app needs exists in kokoro-js/voices", () => {
   const kokoroVoices = join(realpathSync(fileURLToPath(new URL("../node_modules/kokoro-js", import.meta.url))), "voices")
-  const missing = KOKORO_VOICES.map((v) => v.id).filter((id) => !existsSync(join(kokoroVoices, `${id}.bin`)))
+  const missing = VOICE_FILES.filter((id) => !existsSync(join(kokoroVoices, `${id}.bin`)))
   assert.deepEqual(missing, [], `Missing voice files in kokoro-js/voices: ${missing.join(", ")}`)
 })
 
 test("prepared desktop narrator resources bundle every Kokoro character voice", () => {
   const bundledVoices = fileURLToPath(new URL("../src-tauri/resources/narrator/voices", import.meta.url))
   assert.ok(existsSync(bundledVoices), `Expected prepared narrator voices directory at ${bundledVoices}`)
-  const missing = KOKORO_VOICES.map((v) => v.id).filter((id) => !existsSync(join(bundledVoices, `${id}.bin`)))
+  const missing = VOICE_FILES.filter((id) => !existsSync(join(bundledVoices, `${id}.bin`)))
   assert.deepEqual(missing, [], `Unbundled Kokoro voices in src-tauri/resources/narrator/voices: ${missing.join(", ")}`)
 })
 
