@@ -89,7 +89,7 @@ import { BODY, doorways, footprintGap, onFootprint, reachOver, routeOver, standi
 import { Floor } from "./surface"
 import { RoomLightingController, type RoomLightingSample } from "./room-lighting"
 import { RoomSpots } from "./room-spots"
-import { roomPortals, RoomVisibility } from "./room-visibility"
+import { RoofCutaway, roomPortals, RoomVisibility } from "./room-visibility"
 import { RoomProbes } from "./room-probes"
 import { SimTimers } from "./sim-timers"
 import { StageLifecycleController } from "./stage-lifecycle"
@@ -465,6 +465,7 @@ export class Stage {
   private sight: Sight = { x0: 0, z0: 0, w: 0, d: 0, bits: new Uint32Array(0) }
   private shotsFor: { key: string; shots: Record<string, ResolvedShot> } | null = null
   readonly roomVisibility?: RoomVisibility
+  readonly roofCutaway?: RoofCutaway
   private doors: ReturnType<typeof doorways> = []
   private hemisphere: THREE.HemisphereLight
   private fill: THREE.PointLight | null = null
@@ -813,7 +814,7 @@ export class Stage {
     // A staged tug is a playable floor (including Battle on the Boat).
     // Only an empty tug or a decorative skiff can move independently.
     const float = this.motion && !set.painted ? (staging?.cast.length ? "skiffs" : "all") : undefined
-    const built = buildSetGeometry(set, this.materials, { partition, float })
+    const built = buildSetGeometry(set, this.materials, { partition, float, roofs: !set.painted && !o.vr })
     if (!set.painted) this.shared.fireBounce = bakeFireRadiance(built.anchors, set.life.embers?.sources, lampPools(set))
     const edges = set.ground && !set.painted ? groundEdges(built.batch.entries(), set.materials, set.ground, this.tier === "mobile" ? 1024 : 2048) : null
     if (set.ground && edges) {
@@ -834,6 +835,12 @@ export class Stage {
       this.statics.push(...meshes)
       this.boats.push(buoyancy(meshes, boat.pivot, boat.skiff))
       for (const mesh of meshes) this.shadowCache.addMovingRoot(mesh)
+    }
+    // A headset has its own way in over the walls (vr-tabletop.ts), and a painted set has its roof in the paintings.
+    if (built.roofs.length) {
+      const roofs = built.roofs.map(({ room, batch }) => ({ room, meshes: batch.flush(this.world, { keep: true }) }))
+      for (const { meshes } of roofs) this.statics.push(...meshes)
+      this.roofCutaway = new RoofCutaway(set.rooms, roofs)
     }
     for (const mesh of this.statics) {
       if ((mesh.material as THREE.Material).userData.beforeVfxOnly) this.oldSparks.push(mesh)
@@ -939,10 +946,12 @@ export class Stage {
     this.shadowCache.setStaticHooks(
       () => {
         this.roomVisibility?.showForBake(true)
+        this.roofCutaway?.showForBake(true)
         if (PEOPLE_STILL) this.crowd.beginStaticShadowBake()
       },
       () => {
         if (PEOPLE_STILL) this.crowd.endStaticShadowBake()
+        this.roofCutaway?.showForBake(false)
         this.roomVisibility?.showForBake(false)
       }
     )
@@ -1182,6 +1191,7 @@ export class Stage {
   private compileShaders(signal: AbortSignal): Promise<void> {
     if (signal.aborted) return Promise.resolve()
     const materials = this.renderer.compile(this.scene, this.camera)
+    this.warmRoof()
     if (!materials || materials.size === 0) return Promise.resolve()
     const props = this.renderer.properties
     const parallel = this.renderer.extensions.get("KHR_parallel_shader_compile") !== null
@@ -1258,6 +1268,8 @@ export class Stage {
   private finalizeDressing() {
     const t = TIERS[this.tier]
     const f = this.flags
+    // The roof is dressed in its own finishes. The thinned ones are copied from them afterwards.
+    this.roofCutaway?.showForBake(true)
     this.syncShadowLights(Math.min(t.shadow, this.shadowCap))
     patchStageAtmosphere(this.scene, this.shared)
     if (this.o.vr) {
@@ -1281,13 +1293,26 @@ export class Stage {
       })
       if (noMirror.length) this.mirror.addSkip(noMirror)
     }
+    this.roofCutaway?.refresh()
+    this.roofCutaway?.showForBake(false)
     this.shadowCache.invalidate()
+  }
+
+  // A thinned finish is a shader of its own. It compiles with the rest, for the target the scene is drawn into, so the
+  // picture does not catch the first time the camera rises through a roof.
+  private warmRoof() {
+    if (!this.roofCutaway) return
+    const target = this.renderer.getRenderTarget()
+    this.renderer.setRenderTarget(this.pipeline.sceneTarget)
+    this.roofCutaway.warm((mesh) => this.renderer.compile(mesh, this.camera, this.scene))
+    this.renderer.setRenderTarget(target)
   }
 
   // Call after adding lights, trees, props or figures to a live Stage outside `StageOptions.dress`.
   async refreshDressing() {
     if (this.lifecycle.state.kind === "disposed") return
     this.finalizeDressing()
+    this.warmRoof()
     await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
   }
 
@@ -1461,6 +1486,7 @@ export class Stage {
       this.camera.fov = to.fov
       this.camera.updateProjectionMatrix()
       this.controls?.update()
+      this.roofCutaway?.cut()
       this.standees.reset()
       this.models.reset()
       this.cam.finishMoveToIdle()
@@ -1611,6 +1637,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       const shadows = r.shadowMap.autoUpdate
       for (const h of hide) h.visible = false
       r.shadowMap.autoUpdate = false
+      this.roofCutaway?.showForBake(true)
       try {
         r.setRenderTarget(seen)
         r.clear()
@@ -1620,6 +1647,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         pack.render(r)
         r.readRenderTargetPixels(read, 0, 0, W, H, bytes)
       } finally {
+        this.roofCutaway?.showForBake(false)
         r.setRenderTarget(target)
         r.shadowMap.autoUpdate = shadows
         hide.forEach((h, i) => {
@@ -2711,11 +2739,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
       return lo
     }
-    const solid = (v: THREE.Vector3) => onFootprint(this.solids, v.x, v.z, v.y)
+    // Over a room whose roof comes away, the arm passes over the tops of its walls.
+    const lid = this.roofCutaway?.lid(t) ?? Infinity
+    const block = (all: Footprint[]) => {
+      const over = p.y > lid ? all.filter((f) => this.roofCutaway?.lid(f) === undefined) : all
+      return (v: THREE.Vector3) => onFootprint(v.y > lid ? over : all, v.x, v.z, v.y)
+    }
+    const solid = block(this.solids)
     if (solid(t)) return
     if (solid(p)) p.lerpVectors(t, p.clone(), pull(solid, 0, 1))
     this.walls ??= this.solids.filter((f) => (f.kind === "circle" ? f.r >= 1.2 : f.hw * f.hd >= 7.5))
-    const wall = (v: THREE.Vector3) => onFootprint(this.walls!, v.x, v.z, v.y)
+    const wall = block(this.walls)
     const len = p.distanceTo(t)
     const steps = Math.max(1, Math.ceil(len / 0.3))
     const q = V()
@@ -2956,6 +2990,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const giveBack = this.vr?.borrow()
     this.undim()
     this.unstoryExposure()
+    this.openRoof(dt)
     this.lightRoom(dt)
     this.waver()
     this.returnHealingLights()
@@ -3070,13 +3105,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.wet = near
     for (const l of this.effectListeners) l({ type: "place", water: near })
   }
+  // The roof over what the camera is on comes away as the camera rises past its rafters. Only the shadow cache still
+  // draws a hidden roof's shadow, so without one the roof stays.
+  private openRoof(dt: number) {
+    if (!this.roofCutaway) return
+    const aim = this.controls?.target ?? this.camera.getWorldDirection(this.scratchA).multiplyScalar(6).add(this.camera.position)
+    const framed = this.cast.filter((c) => this.cam.framed.has(c.id) && this.isOnStage(c.id)).map((c) => ({ x: c.x, y: (c.y ?? 0) + c.height / 2, z: c.z }))
+    this.roofCutaway.update(this.camera.position, this.shadowCache.mode === "off" ? [] : [aim, ...framed], dt, this.motion)
+  }
   // Inside a room the sky's light fades and the room's lamps take over: the outgoing lamps dim out, then the incoming
   // ones come up, over about a third of a second as the camera passes the wall (including directly between two rooms).
+  // A camera over an open roof is lit as the room it looks down into, so its candlelight stays as it was.
   private lightRoom(dt: number, fallback?: SetSpec["rooms"][number], gain = 1) {
     const center = this.vr?.tableCenter
     const { x, z } = center ?? this.camera.position
     const y = center ? center.y + 1.2 : this.camera.position.y
-    const inside = this.set.rooms.find(({ box: b }) => x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) ?? fallback ?? null
+    const inside = this.set.rooms.find(({ box: b }) => x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) ?? this.roofCutaway?.room ?? fallback ?? null
     // A room with beds of its own is heard from the moment the camera is in it.
     if (inside !== this.heard) {
       this.heard = inside
@@ -3190,7 +3234,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.renderer.info.reset()
     const timer = this.pipeline.timer
     timer?.beginFrame()
-    if (!this.vr) this.mirror?.render(this.camera, timer)
+    if (!this.vr && this.mirror) {
+      this.roofCutaway?.showForBake(true)
+      this.mirror.render(this.camera, timer)
+      this.roofCutaway?.showForBake(false)
+    }
     // Probes, the mirror and director depth reads always see the complete set.
     const rooms = this.shadowCache.mode !== "off" && !this.renderer.clippingPlanes.length && !this.vr?.tableCenter ? this.roomVisibility : undefined
     rooms?.begin(this.camera)
@@ -4052,6 +4100,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.cam.dispose()
     this.painted?.dispose()
+    this.roofCutaway?.dispose()
     for (const m of this.statics) m.geometry.dispose()
     for (const e of this.extras)
       e.traverse((o) => {

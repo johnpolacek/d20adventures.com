@@ -3,7 +3,7 @@ import { BUILDERS } from "../builders"
 import type { Anchor, BuildCtx, Footprint } from "../builders/types"
 import type { PersonSeed } from "../figures/crowd"
 import type { PawnKind } from "../figures/pawns"
-import { Batch, DEG, M4, type Partition, resetGeometryCache } from "../kit/geometry"
+import { Batch, DEG, M4, type Partition, resetGeometryCache, type Sink } from "../kit/geometry"
 import { createRand, hashSeed, type Rand } from "../kit/rng"
 import type { MaterialLibrary } from "../materials/library"
 import { type CrowdGroup, LIMITS, objectEnvelope, type SetSpec, setSpecSchema } from "./set"
@@ -22,6 +22,8 @@ export class SetBuildError extends Error {
 export interface BuiltGeometry {
   batch: Batch
   boats: { batch: Batch; pivot: THREE.Vector3; skiff: boolean }[]
+  // Each room's roof on its own, kept apart only when asked for (`roofs: true`), so the stage can take it away.
+  roofs: { room: number; batch: Batch }[]
   extras: THREE.Object3D[]
   footprints: Footprint[]
   anchors: Anchor[]
@@ -39,15 +41,18 @@ export interface Part {
   geos: { geo: THREE.BufferGeometry; material: THREE.Material }[]
 }
 
-const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials"])
+const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials", "cutawayRoom"])
+// A roof lies out over the walls of its room by about this much.
+const EAVES = 0.4
 // Open-frame builders the eye sees through (a barred cage is meant to show the beast inside it, not read as a solid wall).
 const SEE_THROUGH_BUILDERS = new Set(["cage"])
 
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
 // object's `materials` map (inherited by children), then the builder's role defaults, then the role name itself.
-export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition, float }: { parts?: boolean; partition?: Partition; float?: "skiffs" | "all" } = {}): BuiltGeometry {
+export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition, float, roofs: apart = false }: { parts?: boolean; partition?: Partition; float?: "skiffs" | "all"; roofs?: boolean } = {}): BuiltGeometry {
   const batch = new Batch(keepParts, partition)
+  const roofs = new Map<number, Batch>()
   const boats: BuiltGeometry["boats"] = []
   let boatVertices = 0
   const parts: Part[] = []
@@ -70,7 +75,28 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   }
   const isBlocked = (x: number, z: number) => onFootprint(footprints, x, z)
 
-  function place(raw: Record<string, unknown>, parent: THREE.Matrix4, rand: Rand, path: string, depth: number, inherited: Record<string, string>) {
+  const roofBatch = (room: number) => {
+    const found = roofs.get(room) ?? new Batch(keepParts)
+    roofs.set(room, found)
+    return found
+  }
+  const _box = new THREE.Box3()
+  const _roofed = new THREE.Matrix4()
+  // The room a piece roofs over: the one it hangs above, or whose walls it rests on.
+  const roofOver = (geo: THREE.BufferGeometry, frame: THREE.Matrix4, matrix?: THREE.Matrix4 | null) => {
+    if (!geo.boundingBox) geo.computeBoundingBox()
+    const { min, max } = _box.copy(geo.boundingBox!).applyMatrix4(matrix ? _roofed.multiplyMatrices(frame, matrix) : frame)
+    const x = (min.x + max.x) / 2
+    const z = (min.z + max.z) / 2
+    const over = (by: number) => spec.rooms.findIndex(({ box: b }) => x >= b[0] - by && x <= b[3] + by && z >= b[2] - by && z <= b[5] + by)
+    const inside = over(0)
+    const room = inside < 0 ? over(EAVES) : inside
+    const above = spec.rooms[room]?.cutaway?.above
+    return above !== undefined && min.y >= above - 1e-4 ? room : null
+  }
+  const lowestRoof = Math.min(...spec.rooms.map((r) => r.cutaway?.above ?? Infinity))
+
+  function place(raw: Record<string, unknown>, parent: THREE.Matrix4, rand: Rand, path: string, depth: number, inherited: Record<string, string>, under?: number | false) {
     if (depth > LIMITS.depth) throw new SetBuildError(path, `layouts nest deeper than ${LIMITS.depth}`)
     if (++placed > LIMITS.placed) throw new SetBuildError(path, `more than ${LIMITS.placed} objects placed`)
     const env = objectEnvelope.safeParse(raw)
@@ -99,9 +125,21 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     // Isolate only moving hulls. Keep the same world coordinates for the
     // sight grid and floor queries as the unpartitioned bake.
     const afloat = float && (o.type === "skiff" || (float === "all" && o.type === "riverboat"))
-    const target = afloat ? new Batch() : batch
+    // A part tagged for a room's roof goes into it whole. One set as high as the roof puts in what it has up there.
+    const tag = o.cutawayRoom ?? under
+    if (typeof tag === "number" && !spec.rooms[tag]?.cutaway) throw new SetBuildError(path, `cutawayRoom ${tag} names no room with a cutaway`)
+    const target = afloat ? new Batch() : apart && typeof tag === "number" ? roofBatch(tag) : batch
     if (afloat) boats.push({ batch: target, pivot: new THREE.Vector3().setFromMatrixPosition(frame), skiff: o.type === "skiff" })
-    const framed = target.framed(frame)
+    const whole = target.framed(frame)
+    const framed: Sink =
+      apart && target === batch && tag === undefined && frame.elements[13] >= lowestRoof - 1e-4
+        ? {
+            add: (geo, material, matrix, opts) => {
+              const room = roofOver(geo, frame, matrix)
+              return (room === null ? whole : roofBatch(room).framed(frame)).add(geo, material, matrix, opts)
+            },
+          }
+        : whole
     const part: Part | null = keepParts ? { path, type: o.type, geos: [] } : null
     if (part) parts.push(part)
     const seeThrough = SEE_THROUGH_BUILDERS.has(o.type)
@@ -141,7 +179,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
         obj.applyMatrix4(frame)
         extras.push(obj)
       },
-      place: (child, local, r, label) => place(child, frame.clone().multiply(local), r, `${path}/${label}`, depth + 1, overrides),
+      place: (child, local, r, label) => place(child, frame.clone().multiply(local), r, `${path}/${label}`, depth + 1, overrides, tag),
       blocked: (x, z) => {
         const p = toWorld(frame, x, 0, z)
         return isBlocked(p.x, p.z)
@@ -154,7 +192,9 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
       throw new SetBuildError(`${path} (${o.type})`, err instanceof Error ? err.message : String(err))
     }
     if (afloat) boatVertices += target.vertices
-    if (batch.vertices + boatVertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
+    let roofVertices = 0
+    for (const roof of roofs.values()) roofVertices += roof.vertices
+    if (batch.vertices + boatVertices + roofVertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
   }
 
   try {
@@ -168,8 +208,9 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
   function* entries() {
     yield* batch.entries()
     for (const boat of boats) yield* boat.batch.entries()
+    for (const roof of roofs.values()) yield* roof.entries()
   }
-  return { batch, boats, extras, footprints, anchors, placed, parts, sight: buildSight(entries(), spec.materials, castGround(spec)) }
+  return { batch, boats, roofs: [...roofs].map(([room, roof]) => ({ room, batch: roof })), extras, footprints, anchors, placed, parts, sight: buildSight(entries(), spec.materials, castGround(spec)) }
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

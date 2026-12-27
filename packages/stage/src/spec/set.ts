@@ -308,6 +308,9 @@ export const objectEnvelope = z.looseObject({
   at: z.union([vec2, vec3]).optional(),
   yaw: deg.optional(),
   materials: z.record(name, name).optional(),
+  // The room this part roofs over, by its place in `rooms`: it fades with that room's roof (`cutaway` there). For what
+  // starts below the roof, such as beams on braces. `false` holds a part back. What a layout places takes its layout's.
+  cutawayRoom: z.union([z.number().int().min(0).max(3), z.literal(false)]).optional(),
 })
 export type ObjectSpec = z.infer<typeof objectEnvelope>
 
@@ -580,6 +583,11 @@ export const setSpecSchema = z
             probe: z.object({ intensity: num(0, 4).default(0.5), reflections: z.boolean().default(true) }).strict().optional(),
             // The beds heard while the camera is in the room, in place of the set's.
             ambience: ambienceSchema,
+            // The roof comes away when the camera looks down into the room from among its rafters or over them
+            // (`RoofCutaway` in ../room-visibility.ts). Its roof is whatever the set places at `above` or higher over
+            // the room, its boards, beams and loft, and the parts tagged with its `cutawayRoom`. Set `above` just under
+            // the lowest rafter. A roof out of sight still throws its shadows, and the room keeps its own light.
+            cutaway: z.object({ above: coord }).strict().optional(),
           })
           .strict()
       )
