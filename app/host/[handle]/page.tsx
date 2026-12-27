@@ -6,6 +6,7 @@ import Image from "@d20/ui/native-image"
 import { Heading } from "@d20/ui/typography/heading"
 import { CopyHostLink } from "@/components/host/host-playbill"
 import { getPublicHostPage } from "@/lib/host/profile"
+import { trackShareLinkVisit } from "@/lib/host/share-visits"
 import { share } from "@/lib/share"
 
 export const dynamic = "force-dynamic"
@@ -51,6 +52,11 @@ export default async function HostPage(props: { params: Promise<{ handle: string
   if (!data) notFound()
 
   const { profile, live, sessionsHosted, campaigns } = data
+  await trackShareLinkVisit({
+    kind: "host_profile",
+    target: profile.handle,
+    planId: live?.planId,
+  })
   const initials = initialsOf(profile.displayName)
   const isLive = Boolean(live)
 

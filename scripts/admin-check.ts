@@ -142,6 +142,20 @@ type TurnWatchDoc = {
   createdAt: number
 }
 
+type ShareLinkVisitDoc = {
+  day: string
+  kind: "host_profile" | "invite_lobby" | "invite_play"
+  target: string
+  planId?: string
+  hostUserId?: string
+  seat?: string
+  visits: number
+  signedInVisits: number
+  guestVisits: number
+  lastReferrer?: string
+  lastVisitedAt: number
+}
+
 type AiBudgetDoc = {
   dailyUsd: number
   updatedAt: number
@@ -361,6 +375,7 @@ async function main() {
     hostProfilesRaw,
     hostPresenceRaw,
     turnWatchesRaw,
+    shareLinkVisitsRaw,
   ] = await Promise.all([
     readConvexTable<PlaytestErrorDoc>("playtestErrors", 500, prod),
     readConvexTable<PlaytestSessionDoc>("playtestSessions", 200, prod),
@@ -377,6 +392,7 @@ async function main() {
     readConvexTable<HostProfileDoc>("hostProfiles", 200, prod),
     readConvexTable<HostPresenceDoc>("hostPresence", 200, prod),
     readConvexTable<TurnWatchDoc>("turnWatches", 200, prod),
+    readConvexTable<ShareLinkVisitDoc>("shareLinkVisits", 200, prod).catch(() => []),
   ])
 
   const selfUserIds = new Set(
@@ -483,6 +499,23 @@ async function main() {
         userId: w.userId,
         createdAt: w.createdAt,
       })),
+    visits: shareLinkVisitsRaw
+      .filter((v) => v.lastVisitedAt >= sinceMs)
+      .map((v) => ({
+        day: v.day,
+        kind: v.kind,
+        target: v.target,
+        planId: v.planId ?? null,
+        hostUserId: v.hostUserId ?? null,
+        isSelfHost: v.hostUserId ? isSelfUser(v.hostUserId) : false,
+        seat: v.seat ?? null,
+        visits: v.visits,
+        signedInVisits: v.signedInVisits,
+        guestVisits: v.guestVisits,
+        lastReferrer: v.lastReferrer ?? null,
+        lastVisitedAt: v.lastVisitedAt,
+      }))
+      .sort((a, b) => b.lastVisitedAt - a.lastVisitedAt),
   }
 
   const errorGroups = groupErrors(errorsRaw, sinceMs, opts.errorsOnly, opts.devBuilds)
@@ -615,9 +648,11 @@ async function main() {
 
   console.log("")
   // 3. Share & invite links
-  const { hostProfiles, inviteActivity, spectatorWatches } = report.shareLinks
+  const { hostProfiles, inviteActivity, spectatorWatches, visits } = report.shareLinks
+  const totalLinkVisits = visits.reduce((sum, v) => sum + v.visits, 0)
+  const totalGuestVisits = visits.reduce((sum, v) => sum + v.guestVisits, 0)
   console.log(
-    `Share & Invite Links: ${hostProfiles.length} host /@handle profiles · ${inviteActivity.length} hosted games w/ guest joins or requests · ${spectatorWatches.length} guest watches`
+    `Share & Invite Links: ${hostProfiles.length} host /@handle profiles · ${inviteActivity.length} hosted games w/ guest joins or requests · ${spectatorWatches.length} guest watches · ${totalLinkVisits} link visits (${totalGuestVisits} guest)`
   )
   for (const p of hostProfiles) {
     console.log(
@@ -632,6 +667,19 @@ async function main() {
   }
   for (const w of spectatorWatches) {
     console.log(`  [WATCH] ${w.planId ?? w.adventureId} watched by ${w.userId} (${ago(w.createdAt, now)})`)
+  }
+  for (const v of visits.slice(0, 20)) {
+    const label = v.kind === "host_profile" ? `/@${v.target}` : `${v.planId ?? "hosted"} (${v.target})`
+    const meta = [
+      `${v.visits} visits`,
+      v.guestVisits > 0 ? `${v.guestVisits} guest` : null,
+      v.seat ? `seat=${v.seat}` : null,
+      v.lastReferrer ? `from ${v.lastReferrer}` : null,
+      ago(v.lastVisitedAt, now),
+    ]
+      .filter(Boolean)
+      .join(" · ")
+    console.log(`  [VISIT] ${v.day} ${v.kind} ${label} · ${meta}`)
   }
 
   console.log("")

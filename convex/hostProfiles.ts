@@ -308,3 +308,75 @@ export const getPublicByHandle = query({
     }
   },
 })
+
+/**
+ * Increments a daily aggregate visit counter for a share link (/@<handle> host page or hosted invite link).
+ * Stores zero PII: only day, kind, target handle/adventureId, optional seat/plan, counts, and referrer host.
+ */
+export const recordShareLinkVisit = mutation({
+  args: {
+    secret: v.string(),
+    day: v.string(),
+    kind: v.union(v.literal("host_profile"), v.literal("invite_lobby"), v.literal("invite_play")),
+    target: v.string(),
+    planId: v.optional(v.string()),
+    hostUserId: v.optional(v.string()),
+    seat: v.optional(v.string()),
+    signedIn: v.boolean(),
+    isGuest: v.boolean(),
+    referrer: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    requireServer(args.secret)
+    const now = Date.now()
+    const target = args.kind === "host_profile" ? normalizeHandle(args.target) : args.target.trim().slice(0, 128)
+    if (!target) return { visits: 0 }
+
+    let hostUserId = args.hostUserId
+    if (!hostUserId && args.kind === "host_profile") {
+      const profile = await ctx.db
+        .query("hostProfiles")
+        .withIndex("by_handle", (q) => q.eq("handle", target))
+        .first()
+      hostUserId = profile?.userId
+    }
+
+    const seat = args.seat?.trim().slice(0, 64) || undefined
+    const lastReferrer = args.referrer?.trim().slice(0, 80) || undefined
+
+    const existing = await ctx.db
+      .query("shareLinkVisits")
+      .withIndex("by_key", (q) => q.eq("day", args.day).eq("kind", args.kind).eq("target", target))
+      .first()
+
+    if (existing) {
+      const visits = existing.visits + 1
+      await ctx.db.patch("shareLinkVisits", existing._id, {
+        visits,
+        signedInVisits: existing.signedInVisits + (args.signedIn ? 1 : 0),
+        guestVisits: existing.guestVisits + (args.isGuest ? 1 : 0),
+        ...(args.planId ? { planId: args.planId } : {}),
+        ...(hostUserId ? { hostUserId } : {}),
+        ...(seat ? { seat } : {}),
+        ...(lastReferrer ? { lastReferrer } : {}),
+        lastVisitedAt: now,
+      })
+      return { visits }
+    }
+
+    await ctx.db.insert("shareLinkVisits", {
+      day: args.day,
+      kind: args.kind,
+      target,
+      ...(args.planId ? { planId: args.planId } : {}),
+      ...(hostUserId ? { hostUserId } : {}),
+      ...(seat ? { seat } : {}),
+      visits: 1,
+      signedInVisits: args.signedIn ? 1 : 0,
+      guestVisits: args.isGuest ? 1 : 0,
+      ...(lastReferrer ? { lastReferrer } : {}),
+      lastVisitedAt: now,
+    })
+    return { visits: 1 }
+  },
+})

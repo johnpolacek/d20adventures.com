@@ -6,6 +6,7 @@ import { HostedPlay } from "@/components/hosted/hosted-play"
 import { SitePlay } from "@/components/site/site-play"
 import type { Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
+import { trackShareLinkVisit } from "@/lib/host/share-visits"
 import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 export const dynamic = "force-dynamic"
@@ -27,6 +28,15 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
     if (denied) {
       const dropIn = await loadAdventureLobby(adventureId as Id<"adventures">)
       if (dropIn?.adventure) {
+        if (dropIn.adventure.host) {
+          await trackShareLinkVisit({
+            kind: "invite_play",
+            target: adventureId,
+            planId: dropIn.adventure.planId,
+            hostUserId: dropIn.adventure.host.userId,
+            viewerUserId: userId,
+          })
+        }
         redirect(`/settings/${dropIn.adventure.settingId}/${dropIn.adventure.planId}/${dropIn.adventure._id}`)
       }
     }
@@ -35,7 +45,18 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
     }
     notFound()
   }
-  if (adventure.host) return <HostedPlay adventureId={adventure._id} readOnly={readOnly} />
+  if (adventure.host) {
+    if (!readOnly && userId !== adventure.host.userId) {
+      await trackShareLinkVisit({
+        kind: "invite_play",
+        target: adventureId,
+        planId: adventure.planId,
+        hostUserId: adventure.host.userId,
+        viewerUserId: userId,
+      })
+    }
+    return <HostedPlay adventureId={adventure._id} readOnly={readOnly} />
+  }
   if (!adventure.currentTurnId) redirect(`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`)
   let fallbackEncounter: string | undefined = adventure.currentEncounterId
   let nextAdventure: { href: string; title: string } | undefined

@@ -727,6 +727,23 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_handle", ["handle"]),
 
+  // Daily aggregate visits to share links (/@<handle> host pages and hosted game invite/drop-in links). Zero PII.
+  shareLinkVisits: defineTable({
+    day: v.string(),
+    kind: v.union(v.literal("host_profile"), v.literal("invite_lobby"), v.literal("invite_play")),
+    target: v.string(),
+    planId: v.optional(v.string()),
+    hostUserId: v.optional(v.string()),
+    seat: v.optional(v.string()),
+    visits: v.number(),
+    signedInVisits: v.number(),
+    guestVisits: v.number(),
+    lastReferrer: v.optional(v.string()),
+    lastVisitedAt: v.number(),
+  })
+    .index("by_key", ["day", "kind", "target"])
+    .index("by_day", ["day"]),
+
   // Live listener votes and short nudges on another player's non-private conversation in hosted Open Spotlight.
   // Cleared automatically when that speaker submits their beat or the turn advances.
   conversationVotes: defineTable({

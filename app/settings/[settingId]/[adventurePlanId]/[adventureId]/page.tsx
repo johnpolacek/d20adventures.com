@@ -10,6 +10,7 @@ import { heroCreation } from "@/lib/heroes/creation"
 import { lobbyFiguresState } from "@/lib/host/figures"
 import { guestSeat, openSeats, seatHero } from "@/lib/host/seats"
 import { isHostOnline } from "@/lib/host/server"
+import { trackShareLinkVisit } from "@/lib/host/share-visits"
 import { readJsonFromS3 } from "@/lib/s3-utils"
 import { mapConvexTurnToTurn, reverseSlugify } from "@/lib/utils"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
@@ -123,10 +124,21 @@ export default async function AdventurePage(props: { params: Promise<{ settingId
   const raw = adventureData?.adventure as Doc<"adventures"> | undefined
   const adminViewer = Boolean(playing && "adminViewer" in playing && playing.adminViewer)
   let invite: LobbyInvite | undefined
-  if (!adminViewer && raw?.host && (raw.host.seats?.length || raw.host.open || raw.status === "active" || raw.players?.some((p) => p.controlledBy === "ai"))) {
-    const heroes = await Promise.all(openSeats(raw).map((seat) => seatHero(seat, adventurePlan.premadePlayerCharacters)))
-    const { as } = await props.searchParams
-    invite = { seats: heroes.filter((pc): pc is PCTemplate => !!pc), as: typeof as === "string" ? as : undefined, ...guestSeat(raw, (await auth()).userId) }
+  if (!adminViewer && raw?.host) {
+    const [{ as }, { userId }] = await Promise.all([props.searchParams, auth()])
+    const seat = typeof as === "string" ? as : undefined
+    await trackShareLinkVisit({
+      kind: "invite_lobby",
+      target: adventureId,
+      planId: adventurePlanId,
+      hostUserId: raw.host.userId,
+      viewerUserId: userId,
+      seat,
+    })
+    if (raw.host.seats?.length || raw.host.open || raw.status === "active" || raw.players?.some((p) => p.controlledBy === "ai")) {
+      const heroes = await Promise.all(openSeats(raw).map((s) => seatHero(s, adventurePlan.premadePlayerCharacters)))
+      invite = { seats: heroes.filter((pc): pc is PCTemplate => !!pc), as: seat, ...guestSeat(raw, userId) }
+    }
   }
 
   const creation = await heroCreation(adventurePlanId)
