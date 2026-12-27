@@ -1,6 +1,6 @@
 import type { Ask } from "@d20/gm-core/ask"
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
-import { fighters, stageEquipment } from "./stage-equipment"
+import { fighters, stageEquipment, weaponOfReply } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -847,6 +847,8 @@ export function StagePlay(props: {
   // Read again only when the story itself changes, not on every save, such as positions after a walk.
   const told = turn ? JSON.stringify([turn._id, turn.story]) : ""
   const paragraphs = useMemo(() => story(turn), [told])
+  // The beats those paragraphs hold, the players' own words among them.
+  const toldBeats = useMemo(() => turn?.story ?? [], [told])
   const text = useMemo(() => paragraphs.map((p) => p.text), [paragraphs])
   // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread
   // unless this player opted to Listen In on that hero's non-private conversation (`activeListeningTo`).
@@ -1434,7 +1436,11 @@ export function StagePlay(props: {
   const toldReady = (() => {
     if (!shown) return ""
     const out = new Map<string, Ready | WeaponId>()
+    const waiting = (id: string) => shown.characters.find((c) => c.id === id)?.rollRequired?.rollType
     const take = (b: StoryBeat) => {
+      const coming = weaponOfReply(toldBeats, b, waiting)
+      const attacker = coming && castOf(coming.character)
+      if (attacker) out.set(attacker, coming.weapon)
       if (b.kind === "roll" && b.attack && !b.spell) {
         const id = castOf(b.character)
         const item = attackWeapon(b.check)

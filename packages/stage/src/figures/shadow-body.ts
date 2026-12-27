@@ -55,7 +55,11 @@ export function shadowBodies(meshes: readonly THREE.Object3D[]): THREE.SkinnedMe
     for (const name of NEEDS) geometry.setAttribute(name, joined(parts.map((m) => m.geometry.attributes[name]), count))
     const index = new (count > 65535 ? Uint32Array : Uint16Array)(parts.reduce((n, m) => n + (m.geometry.index as THREE.BufferAttribute).count, 0))
     let at = 0, base = 0
-    for (const { geometry: g } of parts) {
+    // Where each piece lies in it, for one that is hidden (modelled.ts).
+    const runs: { mesh: THREE.SkinnedMesh; start: number }[] = []
+    for (const mesh of parts) {
+      const g = mesh.geometry
+      runs.push({ mesh, start: at })
       const from = g.index as THREE.BufferAttribute
       for (let i = 0; i < from.count; i++) index[at++] = base + from.getX(i)
       base += g.attributes.position.count
@@ -65,6 +69,7 @@ export function shadowBodies(meshes: readonly THREE.Object3D[]): THREE.SkinnedMe
     const body = new THREE.SkinnedMesh(geometry, first.material)
     body.name = "shadow-body"
     body.userData.castId = first.userData.castId
+    body.userData.parts = runs
     body.bindMode = first.bindMode
     body.bind(first.skeleton, first.bindMatrix)
     body.position.copy(first.position)

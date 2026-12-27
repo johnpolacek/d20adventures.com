@@ -17,6 +17,7 @@ import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
 import { type FigureGaits, type Gait, gaitShares, gaitStep, type Pace, STRIDE } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
+import { type Modelled, modelled } from "./modelled"
 import { shadowBodies } from "./shadow-body"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
@@ -27,9 +28,9 @@ import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
-import { reachArm } from "./weapons"
+import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
-import { isWeapon, rangedWeapon, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
+import { isWeapon, rangedWeapon, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { swingToward } from "../traversal-motion"
 import { ContactHolds } from "./contact"
 import type { MoveKind } from "./uses"
@@ -178,6 +179,9 @@ interface Model {
   skins: ReturnType<typeof bindDistanceSkin>
   // What casts for the pieces, which do not cast themselves (shadow-body.ts).
   shadows: THREE.SkinnedMesh[]
+  // What it was modelled holding, left out while something else is in that hand, and the weapon now in its hands.
+  modelled: Modelled | null
+  wielding?: Weapon | null
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
   move: { weapon?: WeaponId; land?: number; clip: string; action: THREE.AnimationAction; t: number; held?: boolean; fromBowIdle?: boolean } | null
@@ -566,6 +570,7 @@ export class Models {
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
     const materials = new Map<string, Mat>()
+    const named = new Map<THREE.Mesh, string>()
     const disposed = new Set<THREE.Material>()
     let triangles = 0
     root.traverse((o) => {
@@ -576,6 +581,7 @@ export class Models {
       o.userData.castId = cast.id
       if (o instanceof THREE.SkinnedMesh) prepareFigurePicking(o, this.optimized)
       const src = o.material as Mat
+      named.set(o, src.name)
       const hair = meshHasHairAttributes(o)
       const key = `${src.uuid}|${hair ? 1 : 0}`
       if (!materials.has(key)) {
@@ -634,6 +640,7 @@ export class Models {
     holder.add(root)
     this.group.add(holder)
     const shadows = shadowBodies(meshes)
+    const own = armed || grasps ? modelled(meshes, (mesh) => named.get(mesh) ?? "", shadows) : null
     if (skins) for (const s of shadows) (s.visible ? skins.near : skins.far).push(s)
     const mats = [...materials.values()]
     const fallT = this.standees.down.has(cast.id) ? (fall?.getClip().duration ?? 1) : 0
@@ -666,6 +673,7 @@ export class Models {
       seatAdditive,
       skins,
       shadows,
+      modelled: own,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
       move: null,
@@ -1166,8 +1174,15 @@ export class Models {
       const hand = m.tool ? undefined : m.move ? m.move.weapon : !down ? blade : undefined
       const showing = hand ? weaponGripClip(hand, !!m.move) : m.move?.clip ?? kept
       if (showing !== m.shown) {
-        m.armed?.show(showing)
+        m.wielding = m.armed?.show(showing) ?? null
         m.shown = showing
+      }
+      // Its own sword goes as it takes up a bow. It stays gone through a move that shows no weapon, as a stumble, and
+      // once it has fallen.
+      if (m.modelled && !down && (m.wielding || !m.move)) {
+        const both = !!m.tool || m.wielding?.what === "bow" || (!!hand && twoHanded(hand))
+        const holds = (side: "L" | "R") => both || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
+        m.modelled.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow" })
       }
       // Unwind post-mixer passes in reverse (LIFO) order of application (body -> armed -> gaze -> face -> feet).
       // armed snapshots all rig joints (including Spine2/Neck/Head) before gaze runs, so gaze must unwind before armed.
