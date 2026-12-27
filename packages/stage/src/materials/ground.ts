@@ -67,6 +67,11 @@ if (!uBeforeMaterials) {${PLACE}
   float gWorn = (gBig.r - .5) * 1.15 + (gMid.r - .5) * .55;
   diffuseColor.rgb *= 1.0 + .62 * gWorn * uGround.y;
   roughnessFactor = clamp(roughnessFactor * (1.0 + .5 * (gMid.g - .5)) - .42 * uGround.z * smoothstep(.5, .72, gBig.g), .06, 1.0);
+  #ifdef USE_ROUGHNESSMAP
+  float gCrown = .55 + 5.0 * (textureLod(roughnessMap, vRoughnessMapUv, 12.0).g - texelRoughness.g);
+  #else
+  float gCrown = .5;
+  #endif
   // Mud lies deepest against a wall, along a ragged line, and in low drifts across the open. It fills the joints
   // first and buries the crown of a stone last.
   float gReach = uGroundSoil.x * mix(.25, 1.45, smoothstep(.3, .7, gBig.r * .55 + gMid.r * .45));
@@ -114,8 +119,9 @@ if (!uBeforeMaterials) {${PLACE}
 export function patchGround(s: THREE.WebGLProgramParametersWithUniforms, uniforms: GroundUniforms, part: "floor" | "foot") {
   Object.assign(s.uniforms, uniforms)
   const src = s.fragmentShader
-  // The material's own height, 1 on the crown of a stone or board and 0 in the joint. An image has none.
-  const relief = src.includes("float mH =") ? "mH" : src.includes("float wH =") ? "wH" : ".5"
+  // The material's own height, 1 on the crown of a stone or board and 0 in the joint. A photograph's joints are the
+  // rougher parts of its roughness map, measured against the whole map's mean.
+  const relief = src.includes("float mH =") ? "mH" : src.includes("float wH =") ? "wH" : "gCrown"
   s.fragmentShader = src
     .replace("#include <common>", `#include <common>\n${src.includes("#define STAGE_NOISE") ? "" : NOISE_TEX}${PARS}`)
     .replace("#include <lights_physical_fragment>", `${part === "floor" ? floor(relief) : FOOT}

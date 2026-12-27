@@ -101,6 +101,7 @@ const lit = (contrast?: { cool: number; warm: number; flicker: number }) =>
     rooms: [
       { ambient: 0.2, lights: [lamp], spots: [key] },
       { ambient: 0.2, lights: [lamp] },
+      { ambient: 0.9, lights: [lamp], spots: [key] },
     ],
   }) as unknown as Pick<SetSpec, "atmosphere" | "rooms" | "ground">
 
@@ -127,7 +128,10 @@ test("contrast cools the shade, lifts the flames and leaves cool lamps and the a
   assert.ok(rooms[0].lights[0].intensity < lamp.intensity)
   assert.ok(rooms[0].shade! > 0)
   assert.deepEqual(rooms[1].lights, [lamp])
+  // A yard under the sky keeps its lamps as pools, and the sky is all the shade it needs.
+  assert.ok(rooms[2].lights[0].intensity > lamp.intensity)
+  assert.equal(rooms[2].shade, undefined)
   // One pool on the ground under each warm lamp that hangs near it.
-  assert.equal(lampPools(set).length, 3)
+  assert.equal(lampPools(set).length, 4)
   assert.ok(lampPools(set).every((p) => p.at[1] < 0.5 && p.gain > 0 && p.gain <= 1))
 })

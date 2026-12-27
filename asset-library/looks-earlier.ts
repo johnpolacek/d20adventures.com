@@ -5,6 +5,7 @@
 // To keep one: before changing a played look, copy its entry here under the day it stood until, with what the round
 // changed.
 
+import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { DRAGONBONE_ROOM, GATE_AND_SQUARE, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
@@ -713,8 +714,201 @@ const NOTES_DEC_26: Record<string, string> = {
   "realm-of-myr/forgotten-temple": "Fluted stone oaks under a dark vault, a silver rose on its curve, in blue haze",
 }
 
-// The first two places with loose earth on the ground and firelight set against cool shade.
+// The places given loose earth on the ground and firelight set against cool shade: the inn, and Kordavos's streets.
 const BEFORE_GROUND: Record<string, Look> = {
+  "realm-of-myr/kordavos-night-lanes": {
+    buildId: "codex-6",
+    play: true,
+    nightLanes: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-21,-78,21,24",
+      isolight: "1.04", isofill: "0.72", isosoft: "3", isovignette: "0.41",
+      figenv: "0.36", figrim: "b4e4f5,0.2", dof: "off", bloom: "on",
+      // The lamps at the turn and in the blind alley have no pool in the base set.
+      isolamps: "2.55,2.26,1.5,6,6,ffbb74;9.5,2.17,-3.08,9,5,ffb762",
+    },
+    atmosphere: {
+      sun: { direction: [0.008, 0.42, -0.93], color: "#caeeff", intensity: 1.04 },
+      hemisphere: { sky: "#99bfd0", ground: "#566674", intensity: 1.09 },
+      sky: { horizon: "#9abfc8", mid: "#527c8c", zenith: "#17293e", moon: 2.1, clouds: 0.42 },
+      fog: { color: "#52737b", density: 0.03, start: 8 },
+      glow: "#b6e1df",
+      fill: { color: "#c3dceb" },
+    },
+    surfaces: NIGHT_STREET,
+    open: "lanes",
+    shots: {
+      lanes: { iso: "-1.30,-5.12,53.23,54", isoat: "0.3,-40,6.4" },
+      crossing: { iso: "7.59,-1.26,13.62,56", isoat: "-0.8,-26,1.9" },
+      sideAlley: { iso: "-90,-0.92,12.4,56", isoat: "14,-6,1.8" },
+      bridge: { iso: "2.45,-9.72,14.22,58", isoat: "0,-46,4" },
+    },
+  },
+  "realm-of-myr/kordavos-lower-districts": {
+    buildId: "codex-6",
+    play: true,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-26,-82,3,13",
+      isolight: "1.08", isofill: "0.67", isosoft: "4", figenv: "0.85", figrim: "bde1ff,0.33", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { direction: [-0.12, 0.48, -0.91], color: "#ccddf4", intensity: 1.26 },
+      hemisphere: { sky: "#b1d0ee", ground: "#806e60", intensity: 1.48 },
+      sky: { horizon: "#a8c2ce", mid: "#73869d", zenith: "#465669", gain: 0.71 },
+      fog: { color: "#8096a9", density: 0.017, start: 8 },
+      fill: { color: "#e2eeff" },
+      glow: "#9cb6cc",
+    },
+    lowerDistricts: {
+      cobbles: {
+        type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+        roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.24, 2.24], tint: "#878685", relief: 0.92,
+        roughness: 0.51, clearcoat: 0.45, clearcoatRoughness: 0.23, antiTile: 0.9,
+      },
+      stone: {
+        type: "image", map: "/stage/textures/plaster-lime.jpg", normal: "/stage/textures/plaster-lime-normal.jpg",
+        roughnessMap: "/stage/textures/plaster-lime-arm.jpg", aoMap: "/stage/textures/plaster-lime-arm.jpg",
+        size: [3.2, 3.2], tint: "#918b78", relief: 1.22, antiTile: true,
+      },
+      dark: {
+        type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+        roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [1.34, 1.34], tint: "#626858", relief: 1.25, antiTile: true,
+      },
+      crate: { type: "painted", map: "/stage/textures/boards-weathered.jpg", tint: "#b0906f", size: [0.46, 1.25], plank: [0.18, 1.2], wear: 1.4, relief: 0.028, nails: 0.64 },
+      crateDark: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#786048", size: [0.43, 1.2], plank: [0, 40], relief: 0.026 },
+      timber: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#806451", size: [0.38, 1.6], plank: [0, 40], wear: 1.8, relief: 0.035, grime: 0.76 },
+    },
+    surfaces: {
+      gutter: { a: "#545558", b: "#666364", c: "#393d40", joint: 0.014, wetness: 0.93, dust: 0, relief: 0.024, roughness: 0.46 },
+      plaster: { a: "#a59d83", b: "#c2b79f", moss: "#465432", mossAmount: 0.43, relief: 0.39, wetness: 0.27 },
+      plasterB: { a: "#83775e", b: "#b39d81", mossAmount: 0.51, relief: 0.44, wetness: 0.32 },
+      stoneTrim: { mossAmount: 0.52, relief: 0.69, wetness: 0.5 },
+      door: { map: "/stage/textures/boards-weathered.jpg", tint: "#95785d", nails: 1, wear: 2, relief: 0.034 },
+      lamp: { emissive: "#ffb454", emissiveIntensity: 4.8 },
+      windowLit: { emissive: "#ffad55", emissiveIntensity: 1.16 },
+      shopLit: { emissive: "#ed8c41", emissiveIntensity: 0.64 },
+      gilt: { color: "#e1ac59", metalness: 0.47 },
+      signDagger: { roughness: 0.62, glow: 0.12 },
+      signSerpent: { roughness: 0.85, tint: "#bbd5ed", glow: 0.36 },
+      linen: { map: "/stage/textures/sail-canvas.jpg", color: "#e5dabf" },
+      linenB: { map: "/stage/textures/sail-canvas.jpg", color: "#c3baa1" },
+    },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "-5,14,9,58", isoat: "0,4,1.6" },
+      crossing: { iso: "5,24,6.2,58", isoat: "-0.35,-2.5,1" },
+      passage: { iso: "90,12,6,55", isoat: "-15,-7.5,1.15" },
+    },
+  },
+  "realm-of-myr/kordavos-black-market": {
+    buildId: "codex-6",
+    play: true,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-14,-36,15,20",
+      isolight: "1.08", isofill: "0.6", figenv: "0.8", figrim: "abcbff,0.39", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { color: "#9abef6", intensity: 0.86 },
+      hemisphere: { sky: "#a6c6ef", ground: "#967363", intensity: 1.05 },
+      fog: { color: "#4c627d", density: 0.044, start: 6 },
+      fill: { color: "#d5e0ff" },
+      glow: "#ff9b51",
+    },
+    // The court uses a separate rig. The bracket grazes the folds and the open sky lights the party.
+    roomLights: [interiorLighting({
+      fixtures: [
+        { kind: "wall", at: [1.35, 2.14, 7.34], target: [0.1, 1.42, 6.38], angle: 83, color: "#ffb563", intensity: 10, distance: 4.8 },
+      ],
+      lights: [
+        { at: [1.58, 2.17, 7.15], color: "#ffb563", intensity: 1.7, distance: 2.5 },
+        { at: [-1.72, 2.15, 9.1], color: "#ffb979", intensity: 9, distance: 5.2 },
+        { at: [0, 4, 12.2], color: "#a2c9ff", intensity: 19, distance: 10 },
+        { at: [0.6, 4, 17], color: "#7399d8", intensity: 11, distance: 9 },
+      ],
+      bounce: 0.44,
+    })],
+    blackMarket: {
+      bead: { type: "metal", color: "#955424", metalness: 0.55, roughness: 0.32 },
+      cobbles: {
+        type: "image", footstep: "stone", map: "/stage/textures/market-setts.jpg", normal: "/stage/textures/market-setts-normal.jpg",
+        roughnessMap: "/stage/textures/market-setts-arm.jpg", size: [2.1, 2.1], tint: "#979aa0", relief: 1.1,
+        roughness: 0.58, clearcoat: 0.4, clearcoatRoughness: 0.3, antiTile: 0.85,
+      },
+      timber: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#8b715c", size: [0.48, 1.6], plank: [0, 40], relief: 0.032, wear: 1.7 },
+      table: { type: "painted", map: "/stage/textures/wood-hewn.jpg", tint: "#b99267", size: [0.38, 1.25], plank: [0.16, 1.7], nails: 0.6, relief: 0.027, wear: 1.55 },
+      stone: {
+        type: "image", map: "/stage/textures/stone-field.jpg", normal: "/stage/textures/stone-field-normal.jpg",
+        roughnessMap: "/stage/textures/stone-field-arm.jpg", size: [2.9, 2.9], tint: "#958e84", relief: 1.12, antiTile: true,
+      },
+    },
+    surfaces: {
+      lamp: { emissive: "#ffad53", emissiveIntensity: 2.6 },
+      globe: { emissive: "#ffb964", emissiveIntensity: 2.1 },
+      ...Object.fromEntries(["Red", "Green", "Blue", "Amber", "Violet"].map(hue => [`potion${hue}`, { emissiveIntensity: 0.045, roughness: 0.21 }])),
+      smoke: { color: "#687da0", opacity: 0.09 },
+      brass: { color: "#dfab63", metalness: 0.63 },
+      gold: { color: "#ffcc64", metalness: 0.54, roughness: 0.35 },
+      shutter: { map: "/stage/textures/wood-hewn.jpg" },
+      door: { map: "/stage/textures/wood-hewn.jpg", tint: "#917055", nails: 1, wear: 2, relief: 0.03 },
+      curtainGold: { map: "/stage/textures/market-jacquard.jpg", color: "#bdaf96", amp: 0.1 },
+      curtainWine: { map: "/stage/textures/market-jacquard.jpg", color: "#dfbfe7", amp: 0.08 },
+      tablecloth: { map: "/stage/textures/market-jacquard.jpg", color: "#ac96ab" },
+      ...Object.fromEntries(["tentRust", "tentWine", "tentOchre", "tentGreen", "tentBlack", "tentTeal", "tentPlum", "canvasOld"].map(name => [name, { canvas: true }])),
+    },
+    open: "arrival",
+    shots: {
+      arrival: { iso: "0,9,6,54", isoat: "0,7,1.55" },
+      charms: { iso: "-32,16,4.5,58", isoat: "1.45,1.2,1.3" },
+      covered: { iso: "0,9,7,58", isoat: "0,-12,1.45" },
+      facade: { iso: "0,6,8,60", isoat: "0,-35,2.8" },
+    },
+  },
+  "realm-of-myr/kordavos-waterfront": {
+    buildId: "codex-6",
+    play: true,
+    tint: NIGHT_PARTY,
+    params: {
+      paint: "0", isowhole: "1", isohaze: "1", isobox: "-16,-46,16,20",
+      isolight: "1.08", isofill: "0.76", isosoft: "4", isovignette: "0.36",
+      figenv: "0.38", figrim: "b3e2ef,0.27", dof: "off", bloom: "on",
+    },
+    atmosphere: {
+      sun: { direction: [-0.29, 0.52, -0.87], color: "#c2ebff", intensity: 1.24 },
+      hemisphere: { sky: "#98cce2", ground: "#546b79", intensity: 1.18 },
+      sky: { horizon: "#6d99ac", mid: "#39566d", zenith: "#142139", gain: 0.54, clouds: 0.32 },
+      fog: { color: "#496876", density: 0.05, start: 4, ground: { density: 0.067, height: 1.85, level: -0.65, start: 5, wisp: 0.72 } },
+      glow: "#bae5ea",
+      fill: { color: "#c6dce7" },
+    },
+    waterfront: {
+      rustIron: {
+        type: "image", map: "/stage/textures/rust-coarse.jpg", normal: "/stage/textures/rust-coarse-normal.jpg",
+        roughnessMap: "/stage/textures/rust-coarse-arm.jpg", size: [0.85, 0.85], tint: "#ae9482", relief: 1.25,
+        roughness: 0.86, metalness: 0.36, antiTile: true,
+      },
+    },
+    surfaces: {
+      mist: { color: "#889fab", opacity: 0.12 },
+      cobbles: { stones: 0.32, joint: 0.017, worn: 1, variance: 0.92, grime: 0.62, dust: 0.08, wetness: 0.63, roughness: 0.48 },
+      flags: { block: [0.67, 0.44], joint: 0.016, relief: 0.05, variance: 0.82, grime: 0.68, dust: 0.12, wetness: 0.7 },
+      harbour: { color: "#14323f", ripple: 0.56, mirror: 0.42 },
+      stone: { size: [1.95, 1.95], tint: "#aaafa8", roughness: 0.72 },
+      stoneTrim: { a: "#675e55", b: "#847b6e", mossAmount: 0.47, relief: 0.62, wetness: 0.44 },
+      weatherboard: { map: "/stage/textures/boards-weathered.jpg", tint: "#a59788", size: [0.55, 1.7], wear: 1.9, nails: 0.89, relief: 0.046, grime: 1.2 },
+      timber: { a: "#45382e", b: "#5d4637", c: "#352a24", wear: 1.5, wetness: 0.4 },
+      lampRed: { emissive: "#ff1608", emissiveIntensity: 3.6 },
+      lamp: { emissive: "#ffbc6d", emissiveIntensity: 3.6 },
+      windowLit: { emissive: "#ffc478", emissiveIntensity: 0.64 },
+    },
+    open: "waterfront",
+    shots: {
+      waterfront: { iso: "-3.55,-3.55,29.11,56", isoat: "1.4,-30,3.4" },
+      hideout: { iso: "-64.11,-4.54,7.58,50", isoat: "4.4,-21.3,2.2" },
+      lantern: { iso: "-127.57,-6.95,3.30,46", isoat: "4.2,-22.7,2.6" },
+      quay: { iso: "3.97,-2.06,36.11,58", isoat: "-2,-60,3" },
+    },
+  },
   "realm-of-myr/kordavos-ambush-lanes": {
     buildId: "codex-6",
     play: true,
@@ -780,6 +974,10 @@ const BEFORE_GROUND: Record<string, Look> = {
 }
 
 const NOTES_GROUND: Record<string, string> = {
+  "realm-of-myr/kordavos-night-lanes": "Mud and litter along the walls, and wider lantern light on a bluer night",
+  "realm-of-myr/kordavos-lower-districts": "Mud, straw and broken crocks underfoot, and lamplight that carries in the grey",
+  "realm-of-myr/kordavos-black-market": "Trodden dirt and straw between the stalls, and warmer lanterns under a bluer dusk",
+  "realm-of-myr/kordavos-waterfront": "Silt and weed along the quay, and stronger lamps in the river mist",
   "realm-of-myr/kordavos-ambush-lanes": "Mud in the joints and against the walls, grass and litter, and wider lantern light on a bluer night",
   "realm-of-myr/dragonbone-inn": "Trodden dirt and straw on the boards, a stronger hearth and blue shade beyond the lamps",
 }

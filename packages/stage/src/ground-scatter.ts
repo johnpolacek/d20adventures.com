@@ -64,7 +64,7 @@ export function placeLitter(litter: Litter, ground: GroundSpec, edges: GroundEdg
     if (!on) continue
     // A rug or a step lies over the ground here.
     const top = floor.sample(x, z, on.y, 0.4, 0.02)
-    if (top && top.y > on.y + 0.004) continue
+    if (top && top.y > on.y + 0.002) continue
     placed.push({ x, y: on.y, z, normal: on.normal, yaw: rand(0, Math.PI * 2), size: litter.size * rand(0.55, 1.35), shade: rand() })
   }
   return placed
@@ -77,7 +77,18 @@ const SHAPES: Record<Kind, () => THREE.BufferGeometry> = {
     g.scale(1.25, 0.62, 0.9)
     return g.translate(0, 0.006, 0)
   },
-  chip: () => new THREE.TetrahedronGeometry(0.034, 0).scale(1.5, 0.4, 1).translate(0, 0.007, 0),
+  // A shard with five broken sides, tipped a little on its edge.
+  chip: () => {
+    const rim = [[0.04, 0.004], [0.013, 0.026], [-0.027, 0.02], [-0.036, -0.009], [0.009, -0.025]]
+    const at: number[] = []
+    const tip = (x: number, z: number) => 0.013 + x * 0.16 + z * 0.1
+    rim.forEach(([x, z], i) => {
+      const [u, w] = rim[(i + 1) % 5]
+      at.push(0, tip(0, 0), 0, u, tip(u, w), w, x, tip(x, z), z)
+      at.push(x, tip(x, z), z, u, tip(u, w), w, x * 1.06, -0.004, z * 1.06, u, tip(u, w), w, u * 1.06, -0.004, w * 1.06, x * 1.06, -0.004, z * 1.06)
+    })
+    return mesh(at, at.map((_, i) => i).slice(0, at.length / 3))
+  },
   // A curled leaf: two halves folded up from the vein, and a tip that lifts.
   leaf: () => mesh([0, 0.004, -0.03, 0.017, 0.013, 0, 0, 0.003, 0.004, -0.017, 0.012, 0.002, 0.003, 0.016, 0.034], [0, 1, 2, 0, 2, 3, 2, 1, 4, 3, 2, 4]),
   // One stalk, bent where a boot broke it.

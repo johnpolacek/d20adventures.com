@@ -376,6 +376,20 @@ const auctionHall: Look = {
 // Keep the party in shadow along Silverhand's moonlit route.
 export const NIGHT_PARTY = { "branka-stoneveil": "#869aa2", "1749159962941": "#96a9b2", "1749307435667": "#95a6ae", "milos-radan": "#788b95" }
 
+// Street mud banked against the houses and trodden into the joints, with what the wind and the carts left in it.
+const NIGHT_GROUND: Look["ground"] = {
+  materials: ["cobbles", "gutter", "ground"],
+  box: [-18, -78, 18, 26],
+  mud: 0.58, colors: ["#362d24", "#7b6b54"], reach: 0.8, splash: 0.34, damp: 0.6, contact: 0.7,
+  scatter: [
+    { kind: "pebble", density: 26, edge: 0.75, colors: ["#59564f", "#6d6659", "#47464a"] },
+    { kind: "chip", density: 5, edge: 0.8, colors: ["#6b4a37", "#5b5750", "#7a6a52"] },
+    { kind: "leaf", density: 22, edge: 0.8, size: 1.3, colors: ["#6a4a24", "#7d5c2c", "#4c3a22", "#5d5a2c"] },
+    { kind: "straw", density: 26, edge: 0.6, colors: ["#857446", "#6b5d3a", "#57492c"] },
+    { kind: "tuft", density: 30, edge: 0.98, size: 1.1, colors: ["#1a2416", "#57693d"] },
+  ],
+}
+
 export const NIGHT_STREET = {
   cobbles: { a: "#54585a", b: "#797a72", c: "#3f4446", stones: 0.26, joint: 0.018, worn: 1, variance: 0.83, grime: 0.56, dust: 0.06, wetness: 0.59, roughness: 0.52 },
   gutter: { a: "#363835", b: "#525351", c: "#3f4446", block: [0.48, 0.27], joint: 0.014, relief: 0.034, dust: 0, wetness: 0.62, roughness: 0.5 },
@@ -1103,6 +1117,21 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fog: { color: "#4c627d", density: 0.044, start: 6 },
       fill: { color: "#d5e0ff" },
       glow: "#ff9b51",
+      contrast: { cool: 0.5, warm: 0.5, flicker: 0.6 },
+    },
+    // A lane walked by hundreds each night: dirt between the stalls, and packing straw kicked under them.
+    ground: {
+      materials: ["cobbles", "gutter", "ground"],
+      clean: ["void"],
+      box: [-15, -38, 16, 21],
+      mud: 0.52, colors: ["#30271f", "#6f5c48"], reach: 0.7, splash: 0.26, damp: 0.5, contact: 0.7,
+      scatter: [
+        { kind: "pebble", density: 14, edge: 0.85, size: 0.8, colors: ["#66625c", "#776f65", "#5c5a5e"] },
+        { kind: "chip", density: 8, edge: 0.75, colors: ["#6b4a37", "#7a5a3c", "#5b5058"] },
+        { kind: "leaf", density: 5, edge: 0.85, size: 1.2, colors: ["#6a4a24", "#4c3a22", "#57482c"] },
+        { kind: "straw", density: 50, edge: 0.55, colors: ["#94814e", "#76673f", "#5d4f30"] },
+        { kind: "tuft", density: 8, edge: 0.98, colors: ["#1a2416", "#4d5d38"] },
+      ],
     },
     // The court uses a separate rig. The bracket grazes the folds and the open sky lights the party.
     roomLights: [interiorLighting({
@@ -1230,6 +1259,20 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fog: { color: "#8096a9", density: 0.017, start: 8 },
       fill: { color: "#e2eeff" },
       glow: "#9cb6cc",
+      contrast: { cool: 0.4, warm: 0.7, flicker: 0.5 },
+    },
+    // Nobody sweeps here: deep mud at the walls, straw off the carts, broken crocks, and weeds where no one treads.
+    ground: {
+      materials: ["cobbles", "gutter", "ground"],
+      box: [-32, -78, 4, 14],
+      mud: 0.62, colors: ["#352c22", "#786852"], reach: 0.85, splash: 0.4, damp: 0.7, contact: 0.7,
+      scatter: [
+        { kind: "pebble", density: 22, edge: 0.85, size: 0.8, colors: ["#6d6960", "#7f786b", "#625f5c"] },
+        { kind: "chip", density: 10, edge: 0.75, colors: ["#7a4c36", "#8a7458", "#5b5750"] },
+        { kind: "leaf", density: 8, edge: 0.85, size: 1.2, colors: ["#6a4a24", "#5d5a2c", "#4c3a22"] },
+        { kind: "straw", density: 44, edge: 0.55, colors: ["#94814e", "#76673f", "#5d4f30"] },
+        { kind: "tuft", density: 26, edge: 0.98, size: 1.1, colors: ["#1e2a18", "#66794a"] },
+      ],
     },
     lowerDistricts: {
       cobbles: {
@@ -1291,7 +1334,9 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fog: { color: "#52737b", density: 0.03, start: 8 },
       glow: "#b6e1df",
       fill: { color: "#c3dceb" },
+      contrast: { cool: 0.5, warm: 0.7, flicker: 0.6 },
     },
+    ground: NIGHT_GROUND,
     surfaces: NIGHT_STREET,
     open: "lanes",
     shots: {
@@ -1438,19 +1483,7 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fill: { color: "#c3dceb" },
       contrast: { cool: 0.5, warm: 0.7, flicker: 0.6 },
     },
-    // Street mud banked against the houses and trodden into the joints, with what the wind and the carts left in it.
-    ground: {
-      materials: ["cobbles", "gutter", "ground"],
-      box: [-18, -78, 18, 26],
-      mud: 0.58, colors: ["#362d24", "#7b6b54"], reach: 0.8, splash: 0.34, damp: 0.6, contact: 0.7,
-      scatter: [
-        { kind: "pebble", density: 26, edge: 0.75, colors: ["#59564f", "#6d6659", "#47464a"] },
-        { kind: "chip", density: 5, edge: 0.8, colors: ["#6b4a37", "#5b5750", "#7a6a52"] },
-        { kind: "leaf", density: 22, edge: 0.8, size: 1.3, colors: ["#6a4a24", "#7d5c2c", "#4c3a22", "#5d5a2c"] },
-        { kind: "straw", density: 26, edge: 0.6, colors: ["#857446", "#6b5d3a", "#57492c"] },
-        { kind: "tuft", density: 30, edge: 0.98, size: 1.1, colors: ["#1a2416", "#57693d"] },
-      ],
-    },
+    ground: NIGHT_GROUND,
     surfaces: {
       ...NIGHT_STREET,
       stoneTrim: { ...NIGHT_STREET.stoneTrim, a: "#50545a", b: "#70737b", scale: 0.66, mossAmount: 0.24 },
@@ -1484,6 +1517,20 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       fog: { color: "#496876", density: 0.05, start: 4, ground: { density: 0.067, height: 1.85, level: -0.65, start: 5, wisp: 0.72 } },
       glow: "#bae5ea",
       fill: { color: "#c6dce7" },
+      contrast: { cool: 0.45, warm: 0.7, flicker: 0.6 },
+    },
+    // River silt left by the last high water, gravel and splinters along the quay, and weed at the foot of the walls.
+    ground: {
+      materials: ["cobbles", "flags", "ground"],
+      clean: ["void"],
+      box: [-22, -37, 22, 21],
+      mud: 0.5, colors: ["#2b2a26", "#66604f"], reach: 0.8, splash: 0.38, damp: 0.85, contact: 0.7,
+      scatter: [
+        { kind: "pebble", density: 30, edge: 0.7, colors: ["#56585a", "#6a6860", "#43474b"] },
+        { kind: "chip", density: 9, edge: 0.75, size: 1.1, colors: ["#5f4a38", "#75624b", "#4a4340"] },
+        { kind: "straw", density: 14, edge: 0.7, colors: ["#6f6646", "#57513a", "#474532"] },
+        { kind: "tuft", density: 26, edge: 0.98, size: 1.1, colors: ["#17241c", "#4d6446"] },
+      ],
     },
     waterfront: {
       rustIron: {

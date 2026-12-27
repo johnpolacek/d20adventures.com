@@ -10,6 +10,8 @@ type Spot = NonNullable<Atmosphere["spots"]>[number]
 const SHADE = new THREE.Color("#5f86c4")
 // A lamp hung higher than this over the ground lights none of it.
 const HUNG = 3.4
+// A room that lets in more of the sky's light than this has no roof.
+const SKY = 0.5
 
 const warmth = (color: string) => {
   const { r, b } = new THREE.Color(color)
@@ -49,14 +51,19 @@ export function contrasted<T extends Pick<SetSpec, "atmosphere" | "rooms">>(set:
       lights: a.lights.map((l) => dimmed(l, 1 + 0.8 * c.warm, 1 + 0.3 * c.warm)),
       spots: a.spots?.map((l) => dimmed(l, 1 + 0.6 * c.warm, 1 + 0.2 * c.warm)),
     },
-    rooms: set.rooms.map((r) => ({
-      ...r,
-      ambient: r.ambient * (1 - 0.4 * c.cool),
-      shade: r.shade ?? 1.4 * c.cool,
-      // A room with no keyed flame keeps its lamps: they are all it has.
-      lights: r.spots?.length ? r.lights.map((l) => dimmed(l, 1 - 0.6 * c.cool)) : r.lights,
-      spots: r.spots?.map((l) => dimmed(l, 1 + 0.6 * c.warm, 1 + 0.2 * c.warm)),
-    })),
+    rooms: set.rooms.map((r) => {
+      const spots = r.spots?.map((l) => dimmed(l, 1 + 0.6 * c.warm, 1 + 0.2 * c.warm))
+      // A yard under the sky is lit as the street is: the sky is its shade, and its lamps are pools of their own.
+      if (a.hemisphere.intensity * r.ambient > SKY) return { ...r, ambient: r.ambient * (1 - 0.15 * c.cool), lights: r.lights.map((l) => dimmed(l, 1 + 0.8 * c.warm, 1 + 0.3 * c.warm)), spots }
+      return {
+        ...r,
+        ambient: r.ambient * (1 - 0.4 * c.cool),
+        shade: r.shade ?? 1.4 * c.cool,
+        // A room with no keyed flame keeps its lamps: they are all it has.
+        lights: r.spots?.length ? r.lights.map((l) => dimmed(l, 1 - 0.6 * c.cool)) : r.lights,
+        spots,
+      }
+    }),
   }
 }
 
