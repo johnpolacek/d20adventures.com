@@ -102,7 +102,7 @@ import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
 import type { FigureArt } from "./figures"
-import { openingParagraph, storyMoments } from "./moments"
+import { metIn, openingParagraph, storyMoments } from "./moments"
 import {
   heldRollOf,
   initialPlaybackState,
@@ -1642,6 +1642,16 @@ export function StagePlay(props: {
       }
     return out
   }, [paragraphs, turn?._id])
+  // Who this player met in earlier turns. An NPC not among them is introduced by the camera.
+  const met = useMemo(() => {
+    const out = new Set<string>()
+    for (const t of save?.turns ?? []) {
+      if ((t.order ?? 0) >= (turn?.order ?? 0)) continue
+      const told = story(t).filter((p) => !perHero || isRelevantParagraph(p.beats, myHeroes, inCombat(t)))
+      for (const id of metIn(told)) out.add(id)
+    }
+    return out
+  }, [save?.turns, turn?.order, perHero, myHeroes])
   // Each paragraph as a moment for the stage's director (packages/stage/src/director.ts): a crit, a death, a threat, a
   // quiet word, a monster coming on. The director plans the turn's takes as one sequence, so every player sees the same.
   const plans = useMemo(() => {
@@ -1675,9 +1685,11 @@ export function StagePlay(props: {
           return effect && beat.effect && actor ? [{ actor, target: castOf(beat.target), point: spot(place) ?? point, spell, kind: beat.effect.kind, miss, outcome }] : []
         }),
       party: heroCastIds.filter((id) => stage.isOnStage(id)),
+      newcomer: (id) => !met.has(id) && turn.characters.some((c) => c.id === id && c.type === "npc"),
+      read: (i) => relevant?.[i] !== false,
     })
     return planTakes(moments, turn._id)
-  }, [stage, turn, paragraphs, castOf, exits, cues, spots, staged, heroCastIds])
+  }, [stage, turn, paragraphs, castOf, exits, cues, spots, staged, heroCastIds, met, relevant])
   const planKey = JSON.stringify(plans[paragraph] ?? null)
   const openingAt = useMemo(() => openingParagraph(paragraphs), [paragraphs])
   // A speaker framed only where the director has no take, so a bubble that comes up mid-paragraph does not restart one.

@@ -22,6 +22,11 @@ export interface MomentContext {
   effects: (paragraph: number) => { actor: string; target?: string; point?: [number, number]; spell?: string; kind: EffectKind; miss: boolean; outcome?: "crit" | "fumble" }[]
   // The heroes' cast members, for the view that opens an encounter.
   party: string[]
+  // Whether a character is an NPC the player has not met in an earlier turn (`metIn`): the first time they act or speak,
+  // the camera introduces them.
+  newcomer?: (id: string) => boolean
+  // Whether this player reads the paragraph. One they do not read introduces nobody to them.
+  read?: (paragraph: number) => boolean
 }
 
 const HUSHED = /whisper|murmur|breath|hush|soft|quiet|low voice|barely|undertone/i
@@ -38,6 +43,19 @@ export function toneOf(text: string, delivery: string | undefined, fighting: boo
 }
 
 const outcomeOf = (r: RollBeat): Outcome => (r.attack?.critical ? "crit" : r.natural === 1 && !r.success ? "fumble" : r.success ? "hit" : "miss")
+
+const actorOf = (b: StoryBeat) => (b.kind === "action" ? b.actor : b.kind === "line" ? b.speaker : undefined)
+
+// Everyone who acted, spoke or was introduced in these paragraphs, by character id: who a player has met.
+export function metIn(paragraphs: readonly { beats: StoryBeat[] }[]): Set<string> {
+  const met = new Set<string>()
+  for (const b of paragraphs.flatMap((p) => p.beats)) {
+    const id = actorOf(b)
+    if (id) met.add(id)
+    if ((b.kind === "narration" || b.kind === "action") && b.introduces) met.add(b.introduces)
+  }
+  return met
+}
 
 // The paragraph that opens an encounter, or -1: its first intro paragraph. A turn that opens a new encounter tells the
 // end of the last one first.
@@ -56,6 +74,8 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
   const lastRollByActor = new Map<string, RollBeat>()
   // Someone is introduced once: a hero told of them early is not shown them again as they step forward.
   const introduced = new Set<string>()
+  // Characters who have acted or spoken so far this turn, so are new no longer.
+  const acted = new Set<string>()
   return paragraphs.map((p, i) => {
     const beats = p.beats
     const first = beats[0]
@@ -93,8 +113,11 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         return { kind: "spell", actor, target, area: true, outcome }
       }
       const presents = beats.find((b) => (b.kind === "narration" || b.kind === "action") && b.introduces)
-      const newcomer = presents && "introduces" in presents ? ctx.castOf(presents.introduces) : undefined
-      if (newcomer && !introduced.has(newcomer)) {
+      const read = ctx.read?.(i) ?? true
+      // Whoever the author presents, else, out of a fight, an NPC who acts or speaks for the first time.
+      const fresh = fighting ? undefined : beats.map(actorOf).find((id) => id && !acted.has(id) && ctx.newcomer?.(id))
+      const newcomer = ctx.castOf(presents && "introduces" in presents ? presents.introduces : fresh)
+      if (read && newcomer && !introduced.has(newcomer)) {
         introduced.add(newcomer)
         return { kind: "introduction", who: newcomer }
       }
@@ -124,6 +147,13 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       const cast = b.kind === "roll" ? ctx.castOf(b.character) : undefined
       if (b.kind === "roll" && cast) lastRollByActor.set(cast, b)
     }
+    // Someone who has only just walked on is still to be introduced, once they do something. A monster's entrance is its
+    // introduction.
+    if ((ctx.read?.(i) ?? true) && !(moment?.kind === "entrance" && !moment.monster))
+      for (const b of beats) {
+        const id = actorOf(b)
+        if (id) acted.add(id)
+      }
     return moment
   })
 }

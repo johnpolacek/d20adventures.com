@@ -15,8 +15,9 @@ import { nameOf, type StoryNames } from "./render"
 // With `speaker` it is a line, with `actor` an action, and otherwise narration. A paragraph without braces is
 // narration. `hero` is an actor who is one of the heroes: with a `scene`, the paragraph is left out when that hero is
 // not in it, as when a party does not include them. cleanStory then checks the ids against the scene, as it does the
-// GM's. `introduces` names who a paragraph of narration or action presents, and the camera closes in and circles them as
-// it is read, the first time a turn does so. Give each person a paragraph of their own.
+// GM's. An NPC is introduced by the camera, which closes in and circles them, the first time they act or speak, with
+// nothing to write. `introduces` is for someone a paragraph presents who does neither in it, such as Reinhard in Lyra's
+// thoughts. Give each person a paragraph of their own.
 const LABELS = /^\{([^}]*)\}\s*/
 const KEYS: Record<string, keyof AuthoredOutput[number]> = {
   actor: "who",
