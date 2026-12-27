@@ -132,6 +132,9 @@ export type RollBeat = {
   // A Death Saving Throw: the hero's successes and failures once it was made, and how it ended their dying, if it did.
   deathSave?: { successes: number; failures: number; fate?: "revived" | "stable" | "dead" }
 }
+// What Passive Perception can notice: something hidden, a trap, or someone who hides.
+export const SENSED = ["secret", "trap", "hider"] as const
+export type Sensed = (typeof SENSED)[number]
 // Something a character used that the engine applied with no d20 of theirs: a class feature spent with a Bonus
 // Action (Second Wind, Bardic Inspiration), or a spell cast that asks for no spell attack (Magic Missile, Healing
 // Word, a spell its targets save against, a utility spell). `text` says it in a sentence, for every reader that knows
@@ -144,6 +147,8 @@ export type FeatureBeat = {
   // one robbed and `target` the thief.
   theft?: { object: ObjectKind } | { caught: true }
   drank?: true
+  // What `character` noticed with no roll, by their Passive Perception, written by the rules.
+  sensed?: Sensed
   private?: true
   by: StoryBy
   character: string
@@ -269,6 +274,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     stolenObject: z.enum(OBJECT_KINDS).optional(),
     theft: z.union([z.object({ object: z.enum(OBJECT_KINDS) }), z.object({ caught: z.literal(true) })]).optional(),
     drank: z.literal(true).optional(),
+    sensed: z.enum(SENSED).optional(),
     recovery: recoverySchema.optional(),
     private: z.literal(true).optional(),
     by,

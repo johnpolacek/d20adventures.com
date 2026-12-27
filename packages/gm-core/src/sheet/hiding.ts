@@ -94,7 +94,7 @@ export const noticeText = (seen: Noticed, everyone: readonly Hider[]): string =>
 
 /** A notice as an entry of the story, told after the roll that brought it. None when no one noticed. */
 export const noticeBeats = (by: StoryBy, seen: Noticed | undefined, everyone: readonly Hider[]): StoryBeat[] =>
-  seen ? [{ kind: "feature", by, character: seen.by, name: "Passive Perception", text: noticeText(seen, everyone), target: seen.of }] : []
+  seen ? [{ kind: "feature", by, character: seen.by, name: "Passive Perception", sensed: "hider", text: noticeText(seen, everyone), target: seen.of }] : []
 
 // A notice as a fact for the one who tells the story.
 const noticeFact = (seen: Noticed, everyone: readonly Hider[]): string =>

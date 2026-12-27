@@ -94,13 +94,31 @@ const STEPS: { label: string; save: Save }[] = [
   },
 ]
 
+// A camp in the woods: what Thalbern notices with no roll, and then the night's rest, which ends in morning.
+const by = { step: "reply", character: "thalbern" }
+const camp = (n: number, change: object): Save => {
+  const beats = [
+    { kind: "narration", by, text: "Thalbern goes on along the trail, slow and quiet." },
+    { kind: "feature", by, character: "thalbern", name: "Passive Perception", text: "Thalbern notices a tripwire strung low between two ferns.", sensed: "trap" },
+    { kind: "narration", by, text: "He steps over it, finds dry ground under an old oak and lets his pack down." },
+    { kind: "feature", by, character: "thalbern", name: "Long Rest", text: "Thalbern finishes a Long Rest. His wounds close and his strength comes back.", recovery: { target: "thalbern", from: 4, to: 11, kind: "long" } },
+    { kind: "narration", by, text: "Birds are calling in the oak when he shoulders his pack again." },
+  ] as unknown as Turn["story"]
+  const shown = save([thalbern({ ...t1, story: [...story(t1, 4).story, ...beats.slice(0, n)] }, { position: start, ...out, ...change })])
+  return n > 3 ? { ...shown, adventure: { ...shown.adventure, clock: { seconds: 8 * 3600 } } } : shown
+}
+const CAMP: typeof STEPS = [
+  { label: "11 a tripwire noticed", save: camp(3, { hitPoints: 4, healthPercent: 36 }) },
+  { label: "12 a Long Rest", save: camp(5, {}) },
+]
+
 export function StagePlayMock({ start: first, journal, rescue }: { start: number; journal?: JournalData; rescue: Turn["story"] }) {
   const steps = useMemo(() => {
     const fallen = thalbern(t2, { hitPoints: 0, healthPercent: 0, ...out })
     const saved = thalbern({ ...t3, title: "Timely Rescue", encounterId: "timely-rescue", story: rescue }, {
       hitPoints: 1, healthPercent: 9, conditions: [{ id: "prone" }],
     })
-    return [...STEPS, { label: "10 timely rescue", save: save([t1, fallen, saved]) }]
+    return [...STEPS, { label: "10 timely rescue", save: save([t1, fallen, saved]) }, ...CAMP]
   }, [rescue])
   const [step, setStep] = useState(Math.min(first, steps.length - 1))
   useEffect(() => {

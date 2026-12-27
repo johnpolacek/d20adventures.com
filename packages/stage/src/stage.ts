@@ -91,9 +91,11 @@ import { StageLifecycleController } from "./stage-lifecycle"
 import {
   evaluateStoryLighting,
   lightFlicker,
+  phaseAt,
   STORY_LIGHT_SLOTS,
   StoryLightingController,
   type StoryLightingState,
+  type TimePhase,
 } from "./story-lighting"
 import { cutForCulling, finishShaders, StageVR, type VRCameraMode, type VROptions } from "./vr"
 import type { VRBoardState } from "./vr-board"
@@ -1725,6 +1727,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private unstoryExposure() {
     if (this.storyExposureScale === 1) return
     this.renderer.toneMappingExposure /= this.storyExposureScale
+  // The time of day this set shows once the story's clock reads so many seconds.
+  phaseAt(clockSeconds: number): TimePhase {
+    return phaseAt(this.set.atmosphere, clockSeconds)
+  }
     this.storyExposureScale = 1
   }
   private updateStoryLighting(dt: number) {
@@ -1732,7 +1738,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const A = this.set.atmosphere
     const outdoors = this.lastRoomSample.outdoors
     const roomAmbient = this.lastRoomSample.room ? this.lastRoomSample.room.ambient : 1
-    const target = evaluateStoryLighting(A, this.storyState, {
+    const clockSeconds = this.storyLightingCtrl.clock(this.storyState?.clockSeconds ?? 0, this.storyState?.passSeconds, dt, this.motion)
+    const target = evaluateStoryLighting(A, this.storyState && { ...this.storyState, clockSeconds }, {
       maxSlots: this.storyLights.length,
       outdoors,
       roomAmbient,
@@ -1846,7 +1853,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
 
     // Return to zero-cost idle once settled back at exact set baseline with no active story lights.
-    if (frame.settled && target.isIdentity && frame.localLights.length === 0) {
+    if (frame.settled && !this.storyLightingCtrl.passing && target.isIdentity && frame.localLights.length === 0) {
       this.storyLightingActive = false
       this.storySkyDaylight = null
     }

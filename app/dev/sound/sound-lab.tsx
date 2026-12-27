@@ -7,7 +7,7 @@ import { setAmbience } from "@d20/ui/sound/ambience"
 import { duck } from "@d20/ui/sound/engine"
 import { rattle, type Verdict, verdict } from "@d20/ui/sound/dice"
 import { effectSound, preloadFx } from "@d20/ui/sound/fx"
-import { criticalMoment, encounterTitleOpen, initiativeCard, initiativeLock, initiativeOpen, levelGainedLand, levelGainedOpen } from "@d20/ui/sound/moments"
+import { criticalMoment, encounterTitleOpen, initiativeCard, initiativeLock, initiativeOpen, levelGainedLand, levelGainedOpen, restPasses } from "@d20/ui/sound/moments"
 import { MUSIC, type MusicCue, useMusic } from "@d20/ui/sound/music"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { setSoundOn, soundOn } from "@d20/ui/sound/settings"
@@ -130,6 +130,12 @@ export function SoundLab() {
         </Button>
         <Button variant="outline" onClick={() => encounterTitleOpen()}>
           encounter title
+        </Button>
+        <Button variant="outline" onClick={() => restPasses("short")}>
+          short rest
+        </Button>
+        <Button variant="outline" onClick={() => restPasses("long", true)}>
+          long rest, to morning
         </Button>
       </div>
       <div className={row}>

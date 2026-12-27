@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
 import type { AtmosphereSpec } from "./room-lighting"
-import { evaluateStoryLighting, inferSetTimeOfDay, lightFlicker, StoryLightingController } from "./story-lighting"
+import { evaluateStoryLighting, inferSetTimeOfDay, lightFlicker, phaseAt, StoryLightingController } from "./story-lighting"
 
 function makeDayAtmosphere(): AtmosphereSpec {
   return {
@@ -120,7 +120,11 @@ test("advancing adventure.clock shifts a daytime set through dusk into moonlit n
   assert.ok(dawn.sunIntensity > nightSet.sun.intensity, "dawn brightens a night set")
   assert.equal(dawn.skyStars, 0)
   assert.equal(dawn.skyMoon, 0)
-  assert.ok(dawn.warmth > 0.7)
+  // A cool morning, not another dusk: blue shade and mist, with a gold sun.
+  assert.ok(dawn.warmth > night.warmth && dawn.warmth < 0.8)
+  assert.ok(dawn.hemisphereSky.b > dawn.hemisphereSky.r, "the shade is blue")
+  assert.ok(dawn.fogColor.b > dawn.fogColor.r, "the mist is cool")
+  assert.ok(dawn.sunColor.r > dawn.sunColor.b, "the sun is gold")
 })
 
 test("a fixed hour preserves the authored light after a rest and still accepts story sources and preview hours", () => {
@@ -220,6 +224,49 @@ test("StoryLightingController eases smoothly with motion on and snaps immediatel
     const f = lightFlicker("torch", t, 1.2, 0.095)
     assert.ok(f >= 0.65 && f <= 1.15)
   }
+})
+
+test("a rest's hours go by on the clock, from night through dawn, and take in a few minutes more", () => {
+  const night = makeNightAtmosphere()
+  const ctrl = new StoryLightingController()
+  const hours = 3600
+  // The first clock is simply shown.
+  assert.equal(ctrl.clock(0, 7, 1 / 60, true), 0)
+  const phases = new Set<string>()
+  let last = 0
+  for (let step = 0; step < 65; step++) {
+    // Asked again without its seconds, as when a torch is lit on the way, it keeps on.
+    const now = ctrl.clock(10 * hours, step < 30 ? 7 : undefined, 0.1, true)
+    assert.ok(now >= last && now <= 10 * hours, "the clock only runs forward")
+    assert.ok(now - last < hours, "no hour is jumped")
+    last = now
+    phases.add(phaseAt(night, now))
+  }
+  assert.deepEqual([...phases], ["night", "dawn", "day"])
+  assert.equal(ctrl.passing, true)
+  // A minute added before it ends joins it, and then it is over.
+  const joined = ctrl.clock(10 * hours + 60, undefined, 0.01, true)
+  assert.ok(joined >= last && joined < 10 * hours + 60)
+  for (let i = 0; i < 20; i++) ctrl.clock(10 * hours + 60, undefined, 0.1, true)
+  assert.equal(ctrl.passing, false)
+  assert.equal(ctrl.clock(10 * hours + 60, undefined, 0.1, true), 10 * hours + 60)
+})
+
+test("the clock is shown at once on a step back, without its seconds, and with motion off", () => {
+  const ctrl = new StoryLightingController()
+  ctrl.clock(30_000, undefined, 0.016, true)
+  assert.equal(ctrl.clock(1_000, 7, 0.016, true), 1_000)
+  assert.equal(ctrl.clock(30_000, undefined, 0.016, true), 30_000)
+  assert.equal(ctrl.clock(60_000, 7, 0.016, false), 60_000)
+  assert.equal(ctrl.passing, false)
+})
+
+test("phaseAt reads a set's hour, and a set that keeps its own hour or has no sky stays as it is", () => {
+  const night = makeNightAtmosphere()
+  assert.equal(phaseAt(night, 0), "night")
+  assert.equal(phaseAt(night, 8 * 3600), "dawn")
+  assert.equal(phaseAt({ ...night, fixedHour: 8 }, 8 * 3600), "day")
+  assert.equal(phaseAt(makeUndergroundAtmosphere(), 8 * 3600), "underground")
 })
 
 test("Stage.setStoryLighting drives sun, sky, fog, exposure without compounding, and tracks cast torch position", async () => {

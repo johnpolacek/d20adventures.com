@@ -189,7 +189,7 @@ export function passiveScan(args: {
     if (secret.revealsFlag) setFlags[secret.revealsFlag] = true
     // Passive Perception only spots a hidden feature on entry — it never auto-pockets concealed loot before a hero inspects or takes it.
     const text = `${spotter.hero.name} notices ${secret.label} (Passive Perception ${spotter.pp} vs DC ${secret.detectDc}). ${secret.summary}`
-    beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", text })
+    beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", sensed: "secret", text })
     facts.push(text)
   }
 
@@ -206,7 +206,7 @@ export function passiveScan(args: {
     next.traps[hazardKey(args.encounterId, trap.id)] = "detected"
     detectedTraps.push(trap)
     const text = `${spotter.hero.name} spots a trap: ${trap.label} (Passive Perception ${spotter.pp} vs DC ${trap.detectDc}).`
-    beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", text })
+    beats.push({ kind: "feature", by: { step: "intro", character: spotter.hero.id }, character: spotter.hero.id, name: "Passive Perception", sensed: "trap", text })
     facts.push(text)
   }
 

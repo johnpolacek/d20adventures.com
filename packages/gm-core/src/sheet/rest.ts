@@ -13,7 +13,7 @@ import { swapWildShapeForm, wildShapeSwapOptions } from "./classes/wild-shape"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionsAtEncounterEnd, exhaustionOf, withoutCondition } from "./conditions"
 import { inCombat, type ModeCharacter } from "./encounter-mode"
-import { SECONDS_PER_HOUR } from "./time"
+import { REST_NAMES, SECONDS_PER_HOUR } from "./time"
 import { type DeathSaves, isStable, revived, withHealing } from "./death"
 import { casterOf, deriveSheet, sheetProblems } from "./derive"
 import { type DifficultyMode, shortRestDifficultyBonusHp } from "./difficulty"
@@ -637,7 +637,7 @@ export const playersChooseHitDice = (characters: readonly { id: string; type: st
   Object.fromEntries(characters.filter((character) => character.type === "pc" && character.controlledBy !== "ai").map((character) => [character.id, 0]))
 
 /** A rest's name for the story: "Short Rest". */
-export const restName = (kind: RestKind): string => (kind === "long" ? "Long Rest" : "Short Rest")
+export const restName = (kind: RestKind): string => REST_NAMES[kind]
 
 /**
  * Memorize Spell (Wizard, level 5): when a Short Rest ends, the Wizard may swap one prepared spell of level 1 or higher

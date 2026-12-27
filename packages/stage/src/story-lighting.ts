@@ -32,6 +32,11 @@ export interface StoryLightSource {
 export interface StoryLightingState {
   /** Elapsed adventure seconds (`adventure.clock.seconds`). */
   clockSeconds?: number
+  /**
+   * Seconds of play a jump forward of the clock takes to show, as a rest's hours do: the light goes through each hour
+   * between, so night reaches morning by way of dawn. Without it a new clock eases in at once.
+   */
+  passSeconds?: number
   /** Optional explicit hour of day in [0, 24) overriding inferred baseline + elapsed clock (dev preview / explicit scene time). */
   hourOfDay?: number
   /** Active light and magical darkness sources in the encounter. */
@@ -143,6 +148,8 @@ const SOLAR_STOPS: readonly SolarStop[] = [
     skyZenith: C("#0a1224"),
     glow: C("#8faac9"),
   },
+  // Morning comes up cool: a pale sky lights the shade blue and only the low sun is gold, so it never looks like dusk. The
+  // fog takes the horizon's colour, so a warm one here would turn a misty set orange.
   {
     hour: 6.25,
     sunStrength: 0.6,
@@ -151,14 +158,14 @@ const SOLAR_STOPS: readonly SolarStop[] = [
     elevation: 0.22,
     stars: 0,
     moon: 0,
-    warmth: 0.92,
-    sunColor: C("#ffb36e"),
-    hemiSky: C("#e4a986"),
-    hemiGround: C("#5c4636"),
-    skyHorizon: C("#f0b07c"),
-    skyMid: C("#7f97c4"),
-    skyZenith: C("#2e4f86"),
-    glow: C("#ffba7a"),
+    warmth: 0.5,
+    sunColor: C("#ffd2a4"),
+    hemiSky: C("#a6bedb"),
+    hemiGround: C("#4c4f53"),
+    skyHorizon: C("#b3c0ce"),
+    skyMid: C("#86a6cd"),
+    skyZenith: C("#365b93"),
+    glow: C("#f0d3b8"),
   },
   {
     hour: 9.0,
@@ -327,6 +334,13 @@ export function inferSetTimeOfDay(atmosphere: AtmosphereSpec): SetTimeBaseline {
     return { skyLit: true, baseHour: 17.25, phase: "day" }
   }
   return { skyLit: true, baseHour: 13.5, phase: "day" }
+}
+
+/** The time of day a set stands at once `clockSeconds` of its story have gone by, as its light shows it. */
+export function phaseAt(atmosphere: AtmosphereSpec, clockSeconds: number): TimePhase {
+  const baseline = inferSetTimeOfDay(atmosphere)
+  if (!baseline.skyLit || atmosphere.fixedHour !== undefined) return baseline.phase
+  return phaseOfHour(baseline.baseHour + Math.max(0, clockSeconds) / 3600)
 }
 
 function sampleSolarCurve(hour: number): SolarStop {
@@ -680,10 +694,42 @@ const LIGHT_EASE_RATE = 5.5
 export class StoryLightingController {
   private current: EvaluatedStoryLighting | null = null
   private slotIntensities = new Map<string, { light: EvaluatedLocalLight; intensity: number }>()
+  // The clock as last shown and as last asked for, and the hours now going by between them.
+  private shownClock: number | null = null
+  private askedClock: number | null = null
+  private pass: { from: number; over: number; at: number } | null = null
 
   reset() {
     this.current = null
     this.slotIntensities.clear()
+    this.shownClock = null
+    this.askedClock = null
+    this.pass = null
+  }
+
+  /** Whether hours are still going by. The light has not settled until they have. */
+  get passing(): boolean {
+    return this.pass !== null
+  }
+
+  /**
+   * The clock to light the stage by now. A jump forward with `over` goes by in that many seconds, slow at both ends.
+   * Asking for the same clock again leaves it running, and a few minutes more on the way are taken in. A step back, a
+   * first clock and reduced motion have nothing to pass through.
+   */
+  clock(asked: number, over: number | undefined, dt: number, motion: boolean): number {
+    if (asked !== this.askedClock) {
+      const from = this.shownClock
+      const span = over ?? (this.pass ? this.pass.over * (1 - this.pass.at) : 0)
+      this.askedClock = asked
+      this.pass = motion && span > 0 && from !== null && asked > from ? { from, over: span, at: 0 } : null
+    }
+    if (this.pass) {
+      this.pass.at += Math.max(0, Math.min(dt, 0.25)) / this.pass.over
+      if (!motion || this.pass.at >= 1) this.pass = null
+    }
+    this.shownClock = this.pass ? lerpNum(this.pass.from, asked, smoothstep(0, 1, this.pass.at)) : asked
+    return this.shownClock
   }
 
   step(target: EvaluatedStoryLighting, dt: number, motion: boolean): StoryLightingFrame {

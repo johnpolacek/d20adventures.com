@@ -1,6 +1,6 @@
 "use client"
 
-import { audio, thump, whoosh } from "./engine"
+import { audio, play, thump, whoosh } from "./engine"
 
 // Subtle cues for the stage's moments of drama: soft, low, short, and unpitched — never a chime or ding
 // (plans/sound.md). Everything runs through the shared Web Audio engine on the `ui` bus, so turning sound off or
@@ -67,4 +67,12 @@ export function encounterTitleOpen() {
   const t = c.currentTime + 0.01
   thump(c, "ui", t, { peak: 0.11, from: 88, to: 44, length: 0.18, attack: 0.01, priority: 1 })
   whoosh(c, "ui", t, { peak: 0.055, from: 150, to: 360, length: 0.42, attack: 0.14, q: 1.1, priority: 0 })
+}
+
+/** A rest's hours going by: the fire heard close for a moment, and where the night ends in morning, its first birds. */
+export function restPasses(kind: "short" | "long", morning = false) {
+  if (!audio()) return
+  const long = kind === "long"
+  void play(["/stage/sounds/ambience/hearth.mp3"], "ambience", { gain: 0.2, vary: 0, swell: { seconds: long ? 5.5 : 3.6, rise: 0.9, fall: long ? 2.8 : 1.8 } })
+  if (morning) void play(["/stage/sounds/ambience/dawn.mp3"], "ambience", { gain: 0.15, vary: 0, delay: 3, swell: { seconds: 6.5, rise: 2.4, fall: 3 } })
 }

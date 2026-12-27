@@ -76,3 +76,46 @@ export function pickBubbleSide(input: BubbleSideInput): "l" | "r" {
   if (leftRoom >= 0) return "l"
   return rightRoom >= leftRoom ? "r" : "l"
 }
+
+/** A bark is on screen this long, and one whose speaker is never seen is let go after waiting this long. */
+export const BARK_MS = 3400
+export const BARK_WAIT_MS = 7000
+// Clear space kept between two barks, and between a bark and the sides of the screen.
+export const BARK_GAP_PX = 6
+const BARK_EDGE_PX = 16
+
+/** A bark over a speaker's head: where the head is, and the size the bark is drawn. */
+export interface BarkBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where each bark's top left corner goes, in the order given: over its speaker's head, held inside the screen and under
+ * the turn order. One that would cover a bark already placed goes above it, or below it where there is no room above.
+ */
+export function placeBarks(boxes: readonly BarkBox[], room: { width: number; safeTop: number }): { left: number; top: number }[] {
+  const placed: { left: number; top: number; width: number; height: number }[] = []
+  for (const box of boxes) {
+    const left = Math.max(BARK_EDGE_PX, Math.min(box.x - box.width / 2, room.width - BARK_EDGE_PX - box.width))
+    const covered = (top: number) =>
+      placed.find((p) => left < p.left + p.width + BARK_GAP_PX && left + box.width + BARK_GAP_PX > p.left && top < p.top + p.height + BARK_GAP_PX && top + box.height + BARK_GAP_PX > p.top)
+    const clear = (from: number, step: (over: { top: number; height: number }) => number) => {
+      let top = from
+      // Each step passes at least one placed bark, so as many steps as barks finds room.
+      for (let i = 0; i < placed.length; i++) {
+        const over = covered(top)
+        if (!over) break
+        top = step(over)
+      }
+      return top
+    }
+    const own = Math.max(room.safeTop, box.y - ABOVE_GAP_PX - box.height)
+    const above = clear(own, (over) => over.top - BARK_GAP_PX - box.height)
+    const top = above >= room.safeTop ? above : clear(own, (over) => over.top + over.height + BARK_GAP_PX)
+    placed.push({ left, top, width: box.width, height: box.height })
+  }
+  return placed.map(({ left, top }) => ({ left, top }))
+}

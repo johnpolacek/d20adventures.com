@@ -1,16 +1,18 @@
 "use client"
 
-// The Hit Point Dice a Short Rest offers a player's own hero as it ends: how many to spend, from none to the dice left,
-// the die and what each adds, a roll, and what the roll gave back. Not Now sets the offer aside for the round. Both
-// hosts use it. The engine reads the offer (packages/gm-core/src/sheet/rest.ts `hitDiceOffered`), and the rules data
+// The Hit Point Dice a Short Rest offers a player's own hero as it ends, by the hearth the party rests at: how many to
+// spend, from none to the dice left, the die and what each adds, a roll, and what the roll gave back. Not Now sets the
+// offer aside for the round. Both hosts use it. The engine reads the offer (packages/gm-core/src/sheet/rest.ts `hitDiceOffered`), and the rules data
 // loads only when a Short Rest beat is in the story.
 
+import { REST_NAMES } from "@d20/gm-core/sheet/time"
 import { useEffect, useState } from "react"
 import { Button } from "../button"
 import { Minus, Plus } from "../pen-icons"
 import { cn, type MotionProps } from "../utils"
-import { Portrait } from "./frame"
+import { BrassRule, Portrait } from "./frame"
 import { Chevron, eyebrow, Pill, panel } from "./hud"
+import { HearthGlow, HearthHeading, type RestHero, RestParty } from "./rest-hearth"
 
 /** A hero's Hit Point Dice as the card shows them. `offered` is whether they may still spend any. */
 export type HitDiceOffer = { heroId: string; die: number; left: number; current: number; maximum: number; con: number; offered: boolean }
@@ -21,15 +23,13 @@ type OfferTurn = {
   characters: readonly { id: string; type: string; controlledBy?: "ai"; sheet?: unknown; hitPoints?: number; hitDiceUsed?: number }[]
 }
 
-const SHORT_REST = "Short Rest"
-
 /**
  * The first of `heroIds` a Short Rest this turn left Hit Point Dice to: offered while the engine's `hitDiceOffered`
  * says so, and kept after, at full or with none left, so the card can show what the last spend gave.
  */
 export function useHitDiceOffer(turn: OfferTurn | undefined, heroIds: readonly string[]): HitDiceOffer | undefined {
   const [offer, setOffer] = useState<HitDiceOffer>()
-  const rested = turn ? heroIds.find((id) => turn.story.some((beat) => beat.kind === "feature" && beat.name === SHORT_REST && beat.character === id)) : undefined
+  const rested = turn ? heroIds.find((id) => turn.story.some((beat) => beat.kind === "feature" && beat.name === REST_NAMES.short && beat.character === id)) : undefined
   const hero = rested ? turn?.characters.find((c) => c.id === rested) : undefined
   const key = turn && hero ? JSON.stringify([turn.mode, turn.story.length, hero]) : ""
   useEffect(() => {
@@ -64,6 +64,7 @@ export function HitDiceCard({
   hero,
   portrait,
   offer,
+  party = [],
   compact = false,
   className,
   style,
@@ -74,6 +75,8 @@ export function HitDiceCard({
   hero: string
   portrait?: string
   offer: HitDiceOffer
+  /** Everyone at the rest. A hero who rests alone is told by the card itself. */
+  party?: readonly RestHero[]
   compact?: boolean
   className?: string
   onSpend: (count: number) => Promise<boolean>
@@ -112,9 +115,17 @@ export function HitDiceCard({
     </div>
   )
   return (
-    <section role="dialog" aria-label={`Hit Point Dice for ${hero}`} className={cn(panel, "text-left", compact ? "px-3 py-2" : "px-5 pt-4 pb-4", className)} style={{ ...style }} onAnimationEnd={onAnimationEnd}>
+    <section role="dialog" aria-label={`Hit Point Dice for ${hero}`} className={cn(panel, "relative isolate text-left", compact ? "px-3 py-2" : "px-5 pt-4 pb-4", className)} style={{ ...style }} onAnimationEnd={onAnimationEnd}>
+      <HearthGlow />
+      {party.length > 1 && (
+        <>
+          <HearthHeading kind="short" compact={compact} />
+          <RestParty heroes={party} compact={compact} className={compact ? "mt-1.5" : "mt-3"} />
+          <BrassRule className={compact ? "my-2" : "my-3.5"} />
+        </>
+      )}
       <div className="flex items-center gap-2.5">
-        {portrait && <Portrait src={portrait} name={hero} className={compact ? "h-6 w-5" : "h-9 w-[30px]"} initialsClass="text-4xs" />}
+        {portrait && party.length < 2 && <Portrait src={portrait} name={hero} className={compact ? "h-6 w-5" : "h-9 w-[30px]"} initialsClass="text-4xs" />}
         <span className={cn(eyebrow, "min-w-0 flex-1 truncate")}>Hit Point Dice · {first}</span>
         <span className={cn("shrink-0 font-serif font-semibold tabular-nums text-foreground", compact ? "text-xs" : "text-sm")}>
           {offer.current} / {offer.maximum}

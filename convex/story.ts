@@ -7,7 +7,7 @@ import {
   TRAVERSAL_SIZES,
   TRAVERSAL_STATES,
 } from "../packages/gm-core/src/sheet/traversal-types"
-import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, RECOVERY_KINDS, ROAD_ACTIONS, SOUNDS } from "../packages/gm-core/src/story/beats"
+import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, PACES, POSTURES, READIES, RECOVERY_KINDS, ROAD_ACTIONS, SENSED, SOUNDS } from "../packages/gm-core/src/story/beats"
 
 const oneOf = <T extends string>(values: readonly [T, ...T[]]) => v.union(...values.map((value) => v.literal(value)))
 
@@ -107,6 +107,7 @@ export const storyValidator = v.array(
       recovery,
       stolenObject: v.optional(oneOf(OBJECT_KINDS)),
       drank: v.optional(v.literal(true)),
+      sensed: v.optional(oneOf(SENSED)),
       private: v.optional(v.literal(true)),
       by,
       character: v.string(),

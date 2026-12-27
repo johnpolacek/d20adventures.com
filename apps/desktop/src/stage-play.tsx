@@ -26,6 +26,8 @@ import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/g
 import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import { extractStoryLighting } from "@d20/gm-core/story/story-lighting"
+import { toldClock, toldRests } from "@d20/gm-core/story/rests"
+import { REST_SECONDS } from "@d20/gm-core/sheet/time"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
@@ -67,18 +69,21 @@ import { type CardListenable, type CardMode, type CardRoll, type CardRollExtra, 
 import { StageHotspots, type StageLabelItem } from "@d20/ui/stage/stage-hotspots"
 import { ReactionCard, useExpired } from "@d20/ui/stage/reaction-card"
 import { HitDiceCard, useHitDiceOffer } from "@d20/ui/stage/hit-dice-card"
+import { RestHearth, type RestHero, useHitPointDice } from "@d20/ui/stage/rest-hearth"
+import { restPasses } from "@d20/ui/sound/moments"
 import { PrepareSpellsCard, useRestSpellsOffer } from "@d20/ui/stage/prepare-spells-card"
 import { SummonCommandBar, useSummonCommandOptions } from "@d20/ui/stage/summon-command-bar"
 import { heroReactions, type StandingOrders } from "@d20/ui/stage/reaction-view"
 import { prefersReducedMotion } from "@d20/ui/motion"
 import { rollPace, takesStage } from "@d20/ui/stage/roll-pace"
 import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
-import { Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
+import { type Bark, Barks, Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
 import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/ui/stage/tips"
 import { TurnStrip } from "@d20/ui/stage/tactics"
 import { Mending, mendSound, prepareLinen } from "@d20/ui/stage/mending"
 import { contact, healingGlow, mendings, recoveredAt, wrapsAfter } from "./mending"
+import { stagedBarks } from "./barks"
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
@@ -210,6 +215,8 @@ function StoryArt({ src, fallback }: { src: string; fallback?: string }) {
   )
 }
 const FADE_MS = 1600
+// Seconds of play a rest's hours take to go by in the light.
+const REST_PASSES = { short: 3, long: 7 } as const
 const SPEED_KEY = "d20.storySpeed"
 const STORY_SPEEDS = {
   Normal: { wpm: 168, afterVoiceMs: 1200 },
@@ -1015,6 +1022,15 @@ export function StagePlay(props: {
   // Whether the reader has reached a cue at sentence `s` of paragraph `at`, or has still to.
   const reached = (at: number, s: number) => reading && paragraph === at && heard >= s
   const toCome = (at: number, s: number) => reading && at >= 0 && (paragraph < at || (paragraph === at && heard < s))
+  // The clock moves as the rules apply a rest, and the story tells the rest later. Its hours go by on the stage where
+  // they are told. Words just in are unread, though `reading` only says so once the story has synced.
+  const taken = isStorySynced(playback.seen, turn?._id, text)
+  const rests = useMemo(() => (closingNow ? [] : toldRests(paragraphs)), [paragraphs, closingNow])
+  const restToCome = (at: number) => (taken ? toCome(at, 0) : playback.seen.turnId !== turn?._id || at >= playback.seen.paragraphs.length)
+  const toldSeconds = toldClock(shownSeconds, rests, restToCome)
+  // The rest being told, and the last one told in the round being read, whose hours are going by.
+  const restNow = reading && taken && started ? rests.find((r) => paragraph >= r.from && paragraph <= r.to) : undefined
+  const restPassing = reading && taken ? rests.findLast((r) => !restToCome(r.from)) : undefined
   const scenery = stage?.scenery
   // Only the authored intro can trigger a set change. Later turns have
   // already passed it, even if a reply repeats the words of the cue.
@@ -1444,13 +1460,13 @@ export function StagePlay(props: {
     () =>
       save && shown
         ? extractStoryLighting({
-            clock: { seconds: shownSeconds },
+            clock: { seconds: toldSeconds },
             worldObjects: save.adventure.worldObjects,
             encounterId: shown.encounterId,
             characters: shown.characters,
           })
         : null,
-    [shownSeconds, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
+    [toldSeconds, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
   )
   // An object kept in hand, as the scroll case Aelar takes from Silas: handed-over items and carried story/light props
   // stay in hand till put away (ready: away) or the encounter ends. Transient solo implements (books, scrolls, potions,
@@ -1726,10 +1742,12 @@ export function StagePlay(props: {
     const aim: Aim | null = subject ? { subject } : focus.kind === "prop" || focus.kind === "exit" || focus.kind === "place" ? { place: focus.id } : null
     return aim ? { key: `${live._id}:${focus.id}`, aim } : null
   }, [live?._id, live?.focus?.id, live?.focus?.kind, turn?._id, castOf])
+  const passSeconds = restPassing && REST_PASSES[restPassing.kind]
   const stageStoryLighting = useMemo<StoryLightingState | null>(() => {
     if (!extractedLighting || !stage) return null
     return {
       clockSeconds: extractedLighting.clockSeconds,
+      ...(passSeconds ? { passSeconds } : {}),
       sources: extractedLighting.sources.map((s) => {
         const castId = s.carrierId ? castOf(s.carrierId) : undefined
         return {
@@ -1745,11 +1763,41 @@ export function StagePlay(props: {
         }
       }),
     }
-  }, [extractedLighting, stage, castOf])
+  }, [extractedLighting, stage, castOf, passSeconds])
   useEffect(() => {
     if (!stage || stageRef.current !== stage) return
     stage.setStoryLighting(stageStoryLighting)
   }, [stage, stageRef, stageStoryLighting])
+  // A night that ends in daylight, by the light of the set on screen. A room with no sky, or one that keeps its own
+  // hour, has no morning to show.
+  const restMorning = (() => {
+    if (!stage || restNow?.kind !== "long") return false
+    const before = toldClock(shownSeconds, rests, (at) => at >= restNow.from)
+    const [from, to] = [stage.phaseAt(before), stage.phaseAt(before + REST_SECONDS.long)]
+    return (from === "night" || from === "dusk") && (to === "dawn" || to === "day")
+  })()
+  const restKey = restNow && stage ? `${turn?._id}:${restNow.from}:${replaySeq}` : ""
+  useEffect(() => {
+    if (restKey && restNow) restPasses(restNow.kind, restMorning)
+  }, [restKey])
+  // A hero's bark comes up with the paragraph that tells what they noticed, and goes by itself. One figure says one
+  // thing at a time, and a spoken line or another round clears them all.
+  const paragraphBarks = useMemo(() => stagedBarks(paragraphs, turn), [paragraphs, turn?._id, turn?.characters])
+  const [barks, setBarks] = useState<(Omit<Bark, "anchor"> & { cast: string })[]>([])
+  const barkHere = reading && taken && started ? paragraphBarks.get(paragraph) : undefined
+  const barkCast = barkHere && castOf(barkHere.character)
+  const barkKey = barkHere && barkCast ? `${barkHere.key}:${replaySeq}` : ""
+  const quiet = speech.length > 0 || !reading
+  // Before the one that adds, so a round that opens on a bark keeps it.
+  useEffect(() => {
+    setBarks((was) => (was.length ? [] : was))
+  }, [turn?._id, stage, quiet])
+  useEffect(() => {
+    if (!barkKey || !barkHere || !barkCast) return
+    const { text, tag } = barkHere
+    setBarks((was) => [...was.filter((b) => b.cast !== barkCast), { key: barkKey, cast: barkCast, text, tag }])
+  }, [barkKey, barkCast])
+  const endBark = useCallback((key: string) => setBarks((was) => was.filter((b) => b.key !== key)), [])
   // Earlier turns' beats in the encounter currently on screen, so conversational facing stays deterministic across rounds.
   const earlierBeats = useMemo(() => {
     if (!shown || !save) return [] as StoryBeat[]
@@ -1763,7 +1811,6 @@ export function StagePlay(props: {
   // Wait for SYNC_STORY to catch up when new paragraphs or a new turn arrive, so stale `reading` / `paragraph` state
   // never moves cast to post-beat spots on the frame before reading starts and then walks them backward while waiting on
   // narration.
-  const taken = isStorySynced(playback.seen, turn?._id, text)
   useEffect(() => {
     if (!stage || stageRef.current !== stage || !choreographerRef.current || !taken) return
     choreographerRef.current.sync({
@@ -1901,10 +1948,12 @@ export function StagePlay(props: {
   const minMendMs = mendKey && stage?.motion && voiced.status !== "done"
     ? contact(mends[0]) * 1000 + 1850 + 550 * ((mends[0].gains?.length ?? 1) - 1)
     : 0
+  // A hero who rests alone has one paragraph for the whole night.
+  const minRestMs = restMorning && restNow && restNow.from === restNow.to && stage?.motion ? REST_PASSES[restNow.kind] * 1000 : 0
   const { wpm, afterVoiceMs } = STORY_SPEEDS[speed]
   const continueMs = busy || !text.length || speaking || prowling || stageBlocked
     ? undefined
-    : Math.max(minCastMs, minMendMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
+    : Math.max(minCastMs, minMendMs, minRestMs, roll ? 5000 : voiced.status === "done" ? afterVoiceMs : Math.round(readingSeconds(text[paragraph] ?? "", wpm) * 1000))
   useEffect(() => {
     onStage?.({
       waiting: Boolean(scene && !storyFallback && !stage && !stageError),
@@ -2866,6 +2915,22 @@ export function StagePlay(props: {
     : care.kind === "long" && care.to === patients[0]?.max ? "Fully healed"
     : care.gains?.length ? `${care.gains.length} Hit Point ${care.gains.length === 1 ? "Die" : "Dice"} · +${gain} HP`
     : `${care.from ? "+" + gain : "0 → " + recovered} Hit Point${gain === 1 ? "" : "s"}${care.kind === "rescue" ? " · Prone" : ""}`
+  // Everyone at the hearth, as the story has told them so far: each hero's numbers come back on their own paragraph.
+  const hitPointDice = useHitPointDice(toldCharacters, Boolean(restNow) || hitDiceShown)
+  const hearth = (litId: string | undefined): RestHero[] =>
+    toldCharacters
+      .filter((c) => c.type === "pc" && !isDead(c) && !hasFled(c))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        portrait: portrait(c),
+        current: c.hitPoints,
+        maximum: toldSheets[c.id]?.hitPoints.maximum,
+        dice: hitPointDice[c.id],
+        lit: c.id === litId,
+        wraps: wrapsFor(c.id),
+      }))
+  const restingId = restNow?.heroes[paragraph - restNow.from]
   // The initiative reveal, once for each fight this window sees begin: the game's live turn becomes a fight it was
   // not in before. A fight already on as the game opens, or a round read again from the journal, is not revealed. It
   // plays once the stage shows that fight, and the turn order waits for it and drops in as it ends.
@@ -3601,6 +3666,14 @@ export function StagePlay(props: {
               bubbles={speech.map((l, i) => ({ key: paragraph * 100 + i, anchor: () => stage.project(l.cast.id), text: l.text, named: true }))}
             />
           )}
+          {on && stage && barks.length > 0 && (
+            <Barks
+              compact={compact}
+              moving={() => stage.cameraMoving}
+              barks={barks.map(({ cast, ...bark }) => ({ ...bark, anchor: () => stage.project(cast) }))}
+              onDone={endBark}
+            />
+          )}
           <Presence show={on && showDialoguePlate && Boolean(voice)} motion="fade" asChild>
             {voice && <Plate compact={compact} line={{ key: paragraph, side: "right", ...voice }} />}
           </Presence>
@@ -3622,7 +3695,21 @@ export function StagePlay(props: {
               onDone={() => setEnteredFor(null)}
             />
           )}
-          {on && taken && mendKey && patients.length > 0 && !revealing && (
+          <Presence show={on && Boolean(restNow) && !revealing} motion="rise" asChild>
+            {restNow && (
+              <RestHearth
+                key={`${turn?._id}:${restNow.from}`}
+                kind={restNow.kind}
+                morning={restMorning}
+                heroes={hearth(restingId)}
+                detail={mendKey && elapsed >= 0 && care?.target === restingId ? outcome : undefined}
+                compact={compact}
+                // To the side, since the camera holds the hero who rests in the middle.
+                className={`absolute z-raised ${compact ? "top-16 right-3 w-[min(330px,calc(100%-24px))]" : `right-5 lg:right-11 ${props.observing ? "top-44" : "top-28"} w-[min(480px,calc(100%-40px))]`}`}
+              />
+            )}
+          </Presence>
+          {on && taken && mendKey && !restNow && patients.length > 0 && !revealing && (
             <div key={mendKey} className="pointer-events-none absolute inset-0 z-10">
               <div ref={edge} className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(ellipse,transparent 31%,#07111de6 100%)" }} />
               <Mending people={patients} inOrder={combatMode || !!props.observing} finished={elapsed >= 0}
@@ -3914,6 +4001,7 @@ export function StagePlay(props: {
                 hero={hitDiceHero.name}
                 portrait={portrait(hitDiceHero)}
                 offer={hitDice}
+                party={hearth(hitDice.heroId)}
                 compact={compact}
                 className={`absolute left-1/2 z-raised -translate-x-1/2 ${compact ? "top-16 w-[min(430px,calc(100%-24px))]" : "top-28 w-[min(520px,calc(100%-40px))]"}`}
                 onSpend={(count) => spendHitDice(count)}

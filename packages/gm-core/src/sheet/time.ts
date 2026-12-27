@@ -19,6 +19,9 @@ export const SECONDS_PER_DAY = 86400
 
 export const SHORT_REST_SECONDS = SECONDS_PER_HOUR
 export const LONG_REST_SECONDS = 8 * SECONDS_PER_HOUR
+/** How long each rest takes, and the name its entries have in the story. */
+export const REST_SECONDS = { short: SHORT_REST_SECONDS, long: LONG_REST_SECONDS } as const
+export const REST_NAMES = { short: "Short Rest", long: "Long Rest" } as const
 /** SRD 5.2.1 p. 185: "After you finish a Long Rest, you must wait at least 16 hours before starting another one." */
 export const LONG_REST_COOLDOWN_SECONDS = 16 * SECONDS_PER_HOUR
 /** SRD 5.2.1 p. 164: Speak with Dead cannot target the same corpse again for 10 days. */

@@ -4,7 +4,7 @@
 // a fight begins, a roll in the middle of the stage, a Critical Hit's verdict, and a level gained. For /ui and the dev
 // pages.
 
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { cn } from "@d20/ui/utils"
 import { EncounterTitle } from "@d20/ui/stage/encounter-title"
 import { eyebrow, panel, Pill } from "@d20/ui/stage/hud"
@@ -12,8 +12,10 @@ import { type InitiativeEntry, InitiativeReveal } from "@d20/ui/stage/initiative
 import { HitDiceCard, type HitDiceOffer } from "@d20/ui/stage/hit-dice-card"
 import { LevelGained } from "@d20/ui/stage/level-gained"
 import { type CardRoll, PromptCard } from "@d20/ui/stage/prompt-card"
+import { type RestHero, RestHearth } from "@d20/ui/stage/rest-hearth"
 import { RollResult } from "@d20/ui/stage/roll-result"
 import type { RollView } from "@d20/ui/stage/roll-view"
+import { Barks } from "@d20/ui/stage/stage-dialogue"
 import { type OrderEntry, TurnOrder } from "@d20/ui/stage/turn-order"
 
 const RANGER_ART = "https://d20-public.s3.us-east-1.amazonaws.com/images/characters/demo-ranger.png"
@@ -186,8 +188,98 @@ export function LevelMoment({ compact = false, className }: { compact?: boolean;
   )
 }
 
+// A party at a rest: each before it, with what the night gives back.
+const RESTING: (RestHero & { maximum: number; dice: { left: number; total: number } })[] = [
+  { id: "thalbern", name: "Thalbern", portrait: RANGER_ART, current: 25, maximum: 39, dice: { left: 3, total: 5 }, wraps: 2 },
+  { id: "cassia", name: "Cassia Verane", current: 11, maximum: 27, dice: { left: 1, total: 5 } },
+  { id: "branka", name: "Branka Stoneveil", current: 44, maximum: 44, dice: { left: 5, total: 5 } },
+  { id: "milos", name: "Milos Radan", current: 8, maximum: 30, dice: { left: 2, total: 5 } },
+]
+
+/** A Long Rest by the hearth, told a hero at a time, that ends in morning. */
+export function RestMoment({ compact: small = false, className }: { compact?: boolean; className?: string }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
+  const [run, setRun] = useState(1)
+  const [told, setTold] = useState(0)
+  useEffect(() => {
+    const next = setInterval(() => setTold((n) => Math.min(RESTING.length, n + 1)), 1500)
+    return () => clearInterval(next)
+  }, [run])
+  const last = told > 0 ? RESTING[told - 1] : undefined
+  const gain = last ? last.maximum - last.current : 0
+  return (
+    <Moment
+      title="Long Rest"
+      note="While the story tells a rest. Each hero's hit points and Hit Point Dice come back on their own paragraph. Where the night ends in daylight, the embers sink and cool morning light comes up as the hours go by on the stage."
+      onAgain={() => {
+        setTold(0)
+        setRun((n) => n + 1)
+      }}
+      className={className}
+    >
+      <div className="grid h-full place-items-center p-4">
+        <RestHearth
+          key={run}
+          kind="long"
+          morning
+          compact={compact}
+          className="w-[min(520px,100%)]"
+          heroes={RESTING.map((hero, i) => ({ ...hero, lit: hero === last, ...(i < told ? { current: hero.maximum, dice: { left: hero.dice.total, total: hero.dice.total }, wraps: 0 } : {}) }))}
+          detail={last && (gain ? `${last.name} · +${gain} Hit Points` : `${last.name} · Rested`)}
+        />
+      </div>
+    </Moment>
+  )
+}
+
+const BARKING = [
+  { key: "thalbern", text: "Stop. Don’t touch anything.", tag: "Perception", x: 0.36, y: 0.62 },
+  { key: "cassia", text: "We’re not alone.", tag: "Perception", x: 0.44, y: 0.66 },
+  { key: "milos", text: "I hate this road.", x: 0.82, y: 0.7 },
+]
+
+/** Barks over three figures, two of them close enough to run into each other. */
+export function BarkMoment({ compact: small = false, className }: { compact?: boolean; className?: string }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
+  const floor = useRef<HTMLDivElement>(null)
+  const [run, setRun] = useState(1)
+  const [gone, setGone] = useState<string[]>([])
+  return (
+    <Moment
+      title="Barks"
+      note="One short line over a hero as the party explores, with a small Perception tag where the rules say they noticed something. It follows its speaker, keeps off the others and goes by itself."
+      onAgain={() => {
+        setGone([])
+        setRun((n) => n + 1)
+      }}
+      className={className}
+    >
+      <div ref={floor} className="absolute inset-0">
+        {BARKING.map(({ key, x, y }) => (
+          <span key={key} aria-hidden="true" className="absolute h-[30%] w-3 -translate-x-1/2 rounded-t-full bg-foreground/15" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+        ))}
+      </div>
+      <Barks
+        key={run}
+        compact={compact}
+        barks={BARKING.filter(({ key }) => !gone.includes(key)).map(({ key, text, tag, x, y }) => ({
+          key,
+          text,
+          tag,
+          anchor: () => (floor.current ? { x: x * floor.current.clientWidth, y: y * floor.current.clientHeight, visible: true, distance: 10 } : null),
+        }))}
+        onDone={(key) => setGone((was) => [...was, key])}
+      />
+    </Moment>
+  )
+}
+
 /** The Hit Point Dice a Short Rest offers: the stepper, a roll that heals with dice thrown here, and Done. */
-export function HitDiceMoment({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function HitDiceMoment({ compact: small = false, className }: { compact?: boolean; className?: string }) {
+  const narrow = useNarrow()
+  const compact = small || narrow
   const start: HitDiceOffer = { heroId: "thalbern", die: 10, left: 5, current: 25, maximum: 39, con: 1, offered: true }
   const [offer, setOffer] = useState(start)
   const [run, setRun] = useState(1)
@@ -215,7 +307,7 @@ export function HitDiceMoment({ compact = false, className }: { compact?: boolea
     >
       <div className="grid h-full place-items-center p-4">
         {shown ? (
-          <HitDiceCard key={run} hero="Thalbern" portrait={RANGER_ART} offer={offer} compact={compact} className="w-[min(520px,100%)]" onSpend={spend} onDismiss={() => setShown(false)} />
+          <HitDiceCard key={run} hero="Thalbern" portrait={RANGER_ART} offer={offer} compact={compact} className="w-[min(520px,100%)]" onSpend={spend} onDismiss={() => setShown(false)} party={RESTING.map((hero) => (hero.id === offer.heroId ? { ...hero, current: offer.current, dice: { left: offer.left, total: 5 }, lit: true } : hero))} />
         ) : (
           <div className="font-serif text-xs text-muted-foreground italic">The game goes on.</div>
         )}
@@ -254,7 +346,9 @@ export function MomentsDemo() {
       <CeremonyMoment className="h-[860px] max-sm:h-[430px]" />
       <CriticalMoment className="h-[430px]" />
       <LevelMoment className="h-[430px]" />
-      <HitDiceMoment className="h-[300px]" />
+      <HitDiceMoment className="h-[430px] max-sm:h-[380px]" />
+      <RestMoment className="h-[430px] max-sm:h-[300px]" />
+      <BarkMoment className="h-[430px] max-sm:h-[300px]" />
     </div>
   )
 }

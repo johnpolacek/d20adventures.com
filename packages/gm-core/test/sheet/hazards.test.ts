@@ -127,6 +127,8 @@ test("passiveScan honors Dim Light (-5 PP without Darkvision) and unhides reveal
     characters: [yeva, elfScout()],
     lighting: "dim",
   })
+  // Each entry says what was noticed, for the stage to answer without reading its words.
+  assert.deepEqual(elfScan.beats.map((beat) => beat.kind === "feature" && beat.sensed), ["secret", "trap"])
   assert.equal(elfScan.foundSecrets.length, 1)
   assert.equal(elfScan.detectedTraps.length, 1)
   assert.equal(secretStatusOf(elfScan.state, "the-wine-cellar", "hidden-alcove-latch"), "found")

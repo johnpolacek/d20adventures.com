@@ -1,13 +1,14 @@
 "use client"
 
 // Dialogue on the stage: bands of paint anchored above whoever speaks, their ends washing out into the set and their
-// colours taken from it, and a framed portrait plate that slides in on the speaker's side of the screen for named characters.
+// colours taken from it, a framed portrait plate that slides in on the speaker's side of the screen for named characters,
+// and barks: a line in passing over someone's head, gone by itself.
 
 import { useEffect, useRef } from "react"
 import { cn, type MotionProps } from "../utils"
 import { Portrait } from "./frame"
-import { panel } from "./hud"
-import { ABOVE_GAP_PX, type BubbleSide, pickBubbleSide, shouldPlaceBubbleAbove } from "./stage-dialogue-layout"
+import { eyebrow, panel } from "./hud"
+import { ABOVE_GAP_PX, BARK_MS, BARK_WAIT_MS, type BarkBox, type BubbleSide, pickBubbleSide, placeBarks, shouldPlaceBubbleAbove } from "./stage-dialogue-layout"
 
 export type Anchor = () => { x: number; y: number; visible: boolean; distance: number; ppm?: number } | null
 // The set behind the bubbles, drawn small (Stage.thumbnail), so a band can take its colours from what it covers.
@@ -271,6 +272,106 @@ export function Bubbles({ bubbles, compact = false, moving, backdrop }: { bubble
     <div className="pointer-events-none absolute inset-0 z-10" aria-live="polite">
       {bubbles.map((b) => (
         <BubbleView key={b.key} bubble={b} compact={compact} moving={moving} backdrop={backdrop} />
+      ))}
+    </div>
+  )
+}
+
+/** A line in passing, over whoever says it. `tag` names the sense or skill behind it, such as Perception. */
+export interface Bark {
+  key: string
+  anchor: Anchor
+  text: string
+  tag?: string
+}
+
+// A bark is one short line, so it reads over a smaller figure than a bubble needs.
+const BARKER_MIN_PX = 36
+
+/** The bark itself: one line on a small brass-edged slip, with its tag before it. */
+export function BarkLine({ text, tag, compact = false }: { text: string; tag?: string; compact?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "stage-grain flex w-max max-w-[min(420px,86vw)] items-center rounded-hud border border-brass/45 bg-panel/85 whitespace-nowrap shadow-[0_4px_14px_#000a]",
+        compact ? "gap-2 px-2.5 py-1 text-2xs" : "gap-2.5 px-3 py-1.5 text-sm"
+      )}
+    >
+      {tag && <span className={cn(eyebrow, "shrink-0 border-r border-brass/35", compact ? "pr-2" : "pr-2.5")}>{tag}</span>}
+      <span className="truncate font-serif leading-tight text-foreground">“{text}”</span>
+    </span>
+  )
+}
+
+/**
+ * Barks over their speakers. Each follows its speaker's head as a bubble does, hidden while the camera is on its way,
+ * keeps off the others and the edges of the screen, and is done after a few seconds of being seen.
+ */
+export function Barks({ barks, compact = false, moving, onDone }: { barks: readonly Bark[]; compact?: boolean; moving?: () => boolean; onDone: (key: string) => void }) {
+  const root = useRef<HTMLDivElement>(null)
+  const nodes = useRef(new Map<string, HTMLDivElement>())
+  const now = useRef({ barks, compact, moving, onDone })
+  now.current = { barks, compact, moving, onDone }
+  // How long each has been seen and has been waiting, in ms. It outlives a render, so a new bark does not restart the rest.
+  const clocks = useRef(new Map<string, { seen: number; waited: number }>())
+  const any = barks.length > 0
+  useEffect(() => {
+    if (!any) return
+    let raf = 0
+    let last = performance.now()
+    let still = 0
+    const follow = (at: number) => {
+      raf = requestAnimationFrame(follow)
+      const dt = Math.min(100, Math.max(0, at - last))
+      last = at
+      const { barks, compact, moving, onDone } = now.current
+      still = moving?.() ? 0 : still + dt
+      const up: { el: HTMLDivElement; box: BarkBox }[] = []
+      const live = new Set(barks.map((bark) => bark.key))
+      for (const key of clocks.current.keys()) if (!live.has(key)) clocks.current.delete(key)
+      for (const bark of barks) {
+        const el = nodes.current.get(bark.key)
+        if (!el) continue
+        const clock = clocks.current.get(bark.key) ?? { seen: 0, waited: 0 }
+        clocks.current.set(bark.key, clock)
+        const p = bark.anchor()
+        const seen = Boolean(p?.visible) && still >= STILL_MS && (p!.ppm ?? 1600 / p!.distance) * 1.7 >= BARKER_MIN_PX
+        if (seen) clock.seen += dt
+        else clock.waited += dt
+        if (clock.seen >= BARK_MS + FADE_OUT_MS || clock.waited >= BARK_WAIT_MS) {
+          el.style.opacity = "0"
+          onDone(bark.key)
+          continue
+        }
+        const on = seen && clock.seen < BARK_MS
+        el.style.transitionDuration = `${on ? FADE_IN_MS : FADE_OUT_MS}ms`
+        el.style.opacity = on ? "1" : "0"
+        if (p && seen) up.push({ el, box: { x: p.x, y: p.y, width: el.offsetWidth, height: el.offsetHeight } })
+      }
+      const spots = placeBarks(
+        up.map(({ box }) => box),
+        { width: root.current?.clientWidth ?? window.innerWidth, safeTop: compact ? SAFE_TOP.compact : SAFE_TOP.wide }
+      )
+      up.forEach(({ el }, i) => {
+        el.style.transform = `translate(${spots[i].left.toFixed(1)}px, ${spots[i].top.toFixed(1)}px)`
+      })
+    }
+    raf = requestAnimationFrame(follow)
+    return () => cancelAnimationFrame(raf)
+  }, [any])
+  return (
+    <div ref={root} className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-live="polite">
+      {barks.map((bark) => (
+        <div
+          key={bark.key}
+          ref={(el) => {
+            if (el) nodes.current.set(bark.key, el)
+            else nodes.current.delete(bark.key)
+          }}
+          className="absolute top-0 left-0 opacity-0 transition-opacity"
+        >
+          <BarkLine text={bark.text} tag={bark.tag} compact={compact} />
+        </div>
       ))}
     </div>
   )

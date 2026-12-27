@@ -369,6 +369,8 @@ export interface PlayOptions {
   muffle?: number
   // Stereo pan (-1 left .. +1 right) relative to the camera.
   pan?: number
+  // Plays only so many seconds, rising in over the first of them and falling away over the last: a stretch of a long bed.
+  swell?: { seconds: number; rise: number; fall: number }
   // Voice-stealing priority when a bus is full (footsteps/cloth: -1, default: 0, hits/spells/growls: 2).
   priority?: number
 }
@@ -425,7 +427,17 @@ export async function play(urls: string[], to: Bus, o: PlayOptions = {}) {
   }
   src.connect(g)
   connectToBus(c, tail, to, o.pan)
-  src.start(c.currentTime + (o.delay ?? 0) + wait)
+  const start = c.currentTime + (o.delay ?? 0) + wait
+  if (o.swell) {
+    const { seconds, rise, fall } = o.swell
+    g.gain.setValueAtTime(0, c.currentTime)
+    g.gain.setValueAtTime(0, start)
+    g.gain.linearRampToValueAtTime(gain, start + rise)
+    g.gain.setValueAtTime(gain, start + seconds - fall)
+    g.gain.linearRampToValueAtTime(0, start + seconds)
+  }
+  src.start(start)
+  if (o.swell) src.stop(start + o.swell.seconds)
 }
 // Starts loading files the player is about to hear, so the first one is not late. Before the first touch there is no
 // context to decode with, so they wait for it.

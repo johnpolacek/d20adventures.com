@@ -8,6 +8,7 @@ import {
   initiativeOpen,
   levelGainedLand,
   levelGainedOpen,
+  restPasses,
 } from "./moments"
 
 test("moment cues are safe no-ops when no AudioContext exists (SSR / Node / sound off)", () => {
@@ -20,5 +21,6 @@ test("moment cues are safe no-ops when no AudioContext exists (SSR / Node / soun
     levelGainedOpen()
     levelGainedLand()
     encounterTitleOpen()
+    restPasses("long", true)
   })
 })

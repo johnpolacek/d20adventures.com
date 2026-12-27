@@ -30,6 +30,7 @@ export { type StagingSpec, type StagingSpecInput, stagingSpecSchema } from "./sp
 export {
   evaluateStoryLighting,
   inferSetTimeOfDay,
+  phaseAt,
   STORY_LIGHT_SLOTS,
   StoryLightingController,
   type EvaluatedStoryLighting,

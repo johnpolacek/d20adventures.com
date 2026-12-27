@@ -624,11 +624,14 @@ function StoryLightingPreview({ stage, initialHour, initialLight }: { stage: Sta
   const parsedLight = LIGHT_PRESETS.includes(initialLight as PreviewLightKey) ? (initialLight as PreviewLightKey) : null
   const [hour, setHour] = useState<number | null>(parsedHour)
   const [light, setLight] = useState<PreviewLightKey | null>(parsedLight)
+  // A Long Rest from the set's own hour, its eight hours going by as the game shows them.
+  const [rested, setRested] = useState(false)
 
   useEffect(() => {
     const leadCast = stage.cast.find((c) => stage.isOnStage(c.id))?.id
-    if (hour === null && light === null) {
-      stage.setStoryLighting(null)
+    if (hour === null && light === null && !rested) {
+      // The set's own hour, which a rest then passes from.
+      stage.setStoryLighting({ clockSeconds: 0, sources: [] })
       return
     }
     const sources: StoryLightSource[] = []
@@ -643,9 +646,10 @@ function StoryLightingPreview({ stage, initialHour, initialLight }: { stage: Sta
     }
     stage.setStoryLighting({
       ...(hour !== null ? { hourOfDay: hour } : {}),
+      ...(rested ? { clockSeconds: 8 * 3600, passSeconds: 7 } : {}),
       sources,
     })
-  }, [stage, hour, light])
+  }, [stage, hour, light, rested])
 
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -655,6 +659,9 @@ function StoryLightingPreview({ stage, initialHour, initialLight }: { stage: Sta
           {p.label}
         </Button>
       ))}
+      <Button variant="plain" className={pill(rested)} onClick={() => setRested((was) => !was)}>
+        long rest
+      </Button>
       <span className="opacity-30">|</span>
       {LIGHT_PRESETS.map((k) => (
         <Button variant="plain" key={k} className={pill(light === k)} onClick={() => setLight((prev) => (prev === k ? null : k))}>
