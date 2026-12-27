@@ -1,6 +1,7 @@
 import type { WeaponId } from "@d20/stage/figures/armory"
 import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
-import { isHidden } from "@d20/gm-core/sheet/conditions"
+import { cannotMove, isHidden } from "@d20/gm-core/sheet/conditions"
+import { inCombat } from "@d20/gm-core/sheet/encounter-mode"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { BodyCue, ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
 import type { MoveSegment } from "@d20/gm-core/sheet/traversal-types"
@@ -10,7 +11,9 @@ import { compose, speakerShot, type ComposeContext, type Take } from "@d20/stage
 
 type PlannedTake = Parameters<typeof compose>[0]
 import type { StagingShot } from "@d20/stage/spec/staging"
+import { BODY } from "@d20/stage/spec/walk"
 import { type Follow, partyFollow, type StageTraversalLeg } from "@d20/stage/traversal-motion"
+import { FOLLOW_OVER, type FormationStep, followFormation, type Ground, type Standing } from "./formation"
 import { castIdFor } from "./scenes"
 import { type CastFacingGoal, conversationalActorShot, facingGoalKey, MAX_ACTION_LISTEN_DIST, resolveCastFacings } from "./stage-facing"
 
@@ -156,7 +159,7 @@ export type ChoreographyParagraph = {
 
 export type ChoreographySnapshot = {
   turnId: string | undefined
-  shown: { adventureId: string; encounterId: string; characters: ChoreographyCharacter[] } | undefined
+  shown: { adventureId: string; encounterId: string; mode?: "exploration" | "combat"; characters: ChoreographyCharacter[] } | undefined
   isSameTurnAsShown: boolean
   priorCharacters: ChoreographyCharacter[] | undefined
   reading: boolean
@@ -261,7 +264,8 @@ export type ChoreographerStage = Pick<
   | "shotSettled"
   | "sound"
   | "react"
->
+> &
+  Partial<Pick<Stage, "floorHeight">>
 
 // How near a thief stands to the pocket they pick, in metres.
 const CREEP = 0.6
@@ -272,6 +276,17 @@ export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | unde
 
 // A place on a walk, and how the leg to it is gone over when it is not walked.
 type WalkPoint = { x: number; y?: number; z: number; traversal?: StageTraversalLeg }
+
+// Whether a leg is gone over on foot, so anyone can come along behind.
+const onFoot = (leg: { method?: string; animation?: string } | undefined) => ["walk", "open", "door"].includes(leg?.animation ?? leg?.method ?? "walk")
+
+// How far the floor may rise or fall from one step to the next, in metres, and how far apart the steps are looked at.
+const RISE = 0.45
+const TREAD = 0.3
+
+// A hero who sets off on the engine's own walk, as the companions who may follow see it.
+type Leader = { id: string; character: string; from: { x: number; y: number; z: number }; to: [number, number]; y?: number; path?: readonly SpotWaypoint[]; segments?: readonly MoveSegment[]; pace?: keyof typeof PACE }
+type Following = FormationStep & { way: WalkPoint[]; pace?: keyof typeof PACE; paragraph: number }
 
 export type TrailMove = {
   at: number
@@ -453,6 +468,11 @@ export class StageChoreographer {
   private lastPositionTurnId: string | null = null
   private lastPositionParagraph = -1
 
+  // Companions who stand where the formation took them, and not where the engine has them. The rules never hear of it.
+  private strayed = new Set<string>()
+  // Each time one came along in the turn being read, and where they stood before, for stepping back.
+  private followed: { id: string; turnId: string | undefined; paragraph: number; from: { x: number; y: number; z: number; ry: number } }[] = []
+
   private played = new Set<string>()
   private handedOver = new WeakSet<StoryBeat>()
   private bodyKeys = new Map<string, string>()
@@ -617,6 +637,8 @@ export class StageChoreographer {
     this.entered.clear()
     this.ran.clear()
     this.strolled.clear()
+    this.strayed.clear()
+    this.followed = []
     this.played.clear()
     this.showingKey = ""
     this.showingTurnId = ""
@@ -931,6 +953,8 @@ export class StageChoreographer {
         if (state.kind === "walking") this.abortActor(id, null)
         else this.actors.set(id, { ...state, atKey: null })
       }
+      this.strayed.clear()
+      this.followed = []
     }
     const jump = this.pendingJump?.turnId === snap.turnId && snap.isSameTurnAsShown ? this.pendingJump : null
     if (jump) this.pendingJump = null
@@ -947,7 +971,12 @@ export class StageChoreographer {
       this.lastPositionParagraph = snap.paragraph
     }
 
-    const setOff: { id: string; go: (follow?: Follow, behind?: string) => void }[] = []
+    if (jump) {
+      this.strayed.clear()
+      this.followed = []
+    } else if (rewound) this.unfollow(snap)
+
+    const setOff: { id: string; leader: Leader; go: (follow?: Follow, behind?: string) => void }[] = []
     for (const [id, { character, at: to, y, path, segments, walked, teleport, pace }] of snap.spots) {
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
@@ -970,6 +999,7 @@ export class StageChoreographer {
         continue
       }
       if (rewound) {
+        this.strayed.delete(id)
         this.abortActor(id, key)
         if (this.stage.isOnStage(id) && !(snap.reading && snap.walks.some((w) => w.cast === id))) this.stage.placeCast(id, to, undefined, y)
         continue
@@ -982,6 +1012,7 @@ export class StageChoreographer {
       )
         from--
       if (this.toCome(snap, from, 0)) continue
+      const strayed = this.strayed.delete(id)
 
       if (teleport) {
         this.abortActor(id, key)
@@ -991,7 +1022,7 @@ export class StageChoreographer {
 
       // A MoveBeat's rounded starting point can differ from the unrounded floor position by a few millimetres:
       // treat sub-2cm differences (horizontally and vertically) as already there instead of launching a walk.
-      const curNow = this.stage.castAt(id)
+      const curNow = { ...this.stage.castAt(id) }
       const sameVert = y === undefined || Math.abs(y - (curNow.y ?? 0)) < 0.02
       if (Math.hypot(to[0] - curNow.x, to[1] - curNow.z) < 0.02 && sameVert) {
         if (this.actors.get(id)?.kind === "walking") {
@@ -1010,7 +1041,7 @@ export class StageChoreographer {
       const go = async (follow?: Follow, behind?: string) => {
         // Follow the rules engine's resolved 3D waypoints and traversal segments verbatim —
         // never re-route through Stage.route() or silently detour around a climbed window/obstacle.
-        const points: WalkPoint[] =
+        const steps: WalkPoint[] =
           path && path.length >= 2
             ? path.slice(1).map((p, i) => {
                 const seg = segments?.find((s) => s.fromIndex <= i && s.toIndex >= i + 1)
@@ -1022,6 +1053,8 @@ export class StageChoreographer {
                 }
               })
             : this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY).map((p) => ({ ...p, ...(y !== undefined ? { y } : {}) }))
+        // One the formation had drawn off joins the engine's way where they can, since they do not stand at its start.
+        const points = strayed && path && path.length >= 2 ? this.joinWay(id, path[0], steps) : steps
         // The camera frames whoever goes first by the way they are about to go. The stage turns their body there.
         const first = points.find((p) => Math.hypot(p.x - curNow.x, p.z - curNow.z) > 0.05)
         if (first && !follow?.delay) this.stage.faceCast(id, [first.x, first.z])
@@ -1046,17 +1079,23 @@ export class StageChoreographer {
           if (!this.applyDesiredFacing(id) && behind) this.faceWith(id, behind)
         }
       }
-      setOff.push({ id, go: (follow, behind) => void go(follow, behind).catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`)) })
+      const leader: Leader = { id, character, from: { x: curNow.x, y: curNow.y ?? 0, z: curNow.z }, to, y, path, segments, pace }
+      setOff.push({ id, leader, go: (follow, behind) => void go(follow, behind).catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`)) })
     }
     // A party that goes somewhere together outside a fight does not march in step: whoever is acting leads, and the
     // rest come a moment behind and turn to what the leader turns to.
     const party = snap.guarding && snap.guarding !== "[]" ? [] : setOff.filter((s) => snap.heroes.includes(s.id))
     party.sort((a, b) => Number(b.id === snap.actorCastId) - Number(a.id === snap.actorCastId))
     const follows = party.length > 1 ? partyFollow(party.map((s) => s.id)) : []
+    // One who goes alone has the idle rest of the party come along behind. Worked out before anyone has moved.
+    const combat = (!!snap.guarding && snap.guarding !== "[]") || inCombat(snap.shown as never)
+    const followers = !combat && party.length === 1 ? this.followersOf(snap, party[0].leader, new Set(setOff.map((s) => s.id))) : []
     for (const s of setOff) {
       const i = follows.length ? party.indexOf(s) : -1
       s.go(follows[i], i >= 0 ? party[0].id : undefined)
     }
+    for (const f of followers) this.follow(snap, f, party[0].id)
+    if (combat) this.returnStrayed(snap)
 
     for (const c of snap.shown.characters) {
       const id = castIdFor(this.stage.cast, c)
@@ -1066,6 +1105,223 @@ export class StageChoreographer {
       const low = keptLow(c) && (!spot || this.atKeyOf(id) === spotKey)
       if (low !== this.stage.isLow(id)) this.stage.setLow(id, low, fresh)
     }
+  }
+
+  // Which companions come along behind a hero who walks off alone outside a fight, and the way each goes. None for a
+  // short walk, one made in hiding, or one that climbs, jumps or swims.
+  private followersOf(snap: ChoreographySnapshot, leader: Leader, moving: ReadonlySet<string>): Following[] {
+    const [x, z] = leader.to
+    const to = { x, z }
+    if (Math.hypot(x - leader.from.x, z - leader.from.z) <= FOLLOW_OVER) return []
+    if (leader.pace === "sneak" || leader.segments?.some((s) => !onFoot(s))) return []
+    const characters = snap.shown?.characters ?? []
+    const led = characters.find((c) => c.id === leader.character)
+    if (!led || keptLow(led)) return []
+
+    // The story's own walks this turn. Two heroes who each have one in the same paragraph have settled who goes where.
+    const trails = snap.isSameTurnAsShown ? moveTrails(snap.paragraphs) : new Map<string, TrailMove[]>()
+    const now = snap.reading ? snap.paragraph : Number.POSITIVE_INFINITY
+    const at = trails.get(leader.character)?.findLast((m) => m.at <= now)?.at ?? now
+    const alsoMoves = (c: ChoreographyCharacter) => c.id !== leader.character && c.type === "pc" && trails.get(c.id)?.some((m) => m.at === at)
+    if (characters.some(alsoMoves)) return []
+
+    const companions: Standing[] = []
+    for (const c of characters) {
+      const id = castIdFor(this.stage.cast, c)
+      if (!id || id === leader.id || !snap.heroes.includes(id) || moving.has(id)) continue
+      if (this.mayFollow(snap, c, id, at, trails.get(c.id))) companions.push({ id, x: this.stage.castAt(id).x, z: this.stage.castAt(id).z })
+    }
+    if (!companions.length) return []
+
+    // Someone still walking is counted where they are going.
+    const occupied: Standing[] = this.stage.cast
+      .filter((c) => c.id !== leader.id && this.stage.isOnStage(c.id) && !companions.some((m) => m.id === c.id))
+      .map((c) => {
+        const going = moving.has(c.id) || this.actorState(c.id).kind !== "idle" ? snap.spots.get(c.id)?.at : undefined
+        return { id: c.id, x: going?.[0] ?? c.x, z: going?.[1] ?? c.z }
+      })
+
+    // The leader's way, and the floor at its end. A set whose floor cannot be read there is taken as level.
+    const trail: WalkPoint[] = [leader.from, ...(leader.path && leader.path.length >= 2 ? leader.path.slice(1) : this.stage.route(leader.id, to, Number.POSITIVE_INFINITY))]
+    let floor = leader.from.y
+    trail.slice(1).forEach((p, i) => (floor = this.heightFrom({ ...trail[i], y: floor }, p)))
+    floor = leader.y ?? floor
+    const level = !this.floorNear(to, floor)
+    const from = trail.findLast((p) => Math.hypot(p.x - x, p.z - z) >= 1) ?? leader.from
+
+    const isClear = (px: number, pz: number) => {
+      const p = { x: px, z: pz }
+      if (!this.straight(leader.id, to, p) || !(level || this.floorNear(p, floor))) return false
+      // Room for a body all round, so no one stands in a wall or half off a pier.
+      for (let i = 0; i < 8; i++) {
+        const edge = { x: px + Math.sin((i * Math.PI) / 4) * BODY, z: pz + Math.cos((i * Math.PI) / 4) * BODY }
+        if (!this.straight(leader.id, p, edge) || !(level || this.floorNear(edge, floor))) return false
+      }
+      return true
+    }
+
+    // One who cannot get to their place stays where they are, and the rest are placed again round them.
+    for (;;) {
+      const steps = followFormation({ leaderId: leader.id, leaderFrom: from, leaderTo: to, companions, occupied, isClear })
+      const out: Following[] = []
+      const cut = steps.find((s) => {
+        const way = this.wayBehind(s.id, { x: s.to[0], z: s.to[1] }, trail, level)
+        if (way) out.push({ ...s, way, pace: leader.pace, paragraph: at })
+        return !way
+      })
+      if (!cut) return out
+      occupied.push(...companions.splice(companions.findIndex((c) => c.id === cut.id), 1))
+    }
+  }
+
+  // Whether a companion is free to come along: up, in plain sight, on their feet, and with nothing of their own to do
+  // here or walk of their own still to come this turn.
+  private mayFollow(snap: ChoreographySnapshot, c: ChoreographyCharacter, id: string, at: number, trail: readonly TrailMove[] | undefined): boolean {
+    if (!this.stage.isOnStage(id) || this.stage.isDown(id) || this.stage.isLow(id)) return false
+    if (isDead(c as never) || c.fled || keptLow(c) || c.rollRequired || cannotMove(c as never)) return false
+    const state = this.actorState(id)
+    if (!state.atKey || (state.kind !== "idle" && !(state.kind === "walking" && this.strayed.has(id)))) return false
+    if (snap.exits.has(id) || snap.cues.some((e) => e.cast === id && e.at >= at) || (snap.reading && snap.walks.some((w) => w.cast === id && w.at >= at))) return false
+    if (trail?.some((m) => m.at >= at)) return false
+    if (snap.paragraphs[at]?.beats.some((b) => b.kind === "action" && b.actor === c.id)) return false
+    // A walk leaves the seat behind, so one still at their first place is still in it.
+    const home = this.stage.staging?.cast.find((m) => m.id === id)
+    if (home?.seated) {
+      const seat = this.stage.point(home.at)
+      const me = this.stage.castAt(id)
+      if (Math.hypot(me.x - seat.x, me.z - seat.z) < 0.1) return false
+    }
+    return true
+  }
+
+  // Walks a companion to their place behind the leader. Nothing waits on it: the story goes on meanwhile.
+  private follow(snap: ChoreographySnapshot, f: Following, leader: string) {
+    const { x, y, z, ry } = this.stage.castAt(f.id)
+    this.followed = this.followed.filter((e) => e.turnId === snap.turnId)
+    this.followed.push({ id: f.id, turnId: snap.turnId, paragraph: f.paragraph, from: { x, y, z, ry } })
+    this.strayed.add(f.id)
+    this.walkStrayed(f.id, f.way, { ...(f.pace ? { speed: PACE[f.pace] } : {}), delay: f.delay, tempo: f.tempo }, () => {
+      if (!this.applyDesiredFacing(f.id) && !this.faceWith(f.id, leader)) this.stage.faceCast(f.id, f.face)
+    })
+  }
+
+  // A fight is measured from where the engine has everyone, so whoever the formation drew off goes back there.
+  private returnStrayed(snap: ChoreographySnapshot) {
+    for (const id of this.strayed) {
+      const spot = snap.spots.get(id)
+      if (!spot || snap.exits.has(id) || !this.stage.isOnStage(id) || this.stage.isDown(id)) continue
+      this.strayed.delete(id)
+      const to = { x: spot.at[0], z: spot.at[1] }
+      const way = this.stage.route(id, to, Number.POSITIVE_INFINITY)
+      const end = way.at(-1)
+      if (!end || Math.hypot(end.x - to.x, end.z - to.z) > 0.05) {
+        this.abortActor(id)
+        this.stage.placeCast(id, spot.at, undefined, spot.y)
+      } else this.walkStrayed(id, way, { speed: PACE.hurry }, () => {
+        if (spot.y !== undefined) this.stage.placeCast(id, spot.at, undefined, spot.y)
+        this.applyDesiredFacing(id)
+      })
+    }
+  }
+
+  private walkStrayed(id: string, way: readonly WalkPoint[], how: { speed?: number; delay?: number; tempo?: number }, arrive: () => void) {
+    const abort = new AbortController()
+    // The engine has not moved them, so what it last said of them stands.
+    this.setActor(id, { kind: "walking", atKey: this.atKeyOf(id) ?? "", abort })
+    void this.walkThrough(id, way, how, () => !abort.signal.aborted)
+      .then((arrived) => {
+        if (!arrived) return
+        this.actors.set(id, { kind: "idle", atKey: this.atKeyOf(id) })
+        arrive()
+      })
+      .catch((error) => this.callbacks.onError(`Could not draw the move: ${String(error)}`))
+  }
+
+  // Stepping back in a turn puts whoever came along after the paragraph now on screen back where they stood.
+  private unfollow(snap: ChoreographySnapshot) {
+    const undone = this.followed.filter((e) => e.turnId === snap.turnId && e.paragraph > snap.paragraph)
+    this.followed = this.followed.filter((e) => !undone.includes(e))
+    // The latest first, so the earliest place is the one they end on.
+    for (const { id, from } of undone.reverse()) {
+      if (!this.stage.isOnStage(id)) continue
+      this.abortActor(id)
+      this.stage.placeCast(id, [from.x, from.z], (from.ry * 180) / Math.PI, from.y)
+      const spot = snap.spots.get(id)?.at
+      if (spot && Math.hypot(spot[0] - from.x, spot[1] - from.z) < 0.05) this.strayed.delete(id)
+      else this.strayed.add(id)
+    }
+  }
+
+  // Whether nothing solid lies between two points.
+  private straight(id: string, from: Ground, to: Ground): boolean {
+    const way = this.stage.route(id, to, Number.POSITIVE_INFINITY, from)
+    return way.length === 1 && Math.hypot(way[0].x - to.x, way[0].z - to.z) < 0.02
+  }
+
+  private heightFrom(from: { x: number; y: number; z: number }, to: Ground): number {
+    return this.stage.floorHeight?.(from, to) ?? from.y
+  }
+
+  // Whether there is a floor at a point, near a height. The stage gives back the height it was asked from where it finds
+  // none, as over water, so it is asked from three, which between them reach RISE either way.
+  private floorNear(p: Ground, y: number): boolean {
+    return [0, 0.2, -0.2].some((off) => {
+      const found = this.heightFrom({ ...p, y: y + off }, p)
+      return found !== y + off && Math.abs(found - y) <= RISE
+    })
+  }
+
+  // Whether there is a floor all along a way. A gap of one tread is stepped over.
+  private floored(from: { x: number; y?: number; z: number }, way: readonly Ground[]): boolean {
+    let at = { x: from.x, y: from.y ?? 0, z: from.z }
+    let missed = 0
+    for (const p of way) {
+      const start = at
+      const treads = Math.ceil(Math.hypot(p.x - start.x, p.z - start.z) / TREAD)
+      for (let i = 1; i <= treads; i++) {
+        const next = { x: start.x + ((p.x - start.x) * i) / treads, z: start.z + ((p.z - start.z) * i) / treads }
+        missed = this.floorNear(next, at.y) ? 0 : missed + 1
+        if (missed > 1) return false
+        at = { ...next, y: this.heightFrom(at, next) }
+      }
+    }
+    return true
+  }
+
+  // A companion's way to their place: straight there or through a door, else round by the way the leader went. Null when
+  // neither gets there. `level` is for a set whose floor cannot be read.
+  private wayBehind(id: string, to: Ground, trail: readonly WalkPoint[], level: boolean): WalkPoint[] | null {
+    const me = this.stage.castAt(id)
+    const wayTo = (p: Ground) => {
+      const way = this.stage.route(id, p, Number.POSITIVE_INFINITY)
+      const end = way.at(-1)
+      return end && Math.hypot(end.x - p.x, end.z - p.z) < 0.02 ? way : null
+    }
+    const dry = (way: WalkPoint[]) => level || this.floored(me, way)
+    const direct = wayTo(to)
+    if (direct && dry(direct)) return direct
+    const ground = trail.map(({ x, z }) => ({ x, z }))
+    for (let i = ground.length - 2; i >= 0; i--) {
+      const head = wayTo(ground[i])
+      if (!head) continue
+      // Off the leader's way before its end where that is open, so they do not walk through the leader.
+      const last = ground[ground.length - 2]
+      const way = [...head, ...ground.slice(i + 1, this.straight(id, last, to) ? -1 : undefined), to]
+      if (dry(way)) return way
+    }
+    return null
+  }
+
+  // The engine's way for one who does not stand at its start: from the furthest point of it they can walk straight to,
+  // short of any climb or jump, else from its start.
+  private joinWay(id: string, start: SpotWaypoint, steps: WalkPoint[]): WalkPoint[] {
+    const leap = steps.findIndex((p) => !onFoot(p.traversal))
+    const me = this.stage.castAt(id)
+    const level = !this.floorNear(me, me.y ?? 0)
+    for (let i = (leap < 0 ? steps.length : leap) - 1; i >= 0; i--) {
+      if (!this.stage.reach(id, steps[i], Number.POSITIVE_INFINITY).blocked && (level || this.floored(me, [steps[i]]))) return steps.slice(i)
+    }
+    return [...this.wayOver(id, [start], Number.POSITIVE_INFINITY), ...steps]
   }
 
   private resetFacings() {
@@ -1102,9 +1358,9 @@ export class StageChoreographer {
 
   // Turns one of a party, come to a place with nothing of their own to face there, to what the leader attends to: whom
   // or what the story turns the leader to, else the nearest person there who is not one of the party. With neither, they
-  // look the way they came in.
-  private faceWith(id: string, leader: string) {
-    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+  // look the way they came in. False when there was nothing to turn to.
+  private faceWith(id: string, leader: string): boolean {
+    if (this.disposed || !this.stage.isOnStage(id) || this.stage.isDown(id)) return false
     const led = this.desiredFacings.get(leader)
     const told = led?.fromStory ? (led.gaze ?? led.body) : null
     const me = this.stage.castAt(id)
@@ -1115,12 +1371,13 @@ export class StageChoreographer {
       .filter((c) => c.far <= MAX_ACTION_LISTEN_DIST)
       .sort((a, b) => a.far - b.far)[0]?.id
     const focus = told !== null && typeof told !== "number" && told !== id ? told : near
-    if (!focus) return
+    if (!focus) return false
     this.stage.faceCast(id, focus)
     // Held as the facing they have now, till the story gives them another or is stepped back.
     const goal = this.desiredFacings.get(id)
     if (goal) this.appliedFacingKeys.set(id, facingGoalKey(goal))
     this.storyFacedIds.add(id)
+    return true
   }
 
   // The way through several places in turn, each reached round what is solid, as the points to walk.
