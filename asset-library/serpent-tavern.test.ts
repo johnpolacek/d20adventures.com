@@ -5,12 +5,13 @@ import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { footprintGap } from "@d20/stage/spec/walk"
-import { alternativesFor, libraryLook } from "./alternatives"
-import { LOOKS } from "./looks"
-import { playedSet } from "./play"
+import { alternativeFor, libraryLook } from "./alternatives"
+import { KORDAVOS_EARLIER, LOOKS } from "./looks"
+import { EARLIER_LOOKS } from "./looks-earlier"
+import { playedLook, playedSet } from "./play"
 
 const set = "realm-of-myr/silver-serpent-tavern"
-const serpent = async () => (await alternativesFor(set).find((c) => c.id === "opus-5.6")!.load()).look!
+const serpent = async () => playedLook(set)!
 const staging = JSON.parse(readFileSync("packages/stage/src/stagings/welcome-to-kordavos/the-silver-serpent-tavern.json", "utf8")) as { cast: { id: string; at: [number, number] }[] }
 
 function build(spec: unknown) {
@@ -27,7 +28,7 @@ test("the serpent tavern keeps every footprint, anchor, mark and camera", async 
   assert.deepEqual(raw, before, "the set itself is untouched")
   const old = parseSet(structuredClone(raw))
   for (const part of ["marks", "shots", "camera"] as const) assert.deepEqual(now[part], old[part], part)
-  const [a, b] = [build(await playedSet(raw, LOOKS[set])), build(now)]
+  const [a, b] = [build(await playedSet(raw, KORDAVOS_EARLIER[set])), build(now)]
   assert.ok(a.footprints.length > 15)
   assert.deepEqual(sorted(b.footprints), sorted(a.footprints))
   assert.deepEqual(sorted(b.anchors), sorted(a.anchors))
@@ -51,11 +52,12 @@ test("the serpent tavern's crowd stands clear of what is solid, of the cast and 
   }
 })
 
-test("the serpent tavern is a choice beside the one the game plays", async () => {
+test("the game plays the serpent tavern, and the builds before it are kept to compare", async () => {
   const look = await serpent()
+  assert.equal(look, LOOKS[set])
   assert.equal(look.buildId, "opus-5.6")
-  assert.notEqual(LOOKS[set].buildId, look.buildId)
-  assert.equal(LOOKS[set].made, undefined)
-  assert.equal(libraryLook(set, "opus-5.6"), "opus-5.6")
+  assert.equal(libraryLook(set, "opus-5.6"), "current")
+  assert.equal((await alternativeFor(set)!.load()).look, KORDAVOS_EARLIER[set])
+  assert.equal(EARLIER_LOOKS[set][0].look, KORDAVOS_EARLIER[set])
   for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
 })

@@ -106,9 +106,9 @@
     { "kind": "rect", "x": 3.12, "z": 22, "hw": 2.2, "hd": 0.19, "ry": 1.571, "top": 0.46, "height": 0.46 },
     { "kind": "rect", "x": 3.12, "z": 30.5, "hw": 2.2, "hd": 0.19, "ry": 1.571, "top": 0.46, "height": 0.46 },
     { "kind": "rect", "x": 3.4, "z": -15.3, "hw": 3.1, "hd": 0.23, "ry": 1.571, "height": 6.8 },
-    { "kind": "rect", "x": 4.2, "z": 14.5, "hw": 2.5, "hd": 0.575, "ry": -1.571, "top": 0.78, "height": 0.78 },
-    { "kind": "rect", "x": 4.2, "z": 22, "hw": 2.5, "hd": 0.575, "ry": -1.571, "top": 0.78, "height": 0.78 },
-    { "kind": "rect", "x": 4.2, "z": 30.5, "hw": 2.5, "hd": 0.575, "ry": -1.571, "top": 0.78, "height": 0.78 },
+    { "kind": "rect", "x": 4.2, "z": 14.5, "hw": 2.5, "hd": 0.575, "ry": 1.571, "top": 0.78, "height": 0.78 },
+    { "kind": "rect", "x": 4.2, "z": 22, "hw": 2.5, "hd": 0.575, "ry": 1.571, "top": 0.78, "height": 0.78 },
+    { "kind": "rect", "x": 4.2, "z": 30.5, "hw": 2.5, "hd": 0.575, "ry": 1.571, "top": 0.78, "height": 0.78 },
     { "kind": "rect", "x": 4.5, "z": -1.2, "hw": 0.43, "hd": 0.41, "ry": -0.698, "top": 1, "height": 1.49 },
     { "kind": "rect", "x": 4.9, "z": -8, "hw": 0.65, "hd": 0.35, "ry": -1.571, "top": 0.95, "height": 0.95 },
     { "kind": "rect", "x": 4.9, "z": -4.8, "hw": 0.65, "hd": 0.35, "ry": -1.571, "top": 0.95, "height": 0.95 },
@@ -177,125 +177,125 @@
   ],
   "levels": [
     {
-      "id": "gallery",
-      "label": "upper gallery",
+      "id": "lib-deck--1-1",
+      "label": "lib deck 1 1",
+      "elevation": 4.2,
+      "polygon": [{ "x": -15, "z": 38 }, { "x": -15, "z": -12 }, { "x": -12.8, "z": -12 }, { "x": -12.8, "z": 38 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-deck-1-1",
+      "label": "lib deck 1 1",
+      "elevation": 4.2,
+      "polygon": [{ "x": 15, "z": -12 }, { "x": 15, "z": 38 }, { "x": 12.8, "z": 38 }, { "x": 12.8, "z": -12 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-deck-n--1-0",
+      "label": "lib deck n 1 0",
       "elevation": 4.2,
       "polygon": [{ "x": -12.8, "z": -12 }, { "x": -3.8, "z": -12 }, { "x": -3.8, "z": -9.8 }, { "x": -12.8, "z": -9.8 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-11",
-      "label": "upper gallery",
-      "elevation": 4.2,
-      "polygon": [{ "x": 15, "z": -12 }, { "x": 15, "z": 38 }, { "x": 12.8, "z": 38 }, { "x": 12.8, "z": -12 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-3",
-      "label": "upper gallery",
+      "id": "lib-deck-n-1-0",
+      "label": "lib deck n 1 0",
       "elevation": 4.2,
       "polygon": [{ "x": 3.8, "z": -12 }, { "x": 12.8, "z": -12 }, { "x": 12.8, "z": -9.8 }, { "x": 3.8, "z": -9.8 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-5",
-      "label": "upper gallery",
+      "id": "lib-deck-s--1-0",
+      "label": "lib deck s 1 0",
       "elevation": 4.2,
       "polygon": [{ "x": -3.8, "z": 38 }, { "x": -12.8, "z": 38 }, { "x": -12.8, "z": 35.8 }, { "x": -3.8, "z": 35.8 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-7",
-      "label": "upper gallery",
+      "id": "lib-deck-s-1-0",
+      "label": "lib deck s 1 0",
       "elevation": 4.2,
       "polygon": [{ "x": 12.8, "z": 38 }, { "x": 3.8, "z": 38 }, { "x": 3.8, "z": 35.8 }, { "x": 12.8, "z": 35.8 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-9",
-      "label": "upper gallery",
-      "elevation": 4.2,
-      "polygon": [{ "x": -15, "z": 38 }, { "x": -15, "z": -12 }, { "x": -12.8, "z": -12 }, { "x": -12.8, "z": 38 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-10",
-      "label": "upper gallery",
+      "id": "lib-deck--1-2",
+      "label": "lib deck 1 2",
       "elevation": 8.4,
       "polygon": [{ "x": -15, "z": 38 }, { "x": -15, "z": -12 }, { "x": -12.8, "z": -12 }, { "x": -12.8, "z": 38 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-12",
-      "label": "upper gallery",
+      "id": "lib-deck-1-2",
+      "label": "lib deck 1 2",
       "elevation": 8.4,
       "polygon": [{ "x": 15, "z": -12 }, { "x": 15, "z": 38 }, { "x": 12.8, "z": 38 }, { "x": 12.8, "z": -12 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-13",
-      "label": "upper gallery",
+      "id": "lib-deck-n--1-1",
+      "label": "lib deck n 1 1",
+      "elevation": 8.4,
+      "polygon": [{ "x": -12.8, "z": -12 }, { "x": -3.8, "z": -12 }, { "x": -3.8, "z": -9.8 }, { "x": -12.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-deck-n-1-1",
+      "label": "lib deck n 1 1",
+      "elevation": 8.4,
+      "polygon": [{ "x": 3.8, "z": -12 }, { "x": 12.8, "z": -12 }, { "x": 12.8, "z": -9.8 }, { "x": 3.8, "z": -9.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-deck-s--1-1",
+      "label": "lib deck s 1 1",
+      "elevation": 8.4,
+      "polygon": [{ "x": -3.8, "z": 38 }, { "x": -12.8, "z": 38 }, { "x": -12.8, "z": 35.8 }, { "x": -3.8, "z": 35.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-deck-s-1-1",
+      "label": "lib deck s 1 1",
+      "elevation": 8.4,
+      "polygon": [{ "x": 12.8, "z": 38 }, { "x": 3.8, "z": 38 }, { "x": 3.8, "z": 35.8 }, { "x": 12.8, "z": 35.8 }],
+      "dropEdge": true
+    },
+    {
+      "id": "lib-landing--1",
+      "label": "lib landing 1",
       "elevation": 8.4,
       "polygon": [{ "x": -12.8, "z": 28 }, { "x": -12.8, "z": 26 }, { "x": -10.6, "z": 26 }, { "x": -10.6, "z": 28 }],
       "dropEdge": true
     },
     {
-      "id": "gallery-14",
-      "label": "upper gallery",
+      "id": "lib-landing-1",
+      "label": "lib landing 1",
       "elevation": 8.4,
       "polygon": [{ "x": 12.8, "z": 26 }, { "x": 12.8, "z": 28 }, { "x": 10.6, "z": 28 }, { "x": 10.6, "z": 26 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-2",
-      "label": "upper gallery",
-      "elevation": 8.4,
-      "polygon": [{ "x": -12.8, "z": -12 }, { "x": -3.8, "z": -12 }, { "x": -3.8, "z": -9.8 }, { "x": -12.8, "z": -9.8 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-4",
-      "label": "upper gallery",
-      "elevation": 8.4,
-      "polygon": [{ "x": 3.8, "z": -12 }, { "x": 12.8, "z": -12 }, { "x": 12.8, "z": -9.8 }, { "x": 3.8, "z": -9.8 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-6",
-      "label": "upper gallery",
-      "elevation": 8.4,
-      "polygon": [{ "x": -3.8, "z": 38 }, { "x": -12.8, "z": 38 }, { "x": -12.8, "z": 35.8 }, { "x": -3.8, "z": 35.8 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-8",
-      "label": "upper gallery",
-      "elevation": 8.4,
-      "polygon": [{ "x": 12.8, "z": 38 }, { "x": 3.8, "z": 38 }, { "x": 3.8, "z": 35.8 }, { "x": 12.8, "z": 35.8 }],
       "dropEdge": true
     }
   ],
   "connectors": [
     {
-      "id": "stairs",
+      "id": "lib-flight--1",
       "kind": "stairs",
       "from": { "x": -10.3, "z": -2, "y": 0 },
       "to": { "x": -10.3, "z": -9.8, "y": 4.2 }
     },
     {
-      "id": "stairs-2",
+      "id": "lib-flight-1",
       "kind": "stairs",
       "from": { "x": 10.3, "z": -2, "y": 0 },
       "to": { "x": 10.3, "z": -9.8, "y": 4.2 }
     },
     {
-      "id": "stairs-3",
+      "id": "lib-flight-high--1",
       "kind": "stairs",
       "from": { "x": -11.6, "z": 35.8, "y": 4.2 },
       "to": { "x": -11.6, "z": 28, "y": 8.4 }
     },
     {
-      "id": "stairs-4",
+      "id": "lib-flight-high-1",
       "kind": "stairs",
       "from": { "x": 11.6, "z": 35.8, "y": 4.2 },
       "to": { "x": 11.6, "z": 28, "y": 8.4 }

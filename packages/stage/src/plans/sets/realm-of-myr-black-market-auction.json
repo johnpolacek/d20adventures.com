@@ -142,22 +142,8 @@
   ],
   "levels": [
     {
-      "id": "gallery",
-      "label": "upper gallery",
-      "elevation": 4.3,
-      "polygon": [{ "x": -10, "z": 0 }, { "x": -10, "z": -5.8 }, { "x": -8.3, "z": -5.8 }, { "x": -8.3, "z": 0 }],
-      "dropEdge": true
-    },
-    {
-      "id": "gallery-2",
-      "label": "upper gallery",
-      "elevation": 4.3,
-      "polygon": [{ "x": 10, "z": -5.8 }, { "x": 10, "z": 0 }, { "x": 8.3, "z": 0 }, { "x": 8.3, "z": -5.8 }],
-      "dropEdge": true
-    },
-    {
-      "id": "ring-gallery",
-      "label": "curved gallery",
+      "id": "10",
+      "label": "10",
       "elevation": 4.3,
       "polygon": [
         { "x": 0, "z": -10 },
@@ -175,6 +161,20 @@
         { "x": 4.15, "z": -7.188 },
         { "x": 0, "z": -8.3 }
       ],
+      "dropEdge": true
+    },
+    {
+      "id": "11",
+      "label": "11",
+      "elevation": 4.3,
+      "polygon": [{ "x": -10, "z": 0 }, { "x": -10, "z": -5.8 }, { "x": -8.3, "z": -5.8 }, { "x": -8.3, "z": 0 }],
+      "dropEdge": true
+    },
+    {
+      "id": "12",
+      "label": "12",
+      "elevation": 4.3,
+      "polygon": [{ "x": 10, "z": -5.8 }, { "x": 10, "z": 0 }, { "x": 8.3, "z": 0 }, { "x": 8.3, "z": -5.8 }],
       "dropEdge": true
     }
   ],

@@ -466,7 +466,7 @@ export function undercity(set: LookSet, room: Room) {
 // The last few metres are rebuilt only after the destination has been chosen.
 function priestStair(set: LookSet) {
   const { parts } = kit(set)
-  const tunnel = parts.find((p) => p.type === "bore" && (p.path as number[][]).length === 4)!
+  const tunnel = parts.find((p) => (p.type === "bore" || p.type === "ctBore") && (p.path as number[][]).length === 4)!
   ;(tunnel.path as number[][]).pop()
   tunnel.caps = [false, false]
   const landingSet: LookSet = { objects: [] }

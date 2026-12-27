@@ -8,6 +8,7 @@ import type { LookSet } from "../play"
 import type { Made } from "./made"
 import { CELLAR_MATERIALS } from "./blackthorn-cellar"
 import { HALL_LOOK } from "./blackthorn-house"
+import { visitUndercity } from "./catacombs"
 import { named, own, place } from "./high-road"
 
 type Spec = Record<string, unknown>
@@ -228,7 +229,37 @@ const hall = (set: LookSet) => {
   for (const name of ["embers", "smoke"]) if (life?.[name]) life[name] = { ...life[name], sources: life[name].sources.map(([x, h, zed]) => [Math.sign(x) * 1.34, h + 0.1, zed]) }
 }
 
-export const CATACOMBS: Record<string, Made> = { "catacombs-powder": { dress: powder }, "catacombs-labyrinth": { dress: fork(false) }, "catacombs-sealed-door": { dress: fork(true) }, "catacombs-hall": { dress: hall } }
+const visitPowder: Made["visit"] = (set, staging, changes) => {
+  if (!set.materials) set.materials = {}
+  set.materials.ashlar ??= set.materials.ctBlock
+  set.materials.ember ??= set.materials.ctEmber
+  if (changes.includes("fuse-burning"))
+    set.objects.push({ type: "sphere", id: "fuse-ember", at: [1.6, 0.08, -3.9], radius: 0.09, material: "ember" } as unknown as LookSet["objects"][number])
+  return visitUndercity(set, "powder", staging, changes)
+}
+const visitLabyrinth: Made["visit"] = (set, staging, changes) => visitUndercity(set, "labyrinth", staging, changes)
+const visitSeal: Made["visit"] = (set, staging, changes) => {
+  if (!set.materials) set.materials = {}
+  set.materials.ashlar ??= set.materials.ctBlock
+  set.materials.trim ??= set.materials.ctStone
+  set.materials.setts ??= set.materials.ctWet
+  set.materials.brassEdge ??= set.materials.bcBrass
+  set.materials.sigil ??= set.materials.ctSigil
+  const shot = visitUndercity(set, "seal", staging, changes)
+  if (changes.includes("ley-line-seal:solved") || changes.includes("ley-line-seal:failed")) {
+    const intensity = changes.includes("ley-line-seal:failed") ? 3.4 : 0.08
+    if (set.materials.ctSigil) Object.assign(set.materials.ctSigil, { emissiveIntensity: intensity })
+    if (set.materials.ctCore) Object.assign(set.materials.ctCore, { emissiveIntensity: intensity })
+  }
+  return shot
+}
+
+export const CATACOMBS: Record<string, Made> = {
+  "catacombs-powder": { dress: powder, visit: visitPowder },
+  "catacombs-labyrinth": { dress: fork(false), visit: visitLabyrinth },
+  "catacombs-sealed-door": { dress: fork(true), visit: visitSeal },
+  "catacombs-hall": { dress: hall },
+}
 export const CATACOMB_LOOKS: Record<string, Look> = {
   "catacombs-powder": look("catacombs-powder", materials("#ccf8a8", "#a8f58c", { ctFarGlow: { type: "fire", color: "#d4fcb8", intensity: 0.6, form: "halo" }, ctColdGlow: { type: "fire", color: "#a8f58c", intensity: 0.2, form: "halo" }, ctBlock: rock({ floor: false, size: [1.3, 1.3], relief: 0.5, roughness: 0.88 }), ctVault: image("fair-castle", { floor: false, normal: `${T}bk-castle-normal.webp`, footstep: "stone", size: [2.3, 2.3], relief: 0.6, roughness: 0.96 }), ctSwirl: { type: "glow", color: "#c8f8a8", opacity: 0.07 }, ctSwirlRim: { type: "glow", color: "#c8f8a8", opacity: 0.1 } }), "-6.4,-7,6.4,8", { hemisphere: { sky: "#7ea074", ground: "#1c2219", intensity: 0.62 }, fog: { density: 0.022, color: "#38542c", start: 10 }, environment: 0.03 }, "c8eca4,0.44", "1.35"),
   "catacombs-labyrinth": look("catacombs-labyrinth", materials("#a4eff0", "#58d8e0", { ctFarGlow: { type: "fire", color: "#a4ecf4", intensity: 0.2, form: "halo" }, ctSwirl: { type: "glow", color: "#a4eff0", opacity: 0.055 }, ctSwirlRim: { type: "glow", color: "#a4eff0", opacity: 0.12 }, ctMist: { type: "mist", color: "#6cc4d0", opacity: 0.105 }, ctWet: image("quay-slab", { normal: `${T}quay-slab-normal.webp`, relief: 2.1, size: [1.5, 1.5], roughness: 0.44, polish: 0.5, footstep: "stone" }) }), "-5,-5,5,5", { hemisphere: { sky: "#6f9cb4", ground: "#1e2830", intensity: 1.5 }, fog: { density: 0.026, color: "#16303c", start: 6 }, environment: 0.03 }, "a8e0e8,0.4", "1.1"),

@@ -465,9 +465,9 @@ export function showDiscovery(set: LookSet, room: string, scene: string | undefi
     }
   }
   const alcove = (z: number, width: number, depth: number) => {
-    const wall = parts.find(p => p.type === "box" && p.solid && p.at?.[2] === z - 0.3)
+    const wall = parts.find(p => ((p.type === "box" && p.solid) || p.type === "woodHeld") && p.at?.[2] === z - 0.3)
     if (!wall) throw new Error("Missing mansion threshold")
-    wall.material = "threshold"
+    if (wall.type === "box") wall.material = "threshold"
     const half = room === "corridor" ? 2.8 : 4.4
     for (const side of [-1, 1]) {
       box("cellarStone", side * (half + width / 2) / 2, 0, z - 0.3, half - width / 2, 5, 0.6)

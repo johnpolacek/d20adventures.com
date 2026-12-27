@@ -16,6 +16,22 @@ import { crowdAt, withCrowds } from "./crowds"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_LOOKS } from "./alternatives/willow-berth"
 import { TEMPLE_LOOK } from "./alternatives/temple-look"
+import { AUCTION_LOOK } from "./alternatives/auction"
+import { BALL_LOOK } from "./alternatives/blackthorn-ballroom"
+import { CATACOMB_LOOKS } from "./alternatives/blackthorn-catacombs"
+import { CELLAR_LOOK } from "./alternatives/blackthorn-cellar"
+import { COURT_LOOK } from "./alternatives/blackthorn-court"
+import { CORRIDOR_LOOK, HALL_LOOK } from "./alternatives/blackthorn-house"
+import { STUDY_LOOK } from "./alternatives/blackthorn-study"
+import { CELL_LOOK } from "./alternatives/cell"
+import { DAWN_LOOK, FUNERAL_LOOK } from "./alternatives/city-square"
+import { DOCKS_LOOK, WRECK_LOOK } from "./alternatives/docks"
+import { HIDEOUT_LOOK } from "./alternatives/hideout"
+import { AMBUSH_LOOK, LOWER_LOOK, NIGHT_LOOK, SHORE_LOOK } from "./alternatives/lanes"
+import { MARKET_LOOK } from "./alternatives/market"
+import { LIBRARY_LOOK } from "./alternatives/old-library"
+import { QUAY_LOOK } from "./alternatives/quayside"
+import { SERPENT_LOOK } from "./alternatives/serpent-tavern"
 import type { TreeSwap } from "./trees"
 import type { Patron } from "./alternatives/wyrm-company"
 
@@ -767,7 +783,39 @@ export const TEMPLES: Record<string, Look> = {
   "realm-of-myr/forgotten-temple": undercity("temple", "-9,-30,9,5", "8,21,14,64", "0,-15,2"),
 }
 
-export const LOOKS: Record<string, Look> = withCrowds<Look>({
+// The 28 Kordavos and Blackthorn places as Opus 5.6 builds them, now played by default.
+const OPUS_KORDAVOS: Record<string, Look> = {
+  "realm-of-myr/kordavos-riverfront": QUAY_LOOK,
+  "realm-of-myr/kordavos-docks": DOCKS_LOOK,
+  "realm-of-myr/kordavos-docks-wrecked": WRECK_LOOK,
+  "realm-of-myr/kordavos-waterfront": SHORE_LOOK,
+  "realm-of-myr/kordavos-lower-districts": LOWER_LOOK,
+  "realm-of-myr/kordavos-night-lanes": NIGHT_LOOK,
+  "realm-of-myr/kordavos-square-dawn": DAWN_LOOK,
+  "realm-of-myr/kordavos-square-funeral": FUNERAL_LOOK,
+  "realm-of-myr/kordavos-ambush-lanes": AMBUSH_LOOK,
+  "realm-of-myr/kordavos-watchhouse-cell": CELL_LOOK,
+  "realm-of-myr/silverhand-hideout": HIDEOUT_LOOK,
+  "realm-of-myr/kordavos-black-market": MARKET_LOOK,
+  "realm-of-myr/black-market-auction": AUCTION_LOOK,
+  "realm-of-myr/black-market-auction-relic": AUCTION_LOOK,
+  "realm-of-myr/black-market-auction-sold": AUCTION_LOOK,
+  "realm-of-myr/silver-serpent-tavern": SERPENT_LOOK,
+  "realm-of-myr/old-grand-library": LIBRARY_LOOK,
+  "realm-of-myr/blackthorn-ballroom": BALL_LOOK,
+  "realm-of-myr/blackthorn-ballroom-drake": BALL_LOOK,
+  "realm-of-myr/blackthorn-stair-hall": HALL_LOOK,
+  "realm-of-myr/blackthorn-corridor": CORRIDOR_LOOK,
+  "realm-of-myr/blackthorn-study": STUDY_LOOK,
+  "realm-of-myr/blackthorn-wine-cellar": CELLAR_LOOK,
+  "realm-of-myr/blackthorn-grounds": COURT_LOOK,
+  "realm-of-myr/catacombs-powder": CATACOMB_LOOKS["catacombs-powder"],
+  "realm-of-myr/catacombs-labyrinth": CATACOMB_LOOKS["catacombs-labyrinth"],
+  "realm-of-myr/catacombs-sealed-door": CATACOMB_LOOKS["catacombs-sealed-door"],
+  "realm-of-myr/catacombs-hall": CATACOMB_LOOKS["catacombs-hall"],
+}
+
+const PREVIOUS_LOOKS: Record<string, Look> = {
   "realm-of-myr/kordavos-square-dawn": grandSquare("dawn"),
   "realm-of-myr/kordavos-square-funeral": grandSquare("funeral"),
   "realm-of-myr/catacombs-powder": undercity("powder", "-7,-24,7,26", "12,16,7,58", "0,0,1.1"),
@@ -1703,6 +1751,16 @@ export const LOOKS: Record<string, Look> = withCrowds<Look>({
       morning: { iso: "-138.6,4.1,9.09,56", isoat: "1,4.2,1.1" },
     },
   },
+}
+
+// The Kordavos and Blackthorn places as they played before Opus 5.6's took their place, kept to compare (looks-earlier.ts).
+export const KORDAVOS_EARLIER: Record<string, Look> = withCrowds<Look>(
+  Object.fromEntries(Object.keys(OPUS_KORDAVOS).map((key) => [key, PREVIOUS_LOOKS[key]]))
+)
+
+export const LOOKS: Record<string, Look> = withCrowds<Look>({
+  ...PREVIOUS_LOOKS,
+  ...OPUS_KORDAVOS,
 })
 
 // The lab's switches for a set's look and one of its shots, under whatever the address gave.

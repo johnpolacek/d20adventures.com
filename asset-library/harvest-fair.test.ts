@@ -27,8 +27,8 @@ test("Opus 5.6's Gates, Harvest Square and clan conflict play together, with the
     }
     assert.equal(EARLIER_LOOKS[key][0].look, GATE_AND_SQUARE[key])
   }
-  // No other place wears it.
-  assert.deepEqual(Object.keys(LOOKS).filter((key) => LOOKS[key].harvestFair).sort(), Object.keys(kept).sort())
+  // No other standalone (non-made) place wears Harvest Fair's own layout.
+  assert.deepEqual(Object.keys(LOOKS).filter((key) => LOOKS[key].harvestFair && !LOOKS[key].made).sort(), Object.keys(kept).sort())
 })
 
 test("Opus 5.6's Harvest Square keeps the set's marks and cameras, and Codex 6's footprints, crowd and gate", async () => {

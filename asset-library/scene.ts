@@ -204,7 +204,7 @@ export async function openScene(container: HTMLElement, o: SceneOptions): Promis
   // The long view down the ballroom can take a short orbit below the
   // marble. Keep the same floor limit on both sides of the comparison.
   const ballroomControls = stage.controls
-  if (ballroomControls && LOOKS[o.set]?.mansion?.room.startsWith("ballroom")) {
+  if (ballroomControls && (LOOKS[o.set]?.mansion?.room.startsWith("ballroom") || o.set.startsWith("realm-of-myr/blackthorn-ballroom"))) {
     const aboveFloor = () => {
       if (stage.camera.position.y >= 0.18) return
       stage.camera.position.y = 0.18

@@ -1,6 +1,6 @@
 // Separate builds load on request. Both sides share the encounter's id, marks, cameras and shots.
 import { madeFor } from "./alternatives/made"
-import { GATE_AND_SQUARE, LOOKS, PIERS, TEMPLES, previewLook, type Look } from "./looks"
+import { GATE_AND_SQUARE, KORDAVOS_EARLIER, LOOKS, PIERS, TEMPLES, previewLook, type Look } from "./looks"
 
 // Lab bakes stay local. Keep the played cottage and all its camera and lighting settings.
 export function treeTrials(set: string) {
@@ -118,7 +118,46 @@ const wyrm = (morning: boolean): Choice => ({
   load: async () => { const looks = await import("./alternatives/wyrm-hall"); return { look: morning ? looks.WYRM_MORNING : looks.WYRM_LOOK } },
 })
 
+// The build before Opus 5.6's, for each promoted Kordavos and Blackthorn set: its id, label, description, and any older build kept beside it.
+const KORDAVOS_META: Record<string, { id: string; label: string; description: string; older?: () => Promise<Alternative>; olderId?: string; olderLabel?: string }> = {
+  "realm-of-myr/kordavos-riverfront": { id: "codex-6", label: "Codex 6", description: "The eastern quay and the river landing", older: async () => ({ look: (await import("./looks-earlier")).earlierLook("realm-of-myr/kordavos-riverfront", "2026-12-19")! }) },
+  "realm-of-myr/kordavos-docks": { id: "codex-6", label: "Codex 6", description: "The Star of Faelendar and Warehouse 14", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_DOCKS }) },
+  "realm-of-myr/kordavos-docks-wrecked": { id: "codex-6", label: "Codex 6", description: "The Star of Faelendar and Warehouse 14", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_DOCKS_WRECKED }) },
+  "realm-of-myr/kordavos-waterfront": { id: "codex-6", label: "Codex 6", description: "The pursuit through the Lower Districts to Silverhand's warehouse", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_NIGHT_STREETS["realm-of-myr/kordavos-waterfront"] }) },
+  "realm-of-myr/kordavos-lower-districts": { id: "codex-6", label: "Codex 6", description: "The bridge-house and the alley to the Black Market", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_LOWER_DISTRICTS }) },
+  "realm-of-myr/kordavos-night-lanes": { id: "codex-6", label: "Codex 6", description: "The pursuit through the Lower Districts to Silverhand's warehouse", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_NIGHT_STREETS["realm-of-myr/kordavos-night-lanes"] }) },
+  "realm-of-myr/kordavos-square-dawn": { id: "codex-6", label: "Codex 6", description: "The Grand Square below Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/kordavos-square-dawn") }) },
+  "realm-of-myr/kordavos-square-funeral": { id: "codex-6", label: "Codex 6", description: "The Grand Square below Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/kordavos-square-funeral") }) },
+  "realm-of-myr/kordavos-ambush-lanes": { id: "codex-6", label: "Codex 6", description: "The rooftop ambush in the Lower Districts", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_NIGHT_STREETS["realm-of-myr/kordavos-ambush-lanes"] }) },
+  "realm-of-myr/kordavos-watchhouse-cell": { id: "codex-6.1", label: "Codex 6.1", description: "The watchhouse holding cell by lantern light", olderId: "codex-6", olderLabel: "Codex 6", older: async () => ({ look: (await import("./looks-earlier")).WATCHHOUSE_FIRST }) },
+  "realm-of-myr/silverhand-hideout": { id: "codex-6", label: "Codex 6", description: "The candlelit meeting inside Silverhand's warehouse", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_HIDEOUT }) },
+  "realm-of-myr/kordavos-black-market": { id: "codex-6", label: "Codex 6", description: "The curtained court and the covered market", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_BLACK_MARKET }) },
+  "realm-of-myr/black-market-auction": { id: "codex-6", label: "Codex 6", description: "The Black Market Auction Hall", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_AUCTION_HALL }) },
+  "realm-of-myr/black-market-auction-relic": { id: "codex-6", label: "Codex 6", description: "The Black Market Auction Hall", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_AUCTION_HALL }) },
+  "realm-of-myr/black-market-auction-sold": { id: "codex-6", label: "Codex 6", description: "The Black Market Auction Hall", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_AUCTION_HALL }) },
+  "realm-of-myr/silver-serpent-tavern": { id: "codex-6", label: "Codex 6", description: "The Silver Serpent Tavern by quay light", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_TAVERN }) },
+  "realm-of-myr/old-grand-library": { id: "codex-6.1", label: "Codex 6.1", description: "The Old Grand Library at midday", olderId: "codex-6", olderLabel: "Codex 6", older: async () => ({ look: (await import("./looks-earlier")).LIBRARY_CODEX_6 }) },
+  "realm-of-myr/blackthorn-ballroom": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-ballroom") }) },
+  "realm-of-myr/blackthorn-ballroom-drake": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-ballroom-drake") }) },
+  "realm-of-myr/blackthorn-stair-hall": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-stair-hall") }) },
+  "realm-of-myr/blackthorn-corridor": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-corridor") }) },
+  "realm-of-myr/blackthorn-study": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-study") }) },
+  "realm-of-myr/blackthorn-wine-cellar": { id: "masquerade", label: "Masquerade", description: "Blackthorn Mansion by candlelight", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/blackthorn-wine-cellar") }) },
+  "realm-of-myr/blackthorn-grounds": { id: "codex-6", label: "Codex 6", description: "The Blackthorn court and moonlit garden", older: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_GROUNDS }) },
+  "realm-of-myr/catacombs-powder": { id: "codex-6", label: "Codex 6", description: "The Catacombs under Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/catacombs-powder") }) },
+  "realm-of-myr/catacombs-labyrinth": { id: "codex-6", label: "Codex 6", description: "The Catacombs under Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/catacombs-labyrinth") }) },
+  "realm-of-myr/catacombs-sealed-door": { id: "codex-6", label: "Codex 6", description: "The Catacombs under Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/catacombs-sealed-door") }) },
+  "realm-of-myr/catacombs-hall": { id: "codex-6", label: "Codex 6", description: "The Catacombs under Blackthorn Mansion", older: async () => ({ look: (await import("./looks-earlier")).originalSet("realm-of-myr/catacombs-hall") }) },
+}
+
 export function alternativeFor(set: string): Choice | undefined {
+  const prev = KORDAVOS_META[set]
+  if (prev && KORDAVOS_EARLIER[set])
+    return {
+      id: prev.id, label: prev.label, currentLabel: "Opus 5.6", previousId: "opus-5.6",
+      description: prev.description,
+      load: async () => ({ look: KORDAVOS_EARLIER[set] }),
+    }
   if (set === "realm-of-myr/mordava-river-pier" || set === "realm-of-myr/mordava-river-pier-empty")
     return {
       id: "opus-5.5", label: "Opus 5.5", currentLabel: "Opus 5.6", previousId: "opus-5.6",
@@ -307,6 +346,10 @@ export function alternativesFor(set: string): Choice[] {
   if (set === "realm-of-myr/old-standing-stones") return [oath, first]
   if (set === "realm-of-myr/thalberns-forest-home") return [homestead, first]
   if (set === "realm-of-myr/dragonbone-inn" || set === "realm-of-myr/dragonbone-inn-morning") return [wyrm(set.endsWith("morning")), first]
+  if (KORDAVOS_META[set]?.older) {
+    const meta = KORDAVOS_META[set]
+    return [first, { ...first, id: meta.olderId ?? "original", label: meta.olderLabel ?? "Original", load: meta.older! }]
+  }
   if (TEMPLES[set]) return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).originalSet(set) }) }]
   if (first.id !== "codex-6" || !GATE_AND_SQUARE[set]) return [first]
   return [first, { ...first, id: "original", label: "Original", load: async () => ({ look: (await import("./looks-earlier")).ORIGINAL_SQUARES[set] }) }]

@@ -61,10 +61,16 @@ export function extractSetLevels(set: SetSpec): { levels: FloorLevel[]; connecto
       return
     }
 
+    // Replacement builders (e.g. Opus 5.6 `aucGallery`, `woodHeld`) keep the original walkable part under `as`.
+    if (obj.as && typeof obj.as === "object") {
+      visit({ ...(obj.as as Record<string, unknown>), ...(id ? { id } : {}) }, frame)
+      return
+    }
+
     // Rectangular elevated gallery / balcony / loft (local x in [-L/2, L/2], z in [0, depth], y = level)
-    if (type === "gallery") {
+    if (type === "gallery" || type === "libDeck") {
       const length = typeof obj.length === "number" ? obj.length : 4
-      const depth = typeof obj.depth === "number" ? obj.depth : 1.5
+      const depth = typeof obj.depth === "number" ? obj.depth : type === "libDeck" ? 2.2 : 1.5
       const localLevel = typeof obj.level === "number" ? obj.level : 0
       const origin = toWorld(frame, 0, localLevel, 0)
       if (origin.y >= 1.0) {

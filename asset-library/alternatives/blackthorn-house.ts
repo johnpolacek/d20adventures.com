@@ -8,6 +8,7 @@ import type { LookSet } from "../play"
 import type { Made } from "./made"
 import { MANSION_MATERIALS } from "./blackthorn-ballroom"
 import { named, own, place } from "./high-road"
+import { finishes, showDiscovery } from "./mansion"
 
 type Spec = Record<string, unknown>
 type Part = LookSet["objects"][number] & Spec
@@ -197,4 +198,27 @@ export const CORRIDOR_LOOK: Look = {
   shots: { wide: { iso: "3,8,13,56", isoat: "0,-14,2" } },
   atmosphere: { ...HALL_LOOK.atmosphere, fog: { density: 0.05, color: "#32566a", start: 4 } },
 }
-export const CORRIDOR: Made = { dress: dressCorridor }
+const DISCOVERY_MATS: Record<string, MaterialSpec> = {
+  cellarStone: finishes.lime,
+  doorOak: finishes.walnut,
+  oakDark: finishes.walnut,
+  rug: finishes.velvet,
+  iron: finishes.jet,
+  lampPane: { type: "plain", color: "#ffe0a4", emissive: "#ffb860", emissiveIntensity: 2.2 },
+  bookRed: { type: "plain", color: "#5e2220", roughness: 0.72 },
+  bookTan: { type: "plain", color: "#8c7252", roughness: 0.74 },
+  bookGreen: { type: "plain", color: "#284434", roughness: 0.72 },
+  bookBrown: { type: "plain", color: "#4a3324", roughness: 0.76 },
+}
+export function visitMansionDiscovery(room: string): Made["visit"] {
+  return (set, staging, changes) => {
+    if (!changes.length) return
+    set.materials = { ...structuredClone(finishes), ...structuredClone(DISCOVERY_MATS), ...set.materials }
+    if (room === "corridor" && changes.includes("ranger-door-open"))
+      set.objects = set.objects.filter((p) => p.id !== "corridor-north")
+    if (room === "wine-cellar" && changes.includes("drakovan-vault-door:open"))
+      set.objects = set.objects.filter((p) => p.id !== "cellar-north")
+    return showDiscovery(set, room, staging, changes)
+  }
+}
+export const CORRIDOR: Made = { dress: dressCorridor, visit: visitMansionDiscovery("corridor") }

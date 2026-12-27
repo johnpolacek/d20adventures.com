@@ -39,13 +39,22 @@ async function comparedBuilds(key: string, adventure: string, currentId: string,
   return { look, original }
 }
 
+async function preservedBuilds(key: string, adventure: string, keptId: string, olderId = "original") {
+  const { original: look } = await comparedBuilds(key, adventure, "opus-5.6", keptId)
+  const older = alternativesFor(key).find((c) => c.id === olderId)
+  assert.ok(older, `${key} keeps ${olderId}`)
+  const { look: original } = await older.load()
+  assert.equal(original.buildId, olderId)
+  return { look, original }
+}
+
 test("the played Silver Serpent preserves the original tavern layout", async () => {
   const key = "realm-of-myr/silver-serpent-tavern"
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const base = await SETS[key]()
   const saved = structuredClone(base)
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   assert.ok(look.silverSerpent)
   assert.equal(await comparisonPreview(key, "unknown"), null)
   const played = parseSet(await playedSet(base, look))
@@ -78,7 +87,7 @@ test("Kordavos waterfront and alley scenes preserve the route, cast, weather and
     ["kordavos-waterfront", "the-hideout", "waterfront", 0.05, ["river", "night"]],
   ] as const) {
     const key = `realm-of-myr/${place}`
-    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
     const base = await SETS[key]()
     const saved = structuredClone(base)
     const staging = await STAGINGS[`welcome-to-kordavos/${scene}`]() as StagingSpecInput
@@ -154,7 +163,7 @@ test("the Auction Hall keeps each lot, cast and camera in both builds", async ()
     ["-sold", "the-winning-bid", "gavel", "none"],
   ]) {
     const key = `realm-of-myr/black-market-auction${suffix}`
-    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
     const base = await SETS[key]()
     const before = parseSet(structuredClone(base))
     const staging = await STAGINGS[`welcome-to-kordavos/${id}`]() as StagingSpecInput
@@ -190,7 +199,7 @@ test("the Black Market keeps both stagings and stays outside the Auction Hall", 
   const key = "realm-of-myr/kordavos-black-market"
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   assert.deepEqual(look.shots, original.shots)
   const base = await SETS[key]()
   const before = parseSet(structuredClone(base))
@@ -235,7 +244,7 @@ test("the Lower Districts keep the same street, crowd and clues in all three enc
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const base = await SETS[key]()
   const saved = structuredClone(base)
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   assert.equal(look.open, "arrival")
   assert.deepEqual(look.shots, original.shots)
   const after = parseSet(await playedSet(base, look))
@@ -285,7 +294,7 @@ async function checkDocks(key: string, encounters: string[]) {
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const base = await SETS[key]()
   const saved = structuredClone(base)
-  const { look: played, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const { look: played, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   assert.ok(played.kordavosDocks)
   assert.equal(original.kordavosDocks, undefined)
   assert.deepEqual(played.shots, original.shots)
@@ -467,27 +476,29 @@ test("the library opens a place on its newest build and keeps old links", () => 
   assert.equal(libraryLook(inn, "codex"), "current")
   assert.equal(libraryLook(inn, "current"), "current")
   assert.equal(libraryLook(woods, "moonveil"), "current")
-  assert.equal(libraryLook(library, "codex-6.1"), "current")
+  assert.equal(libraryLook(library, "opus-5.6"), "current")
+  assert.equal(libraryLook(library, "codex-6.1"), "codex-6.1")
   assert.equal(libraryLook(library, "codex-6"), "codex-6")
   // Already on their newest, or with no other build.
   for (const set of [woods, library, `${inn}-morning`, "realm-of-myr/valkarr"]) assert.equal(libraryLook(set), "current")
 })
 
-test("the Old Grand Library plays the three-storey hall in play, desktop packages and floor plans", async () => {
+test("the Old Grand Library plays Opus 5.6 in play, desktop packages and floor plans, keeping Codex 6.1 beside it", async () => {
   const key = "realm-of-myr/old-grand-library"
   const { parseSet } = await import("@d20/stage/spec/build")
   const stage = discoverAdventureStage("realm-of-myr", "welcome-to-kordavos")
   const look = playedLook(key)
-  assert.ok(look?.grandHall)
-  assert.equal(look.buildId, "codex-6.1")
+  assert.ok(look?.made?.place === "old-library")
+  assert.equal(look.buildId, "opus-5.6")
   assert.deepEqual(JSON.parse(JSON.stringify(stage.looks[key])), look)
+  const { look: codex61 } = await alternativeFor(key)!.load()
+  assert.ok(codex61.grandHall && codex61.buildId === "codex-6.1")
   const base = await SETS[key]()
   const saved = structuredClone(base)
   const plan = (await asPlayed(base)) as { objects: { type: string }[] }
   const played = await playedSet(base, look)
   assert.deepEqual(played.objects, plan.objects)
-  const { set } = await builtPlay(base, {}, look, { tier: "balanced" })
-  assert.equal(set.objects.length, plan.objects.length)
+  const { set } = await builtPlay(base, {}, codex61, { tier: "balanced" })
   assert.equal(set.painted, undefined)
   const after = parseSet(set)
   assert.deepEqual(after.rooms[0].box, [-15, -0.5, -12, 15, 28, 38])
@@ -501,20 +512,19 @@ test("the Old Grand Library plays the three-storey hall in play, desktop package
   assert.deepEqual(base, saved)
 })
 
-test("switching the Old Grand Library keeps Codex 6 for comparison and shares story marks, props and archives", async () => {
+test("switching the Old Grand Library keeps Codex 6.1 and Codex 6 for comparison and shares story marks, props and archives", async () => {
   const key = "realm-of-myr/old-grand-library"
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
-  const other = alternativeFor(key)
-  assert.ok(other)
-  assert.equal(other.currentLabel, "Codex 6.1")
-  assert.equal(other.label, "Codex 6")
-  assert.equal(other.id, "codex-6")
-  assert.equal(other.previousId, "codex-6.1")
-  const { look: earlier } = await other.load()
+  const all = alternativesFor(key)
+  assert.deepEqual(all.map((c) => c.id), ["codex-6.1", "codex-6"])
+  const [c61, c6] = all
+  assert.equal(c61.currentLabel, "Opus 5.6")
+  assert.equal(c61.previousId, "opus-5.6")
+  const { look: current } = await c61.load()
+  const { look: earlier } = await c6.load()
   assert.equal(earlier.buildId, "codex-6")
   assert.ok(earlier.libraryFittings && !earlier.grandHall)
-  const current = playedLook(key)!
   const base = await SETS[key]()
   const saved = structuredClone(base)
 
@@ -554,8 +564,8 @@ test("a decal cannot replace an existing set material", () => {
 test("the material pass preserves the Dec 14 layout, lights, cast and cameras", async () => {
   for (const id of ["dragonbone-inn", "marquis-road", "old-standing-stones", "kordavos-riverfront"]) {
     const key = `realm-of-myr/${id}`
-    // The road still plays the look of that pass. The others have moved on, and keep it as their alternative.
-    const previous = id === "marquis-road" ? undefined : alternativeFor(key)
+    // The road still plays the look of that pass. The others have moved on, and keep it as an alternative.
+    const previous = id === "marquis-road" ? undefined : id === "kordavos-riverfront" ? alternativesFor(key).find((c) => c.id === "original") : alternativeFor(key)
     const look = previous ? (await previous.load()).look : playedLook(key)!
     const { surfaces, decals, ...before } = look
     assert.ok(surfaces)
@@ -629,7 +639,7 @@ test("one Blackthorn court keeps the gallery and conceals the escape until the C
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const key = "realm-of-myr/blackthorn-grounds"
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
   const base = await SETS[key]()
   const saved = structuredClone(base)
   const before = parseSet(await playedSet(base, original))
@@ -668,7 +678,7 @@ test("the watchhouse keeps the party inside the bars and reveals the drain only 
   const { parseSet, buildSetGeometry } = await import("@d20/stage/spec/build")
   const { createStubLibrary } = await import("@d20/stage/materials/library")
   const key = "realm-of-myr/kordavos-watchhouse-cell"
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6.1", "codex-6")
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6.1", "codex-6")
   const base = await SETS[key]()
   const staging = await STAGINGS["welcome-to-kordavos/kordavos-watchhouse-cell"]() as StagingSpecInput
   const before = parseSet(await playedSet(base, original))
@@ -701,10 +711,8 @@ test("Kordavos underground uses one fork and one altar, preserving original haza
   const forks = []
   for (const id of ["catacombs-powder", "catacombs-labyrinth", "catacombs-sealed-door", "catacombs-hall", "forgotten-temple"]) {
     const key = "realm-of-myr/" + id
-    // The temple plays Opus 5.6's (temple.test.ts), and keeps this one to compare.
-    const temple = id === "forgotten-temple"
-    const { look: played, original: kept } = await comparedBuilds(key, "welcome-to-kordavos", temple ? "opus-5.6" : "codex-6", temple ? "codex-6" : "original")
-    const look = temple ? kept : played
+    // All five now play Opus 5.6, and keep Codex 6 and Original beside them to compare.
+    const { look } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
     const base = await SETS[key]()
     const original = parseSet(base)
     const set = parseSet(await playedSet(base, look))
@@ -796,7 +804,7 @@ test("the two Grand Square endings keep the crowd, balcony, bier and cameras on 
   }
   for (const [variant, scene] of [["dawn", "the-new-dawn"], ["funeral", "vengeance-of-the-blackthorn"]]) {
     const key = "realm-of-myr/kordavos-square-" + variant
-    const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+    const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
     const raw = await SETS[key]()
     const saved = structuredClone(raw)
     const staging = await STAGINGS["welcome-to-kordavos/" + scene]() as StagingSpecInput
@@ -832,11 +840,11 @@ test("the river approach, eastern quay and escape share clear paths but keep the
   const key = "realm-of-myr/kordavos-riverfront"
   const welcome = discoverAdventureStage("realm-of-myr", "welcome-to-kordavos")
   const road = discoverAdventureStage("realm-of-myr", "the-road-to-kordavos")
-  const { look, original } = await comparedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
-  assert.deepEqual(road.looks[key], look)
+  const { look, original } = await preservedBuilds(key, "welcome-to-kordavos", "codex-6", "original")
+  assert.deepEqual(road.looks[key], playedLook(key))
   const base = await SETS[key]()
   const previous = parseSet(await playedSet(base, original))
-  const planned = parseSet(await asPlayed(base))
+  const planned = parseSet(await playedSet(base, look))
   const solids = (set: typeof planned) => buildSetGeometry(set, createStubLibrary(set.materials)).footprints
   const footprints = solids(planned)
   assert.equal(previous.objects.some(p => p.id === "sealed-postern"), false)

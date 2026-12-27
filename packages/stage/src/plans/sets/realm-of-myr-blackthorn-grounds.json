@@ -39,8 +39,8 @@
   ],
   "levels": [
     {
-      "id": "gallery",
-      "label": "upper gallery",
+      "id": "216",
+      "label": "216",
       "elevation": 5.4,
       "polygon": [{ "x": 11, "z": -18 }, { "x": 19, "z": -18 }, { "x": 19, "z": -15 }, { "x": 11, "z": -15 }],
       "dropEdge": true

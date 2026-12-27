@@ -21,8 +21,8 @@
   ],
   "levels": [
     {
-      "id": "gallery",
-      "label": "upper gallery",
+      "id": "28",
+      "label": "28",
       "elevation": 4.2,
       "polygon": [{ "x": -5.9, "z": -18 }, { "x": 5.9, "z": -18 }, { "x": 5.9, "z": -15.8 }, { "x": -5.9, "z": -15.8 }],
       "dropEdge": true
@@ -30,13 +30,13 @@
   ],
   "connectors": [
     {
-      "id": "stairs",
+      "id": "26",
       "kind": "stairs",
       "from": { "x": -3.8, "z": -9.6, "y": 0 },
       "to": { "x": -3.8, "z": -16, "y": 4.2 }
     },
     {
-      "id": "stairs-2",
+      "id": "27",
       "kind": "stairs",
       "from": { "x": 3.8, "z": -9.6, "y": 0 },
       "to": { "x": 3.8, "z": -16, "y": 4.2 }

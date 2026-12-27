@@ -6,7 +6,7 @@ import type { MaterialSpec } from "@d20/stage/spec/set"
 import type { Look } from "../looks"
 import type { LookSet } from "../play"
 import type { Made } from "./made"
-import { HALL_LOOK, HOUSE_MATERIALS } from "./blackthorn-house"
+import { HALL_LOOK, HOUSE_MATERIALS, visitMansionDiscovery } from "./blackthorn-house"
 import { named, own, place } from "./high-road"
 
 type Spec = Record<string, unknown>
@@ -110,4 +110,4 @@ export const CELLAR_LOOK: Look = {
   shots: { wide: { iso: "4,9,13,52", isoat: "0,-11,1.6" } },
   atmosphere: { ...HALL_LOOK.atmosphere, hemisphere: { sky: "#7898c8", ground: "#46506a", intensity: 3 }, fog: { density: 0.022, color: "#2b2524", start: 8 }, environment: 0.03 },
 }
-export const CELLAR: Made = { dress: dressCellar }
+export const CELLAR: Made = { dress: dressCellar, visit: visitMansionDiscovery("wine-cellar") }

@@ -5,17 +5,18 @@ import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { footprintGap } from "@d20/stage/spec/walk"
-import { alternativesFor, libraryLook } from "./alternatives"
+import { alternativeFor, libraryLook } from "./alternatives"
 import { BALLROOM, BLADE, KEPT, LANES, moodOf, SOLID } from "./alternatives/blackthorn-ballroom"
 import { flight, guestList } from "./alternatives/blackthorn-company"
 import { drawnCurtain, WORDS } from "./alternatives/blackthorn-story"
-import { LOOKS } from "./looks"
-import { playedSet } from "./play"
+import { KORDAVOS_EARLIER, LOOKS } from "./looks"
+import { EARLIER_LOOKS } from "./looks-earlier"
+import { playedLook, playedSet } from "./play"
 
 const HALL = "realm-of-myr/blackthorn-ballroom"
 const DRAKE = `${HALL}-drake`
 const SCENES: Record<string, string[]> = { [HALL]: ["inside-the-ball", "the-blackthorns", "the-lady-and-the-bishop", "a-distraction"], [DRAKE]: ["the-speech", "death-to-the-murderer"] }
-const ball = async (set: string) => (await alternativesFor(set).find((c) => c.id === "opus-5.6")!.load()).look!
+const ball = async (set: string) => playedLook(set)!
 const staging = (scene: string) => JSON.parse(readFileSync(`packages/stage/src/stagings/welcome-to-kordavos/${scene}.json`, "utf8")) as { set: string; cast: { id: string; at?: [number, number] }[] }
 
 function build(spec: unknown) {
@@ -33,7 +34,7 @@ for (const set of [HALL, DRAKE]) {
     assert.deepEqual(raw, before, "the set itself is untouched")
     const old = parseSet(structuredClone(raw))
     for (const part of ["marks", "shots", "camera"] as const) assert.deepEqual(now[part], old[part], part)
-    const [a, b] = [build(await playedSet(raw, LOOKS[set])), build(now)]
+    const [a, b] = [build(await playedSet(raw, KORDAVOS_EARLIER[set])), build(now)]
     assert.ok(a.footprints.length > 15)
     assert.deepEqual(sorted(b.footprints), sorted(a.footprints))
     assert.deepEqual(sorted(b.anchors), sorted(a.anchors))
@@ -55,11 +56,13 @@ for (const set of [HALL, DRAKE]) {
     }
   })
 
-  test(`${set} is a choice beside the one the game plays`, async () => {
+  test(`the game plays ${set}, and the builds before it are kept to compare`, async () => {
     const look = await ball(set)
+    assert.equal(look, LOOKS[set])
     assert.equal(look.buildId, "opus-5.6")
-    assert.notEqual(LOOKS[set].buildId, look.buildId)
-    assert.equal(libraryLook(set, "opus-5.6"), "opus-5.6")
+    assert.equal(libraryLook(set, "opus-5.6"), "current")
+    assert.equal((await alternativeFor(set)!.load()).look, KORDAVOS_EARLIER[set])
+    assert.equal(EARLIER_LOOKS[set][0].look, KORDAVOS_EARLIER[set])
     for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
   })
 }

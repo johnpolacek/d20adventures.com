@@ -6,13 +6,17 @@ import { authoredBodyClips } from "@d20/stage/figures/body-language"
 import { authoredStory } from "@d20/gm-core/story/authored"
 import { parseSet, type StagingSpecInput } from "@d20/stage"
 import { SETS, STAGINGS } from "@d20/stage/sets"
+import { KORDAVOS_EARLIER, type Look } from "./looks"
 import { builtPlay, playedLook } from "./play"
 import { emptyJoran, storyProps } from "./kordavos-props"
 
 async function visit(encounter: string, ...changes: string[]) {
+  return visitWith(encounter, undefined, ...changes)
+}
+async function visitWith(encounter: string, look: Look | undefined, ...changes: string[]) {
   const adventure = encounter === "well-met" ? "the-road-to-kordavos" : encounter === "the-crate" ? "covert-cargo" : "welcome-to-kordavos"
   const staging = (await STAGINGS[adventure + "/" + encounter]()) as StagingSpecInput
-  const result = await builtPlay(await SETS[staging.set](), staging, playedLook(staging.set)!, { changes })
+  const result = await builtPlay(await SETS[staging.set](), staging, look ?? playedLook(staging.set)!, { changes })
   const room = parseSet(result.set)
   const art = (result.staging as StagingSpecInput).cast.find((c) => c.id === "joran-antonov")?.art
   const swaps = Object.keys(room.materials).filter((name) => name.startsWith("story-"))
@@ -60,7 +64,10 @@ test("Joran, the altar and the hero never inherit the next turn’s Key", async 
 })
 
 test("The map and case leave the lectern together, and only discovered books appear", async () => {
-  const lot = await visit("a-relic-of-old-valkara")
+  // Opus 5.6's auction lectern models its own folded map and chained case; the earlier Codex 6 lectern swaps them via story props.
+  const opusLot = await visit("a-relic-of-old-valkara")
+  assert.ok(opusLot.room.objects.some((o) => o.type === "aucLectern" && o.lot === "map"))
+  const lot = await visitWith("a-relic-of-old-valkara", KORDAVOS_EARLIER["realm-of-myr/black-market-auction-relic"])
   assert.ok(lot.swaps.includes("story-valkaran-map-map"))
   assert.ok(lot.swaps.includes("story-valkaran-case-tube"))
   assert.deepEqual((await visit("the-winning-bid")).swaps, [])

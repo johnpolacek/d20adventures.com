@@ -3,8 +3,8 @@ import { test } from "node:test"
 import { SETS, STAGINGS } from "@d20/stage/sets"
 import { parseSet, buildSetGeometry } from "@d20/stage/spec/build"
 import { createStubLibrary } from "@d20/stage/materials/library"
-import { alternativeFor } from "./alternatives"
-import { LOOKS } from "./looks"
+import { alternativeFor, alternativesFor } from "./alternatives"
+import { KORDAVOS_EARLIER } from "./looks"
 import { builtPlay, playedLook } from "./play"
 
 const changes = [
@@ -18,15 +18,17 @@ test("Masquerade preserves the house, every opening, and the secrets on a closed
   for (const [id, load] of Object.entries(STAGINGS)) {
     if (!id.startsWith("welcome-to-kordavos/")) continue
     const scene = await load() as { set: string; shots?: object; shot?: string }
-    if (!LOOKS[scene.set]?.mansion) continue
+    const kept = KORDAVOS_EARLIER[scene.set]
+    if (!kept?.mansion) continue
     encounters++
-    assert.equal(playedLook(scene.set)?.buildId, "masquerade")
+    assert.equal(playedLook(scene.set)?.buildId, "opus-5.6")
+    assert.equal(alternativeFor(scene.set)?.id, "masquerade")
     const base = await SETS[scene.set]()
     const before = parseSet(base)
-    const original = await alternativeFor(scene.set)!.load()
+    const original = await alternativesFor(scene.set).find((c) => c.id === "original")!.load()
     assert.equal(original.look.buildId, "original")
     const visit = async (changes?: string[], opening = scene.shot) => {
-      const build = await builtPlay(base, scene, LOOKS[scene.set], { tier: "balanced", changes })
+      const build = await builtPlay(base, scene, kept, { tier: "balanced", changes })
       if (scene.set.endsWith("ballroom-drake")) {
         const cast = (build.staging as { cast: Array<{ id: string; height: number; facing: number }> }).cast
         const drake = cast.find(c => c.id === "forest-drake")!

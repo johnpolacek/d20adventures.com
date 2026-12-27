@@ -4,12 +4,13 @@ import test from "node:test"
 import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
-import { alternativesFor, libraryLook } from "./alternatives"
-import { LOOKS } from "./looks"
-import { playedSet } from "./play"
+import { alternativeFor, libraryLook } from "./alternatives"
+import { KORDAVOS_EARLIER, LOOKS } from "./looks"
+import { EARLIER_LOOKS } from "./looks-earlier"
+import { playedLook, playedSet } from "./play"
 
 const KEY = "realm-of-myr/silverhand-hideout"
-const hideout = async () => (await alternativesFor(KEY).find((c) => c.id === "opus-5.6")!.load()).look!
+const hideout = async () => playedLook(KEY)!
 
 function build(spec: unknown) {
   const made = new Map<string, THREE.Material>()
@@ -31,11 +32,12 @@ test("the hideout keeps every footprint, anchor, mark and camera", async () => {
   assert.deepEqual(sorted(b.anchors), sorted(a.anchors))
 })
 
-test("the old hideout is a choice beside the one the game plays", async () => {
+test("the game plays the old hideout, and the builds before it are kept to compare", async () => {
   const look = await hideout()
+  assert.equal(look, LOOKS[KEY])
   assert.equal(look.buildId, "opus-5.6")
-  assert.notEqual(LOOKS[KEY].buildId, look.buildId)
-  assert.equal(LOOKS[KEY].made, undefined)
-  assert.equal(libraryLook(KEY, "opus-5.6"), "opus-5.6")
+  assert.equal(libraryLook(KEY, "opus-5.6"), "current")
+  assert.equal((await alternativeFor(KEY)!.load()).look, KORDAVOS_EARLIER[KEY])
+  assert.equal(EARLIER_LOOKS[KEY][0].look, KORDAVOS_EARLIER[KEY])
   for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
 })

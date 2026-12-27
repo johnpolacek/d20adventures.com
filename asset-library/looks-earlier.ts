@@ -8,7 +8,7 @@
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { harvestSquare } from "./alternatives/harvest-square"
-import { DRAGONBONE_ROOM, GATE_AND_SQUARE, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
+import { DRAGONBONE_ROOM, GATE_AND_SQUARE, KORDAVOS_EARLIER, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
 export interface EarlierLook {
   // The last day it was played.
@@ -539,7 +539,7 @@ export const LIBRARY_CODEX_6: Look = {
       { at: [0, 5.6, 6.8], color: "#ffc078", intensity: 32, distance: 12 },
       { at: [0, 2.4, -10.8], color: "#ffb870", intensity: 4, distance: 5 },
     ],
-    LOOKS["realm-of-myr/old-grand-library"].roomLights![1],
+    KORDAVOS_EARLIER["realm-of-myr/old-grand-library"].roomLights![1],
   ],
   materials: {
     shaft: { opacity: 0.009 },
@@ -1036,9 +1036,41 @@ const NOTES_GROUND: Record<string, string> = {
   "realm-of-myr/dragonbone-inn": "Trodden dirt and straw on the boards, a stronger hearth and blue shade beyond the lamps",
 }
 
+const NOTES_KORDAVOS_OPUS: Record<string, string> = {
+  "realm-of-myr/kordavos-riverfront": "The eastern quay in low gold light, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-docks": "The Star of Faelendar at her berth in late sun, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-docks-wrecked": "The wrecked quay after the drake, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-waterfront": "A dead quay in lit mist and one red lantern, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-lower-districts": "Wet setts, black oak and a hooded crowd, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-night-lanes": "Lamps, rain and the cathedral under the moon, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-square-dawn": "First light on the great house under the banners of Valkara, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-square-funeral": "A coffin at noon and the city come to see it, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-ambush-lanes": "Archers on the roofs and fog in the street, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-watchhouse-cell": "Wet stone, black oak and one tallow lamp, as Opus 5.6 built it",
+  "realm-of-myr/silverhand-hideout": "The moon through a grating and one candle, as Opus 5.6 built it",
+  "realm-of-myr/kordavos-black-market": "Lamps, smoke and stolen gold under patched sail, as Opus 5.6 built it",
+  "realm-of-myr/black-market-auction": "A drowned round hall and a cold light on the block, as Opus 5.6 built it",
+  "realm-of-myr/black-market-auction-relic": "A drowned round hall and a cold light on the block, as Opus 5.6 built it",
+  "realm-of-myr/black-market-auction-sold": "A drowned round hall and a cold light on the block, as Opus 5.6 built it",
+  "realm-of-myr/silver-serpent-tavern": "A full house in a broken-up ship late at night, as Opus 5.6 built it",
+  "realm-of-myr/old-grand-library": "Black walnut, gilt and ninety thousand books in late morning sun, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-ballroom": "The masked ball by candlelight under a gilded arcade, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-ballroom-drake": "The masked ball with the drake on the stage, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-stair-hall": "A cold marble hall rising into the dark, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-corridor": "Old painted panelling by sconce light, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-study": "Red mahogany and old gilt by candlelight, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-wine-cellar": "A long rough vault lit gold with casks and bottles, as Opus 5.6 built it",
+  "realm-of-myr/blackthorn-grounds": "A towered front in amber dusk and a frosted moonlit garden, as Opus 5.6 built it",
+  "realm-of-myr/catacombs-powder": "A drowned green vault stacked with powder, as Opus 5.6 built it",
+  "realm-of-myr/catacombs-labyrinth": "Tunnels worn round by water ringed in stone, as Opus 5.6 built it",
+  "realm-of-myr/catacombs-sealed-door": "A black iron door burning with sigils, as Opus 5.6 built it",
+  "realm-of-myr/catacombs-hall": "A great blue cave of folded rock, as Opus 5.6 built it",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-27", KORDAVOS_EARLIER, NOTES_KORDAVOS_OPUS],
   ["2026-12-26", BEFORE_GROUND, NOTES_GROUND],
   ["2026-12-26", TEMPLES, NOTES_DEC_26],
   ["2026-12-22", PIERS, NOTES_DEC_22],
@@ -1065,14 +1097,14 @@ export const ORIGINAL_TAVERN: Look = {
   play: false,
   params: { paint: "0", isowhole: "1", isolight: "1", isohaze: "1" },
   open: "arrival",
-  shots: LOOKS["realm-of-myr/silver-serpent-tavern"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/silver-serpent-tavern"].shots,
 }
 
 export const ORIGINAL_AUCTION_HALL: Look = {
   buildId: "original",
   play: false,
   params: { paint: "0", isowhole: "1", isohaze: "1" },
-  shots: LOOKS["realm-of-myr/black-market-auction"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/black-market-auction"].shots,
 }
 
 export const ORIGINAL_BLACK_MARKET: Look = {
@@ -1080,11 +1112,11 @@ export const ORIGINAL_BLACK_MARKET: Look = {
   play: false,
   params: { paint: "0", isowhole: "1", isohaze: "1", isobox: "-14,-36,15,20" },
   open: "arrival",
-  shots: LOOKS["realm-of-myr/kordavos-black-market"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/kordavos-black-market"].shots,
 }
 
 export function originalSet(key: string, box?: string): Look {
-  const { params, open, shots } = TEMPLES[key] ?? LOOKS[key]
+  const { params, open, shots } = KORDAVOS_EARLIER[key] ?? TEMPLES[key] ?? LOOKS[key]
   return {
     buildId: "original",
     play: false,
@@ -1107,7 +1139,7 @@ export const ORIGINAL_LOWER_DISTRICTS: Look = {
   play: false,
   params: { paint: "0", isowhole: "1", isohaze: "1", isobox: "-26,-82,3,13" },
   open: "arrival",
-  shots: LOOKS["realm-of-myr/kordavos-lower-districts"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/kordavos-lower-districts"].shots,
 }
 
 export const ORIGINAL_DOCKS: Look = {
@@ -1115,7 +1147,7 @@ export const ORIGINAL_DOCKS: Look = {
   play: false,
   params: { paint: "0", isobox: "-40,-30,40,26", isowhole: "1", isohaze: "1" },
   open: "arrival",
-  shots: LOOKS["realm-of-myr/kordavos-docks"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/kordavos-docks"].shots,
 }
 
 export const ORIGINAL_DOCKS_WRECKED: Look = {
@@ -1130,7 +1162,7 @@ export const ORIGINAL_DOCKS_WRECKED: Look = {
     bloom: "on",
   },
   open: "arrival",
-  shots: LOOKS["realm-of-myr/kordavos-docks-wrecked"].shots,
+  shots: KORDAVOS_EARLIER["realm-of-myr/kordavos-docks-wrecked"].shots,
 }
 
 export const STONES_FABLE: Look = {

@@ -4,12 +4,13 @@ import test from "node:test"
 import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
-import { alternativesFor, libraryLook } from "./alternatives"
-import { LOOKS } from "./looks"
-import { playedSet } from "./play"
+import { alternativeFor, libraryLook } from "./alternatives"
+import { KORDAVOS_EARLIER, LOOKS } from "./looks"
+import { EARLIER_LOOKS } from "./looks-earlier"
+import { playedLook, playedSet } from "./play"
 
 const SQUARES = ["dawn", "funeral"].map((id) => `realm-of-myr/kordavos-square-${id}`)
-const square = async (set: string) => (await alternativesFor(set).find((c) => c.id === "opus-5.6")!.load()).look!
+const square = async (set: string) => playedLook(set)!
 
 function build(spec: unknown) {
   const made = new Map<string, THREE.Material>()
@@ -36,13 +37,14 @@ for (const set of SQUARES)
     assert.deepEqual(sorted(b.anchors), sorted(a.anchors))
   })
 
-test("the great square is a choice beside the one the game plays", async () => {
+test("the game plays the great square, and the builds before it are kept to compare", async () => {
   for (const set of SQUARES) {
     const look = await square(set)
+    assert.equal(look, LOOKS[set])
     assert.equal(look.buildId, "opus-5.6")
-    assert.notEqual(LOOKS[set].buildId, look.buildId)
-    assert.equal(LOOKS[set].made, undefined)
-    assert.equal(libraryLook(set, "opus-5.6"), "opus-5.6")
+    assert.equal(libraryLook(set, "opus-5.6"), "current")
+    assert.equal((await alternativeFor(set)!.load()).look, KORDAVOS_EARLIER[set])
+    assert.equal(EARLIER_LOOKS[set][0].look, KORDAVOS_EARLIER[set])
     for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
   }
 })
