@@ -194,12 +194,14 @@ export function spellMarks(preview: SpellAimPreview, lift: (x: number, y: number
   return [cone ? { ...laid, shape: "cone", spread: 2 * Math.atan2(across / 2, long) } : { ...laid, shape: "box", width: across * METRES }]
 }
 
+const EMPTY_HIDDEN: ReadonlySet<string> = new Set()
+
 export function TacticsLayer({
   stage,
   tactics,
-  aim,
-  noticed,
-  hidden,
+  aim = null,
+  noticed = null,
+  hidden = EMPTY_HIDDEN,
   castOf,
   portraits,
   up,
@@ -214,11 +216,11 @@ export function TacticsLayer({
   stage: Stage
   tactics: Tactics
   /** The area spell aimed, drawn whether the lens is up or not. */
-  aim: SpellAim | null
+  aim?: SpellAim | null
   /** Where someone just noticed something, laid with the lens's own marks. */
-  noticed: GroundMark | null
+  noticed?: GroundMark | null
   /** Who is hidden by the Hide action, of those the hero knows of. */
-  hidden: ReadonlySet<string>
+  hidden?: ReadonlySet<string>
   /** The stage's cast member for a character, where they stand on it. */
   castOf: (characterId: string) => string | undefined
   portraits: Record<string, string | undefined>
