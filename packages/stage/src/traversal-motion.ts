@@ -134,8 +134,14 @@ const smooth01 = (v: number) => {
 }
 
 /** Seconds to come up to full speed from standing, and to come to rest from it. */
-export const SET_OFF = 0.3
-export const PULL_UP = 0.36
+export const SET_OFF = 0.22
+export const PULL_UP = 0.28
+
+/** Metres a second for someone given no speed: a walk for a few steps, and a brisk stride for a way of some length. */
+export const WALK_PACE = 1.2
+export const BRISK_PACE = 1.75
+/** The pace for a way of so many metres: a walk to 1.6, a brisk stride from 2.8, and eased from one to the other between. */
+export const travelPace = (metres: number) => lerp(WALK_PACE, BRISK_PACE, smooth01((metres - 1.6) / 1.2))
 
 export type StridePlan = {
   /** How far the leg goes, and how long it takes. */
@@ -207,8 +213,8 @@ export const headingOf = (a: Ground, b: Ground) => (Math.hypot(b.x - a.x, b.z - 
 /** How much of their speed someone keeps through a turn of `angle` radians: all of it in a bend, less as they double back. */
 export const cornerSpeed = (angle: number) => 1 - 0.7 * smooth01((Math.abs(angle) - Math.PI / 3) / ((Math.PI * 2) / 3))
 
-/** Seconds someone standing turns before their first step, so they do not set off sideways: none for a glance aside, and 0.3 at most. */
-export const turnHold = (off: number) => Math.min(0.3, Math.max(0, (Math.abs(off) - Math.PI / 3) / 7.3))
+/** Seconds someone standing turns before their first step, so they do not set off backwards: none to a quarter turn, which they step into, and 0.18 from three eighths. */
+export const turnHold = (off: number) => 0.18 * clamp01((Math.abs(off) - Math.PI / 2) / (Math.PI / 4))
 
 // The furthest from a corner a bend begins, in metres.
 const BEND = 0.45
@@ -297,6 +303,38 @@ export function swingToward(at: { yaw: number; spin: number }, to: number, dt: n
   const pull = (at.spin + quick * near) * dt
   const left = (near + pull) * fade
   return { yaw: at.yaw - near + left, spin: (at.spin - quick * pull) * fade }
+}
+
+const DEGREE = Math.PI / 180
+/** The furthest a body leans ahead as it goes, and to the side in a turn, in radians. */
+export const MOST_PITCH = 4.5 * DEGREE
+export const MOST_BANK = 5.5 * DEGREE
+// Lean ahead for each metre a second they go and each they gain in a second, and to the side for each metre a second
+// times radian a second of turn.
+const PITCH_GOING = 0.9 * DEGREE
+const PITCH_GAIN = 0.25 * DEGREE
+const BANK = 1.2 * DEGREE
+
+/** How a body leans: `pitch` ahead and `roll` about the way it faces, in radians, and how fast it went when that was worked out. */
+export type Lean = { pitch: number; roll: number; going: number }
+export const UPRIGHT: Readonly<Lean> = { pitch: 0, roll: 0, going: 0 }
+
+/**
+ * The weight of someone on the move: they lean ahead with their speed, more as they gather it, and into a turn by how
+ * fast they go and turn (`spin`, as `swingToward` gives it). It eases, and comes to exactly nought once they stand.
+ */
+export function locomotionLean(was: Readonly<Lean>, { going, spin }: { going: number; spin: number }, dt: number): Lean {
+  if (dt <= 0) return { ...was }
+  const moving = going > 0.05
+  const within = (v: number, most: number) => Math.min(most, Math.max(-most, v))
+  const pitch = moving ? Math.max(0, within(going * PITCH_GOING + ((going - was.going) / dt) * PITCH_GAIN, MOST_PITCH)) : 0
+  // Turning left, they tip to their left, which is a roll the other way about the way they face.
+  const roll = moving ? within(-spin * going * BANK, MOST_BANK) : 0
+  const ease = (from: number, to: number) => {
+    const next = to + (from - to) * Math.exp(-9 * dt)
+    return !moving && Math.abs(next) < 1e-3 ? 0 : next
+  }
+  return { pitch: ease(was.pitch, pitch), roll: ease(was.roll, roll), going }
 }
 
 export type Follow = {

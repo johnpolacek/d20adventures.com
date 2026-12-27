@@ -15,7 +15,7 @@ import { measureBody, setBack } from "../spec/body"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
-import { type FigureGaits, type Gait, gaitShares, gaitStep, type Pace, STRIDE } from "./gaits"
+import { type FigureGaits, type Gait, gaitShares, gaitsTogether, type Pace, sameStep, STRIDE, strideStart } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { type Modelled, modelled } from "./modelled"
 import { shadowBodies } from "./shadow-body"
@@ -31,7 +31,7 @@ import { holdProps } from "./props"
 import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
-import { swingToward } from "../traversal-motion"
+import { type Lean, locomotionLean, swingToward, UPRIGHT } from "../traversal-motion"
 import { ContactHolds } from "./contact"
 import type { MoveKind } from "./uses"
 
@@ -110,6 +110,30 @@ function disposeMaterial(mat: THREE.Material, seen?: Set<THREE.Texture>) {
   mat.dispose()
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const seconds = (a: THREE.AnimationAction) => Math.max(a.getClip().duration, 1e-3)
+
+// Where each gait's clip has the left foot furthest ahead, so two that blend can be kept in step. Played on a mixer of
+// its own, which leaves the bones as they were. Nought for a figure whose legs are not a person's.
+function strideStarts(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  const { limbs } = rigFor(root)
+  const [left, right] = [limbs.get("legL")?.end, limbs.get("legR")?.end]
+  if (!left || !right || clips.length < 2) return clips.map(() => 0)
+  const mixer = new THREE.AnimationMixer(root)
+  const at = new THREE.Vector3()
+  const ahead = (o: THREE.Object3D) => root.worldToLocal(o.getWorldPosition(at)).z
+  const starts = clips.map((clip) => {
+    const a = mixer.clipAction(clip).play()
+    const samples = Array.from({ length: 12 }, (_, i) => {
+      a.time = (i / 12) * clip.duration
+      mixer.update(0)
+      return ahead(left) - ahead(right)
+    })
+    a.stop()
+    return strideStart(samples)
+  })
+  mixer.uncacheRoot(root)
+  return starts
+}
 
 interface Given {
   item: THREE.Object3D | null
@@ -165,8 +189,9 @@ interface Model {
   hit: THREE.AnimationAction | null
   fall: THREE.AnimationAction | null
   walk: THREE.AnimationAction | null
-  // Its gaits, the walk among them, each with the speed its clip was made for and its share now.
-  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; share: number }[]
+  // Its gaits, the walk among them, each with the speed its clip was made for, where its stride starts in that clip and
+  // its share now.
+  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number }[]
   seat: THREE.AnimationAction | null
   seatAdditive: boolean
   // Authored Crouch clip when present, else procedural postureClip fallback.
@@ -209,6 +234,8 @@ interface Model {
   yaw: number | null
   // How fast it turns, in radians a second.
   spin: number
+  // How it leans as it goes.
+  lean: Lean
   side: 0 | 1 | null
   meshes: THREE.Mesh[]
   materials: Mat[]
@@ -270,6 +297,7 @@ export class Models {
   private studio: THREE.WebGLRenderTarget | null = null
   private reflection: THREE.Texture | null = null
   private readonly reflective = new Set<Mat>()
+  private readonly foot = new THREE.Vector3()
   private disposed = false
   // Only the equipment preview fits extra clothing over the model at bind time.
   previewOutfit?: typeof outfit
@@ -552,10 +580,14 @@ export class Models {
     const gaits: Model["gaits"] = []
     for (const [gait, g] of Object.entries(spec.gaits ?? {}) as [Gait, { clip: string; speed: number }][]) {
       const a = gait === "walk" && g.clip === spec.walk ? walk : action(g.clip, false)
-      if (a) gaits.push({ gait, action: a, speed: g.speed, share: 0 })
+      if (a) gaits.push({ gait, action: a, speed: g.speed, start: 0, share: 0 })
     }
-    if (walk && !gaits.some((g) => g.gait === "walk")) gaits.push({ gait: "walk", action: walk, speed: STRIDE, share: 0 })
-    for (const g of gaits) g.action.setEffectiveWeight(0)
+    if (walk && !gaits.some((g) => g.gait === "walk")) gaits.push({ gait: "walk", action: walk, speed: STRIDE, start: 0, share: 0 })
+    const starts = strideStarts(root, gaits.map((g) => g.action.getClip()))
+    for (const [i, g] of gaits.entries()) {
+      g.start = starts[i]
+      g.action.setEffectiveWeight(0)
+    }
     const crouchAdditive = !authoredCrouch
     const seatAdditive = !authoredSeated
     const crouch = low ? mixer.clipAction(low, undefined, crouchAdditive ? THREE.AdditiveAnimationBlendMode : THREE.NormalAnimationBlendMode) : null
@@ -688,6 +720,7 @@ export class Models {
       fallT,
       yaw: null,
       spin: 0,
+      lean: { ...UPRIGHT },
       side: null,
       scale,
       lift: -box.min.y * scale,
@@ -707,23 +740,21 @@ export class Models {
     this.pendingConditions.delete(cast.id)
     if (this.readied.has(cast.id)) this.ready(cast.id, this.readied.get(cast.id)!)
   }
-  // Seconds between a figure's footfalls as it moves at `gait` metres a second: half the cycle of the gait it moves
-  // in most, at the rate that gait plays, slower while it is only `going` at part of that. Null for one with no walk of
-  // its own.
+  // Seconds between a figure's footfalls as it moves at `gait` metres a second: half a stride of the gaits it moves in,
+  // slower while it is only `going` at part of that. Null for one with no walk of its own.
   stepSeconds(id: string, gait: number, pace?: Pace, going = gait) {
-    const most = this.mainGait(id, gait, pace)
-    return most ? most.action.getClip().duration / 2 / gaitStep(most.gait, most.speed, gait, going).rate : null
+    const cadence = this.stride(id, gait, going, pace)?.cadence
+    return cadence ? 0.5 / cadence : null
   }
   // The share of a whole stride a figure takes while it is `going` slower than its pace, setting off or pulling up.
   tread(id: string, gait: number, going: number, pace?: Pace) {
-    const most = this.mainGait(id, gait, pace)
-    return most ? gaitStep(most.gait, most.speed, gait, going).share : undefined
+    return this.stride(id, gait, going, pace)?.share
   }
   // The way a figure is seen to face, which follows its cast member's facing. Undefined for one not drawn yet.
   yaw(id: string) {
     return (this.on ? this.items.get(id)?.yaw : undefined) ?? undefined
   }
-  private mainGait(id: string, gait: number, pace?: Pace) {
+  private stride(id: string, gait: number, going: number, pace?: Pace) {
     const m = this.on ? this.items.get(id) : undefined
     if (!m?.gaits.length) return null
     const shares = gaitShares(
@@ -731,7 +762,7 @@ export class Models {
       gait,
       pace
     )
-    return m.gaits.reduce((a, b) => ((shares[b.gait] ?? 0) > (shares[a.gait] ?? 0) ? b : a))
+    return gaitsTogether(m.gaits.map((g) => ({ gait: g.gait, speed: g.speed, share: shares[g.gait] ?? 0, seconds: seconds(g.action) })), gait, going)
   }
   // The clip a figure plays for a kind of move, if it has one: the first of several it has, when given several.
   // Where the hand it reaches out with is, the one nearer `toward`, as a cast puts it out: null for a figure with
@@ -1153,14 +1184,16 @@ export class Models {
         speed,
         c.pace
       )
-      // A gait coming in takes up the stride where the one going out has it, so the feet do not jump.
+      // Gaits blended together keep one step, and one coming in takes up the stride where the one going out has it, so
+      // the feet neither jump nor pull against each other.
+      const { cadence } = gaitsTogether(m.gaits.map((g) => ({ gait: g.gait, speed: g.speed, share: shares[g.gait] ?? 0, seconds: seconds(g.action) })), speed, c.going)
       const lead = m.gaits.find((g) => g.share > 0)
       for (const g of m.gaits) {
         const share = shares[g.gait] ?? 0
-        if (share > 0 && g.share === 0 && lead && lead !== g) g.action.time = (lead.action.time / lead.action.getClip().duration) * g.action.getClip().duration
+        if (share > 0 && lead && lead !== g) g.action.time = sameStep(lead.action.time / seconds(lead.action), lead.start, g.start) * g.action.getClip().duration
         g.share = share
         g.action.setEffectiveWeight((1 - f) * (1 - h) * (1 - v) * w * share)
-        g.action.setEffectiveTimeScale(gaitStep(g.gait, g.speed, speed, c.going).rate)
+        g.action.setEffectiveTimeScale(cadence * seconds(g.action))
       }
       if (m.hit) {
         m.hit.time = m.hitT ?? 0
@@ -1243,6 +1276,18 @@ export class Models {
       }
       if (c.back) m.root.position.set(c.x - Math.sin(m.yaw) * c.back, (c.y ?? 0) + m.lift, c.z - Math.cos(m.yaw) * c.back)
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
+      // Someone on the move leans ahead and into their turns, about the ground they stand on. A long beast only banks,
+      // since tipping it ahead would put its head in the ground.
+      if (!down && m.fallT === 0 && motion) {
+        m.lean = locomotionLean(m.lean, { going: c.walking ? (c.going ?? 0) : 0, spin: m.spin }, dt)
+        const pitch = c.body ? 0 : m.lean.pitch
+        if (pitch || m.lean.roll) {
+          m.root.rotation.x = pitch
+          m.root.rotation.z = m.lean.roll
+          m.root.position.add(this.foot.set(0, m.lift, 0).applyEuler(m.root.rotation))
+          m.root.position.y -= m.lift
+        }
+      } else if (m.lean.going || m.lean.pitch || m.lean.roll) m.lean = { ...UPRIGHT }
       if (own.finish === "lightning") {
         m.root.position.x += Math.sin(own.left * 190) * 0.025
         m.root.position.z += Math.sin(own.left * 233) * 0.025
@@ -1273,7 +1318,9 @@ export class Models {
         }
       }
       const shown = !this.standees.offstage.has(c.id)
-      m.feet?.update(c.y ?? 0, step, shown && !m.seat && crouchWeight < 0.001 && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion)
+      // Their feet keep to the treads as they crouch and as they sneak, which is a crouch of the clip's own.
+      const crouching = Math.max(THREE.MathUtils.smootherstep(m.lowT, 0, 1), sneaks ? w : 0)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion, crouching)
       if (m.tool) {
         m.armed?.hideShield?.()
         if (!m.tool.update(step)) this.tool(c.id, null)

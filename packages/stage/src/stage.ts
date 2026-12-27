@@ -61,6 +61,7 @@ import { frameShot, type ResolvedShot, resolveCast, resolveShots } from "./spec/
 import { type SetSpec, setSpecSchema } from "./spec/set"
 import {
   bendAt,
+  BRISK_PACE,
   cornerSpeed,
   headingOf,
   isAirborneOrSwimTraversal,
@@ -71,10 +72,12 @@ import {
   type StageTraversalLeg,
   type StridePlan,
   stridePlan,
+  travelPace,
   traversalElevation,
   traversalSpeedMultiplier,
   turnHold,
   turnToward,
+  WALK_PACE,
   wrapAngle,
 } from "./traversal-motion"
 import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, solidAt, viewCost } from "./spec/sight"
@@ -2172,12 +2175,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // They turn as they set off, gather speed and pull up (traversal-motion.ts). A way of several legs names the point
   // after each as `next`, and is walked through without a stop, its corners rounded where there is room. The next leg has
   // to be asked for as soon as this one resolves. `delay` holds them where they stand for some seconds first, and `tempo`
-  // is their share of the speed, for a party that sets off one behind another (`partyFollow`).
+  // is their share of the speed, for a party that sets off one behind another (`partyFollow`). With no `speed` they go
+  // at the pace of the way they have to go (`travelPace`).
   moveCast(
     id: string,
     to: string | [number, number],
     {
-      speed = 1.1,
+      speed: asked,
       stop = 0,
       pace,
       y,
@@ -2218,11 +2222,19 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.halt(c)
       return Promise.resolve()
     }
-    const speedOf = (leg?: StageTraversalLeg) => Math.max(0.25, speed * tempo * traversalSpeedMultiplier(leg))
+    const next = onward && this.point(onward.to)
+    // Given no speed, they go at the pace of the way ahead of them: a walk for a few steps, brisk for more. A pace taken
+    // up is kept to the end of the way. Whoever creeps stays slow, and so does whoever climbs, swims or crawls.
+    const ahead = Math.hypot(p.x - sx, p.z - sz) + (next ? Math.hypot(next.x - p.x, next.z - p.z) : 0)
+    const kept = goesOn && c.gait ? Math.min(BRISK_PACE, c.gait / tempo) : 0
+    const travel = pace === "sneak" || this.isLow(id) ? 1.1 : Math.max(kept, travelPace(ahead))
+    const speedOf = (leg?: StageTraversalLeg) => {
+      const by = traversalSpeedMultiplier(leg)
+      return Math.max(0.25, (asked ?? (by < 1 ? Math.min(travel, WALK_PACE) : travel)) * tempo * by)
+    }
     const effSpeed = speedOf(traversal)
     const flat = (from: number, to?: number) => to === undefined || Math.abs(to - from) < 0.05
     // The end of the leg: the point itself, or a little short of it where the way bends on to the next.
-    const next = onward && this.point(onward.to)
     const corner = goesOn?.corner
     const from = corner ?? { x: sx, z: sz }
     const into = headingOf(from, p)
@@ -2259,7 +2271,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       going: enter,
       pace,
       // Someone hidden who goes no faster than a walk, and stays hidden, creeps.
-      creeps: this.isLow(id) && speed < 1.5,
+      creeps: this.isLow(id) && (asked ?? travel) < 1.5,
       traversal,
       next: next && out !== null ? next : undefined,
       bend,

@@ -2,19 +2,27 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   bendAt,
+  BRISK_PACE,
   cornerSpeed,
   isAirborneOrSwimTraversal,
   isLowTraversal,
   legPath,
+  type Lean,
+  locomotionLean,
+  MOST_BANK,
+  MOST_PITCH,
   partyFollow,
   PULL_UP,
   SET_OFF,
   stridePlan,
   swingToward,
+  travelPace,
   traversalElevation,
   traversalSpeedMultiplier,
   turnHold,
   turnToward,
+  UPRIGHT,
+  WALK_PACE,
   wrapAngle,
 } from "./traversal-motion"
 
@@ -135,7 +143,10 @@ test("someone turns by the shorter way round, with weight, and never swings past
     assert.ok(fastest <= 7.6)
   }
   assert.equal(turnHold(0.5), 0)
-  assert.ok(turnHold(Math.PI) > 0.25 && turnHold(-Math.PI) <= 0.3)
+  assert.equal(turnHold(Math.PI / 2), 0, "a quarter turn is stepped into")
+  assert.ok(turnHold(2) > 0 && turnHold(2) < turnHold(2.3))
+  near(turnHold(Math.PI), 0.18)
+  near(turnHold(-Math.PI), 0.18)
   assert.equal(cornerSpeed(0.6), 1)
   assert.ok(cornerSpeed(Math.PI / 2) > 0.8 && cornerSpeed(Math.PI) < 0.35)
 })
@@ -150,4 +161,55 @@ test("a party sets off one behind another, the same way every time", () => {
     assert.ok(f.delay >= 0.18 && f.delay <= 0.45 && f.delay > follows[i - 1].delay)
     assert.ok(f.tempo >= 0.95 && f.tempo <= 1.05)
   }
+})
+
+test("someone given no speed walks a few steps and strides a longer way, with no jump between", () => {
+  for (const d of [0, 0.5, 1.6]) assert.equal(travelPace(d), WALK_PACE)
+  for (const d of [2.8, 6, 40]) assert.equal(travelPace(d), BRISK_PACE)
+  near(travelPace(2.2), (WALK_PACE + BRISK_PACE) / 2)
+  for (let d = 0; d < 4; d += 0.01) assert.ok(travelPace(d + 0.01) >= travelPace(d) && travelPace(d + 0.01) - travelPace(d) < 0.01)
+})
+
+test("a full walk is under way sooner than it was", () => {
+  assert.equal(SET_OFF, 0.22)
+  assert.equal(PULL_UP, 0.28)
+  const plan = stridePlan(4, BRISK_PACE)
+  near(plan.at(SET_OFF).speed, BRISK_PACE)
+  near(plan.seconds, 4 / BRISK_PACE + (SET_OFF + PULL_UP) / 2)
+})
+
+test("a body leans ahead as it goes and into its turns, within bounds, and stands straight at rest", () => {
+  const run = (from: Lean, how: { going: number; spin: number }, seconds: number, fps = 60) => {
+    let at = from
+    for (let i = 0; i < Math.round(seconds * fps); i++) {
+      at = locomotionLean(at, how, 1 / fps)
+      assert.ok(at.pitch >= 0 && at.pitch <= MOST_PITCH && Math.abs(at.roll) <= MOST_BANK)
+    }
+    return at
+  }
+  const walk = run(UPRIGHT, { going: WALK_PACE, spin: 0 }, 1)
+  const stride = run(UPRIGHT, { going: BRISK_PACE, spin: 0 }, 1)
+  assert.ok(walk.pitch > 0 && stride.pitch > walk.pitch)
+  assert.equal(stride.roll, 0)
+  // Turning left (the heading grows) tips them left, which is a roll below nought.
+  const left = run(stride, { going: BRISK_PACE, spin: 1.5 }, 1)
+  const right = run(stride, { going: BRISK_PACE, spin: -1.5 }, 1)
+  assert.ok(left.roll < 0)
+  near(right.roll, -left.roll)
+  assert.equal(run(UPRIGHT, { going: 0, spin: 7 }, 1).roll, 0, "turning where they stand is no bank")
+  // Beyond any speed and turn in the game.
+  const wild = run(UPRIGHT, { going: 20, spin: -50 }, 2)
+  near(wild.pitch, MOST_PITCH)
+  near(wild.roll, MOST_BANK)
+  // Setting off leans further than the speed alone does.
+  let off: Lean = UPRIGHT
+  for (let i = 1; i <= 13; i++) off = locomotionLean(off, { going: (BRISK_PACE * i) / 13, spin: 0 }, SET_OFF / 13)
+  assert.ok(off.pitch > stride.pitch)
+  // It eases out over a few frames, never jumps, and leaves nothing behind.
+  const next = locomotionLean(wild, { going: 0, spin: 0 }, 1 / 60)
+  assert.ok(next.pitch > 0 && next.pitch < wild.pitch && next.roll > 0)
+  for (const fps of [20, 60, 144]) assert.deepEqual(run(wild, { going: 0, spin: 0 }, 1, fps), UPRIGHT)
+  assert.deepEqual(locomotionLean(wild, { going: 0, spin: 0 }, 0), wild)
+  // The same at any frame rate, once the speed is steady.
+  near(run(stride, { going: BRISK_PACE, spin: 2 }, 0.25, 20).roll, run(stride, { going: BRISK_PACE, spin: 2 }, 0.25, 120).roll)
 })
