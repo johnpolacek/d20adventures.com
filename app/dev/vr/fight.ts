@@ -13,7 +13,7 @@ import { attackWeapon, type WeaponId } from "@d20/stage/figures/armory"
 import type { HandGear } from "@d20/stage/figures/fight"
 import { SCENE_FILES, STAGINGS } from "@d20/stage/sets"
 import { parse } from "yaml"
-import { stageEquipment } from "@/apps/desktop/src/stage-equipment"
+import { blockEquipment, stageEquipment } from "@/apps/desktop/src/stage-equipment"
 
 export interface Blow {
   name: string
@@ -72,14 +72,14 @@ function kitOf(character: Character, side: FighterKit["side"]): FighterKit {
   const attacks = attacksOf(character)
   const blow = (a: Attack | undefined) => a && { name: a.name, bonus: a.bonus }
   const melee = attacks.find((a) => a.kind !== "ranged")
-  // One the armory has no model for is left out, such as a hand crossbow.
+  // One the armory has no model for is left out.
   const ranged = attacks.find((a) => a.kind === "ranged" && attackWeapon(a.name))
   const known = [...(character.sheet?.cantrips ?? []), ...(character.sheet?.spells ?? [])]
   const thrown = known.find((id) => ["bolt", "beam"].includes(spellVisualEffect(id)?.kind ?? ""))
   return {
     side,
     armorClass: combatStatsOf(character)?.armorClass ?? 10,
-    gear: character.sheet && stageEquipment(character.sheet),
+    gear: character.sheet ? stageEquipment(character.sheet) : blockEquipment(character.statBlock),
     ready: attackWeapon(attacks[0]?.name),
     melee: blow(melee),
     ranged: blow(ranged),

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, extname, join, resolve } from "node:path"
+import { withCrossbows, withoutFirearms } from "@d20/srd/house"
 import { createSourceFile } from "./change-sets"
 import { compileAdventureSourceTree } from "./compiler"
 import { discoverLocalWikiAdventures, readDiscoveredAdventureSourceFiles } from "./discovery"
@@ -120,7 +121,9 @@ export function createStudioMcpTools(rootDir = process.cwd()): McpToolDefinition
     const filePath = join(rootDir, SRD_FILES[kind])
     if (!existsSync(filePath)) return []
     const parsed = JSON.parse(readFileSync(filePath, "utf8")) as unknown
-    const list = Array.isArray(parsed) ? (parsed as Array<Record<string, unknown>>) : []
+    const all = Array.isArray(parsed) ? parsed : []
+    // The game's own list, without what the house leaves out of the SRD.
+    const list = (kind === "equipment" ? withoutFirearms(all) : kind === "monsters" ? withCrossbows(all) : all) as Array<Record<string, unknown>>
     srdCache.set(kind, list)
     return list
   }

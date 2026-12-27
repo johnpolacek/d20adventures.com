@@ -2,7 +2,7 @@ import { spellDirection } from "@d20/gm-core/story/spell-visual"
 import { backgrounds } from "@d20/srd/backgrounds"
 import { classes } from "@d20/srd/classes"
 import { equipmentById } from "@d20/srd/equipment"
-import { attackWeapon, isWeapon, throwable, weaponIds } from "@d20/stage/figures/armory"
+import { attackWeapon, isWeapon, rangedWeapon, throwable, weaponIds } from "@d20/stage/figures/armory"
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Stage } from "@d20/stage"
@@ -27,7 +27,7 @@ test("each starter weapon has a grip and every supported attack has a matching c
   for (const id of starters) assert.ok(isWeapon(id), id)
   for (const id of weaponIds) {
     const cards = weaponCards.filter(c => attackWeapon(c.name) === id)
-    assert.equal(cards.length, throwable(id) ? 2 : 1, id)
+    assert.equal(cards.length, throwable(id) && !rangedWeapon(id) ? 2 : 1, id)
     if (throwable(id)) assert.equal(cards.filter(c => c.kind === "arrow").length, 1, id)
   }
   assert.equal(attackWeapon("Spiritual Weapon"), undefined)

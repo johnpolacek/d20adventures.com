@@ -1,6 +1,7 @@
 "use client"
 
 import { effectColor, ELEMENTS, type Element, type Shot } from "@d20/stage/effects"
+import { isWeapon, missileOf } from "@d20/stage/figures/armory"
 import { CAMERA_KEYS_HINT } from "@d20/stage/kit/camera-keys"
 import type { TierName } from "@d20/stage/quality"
 import { Button } from "@d20/ui/button"
@@ -20,6 +21,12 @@ export const effectTiers = [
   ["balanced", "Medium"],
   ["mobile", "Low"],
 ] as const
+// What a weapon's own card lets fly, or undefined for an arrow.
+function ownShot(weapon = ""): Shot | undefined {
+  if (weapon === "dagger") return "knife"
+  const id = weapon.replace(/^throw-/, "")
+  return isWeapon(id) ? missileOf(id, id !== weapon || id === "dart") : undefined
+}
 const title = (s: string) => s[0].toUpperCase() + s.slice(1)
 const swatch = (element?: Element) => <span className="up-lib-swatch" style={{ backgroundColor: effectColor(element) }} />
 
@@ -186,7 +193,7 @@ export function EffectsRoom({
   const { beforeVfx, controls: vfxControls } = useVfxSwitch(params.vfx)
   const [tier, setTier] = useState<TierName>(effectTiers.find(([value]) => value === params.tier)?.[0] ?? "high")
   const [self, setSelf] = useState(params.target === "self")
-  const [shot, setShot] = useState<Shot | undefined>(card.weapon === "sling" ? "stone" : card.weapon === "dagger" ? "knife" : params.shot === "knife" || params.shot === "stone" ? params.shot : undefined)
+  const [shot, setShot] = useState<Shot | undefined>(ownShot(card.weapon) ?? (params.shot === "knife" || params.shot === "stone" ? params.shot : undefined))
   const [loop, setLoop] = useState(false)
   const { sound, toggleSound } = usePreviewSound()
   const [error, setError] = useState("")
@@ -215,7 +222,7 @@ export function EffectsRoom({
   const tone = useToneMapping(room)
   useEffect(() => {
     // A sling's stone and a dagger's flight are the weapon's own.
-    const thrown = kind === "arrow" && card.weapon !== "sling" && card.weapon !== "dagger"
+    const thrown = kind === "arrow" && !ownShot(card.weapon)
     write({
       ...effectFields(card, element),
       vfx: beforeVfx ? "before" : undefined,
@@ -253,7 +260,7 @@ export function EffectsRoom({
             </Button>
           ))}
         </div>
-        {kind === "arrow" && (
+        {kind === "arrow" && !ownShot(card.weapon) && (
           <div className="flex gap-1" role="group" aria-label="Shot">
             {([undefined, "stone", "knife"] as const).map((item) => (
               <Button variant="plain" key={item ?? "arrow"} aria-pressed={item === shot} className={pill(item === shot) + " capitalize"} onClick={() => setShot(item)}>

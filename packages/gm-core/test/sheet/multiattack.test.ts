@@ -65,13 +65,13 @@ test("every Multiattack in the SRD is read but the Hydra's", () => {
   assert.deepEqual(multiattackOf({ type: "npc", statBlock: "barbed-devil" }), {
     options: [{ attacks: [["claws"], ["tail"]] }, { attacks: [["hurl-flame"], ["hurl-flame"]] }],
   })
-  // "two attacks, using Scimitar and Pistol in any combination".
+  // "two attacks, using Scimitar and Hand Crossbow in any combination", our captain's Pistol being a Hand Crossbow (srd/src/house.ts).
   assert.deepEqual(multiattackOf({ type: "npc", statBlock: "bandit-captain" }), {
     options: [
       {
         attacks: [
-          ["scimitar", "pistol"],
-          ["scimitar", "pistol"],
+          ["scimitar", "hand-crossbow"],
+          ["scimitar", "hand-crossbow"],
         ],
       },
     ],
@@ -94,7 +94,7 @@ test("the five Multiattacks in play make the attacks the SRD says", () => {
   const branka5 = pc("branka", at(5))
   const branka30 = pc("branka", at(30))
   const turn = (statBlock: string, weapon: string, target: InScene) => turnOf(npc("foe", statBlock, at(0)), target, weapon, [npc("foe", statBlock, at(0)), target])
-  // Bandit Captain, beside her: two Scimitars. The Pistol beside an enemy has Disadvantage.
+  // Bandit Captain, beside her: two Scimitars. The Hand Crossbow beside an enemy has Disadvantage.
   assert.deepEqual(turn("bandit-captain", "scimitar", branka5), ["scimitar at branka", "scimitar at branka"])
   // Priest, beside her: two Maces, Radiant Flame being ranged.
   assert.deepEqual(turn("priest", "mace", branka5), ["mace at branka", "mace at branka"])
@@ -149,10 +149,10 @@ test("a Multiattack whose first target drops goes on at the nearest enemy its we
   assert.deepEqual(turnOf(owlbear, first, "rend", present, dropped), ["rend at branka", "rend at wrenna"])
   // With Wrenna gone too, no one is in reach: the second Rend is not made.
   assert.deepEqual(turnOf(owlbear, first, "rend", present, [owlbear, { ...first, hitPoints: 0 }, far]), ["rend at branka"])
-  // A Bandit Captain whose first Scimitar drops Branka shoots Poppen, 40 feet off, with the Pistol at long range.
+  // A Bandit Captain whose first Scimitar drops Branka shoots Poppen, 40 feet off, with the Hand Crossbow at long range.
   const captain = npc("captain", "bandit-captain", at(0))
   const beside = pc("branka", at(5))
-  assert.deepEqual(turnOf(captain, beside, "scimitar", [captain, beside, far], [captain, { ...beside, hitPoints: 0 }, far]), ["scimitar at branka", "pistol at poppen"])
+  assert.deepEqual(turnOf(captain, beside, "scimitar", [captain, beside, far], [captain, { ...beside, hitPoints: 0 }, far]), ["scimitar at branka", "hand-crossbow at poppen"])
 })
 
 test("a hit's gated damage is dealt only when its gate holds, and a gate the engine cannot judge leaves its part out", () => {

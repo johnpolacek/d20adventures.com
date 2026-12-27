@@ -316,8 +316,10 @@ test("gaze stays active during calm conversation and yields when a weapon is rea
   assert.equal(model.idle!.getEffectiveWeight(), 0)
   low.delete(actor.id)
 
-  // Missing weapon-specific clip (e.g. Thrust for spear) falls back to authored Swing clip.
-  stage.attackWith(actor.id, "spear")
+  // A weapon swung as a sword is takes the figure's own cut. A spear is thrust, its arms posed for it.
+  stage.attackWith(actor.id, "mace")
   assert.equal(model.move?.clip, "Swing")
+  stage.attackWith(actor.id, "spear")
+  assert.equal(model.move?.clip, "Thrust")
   stage.dispose()
 })

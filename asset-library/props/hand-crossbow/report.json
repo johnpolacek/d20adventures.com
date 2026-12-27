@@ -1,0 +1,248 @@
+{
+  "id": "hand-crossbow",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 576,
+  "tri_budget": 4900,
+  "bounds_m": {
+    "actual": [
+      0.26,
+      0.1485,
+      0.223
+    ],
+    "expected": [
+      0.26,
+      0.149,
+      0.223
+    ],
+    "delta": [
+      0,
+      0.0005,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0.0538,
+    "base_z": -0.113
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "stock",
+      "parent": "origin",
+      "material": "oak",
+      "tris": 76,
+      "size_cm": [
+        2.4,
+        2.8,
+        22
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "handle",
+      "parent": "stock",
+      "material": "grip_leather",
+      "tris": 92,
+      "size_cm": [
+        2.7,
+        11,
+        5.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "cap",
+      "parent": "handle",
+      "material": "brass",
+      "tris": 92,
+      "size_cm": [
+        3.2,
+        1.6,
+        4.1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "lug",
+      "parent": "stock",
+      "material": "hilt_steel",
+      "tris": 60,
+      "size_cm": [
+        3,
+        3.2,
+        3.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "prod",
+      "parent": "lug",
+      "material": "blade_steel",
+      "tris": 152,
+      "size_cm": [
+        26,
+        1,
+        6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "nut",
+      "parent": "stock",
+      "material": "brass",
+      "tris": 60,
+      "size_cm": [
+        1.5,
+        1.1,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "trigger",
+      "parent": "stock",
+      "material": "hilt_steel",
+      "tris": 44,
+      "size_cm": [
+        0.6,
+        2.8,
+        0.9
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "tex_res": 1024,
+      "islands": 44,
+      "uv_coverage_pct": 58.4,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0,
+      "flipped_faces": 0,
+      "td_px_per_m": 3591.3,
+      "td_island_spread_p95_p05": 1,
+      "angle_err_p95_deg": 18.35,
+      "min_gap_px": 6,
+      "border_px": 3,
+      "sharp_edges_not_on_seams": 89,
+      "warnings": [
+        "UV island gap 6.0 px < 8 px target (res/128)",
+        "UV angle stretch p95 18.35 deg (> 15 deg)",
+        "89 sharp edge(s) inside continuous UV islands (normal-bake seam risk)"
+      ]
+    },
+    "bake_qa": {
+      "pixels": 611608,
+      "nan": 0,
+      "normal": {
+        "inverted_pct": 0.007,
+        "flat_exact_pct": 4.81,
+        "bad_length_pct": 0,
+        "steep_pct": 0.03,
+        "std": [
+          0.1024,
+          0.1195,
+          0.0445
+        ]
+      },
+      "ao": {
+        "mean": 0.759,
+        "black_pct": 16.96,
+        "white_pct": 37.2
+      },
+      "warnings": [
+        "AO 16.96% near-black (< 0.05): check hidden occluders or overlapping shells"
+      ]
+    },
+    "pbr_qa": {
+      "pixels": 611608,
+      "albedo_srgb_max_channel": {
+        "dielectric_p1_p50_p99": [
+          39,
+          73,
+          120
+        ],
+        "metal_p1_p50_p99": [
+          83,
+          224,
+          241
+        ]
+      },
+      "dielectric_below_30": 0,
+      "dielectric_above_243": 0,
+      "metal_below_180": 0.2466,
+      "roughness_p1_p50_p99": [
+        0.18,
+        0.612,
+        0.859
+      ],
+      "roughness_std": 0.2166,
+      "metal_fraction": 0.3923,
+      "metallic_grey_fraction": 0.014,
+      "warnings": []
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 576,
+      "bytes": 509752,
+      "glb": {
+        "triangles": 576,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 298,
+      "bytes": 116684,
+      "welded_seam_verts": 0,
+      "glb": {
+        "triangles": 298,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    }
+  },
+  "preview": "preview.png"
+}

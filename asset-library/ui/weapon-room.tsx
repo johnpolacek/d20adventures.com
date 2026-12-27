@@ -21,11 +21,13 @@ type Mode = "Idle" | "Walk" | "Fall" | "Hold" | "Use" | "Ready" | "Attack" | "Th
 const equipmentModes: Mode[] = ["Idle", "Walk", "Attack", "Fall", "Hold", "Use"]
 const modes: Mode[] = ["Ready", "Attack", "Throw", "Stow"]
 const groups: [string, WeaponId[]][] = [
-  ["Blades", ["shortsword", "longsword", "greatsword", "scimitar", "dagger", "sickle"]],
-  ["Axes & hammers", ["handaxe", "greataxe", "warhammer", "mace", "flail"]],
-  ["Staff & spears", ["quarterstaff", "spear", "javelin"]],
-  ["Ranged", ["shortbow", "longbow", "sling"]],
+  ["Blades", ["shortsword", "longsword", "greatsword", "scimitar", "rapier", "dagger", "sickle"]],
+  ["Axes & hammers", ["handaxe", "battleaxe", "greataxe", "light-hammer", "warhammer", "maul", "war-pick", "mace", "morningstar", "flail", "club", "greatclub", "whip"]],
+  ["Staff & spears", ["quarterstaff", "spear", "javelin", "trident", "pike", "lance", "glaive", "halberd"]],
+  ["Ranged", ["shortbow", "longbow", "light-crossbow", "heavy-crossbow", "hand-crossbow", "blowgun", "sling", "dart"]],
 ]
+// A dart is only ever thrown, so its Attack is the throw.
+const thrownToo = (id: WeaponId) => throwable(id) && !rangedWeapon(id)
 export const weaponCount = weaponIds.length
 
 export function WeaponRoom({ params, write, link, files, equipment = false }: {
@@ -43,7 +45,7 @@ export function WeaponRoom({ params, write, link, files, equipment = false }: {
   const rest = equipment ? "Idle" : "Ready"
   const first: WeaponId = equipment ? "longsword" : "greataxe"
   const [item, setItem] = useState<WeaponId>(params.gear && isWeapon(params.gear) ? params.gear : first)
-  const [mode, setMode] = useState<Mode>(available.find(m => m.toLowerCase() === params.pose && (m !== "Throw" || throwable(item)) &&
+  const [mode, setMode] = useState<Mode>(available.find(m => m.toLowerCase() === params.pose && (m !== "Throw" || thrownToo(item)) &&
     (m !== "Attack" || !unarmed) && ((m !== "Hold" && m !== "Use") || kit.tool)) ?? rest)
   const [shield, setShield] = useState(params.shield === "1")
   const [slow, setSlow] = useState(false)
@@ -206,7 +208,7 @@ export function WeaponRoom({ params, write, link, files, equipment = false }: {
         }
         if (attacking && !model.move) {
           attacking = false
-          if (c.mode === "Throw") models.ready(id, c.item)
+          if (weaponMove(c.item, c.mode === "Throw").clip === "Throw") models.ready(id, c.item)
           if (!c.loop) setMode(rest)
         }
         div.dataset.pose = model.move?.clip ?? (equipment ? c.mode : model.readyId ? "Ready" : "Stowed")
@@ -237,7 +239,7 @@ export function WeaponRoom({ params, write, link, files, equipment = false }: {
   const choose = (id: WeaponId) => {
     setItem(id)
     setPaused(false)
-    if (mode === "Throw" && !throwable(id)) setMode("Attack")
+    if (mode === "Throw" && !thrownToo(id)) setMode("Attack")
     if (mode === "Stow") setMode("Ready")
   }
   const action = weaponMove(item, mode === "Throw")
@@ -285,7 +287,7 @@ export function WeaponRoom({ params, write, link, files, equipment = false }: {
       </div>
       <div className="up-armory-actions">
         <div className="flex flex-wrap gap-2">
-          {available.filter(m => m !== "Throw" || throwable(item)).map(m => <Button key={m} variant="plain"
+          {available.filter(m => m !== "Throw" || thrownToo(item)).map(m => <Button key={m} variant="plain"
             disabled={(m === "Attack" && unarmed) || ((m === "Hold" || m === "Use") && !tool)} aria-pressed={mode === m}
             className={mode === m ? "up-btn is-primary" : "up-btn"} onClick={() => { setMode(m); setPaused(false); setReplay(n => n + 1) }}>{m}</Button>)}
         </div>

@@ -5,6 +5,9 @@ import { pages } from "../lib/official"
 import { registry } from "../lib/registry"
 import type { Report } from "../lib/report"
 import { root } from "../lib/sources"
+import { withCrossbows, withoutFirearms } from "../../src/house"
+import type { Equipment } from "../../src/schema/equipment"
+import type { Monster } from "../../src/schema/monsters"
 
 /** Every string in a value, with the path that reaches it. */
 function* strings(value: unknown, path = ""): Generator<[string, string]> {
@@ -113,13 +116,14 @@ export default async function verify(report: Report) {
     if (new Set(ids).size !== ids.length) orderFailures.push(`${name}: duplicate ids`)
     if (ids.some((id, index) => index > 0 && ids[index - 1] >= id)) orderFailures.push(`${name}: not sorted by id`)
 
-    // The module a host imports must hand out the same entries the file holds.
+    // The module a host imports must hand out the same entries the file holds, less what the game leaves out (src/house.ts).
+    const house = name === "equipment" ? withoutFirearms(data as unknown as Equipment[]) : name === "monsters" ? withCrossbows(data as unknown as Monster[]) : data
     const module = await import(resolve(root, "src", `${name}.ts`)).catch(() => null)
     const list = module?.[registry[name].exportName]
     if (!Array.isArray(list)) moduleFailures.push(`src/${name}.ts does not export ${registry[name].exportName}`)
-    else if (JSON.stringify(list) !== JSON.stringify(data)) moduleFailures.push(`src/${name}.ts exports something other than data/${name}.json`)
+    else if (JSON.stringify(list) !== JSON.stringify(house)) moduleFailures.push(`src/${name}.ts exports something other than data/${name}.json`)
     const lookup = module && Object.entries(module).find(([key, value]) => key.endsWith("ById") && value instanceof Map)?.[1]
-    if (!(lookup instanceof Map) || lookup.size !== data.length) moduleFailures.push(`src/${name}.ts has no lookup by id over every entry`)
+    if (!(lookup instanceof Map) || lookup.size !== house.length) moduleFailures.push(`src/${name}.ts has no lookup by id over every entry`)
   }
   report.check("package", "every entry parses with its strict schema, unchanged", entries, schemaFailures)
   report.check("package", "every file is sorted by id with no duplicates", names.length, orderFailures)

@@ -1,0 +1,273 @@
+{
+  "id": "pike",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 1792,
+  "tri_budget": 4900,
+  "bounds_m": {
+    "actual": [
+      0.0408,
+      0.0408,
+      2.62
+    ],
+    "expected": [
+      0.041,
+      0.041,
+      2.62
+    ],
+    "delta": [
+      0.0002,
+      0.0002,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": 0,
+    "center_y": 0,
+    "base_z": -0.9
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "parent": "origin",
+      "material": "grip_leather",
+      "tris": 788,
+      "size_cm": [
+        3.1,
+        3.1,
+        16
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "core",
+      "parent": "grip",
+      "material": "ash",
+      "tris": 188,
+      "size_cm": [
+        3,
+        3,
+        238
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "heel",
+      "parent": "grip",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "binding",
+      "parent": "grip",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "butt",
+      "parent": "core",
+      "material": "hilt_steel",
+      "tris": 76,
+      "size_cm": [
+        3.7,
+        3.5,
+        3.7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "socket",
+      "parent": "core",
+      "material": "hilt_steel",
+      "tris": 220,
+      "size_cm": [
+        4.1,
+        4.1,
+        11.7
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "inlay",
+      "parent": "socket",
+      "material": "brass",
+      "tris": 124,
+      "size_cm": [
+        3.9,
+        3.9,
+        1.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "langets",
+      "parent": "core",
+      "material": "hilt_steel",
+      "tris": 120,
+      "size_cm": [
+        3.8,
+        1.2,
+        19.5
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "point",
+      "parent": "socket",
+      "material": "blade_steel",
+      "tris": 28,
+      "size_cm": [
+        3.5,
+        1.9,
+        22.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "tex_res": 1024,
+      "islands": 64,
+      "uv_coverage_pct": 4.2,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0,
+      "flipped_faces": 0,
+      "td_px_per_m": 408.7,
+      "td_island_spread_p95_p05": 1,
+      "angle_err_p95_deg": 12.57,
+      "min_gap_px": 6,
+      "border_px": 3,
+      "sharp_edges_not_on_seams": 106,
+      "warnings": [
+        "UV island gap 6.0 px < 8 px target (res/128)",
+        "106 sharp edge(s) inside continuous UV islands (normal-bake seam risk)"
+      ]
+    },
+    "bake_qa": {
+      "pixels": 44159,
+      "nan": 0,
+      "normal": {
+        "inverted_pct": 0.014,
+        "flat_exact_pct": 4.61,
+        "bad_length_pct": 0,
+        "steep_pct": 0.075,
+        "std": [
+          0.1123,
+          0.1458,
+          0.0448
+        ]
+      },
+      "ao": {
+        "mean": 0.813,
+        "black_pct": 15.87,
+        "white_pct": 65.57
+      },
+      "warnings": [
+        "AO 15.87% near-black (< 0.05): check hidden occluders or overlapping shells"
+      ]
+    },
+    "pbr_qa": {
+      "pixels": 44159,
+      "albedo_srgb_max_channel": {
+        "dielectric_p1_p50_p99": [
+          42,
+          73,
+          108
+        ],
+        "metal_p1_p50_p99": [
+          83,
+          159,
+          242
+        ]
+      },
+      "dielectric_below_30": 0,
+      "dielectric_above_243": 0,
+      "metal_below_180": 0.5828,
+      "roughness_p1_p50_p99": [
+        0.2,
+        0.659,
+        0.902
+      ],
+      "roughness_std": 0.171,
+      "metal_fraction": 0.1916,
+      "metallic_grey_fraction": 0.0174,
+      "warnings": []
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 1792,
+      "bytes": 114304,
+      "glb": {
+        "triangles": 1792,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 930,
+      "bytes": 34060,
+      "welded_seam_verts": 0,
+      "glb": {
+        "triangles": 930,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    }
+  },
+  "preview": "preview.png"
+}

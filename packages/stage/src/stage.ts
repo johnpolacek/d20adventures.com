@@ -1,5 +1,5 @@
 import { isImplement } from "./figures/tools"
-import { attackWeapon, throwable, type WeaponId } from "./figures/armory"
+import { attackWeapon, missileOf, throwable, type WeaponId } from "./figures/armory"
 import { MagicLayer, type AftermathSpec, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
 import type { WeaponStyle } from "./weapon-traces"
@@ -3482,8 +3482,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
-    const shot: Shot | undefined = thrown && (item === "spear" || item === "javelin" || item === "handaxe") ? item
-      : item === "sling" || (!item && move !== null && SLUNG[move] !== undefined) ? "stone" : kinds[0] === "throw" ? "knife" : undefined
+    const shot: Shot | undefined = kind === "arrow" && item ? missileOf(item, !!thrown) : !item && move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
     const stop = miss ? 0 : crit ? HIT_STOP.crit : weapon === "heavy" ? HIT_STOP.heavy : 0

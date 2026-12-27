@@ -54,7 +54,9 @@ export { ELEMENTS }
 export const PROP_KINDS = ["scroll", "scrollcase", "letter", "map", "pouch", "coin", "key", "relic", "lantern", "torch", "blade", "bow", "potion", "book", "gem", "pack", "holy-symbol", "thieves-tools", "rope", "lute", "flute", "orb", "wand"] as const
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 // What flies where an arrow would: a stone from a sling, or a thrown knife.
-export type Shot = "stone" | "knife" | "handaxe" | "javelin" | "spear"
+export type Shot = "stone" | "knife" | "handaxe" | "light-hammer" | "javelin" | "spear" | "trident" | "dart" | "bolt" | "needle"
+// A blown needle has the soft sound of a small knife, and a bolt that of an arrow.
+const heard = (shot: Shot): Shot | undefined => (shot === "needle" ? "knife" : shot === "bolt" ? undefined : shot)
 export type Element = (typeof ELEMENTS)[number]
 export type PropKind = (typeof PROP_KINDS)[number]
 // Story cues. The stage turns a monster's shriek into a positioned body event and a Roar.
@@ -371,7 +373,7 @@ export class Effects {
     const stone = element === "nature" && signature?.mark === "mountain"
     const flies = kind === "arrow" ? shot : undefined
     const panAt = kind === "arrow" || kind === "bolt" || kind === "aura" || kind === "sparkles" ? from.at : target.at
-    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...this.soundPosition(panAt), ...(flies ? { shot: flies } : {}) })
+    this.host.event?.({ type: "effect", kind, element, phase: "start", struck: !!target.id, ...this.soundPosition(panAt), ...(flies ? { shot: heard(flies) } : {}) })
     switch (kind) {
       case "sense":
       case "inspect":
@@ -535,10 +537,23 @@ export class Effects {
       const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.25))
       streak.scale.set(0.18, 0.18, 1)
       body.add(stone, streak)
+    } else if (kind === "bolt" || kind === "needle") {
+      // A crossbow's short thick bolt, or a blowgun's needle on its tuft.
+      const [long, thick] = kind === "bolt" ? [0.42, 0.011] : [0.13, 0.004]
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, long, 6), new THREE.MeshStandardMaterial({ color: "#7a5a38", roughness: 0.8 }))
+      const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 2.4, thick * 8, 4), new THREE.MeshStandardMaterial({ color: "#9aa0a6", metalness: 0.6, roughness: 0.4 }))
+      shaft.rotation.x = head.rotation.x = Math.PI / 2
+      head.position.z = long / 2 + thick * 3
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(thick * 3, thick * 9, 5), new THREE.MeshStandardMaterial({ color: "#d8d2c4", roughness: 0.95 }))
+      tail.rotation.x = Math.PI / 2
+      tail.position.z = -long / 2
+      const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.3))
+      streak.scale.set(0.2, 0.2, 1)
+      body.add(shaft, head, tail, streak)
     } else if (kind !== "knife") {
       const projectile = weaponOutline(kind)
       projectile.rotation.x = Math.PI / 2
-      if (kind === "handaxe") projectile.name = "spin"
+      if (kind === "handaxe" || kind === "light-hammer") projectile.name = "spin"
       body.add(projectile)
     } else {
       // A knife turning end over end as it flies: a short bright blade on a dark grip, spun about its width.
@@ -554,7 +569,7 @@ export class Effects {
       streak.scale.set(0.2, 0.2, 1)
       body.add(spin, streak)
     }
-    const speed = kind === "arrow" ? 30 : kind === "stone" ? 24 : 18
+    const speed = kind === "arrow" || kind === "bolt" ? 30 : kind === "stone" ? 24 : 18
     const spin = body.getObjectByName("spin")
     const p = new THREE.Vector3()
     const ahead = new THREE.Vector3()
@@ -575,7 +590,7 @@ export class Effects {
     return flight.then((outcome) => {
       if (outcome === "cancelled") return
       to.contact?.()
-      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(b), ...(kind !== "arrow" ? { shot: kind } : {}) })
+      this.host.event?.({ type: "effect", kind: "arrow", element, phase: "land", struck: !!to.id, ...this.soundPosition(b), ...(kind !== "arrow" ? { shot: heard(kind) } : {}) })
       return this.impact(to, element, kind === "arrow" ? 0.6 : 0.5)
     })
   }

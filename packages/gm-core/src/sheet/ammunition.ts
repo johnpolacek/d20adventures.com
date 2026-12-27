@@ -66,11 +66,10 @@ const AMMUNITION_WORDS: Record<string, { words: string; holder?: string }> = {
   arrows: { words: "arrows?", holder: "quiver" },
   bolts: { words: "(?:crossbow )?bolts?", holder: "(?:bolt )?case" },
   "bullets-sling": { words: "(?:sling )?(?:bullets?|stones?|shot)" },
-  "bullets-firearm": { words: "(?:bullets?|shot|rounds?)" },
   needles: { words: "(?:blowgun )?needles?" },
 }
 
-const PLURALS: Record<string, string> = { arrows: "Arrows", bolts: "Bolts", "bullets-sling": "Sling Bullets", "bullets-firearm": "Bullets", needles: "Needles" }
+const PLURALS: Record<string, string> = { arrows: "Arrows", bolts: "Bolts", "bullets-sling": "Sling Bullets", needles: "Needles" }
 
 /**
  * What an attack with a hero's weapon uses up, made from where it is made: a piece of ammunition for a weapon with the

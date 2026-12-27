@@ -30,7 +30,7 @@ import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
 import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
-import { isWeapon, rangedWeapon, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
+import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { swingToward } from "../traversal-motion"
 import { ContactHolds } from "./contact"
 import type { MoveKind } from "./uses"
@@ -772,15 +772,14 @@ export class Models {
     model.move = null
     model.aim = null
   }
-  // The weapon picked for this blow wins over the order of the sheet. Use authored
-  // clips only, falling back to the nearest authored attack clip when a specialized
-  // clip has not been created yet.
+  // The weapon picked for this blow wins over the order of the sheet. A clip of the
+  // figure's own comes first, its cut for anything swung as a sword is. A move it has
+  // no clip for is a timed one with nothing in it, and its arms are posed (hold.ts).
   attackWith(id: string, weapon: WeaponId, thrown = false, toward?: { x: number; z: number }) {
     const m = this.items.get(id)
     if (!m?.armed?.present) return null
     const { clip, land, duration } = weaponMove(weapon, thrown)
-    const fallback = thrown ? "Throw" : WEAPONS[weapon] === "bow" ? "Shoot" : "Swing"
-    const chosen = m.actions.has(clip) ? clip : m.actions.has(fallback) ? fallback : clip
+    const chosen = !m.actions.has(clip) && !thrown && swung(weapon) && m.actions.has("Swing") ? "Swing" : clip
     if (!m.actions.has(chosen)) {
       const a = m.mixer.clipAction(new THREE.AnimationClip(chosen, duration, []))
       a.paused = true
@@ -1142,9 +1141,12 @@ export class Models {
       const guardWeight = m.guardIdle
         ? Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) * THREE.MathUtils.smoothstep(m.guardT, 0, 1) * (1 - m.lowT)
         : 0
-      if (m.guardIdle !== m.swordIdle) m.guardIdle?.setEffectiveWeight(guardWeight)
-      m.swordIdle?.setEffectiveWeight(swordWeight + (m.guardIdle === m.swordIdle ? guardWeight : 0))
-      m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) - guardWeight + (mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0))
+      // A posed move has no legs of its own, so whoever stands ready keeps their stance under it.
+      const posedMove = mv && !mv.action.getClip().tracks.length ? v * (1 - h) * (1 - f) : 0
+      const under = guardWeight + (m.guardIdle ? posedMove * m.guardT : 0)
+      if (m.guardIdle !== m.swordIdle) m.guardIdle?.setEffectiveWeight(under)
+      m.swordIdle?.setEffectiveWeight(swordWeight + (m.guardIdle === m.swordIdle ? under : 0))
+      m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) - guardWeight + (m.guardIdle ? posedMove * (1 - m.guardT) : posedMove))
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -1181,7 +1183,8 @@ export class Models {
       // once it has fallen.
       if (m.modelled && !down && (m.wielding || !m.move)) {
         const both = !!m.tool || m.wielding?.what === "bow" || (!!hand && twoHanded(hand))
-        const holds = (side: "L" | "R") => both || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
+        const strapped = !!this.gear.get(c.id)?.shield && !both
+        const holds = (side: "L" | "R") => both || (side === "L" && strapped) || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
         m.modelled.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow" })
       }
       // Unwind post-mixer passes in reverse (LIFO) order of application (body -> armed -> gaze -> face -> feet).
@@ -1194,16 +1197,19 @@ export class Models {
       m.mixer.update(step)
       m.body?.after()
       // Staves planted beside a caster must release the wrist during a weapon move.
-      const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
+      const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.fromBlock || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
       if (carry) m.carried?.update(1 - f)
       if (hand && m.armed?.present) {
         const active = m.move
+        // A stance of its own already holds up a weapon for one hand.
+        const stance = !twoHanded(hand) && !rangedWeapon(hand) && !["staff", "thrust", "lash"].includes(WEAPONS[hand]) &&
+          (WEAPONS[hand] === "cut" ? !!m.swordIdle || (!!m.guardIdle && m.guardT > 0) : !!m.guardIdle && m.guardT > 0)
         m.armed.present({
           id: hand, clip: active?.clip ?? "Ready", time: active?.action.time ?? 0,
           land: active?.land ?? 0, duration: active?.action.getClip().duration ?? 0,
-          weight: (1 - h) * Math.max(m.readyWeight, v), shield: !!this.gear.get(c.id)?.shield,
-          keyed: !!active?.action.getClip().tracks.length,
+          weight: (1 - h) * (stance ? v : Math.max(m.readyWeight, v)), shield: !!this.gear.get(c.id)?.shield,
+          posed: active ? !active.action.getClip().tracks.length : !stance, rest: stance ? 0 : (1 - h) * (1 - v) * m.readyWeight,
         })
       } else if (m.move) {
         const { clip, action, fromBowIdle } = m.move

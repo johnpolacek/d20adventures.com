@@ -16,7 +16,7 @@ export function enchantment(weapon: WeaponId, id: string) {
   const color = Object.hasOwn(relics, id) ? relics[id as keyof typeof relics].color : "+#76d9ff"
   const staff = weapon === "quarterstaff"
   const bow = weapon === "longbow" || weapon === "shortbow"
-  const sword = ["longsword", "shortsword", "greatsword", "scimitar"].includes(weapon)
+  const sword = ["longsword", "shortsword", "greatsword", "scimitar", "rapier"].includes(weapon)
   const h = weapon === "greatsword" ? 0.23 : 0.11
   if (staff) {
     for (const s of [-1, 1]) p.wire([[0, 0.86, 0], [s * 0.076, 0.98, 0], [s * 0.056, 1.085, 0]], 0.009, brass)
@@ -35,7 +35,8 @@ export function enchantment(weapon: WeaponId, id: string) {
       p.stone(0.027, [0, h - 0.024, s * 0.02], color)
     }
   }
-  if (weapon !== "sling") {
+  if (weapon.endsWith("crossbow") || weapon === "blowgun" || weapon === "whip" || weapon === "dart") p.stone(0.012, [0, weapon === "hand-crossbow" ? 0.05 : 0.09, 0.02], color)
+  else if (weapon !== "sling") {
     for (const y of bow ? [-0.1, 0.1] : [0.061, 0.078]) p.rod(bow ? 0.024 : 0.019, 0.009, [0, y, 0], color)
   } else p.stone(0.014, [0, -0.035, 0], color)
   return p.finish()

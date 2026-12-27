@@ -3,7 +3,7 @@ import { armors, amulets, cloaks, outfit as previewOutfit, shields } from "../pa
 import { relics } from "../packages/stage/src/figures/relics"
 import { implementsById, useTime, type Implement } from "../packages/stage/src/figures/tools"
 import { SkinnedMesh } from "three"
-import { weaponIds, throwable, WEAPONS, BAKED_WEAPONS } from "../packages/stage/src/figures/armory"
+import { weaponIds, throwable, twoHanded, WEAPONS, BAKED_WEAPONS, type WeaponId } from "../packages/stage/src/figures/armory"
 import { Vector3, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three"
 import { Models, type FigureSpec } from "../packages/stage/src/figures/models"
 import { Standees, type CastMember } from "../packages/stage/src/figures/standees"
@@ -16,6 +16,8 @@ declare global {
   }
 }
 
+// Held in both hands with no shield, so the second palm must stay on the shaft. A bow has its own check.
+const twoGrips = (id: WeaponId) => WEAPONS[id] !== "bow" && id !== "javelin" && (twoHanded(id) || ["thrust", "staff"].includes(WEAPONS[id]))
 const renderer = new WebGLRenderer()
 renderer.setSize(320, 320)
 window.playFigure = async (id, person, arms, outfit) => {
@@ -100,26 +102,30 @@ window.playFigure = async (id, person, arms, outfit) => {
           if (!baked?.userData.baked) throw Error(tag + " failed to load its prop")
         }
         const measure = (when: string) => {
-          if (!["greataxe", "greatsword", "spear", "quarterstaff"].includes(item)) return
+          if (!twoGrips(item)) return
           const support = m.root.getObjectByName("support:grip")!
           const point = prop.worldToLocal(support.getWorldPosition(new Vector3()))
           // The support socket must stay on the shaft throughout windup and recovery.
           const mm = Math.hypot(point.x, point.z) * 1000
-          if (!(mm <= 10)) throw Error(tag + " at " + when + ": support grip off by " + mm.toFixed(1) + " mm")
+          // A crossbow's stock is twice as thick as a shaft.
+          if (!(mm <= (WEAPONS[item] === "crossbow" ? 15 : 10))) throw Error(tag + " at " + when + ": support grip off by " + mm.toFixed(1) + " mm")
         }
         if (!own) measure("ready")
-        for (const thrown of throwable(item) ? [false, true] : [false]) {
+        for (const cast of throwable(item) ? [false, true] : [false]) {
+          // A dart is thrown either way.
+          const thrown = cast || item === "dart"
           const at = models.attackWith(id, item, thrown)
           if (!at || !m.move || m.move.weapon !== item) throw Error(tag + " failed attack")
           const duration = m.move.action.getClip().duration
           if (duration <= at) throw Error(tag + " ends before impact")
           const times = [at * 0.55, at - 0.01, at + 0.01, duration - 0.05]
-          if (!thrown && ["greataxe", "greatsword", "spear", "quarterstaff"].includes(item)) {
+          if (!thrown && twoGrips(item)) {
             for (let frame = 1; frame < 24; frame++) times.push(duration * frame / 24)
           }
           for (const time of times.sort((a, b) => a - b)) {
             tick(time - m.move.t)
-            if (!thrown) measure(String(time))
+            // Someone who carries a staff takes it up from their side, so both palms are on it once the blow is under way.
+            if (!thrown && (!own || (time > 0.2 && time < duration - 0.3))) measure(String(time))
             const pos = prop.getWorldPosition(new Vector3())
             if (!Number.isFinite(pos.length()) || prop.visible !== (!thrown || time < at)) throw Error(tag + " lost grip or release")
           }

@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { served } from "../served"
 import { gltfLoader } from "./gltf"
 import { BAKED_WEAPONS, type BakedWeapon, type WeaponId } from "./armory"
+import { crossbowString, isCrossbow, lash } from "./weapon-parts"
 import { disposeWeaponGroup, hafted } from "./weapons"
 
 const library = new Map<string, Promise<THREE.Object3D | null>>()
@@ -56,17 +57,36 @@ export function weaponOutline(id: BakedWeapon) {
   const [bottom, top] = {
     spear: [-0.79, 0.82], javelin: [-0.64, 0.58], handaxe: [-0.16, 0.41], greataxe: [-0.32, 0.87],
     mace: [-0.15, 0.49], flail: [-0.14, 0.42], greatsword: [-0.28, 0.22], scimitar: [-0.12, 0.09], sickle: [-0.12, 0.09],
+    rapier: [-0.13, 0.05], battleaxe: [-0.19, 0.58], "light-hammer": [-0.13, 0.31], "war-pick": [-0.17, 0.5], morningstar: [-0.17, 0.5],
+    club: [-0.13, 0.5], greatclub: [-0.35, 0.92], maul: [-0.32, 0.85], glaive: [-0.7, 0.85], halberd: [-0.7, 0.88],
+    pike: [-1, 1.6], lance: [-0.7, 1.7], trident: [-0.78, 0.72], whip: [-0.13, 0.135], dart: [-0.13, 0.08], blowgun: [-0.17, 0.95],
+    "hand-crossbow": [-0.1, 0.12], "light-crossbow": [-0.32, 0.36], "heavy-crossbow": [-0.38, 0.42],
   }[id]
-  const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.014, top - bottom, 12), new THREE.MeshStandardMaterial({ color: 0x57351e }))
+  const thick = id === "dart" ? 0.35 : 1
+  const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * thick, 0.014 * thick, top - bottom, 12), new THREE.MeshStandardMaterial({ color: 0x57351e }))
   haft.position.y = (top + bottom) / 2
   group.add(haft)
-  if (id === "spear" || id === "javelin") {
+  const across = id === "maul" ? 0.26 : id === "light-hammer" ? 0.14 : id === "war-pick" ? 0.25 : 0
+  if (id === "spear" || id === "javelin" || id === "pike" || id === "lance" || id === "glaive") {
     group.add(new THREE.Mesh(new THREE.ConeGeometry(0.029, 0.19, 4).translate(0, top + 0.09, 0), iron()))
-  } else if (id === "mace") {
+  } else if (id === "dart") {
+    group.add(new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.07, 4).translate(0, top + 0.035, 0), iron()))
+    group.add(new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.08, 5).translate(0, bottom + 0.03, 0), new THREE.MeshStandardMaterial({ color: 0xcfc3a8, roughness: 0.95 })))
+  } else if (id === "trident") {
+    for (const x of [-0.07, 0, 0.07]) group.add(new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.25, 4).translate(x, top + 0.13, 0), iron()))
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.02).translate(0, top, 0), iron()))
+  } else if (across) {
+    const deep = id === "maul" ? 0.1 : 0.034
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(across, deep, deep).translate(0, top - deep / 2, 0), iron()))
+  } else if (id === "whip" || id === "blowgun" || id === "club" || id === "greatclub" || isCrossbow(id)) {
+    // The haft is most of it.
+  } else if (id === "rapier") {
+    group.add(new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.88, 4).translate(0, top + 0.44, 0), iron()))
+  } else if (id === "mace" || id === "morningstar") {
     group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.074, 1).translate(0, top - 0.04, 0), iron()))
   } else if (id !== "flail") {
     const profile = new THREE.Shape()
-    if (id === "handaxe" || id === "greataxe") {
+    if (id === "handaxe" || id === "greataxe" || id === "battleaxe" || id === "halberd") {
       profile.moveTo(-0.04, 0)
       profile.lineTo(0.16, 0.035)
       profile.quadraticCurveTo(0.21, -0.08, 0.14, -0.16)
@@ -98,11 +118,24 @@ export function gripModel(weapon: WeaponId) {
   const group = new THREE.Group()
   group.name = "weapon:" + id
   const outline = weaponOutline(id)
-  group.add(outline)
-  if (id === "flail") group.add(linkAndBall())
+  // What is fixed to the weapon, turned with it when it is aimed (weapon-poses.ts).
+  const body = new THREE.Group()
+  body.add(outline)
+  group.add(body)
+  if (id === "flail") body.add(linkAndBall())
+  if (id === "whip") body.add(lash())
+  if (isCrossbow(id)) {
+    body.add(crossbowString(id))
+    group.userData.level = id === "hand-crossbow" ? "ahead" : "up"
+    if (id === "hand-crossbow") {
+      // Its handle is in the fist, so the bow lies across the top of it.
+      body.rotation.x = -Math.PI / 2
+      body.position.set(0, 0.065, -0.081)
+    }
+  }
   void template(id).then(model => {
     if (!model || group.userData.disposed) return
-    group.add(model.clone(true))
+    body.add(model.clone(true))
     disposeWeaponGroup(outline)
     group.userData.baked = true
   })

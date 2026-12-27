@@ -1,0 +1,230 @@
+{
+  "id": "club",
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "total_tris": 1438,
+  "tri_budget": 4900,
+  "bounds_m": {
+    "actual": [
+      0.0745,
+      0.0614,
+      0.643
+    ],
+    "expected": [
+      0.074,
+      0.061,
+      0.643
+    ],
+    "delta": [
+      0.0005,
+      0.0004,
+      0
+    ]
+  },
+  "origin": {
+    "center_x": -0.0037,
+    "center_y": 0,
+    "base_z": -0.13
+  },
+  "max_part_gap_mm": 0,
+  "qa": {
+    "inside_out_islands": {},
+    "inconsistent_normals_edges": {},
+    "nonmanifold_edges": {},
+    "degenerate_faces": {},
+    "zfighting": [],
+    "back_to_back": []
+  },
+  "parts": [
+    {
+      "id": "grip",
+      "parent": "origin",
+      "material": "grip_leather",
+      "tris": 788,
+      "size_cm": [
+        3.1,
+        3.1,
+        16
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "core",
+      "parent": "grip",
+      "material": "oak",
+      "tris": 326,
+      "size_cm": [
+        6.6,
+        6.1,
+        64.3
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "heel",
+      "parent": "grip",
+      "material": "grip_leather",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "binding",
+      "parent": "grip",
+      "material": "grip_leather",
+      "tris": 124,
+      "size_cm": [
+        3.5,
+        3.5,
+        1.6
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "knot_low",
+      "parent": "core",
+      "material": "oak",
+      "tris": 38,
+      "size_cm": [
+        2.3,
+        2.2,
+        2.1
+      ],
+      "gap_mm": 0,
+      "ok": true
+    },
+    {
+      "id": "knot_high",
+      "parent": "core",
+      "material": "oak",
+      "tris": 38,
+      "size_cm": [
+        2.8,
+        2.4,
+        2.4
+      ],
+      "gap_mm": 0,
+      "ok": true
+    }
+  ],
+  "export": {
+    "texture_size": 1024,
+    "uv": {
+      "uv_maps": 1,
+      "tex_res": 1024,
+      "islands": 36,
+      "uv_coverage_pct": 23.2,
+      "uv_overlap_pct": 0,
+      "uv_oob_pct": 0,
+      "uv_zero_area_faces": 0,
+      "flipped_faces": 0,
+      "td_px_per_m": 1506.2,
+      "td_island_spread_p95_p05": 1,
+      "angle_err_p95_deg": 7.37,
+      "min_gap_px": 6,
+      "border_px": 3,
+      "sharp_edges_not_on_seams": 85,
+      "warnings": [
+        "UV island gap 6.0 px < 8 px target (res/128)",
+        "85 sharp edge(s) inside continuous UV islands (normal-bake seam risk)"
+      ]
+    },
+    "bake_qa": {
+      "pixels": 244382,
+      "nan": 0,
+      "normal": {
+        "inverted_pct": 0.003,
+        "flat_exact_pct": 0.16,
+        "bad_length_pct": 0,
+        "steep_pct": 0.016,
+        "std": [
+          0.13,
+          0.1661,
+          0.0507
+        ]
+      },
+      "ao": {
+        "mean": 0.771,
+        "black_pct": 17.82,
+        "white_pct": 41.09
+      },
+      "warnings": [
+        "AO 17.82% near-black (< 0.05): check hidden occluders or overlapping shells"
+      ]
+    },
+    "pbr_qa": {
+      "pixels": 244382,
+      "albedo_srgb_max_channel": {
+        "dielectric_p1_p50_p99": [
+          39,
+          69,
+          118
+        ],
+        "metal_p1_p50_p99": null
+      },
+      "dielectric_below_30": 0,
+      "dielectric_above_243": 0,
+      "metal_below_180": 0,
+      "roughness_p1_p50_p99": [
+        0.518,
+        0.698,
+        0.914
+      ],
+      "roughness_std": 0.1061,
+      "metal_fraction": 0,
+      "metallic_grey_fraction": 0,
+      "warnings": []
+    },
+    "lod0": {
+      "file": "lod0.glb",
+      "tris": 1438,
+      "bytes": 309296,
+      "glb": {
+        "triangles": 1438,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    },
+    "lod1": {
+      "file": "lod1.glb",
+      "tris": 746,
+      "bytes": 77040,
+      "welded_seam_verts": 0,
+      "glb": {
+        "triangles": 746,
+        "materials": 1,
+        "images": [
+          "image/webp",
+          "image/webp",
+          "image/webp"
+        ],
+        "extensions_used": [
+          "EXT_texture_webp"
+        ],
+        "extensions_required": [
+          "EXT_texture_webp"
+        ]
+      }
+    }
+  },
+  "preview": "preview.png"
+}

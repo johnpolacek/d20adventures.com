@@ -84,9 +84,9 @@ export function effectImage(card: EffectCard) {
 
 export const weaponCards: EffectCard[] = [
   ...weaponIds.map(id => [id === "dagger" ? "stab" : id, weaponName(id),
-    rangedWeapon(id) ? "arrow" : ["quarterstaff", "warhammer", "flail", "mace"].includes(id) ? "impact" : "slash"]),
-  ...weaponIds.filter(throwable).map(id => [id === "dagger" ? "dagger" : "throw-" + id, "Thrown " + id, "arrow"]),
-  ["rapier", "Rapier", "slash"], ["claw", "Claw", "slash"],
+    rangedWeapon(id) ? "arrow" : ["quarterstaff", "warhammer", "flail", "mace", "morningstar", "club", "greatclub", "light-hammer", "maul"].includes(id) ? "impact" : "slash"]),
+  ...weaponIds.filter(id => throwable(id) && !rangedWeapon(id)).map(id => [id === "dagger" ? "dagger" : "throw-" + id, "Thrown " + weaponName(id).toLowerCase(), "arrow"]),
+  ["claw", "Claw", "slash"],
 ].map(([weapon, name, kind]) => ({ ...variants.find(c => c.kind === kind)!, name, weapon }))
 
 export function effectCard(effect?: string, spell?: string, weapon?: string): EffectCard | undefined {

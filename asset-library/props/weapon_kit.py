@@ -1,4 +1,5 @@
-"""Held weapons. Profiles in cm along the grip, or across it for guards and axe heads."""
+"""Held weapons. Profiles in cm along the grip, or across it for guards and axe heads. `turn` swings a part about the grip
+in degrees, and `phase` turns its cross-section, 45 for a square one that lies flat."""
 import json
 import math
 import os
@@ -13,7 +14,7 @@ def part_mesh(part, material):
     bm = bmesh.new()
     n = part.get("sides", 16)
     for copy in range(part.get("repeat", 1)):
-        turn = math.tau * copy / part.get("repeat", 1)
+        turn = math.tau * copy / part.get("repeat", 1) + math.radians(part.get("turn", 0))
         rings = []
         profile = part["profile_cm"]
         if "ribs" in part:
@@ -31,7 +32,7 @@ def part_mesh(part, material):
             tilt = math.radians(tilt)
             loop = []
             for i in range(n):
-                a = i * math.tau / n
+                a = i * math.tau / n + math.radians(part.get("phase", 0))
                 u, v = rx * math.cos(a), ry * math.sin(a)
                 px, pz = x + u * math.cos(tilt), z - u * math.sin(tilt)
                 if part.get("across"):

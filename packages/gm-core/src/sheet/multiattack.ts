@@ -50,7 +50,7 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
 const COUNT = "(one|two|three|four|five|six)"
 // A printed action name: capitalised words, "Channel Negative Energy", "Tail Stinger".
 const NAME = "[A-Z][\\w'’-]*(?: [A-Z][\\w'’-]*)*"
-// A list of names: "Fling, Lightning Strike, or Swallow", "Scimitar and Pistol", "Javelin or Morningstar".
+// A list of names: "Fling, Lightning Strike, or Swallow", "Scimitar and Hand Crossbow", "Javelin or Morningstar".
 const NAMES = `${NAME}(?:(?:,? or |,? and |, )${NAME})*`
 const split = (names: string) => names.split(/,? or |,? and |, /)
 
@@ -108,7 +108,7 @@ function readOption(way: string, attackId: (name: string) => string, actionIdOf:
   const when = / (if (?!available)[^,]+)$/.exec(way)
   const text = when ? way.slice(0, when.index) : way
   const found: { at: number; end: number; attacks?: string[][]; use?: MultiattackUse }[] = []
-  // "two attacks, using Scimitar and Pistol in any combination", and the Tarrasque's "three other attacks, using …".
+  // "two attacks, using Scimitar and Hand Crossbow in any combination", and the Tarrasque's "three other attacks, using …".
   for (const match of text.matchAll(new RegExp(`\\b${COUNT} (?:other )?attacks, using (${NAMES}) in any combination`, "g"))) {
     const ids = split(match[2]).map(attackId)
     found.push({ at: match.index, end: match.index + match[0].length, attacks: Array.from({ length: NUMBERS[match[1]] }, () => ids) })

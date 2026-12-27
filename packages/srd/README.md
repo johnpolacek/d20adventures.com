@@ -58,6 +58,7 @@ Not in this package:
 - `data/<file>.json`: the generated data. Never edit by hand.
 - `src/schema/<category>.ts`: the Zod schemas and types.
 - `src/<file>.ts`: the typed data and a lookup by id.
+- `src/house.ts`: what the game leaves out, applied as the data loads. It has no firearms, so the captains with a Pistol carry a Hand Crossbow.
 - `src/schema/common.ts`: ids and shapes every category shares.
 - `scripts/builders/<category>.ts`: reads the pinned sources and writes the data.
 - `scripts/overrides/<category>.ts`: recorded corrections, each citing the official page.

@@ -14,6 +14,8 @@ import { bowAim, heldBow, pointAlong, reachArm, standUpright, turnHandTo, type W
 export interface HandGear extends Outfit {
   weapons?: readonly string[]
   shield?: boolean
+  // Read from an NPC's stat block and not a sheet, so a staff it was modelled with stays its own.
+  fromBlock?: boolean
 }
 export interface Armed {
   present?: (frame: import("./weapon-poses").WeaponFrame) => void

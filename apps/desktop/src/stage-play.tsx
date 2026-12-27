@@ -1,6 +1,6 @@
 import type { Ask } from "@d20/gm-core/ask"
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
-import { fighters, stageEquipment, weaponOfReply } from "./stage-equipment"
+import { blockEquipment, fighters, stageEquipment, weaponOfReply } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -16,6 +16,7 @@ import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { availableRollAssists } from "@d20/gm-core/sheet/roll-assist"
+import { sideOf } from "@d20/gm-core/sheet/sides"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import type { RespecChoices } from "@d20/gm-core/sheet/respec"
@@ -988,7 +989,10 @@ export function StagePlay(props: {
     if (!stage) return
     for (const c of shown?.characters ?? []) {
       const id = castOf(c.id)
-      if (id && c.sheet) stage.models.equip(id, stageEquipment(c.sheet))
+      if (!id) continue
+      // An NPC takes up its weapons and shield as a fight starts, and stands about without them before it.
+      const gear = c.sheet ? stageEquipment(c.sheet) : shown && inCombat(shown) && sideOf(c) !== "none" ? blockEquipment(c.type === "npc" ? c.statBlock : undefined) : undefined
+      if (gear) stage.models.equip(id, gear)
     }
   }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
