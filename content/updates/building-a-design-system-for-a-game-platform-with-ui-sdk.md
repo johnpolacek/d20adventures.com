@@ -3,6 +3,7 @@ title: "Building a Design System for a Game Platform with UI SDK"
 date: 2026-12-27
 description: "How we built one React UI package on Vercel's UI SDK and a live /ui catalog to run a 3D game HUD, parchment docs, desktop app and VR."
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/updates/update-12-20-2026/tactics-lens-action-dock.webp"
+header: /images/updates/building-a-design-system-for-a-game-platform-with-ui-sdk.webp
 draft: true
 ---
 
