@@ -6,6 +6,7 @@ import { recentHeroMoves, suggestActions, suggestionNarrative, visibleForStandin
 import { createNarrativeGenerationService } from "../../src/services/narrative-generation-service"
 import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import type { EncounterHazards } from "../../src/sheet/hazards-state"
+import { takeMove } from "../../src/sheet/moves"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
 import { authoredStory } from "../../src/story/authored"
@@ -36,6 +37,7 @@ test("readAction refuses 1-minute and ritual spells in urgent roundBudget <= 2 e
     present: [lyra],
   })
   assert.equal(urgentIdentify.ruling?.name, "Not Enough Time")
+  assert.equal(urgentIdentify.ruling?.revise, true)
   assert.equal(urgentIdentify.cast, undefined)
 
   // A 1-action spell cast slowly as a ritual (10 minutes) is also refused in a tight standoff, but allowed when relaxed.
@@ -46,6 +48,7 @@ test("readAction refuses 1-minute and ritual spells in urgent roundBudget <= 2 e
     present: [lyra],
   })
   assert.equal(urgentRitual.ruling?.name, "Not Enough Time")
+  assert.equal(urgentRitual.ruling?.revise, true)
   assert.equal(urgentRitual.cast, undefined)
 
   const relaxedRitual = await readAction("Lyra casts Detect Magic as a ritual.", lyra, {
@@ -324,4 +327,35 @@ test("writeReply warns against naming hidden characters, unheard strangers, and 
   assert.match(prompts[0], /Hidden from Poppen Quickfoot: Thalbern/)
   assert.match(prompts[0], /NAMES POPPEN QUICKFOOT HAS NOT HEARD: Thalbern/)
   assert.match(prompts[0], /Do NOT put "Dmitri Volkov"/)
+})
+
+test("a damaging spell aimed at a lock or object with no creature target still records the cast and spends its slot", async () => {
+  const pick: Record<string, unknown> = { check: "cast", spell: "ray-of-frost", targets: [], fight: false }
+  const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as unknown as GmPorts)
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const read = await readAction("Lyra casts Ray of Frost at the iron lockplate.", lyra, { encounterMode: "exploration", present: [lyra] })
+  assert.equal(read.ruling, undefined)
+  assert.equal(read.roll, null)
+  assert.equal(read.cast?.cast.spell, "ray-of-frost")
+  assert.deepEqual(read.cast?.cast.targets, [])
+})
+
+test("voluntary walk to a named place inside an open drop pit stops at the rim instead of falling in", () => {
+  const hero = pc("wrenna", "Wrenna", { position: { x: 0, y: 0 } })
+  const floor = {
+    places: [{ id: "hatch", label: "the cargo hatch", at: { x: 15, y: 0 } }],
+    solids: [],
+    doors: [],
+    water: [],
+    walls: [],
+    drops: [{ id: "ship-cargo-hatch", label: "Burst Cargo Hold Hatch", feet: 10, water: false, shape: { kind: "circle", x: 15, y: 0, radius: 3.6 } }],
+  } as unknown as EncounterFloor
+  const inspect = takeMove({ floor, mover: hero, others: [], ask: { to: "hatch" } })
+  assert.ok(inspect)
+  assert.equal(inspect.fellFeet, undefined)
+  assert.ok(inspect.at.x < 11.4, `expected Wrenna to stop at the rim of the hatch, got x=${inspect.at.x}`)
+
+  const jumpIn = takeMove({ floor, mover: hero, others: [], ask: { to: "hatch", constraint: { method: "drop" } } })
+  assert.ok(jumpIn)
+  assert.equal(jumpIn.fellFeet, 10)
 })

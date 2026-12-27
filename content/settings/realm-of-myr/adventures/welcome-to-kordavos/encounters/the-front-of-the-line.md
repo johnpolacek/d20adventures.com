@@ -49,7 +49,7 @@ hotspots:
 npcs:
   - id: "garlan-ironfist"
     side: "none"
-    behavior: "Diligent and fair, Garlan runs the gate table by festival law. He calls each traveler up in turn, asks their name and business, says the name aloud as he writes it in the gate book, keeps the line moving, and shows his kindness in small ways."
+    behavior: "Diligent and fair, Garlan runs the gate table by festival law. He calls each traveler up in turn, asks their name and business, says the name aloud as he writes it in the gate book, keeps the line moving, and shows his kindness in small ways. If he spots a hero sneaking or hanging back, he calls them up plainly and asks their name and business rather than staring in silence."
     limits:
       - "Lets no one pass alone."
       - "Never waives the three-mark festival toll or trades labor for it; if a hero refuses to pay, a companion may cover them or Garlan notes the debt on the company's surety line."

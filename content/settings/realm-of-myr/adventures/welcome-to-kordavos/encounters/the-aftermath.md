@@ -48,7 +48,7 @@ variants:
 npcs:
   - id: "astrid-blackthorn"
     side: "none"
-    behavior: "Composed and noble again after the fight. Grateful to the party, quietly furious at the sabotage, and sizing up how useful they could be."
+    behavior: "Composed and noble again after the fight. Steps back down to the foot of the gangway on the quay after inspecting the cage in the intro. Grateful to the party, quietly furious at the sabotage, and sizing up how useful they could be."
   - id: "petra-velan"
     side: "none"
     behavior: "Blunt dock hand with a limp and a pipe. Shows anyone who asks the melted cage and says plainly what she saw."
@@ -89,6 +89,7 @@ Astrid is impressed and sees the players as useful tools or allies. She will ask
 - Asked about the Lady who tried to buy a look inside the shed, she names Lady Yvanna Raskov, who runs the counting houses. "Her clerks have longer fingers than her thieves." Astrid did not divert the crate.
 - Asked who knew the drake was aboard, she says half the quay watched the cage loaded, and names no one.
 - If the heroes offer to hunt the saboteur, she always accepts, whatever else was said, and points them to the whispers of a Covenant in the Lower Districts.
+- If pickpocketed or searched on the quay, Astrid carries only a handful of loose coin in her belt pouch (no key, letter, or Blackthorn seal); her sealed masquerade invitation sits tucked inside her breastplate and cannot be lifted early before `an-invitation`.
 
 **On the quay.** A pair of men in the crowd are already asking, word for word, “How many of our children will they risk for a trick at a rich man's party?” If challenged they slip away. If pickpocketed or searched, they carry only a handful of loose copper coins — no written orders, token, or seal naming a paymaster. Petra points out that the ranger stayed to protect the dockhands. Let the heroes weigh both things.
 

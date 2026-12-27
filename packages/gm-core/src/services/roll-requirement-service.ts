@@ -367,8 +367,8 @@ function withUnknownSpell(character: Character, { named, ...read }: TurnReading,
   // A known 1-minute+ spell refused by the GM during a fight or urgent standoff still gets the engine's explicit ruling.
   const asActionFeature = !!known.given?.asAction || known.from === "pact-of-the-chain"
   const slow = !asActionFeature ? longCasting(known.spell) : undefined
-  if (slow && named.inFight) return { ...read, ruling: { name: "Too Long For A Fight", text: `${known.spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.` } }
-  if (slow && urgent) return { ...read, ruling: { name: "Not Enough Time", text: `${known.spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.` } }
+  if (slow && named.inFight) return { ...read, ruling: { name: "Too Long For A Fight", text: `${known.spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.`, ...again } }
+  if (slow && urgent) return { ...read, ruling: { name: "Not Enough Time", text: `${known.spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.`, ...again } }
   return read
 }
 
@@ -1824,9 +1824,10 @@ Action: "${action}"
         const uncalled = !!cost && !("problem" in cost) && cost.cost.kind === "free" && !!known?.given && cost.cost.feature === known.given.feature && pick.calls !== true
         const paid = cost && !("problem" in cost) && !uncalled ? cost : undefined
         const spell = again?.spell ?? (paid ? known?.spell : undefined)
+        const pcAgain = "type" in character && character.type === "pc" ? { revise: true as const } : {}
         if (!spell) {
           if (cost && "problem" in cost && known?.needsDimOrDark) {
-            also.ruling = { name: "Too Bright", text: `${cost.problem} The spell is not cast.` }
+            also.ruling = { name: "Too Bright", text: `${cost.problem} The spell is not cast.`, ...pcAgain }
           }
           console.log("[LLM] Roll requirement decision:", {
             character: character.name,
@@ -1846,12 +1847,12 @@ Action: "${action}"
         const slow = long || (!again && paid?.cost.kind === "ritual" ? "10 minutes as a ritual" : undefined)
         const urgent = options?.roundBudget !== undefined && options.roundBudget <= 2
         if (slow && (options?.encounterMode === "combat" || pick.fight === true)) {
-          also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.` }
+          also.ruling = { name: "Too Long For A Fight", text: `${spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.`, ...pcAgain }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long to cast in a fight" })
           return { roll: null, ...also }
         }
         if (slow && urgent) {
-          also.ruling = { name: "Not Enough Time", text: `${spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.` }
+          also.ruling = { name: "Not Enough Time", text: `${spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.`, ...pcAgain }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "too long for an urgent scene" })
           return { roll: null, ...also }
         }
@@ -1862,7 +1863,7 @@ Action: "${action}"
             ? payMaterial(character, spell, pick.components ?? [])
             : undefined
         if (material && "problem" in material) {
-          also.ruling = { name: "Material Component", text: `${material.problem} The spell is not cast.` }
+          also.ruling = { name: "Material Component", text: `${material.problem} The spell is not cast.`, ...pcAgain }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: material.problem })
           return { roll: null, ...also }
         }
@@ -1925,10 +1926,13 @@ Action: "${action}"
         // One that does nothing to anyone as it is cast needs no one named either (Flame Blade, Flaming Sphere).
         const idle = !again && !!spellRule(spell.id)?.again?.onlyLater
         const spellAimAt = aimedSpell && aimedSpell.spellId === spell.id ? aimedSpell.at : undefined
+        // A damaging or attack spell aimed at an object, lock, or door (no creature target, not a weapon-strike cantrip)
+        // still spends its slot and records the cast rather than being silently dropped as a free environmental effect.
+        const objectCast = !told && !idle && !chosen.length && !spellAimAt && !!(spell.damage || spell.attack) && !spellRule(spell.id)?.weaponStrike
         const falls = !told && !idle && !!(spell.attack || spell.saves || spell.damage || spell.healing || spell.conditions || spellRule(spell.id)?.held?.away)
-        if (falls && !chosen.length && !spellAimAt) {
+        if (falls && !chosen.length && !spellAimAt && !objectCast) {
           // Charm Person on a pot-seller in the crowd has no one to save against it. Say so, or the player's cast goes unanswered.
-          if (!spell.damage && !spell.attack) also.ruling = { name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.`, ...("type" in character && character.type === "pc" ? { revise: true as const } : {}) }
+          also.ruling = { name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.`, ...pcAgain }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "no one here to cast it on" })
           return { roll: null, ...also }
         }
@@ -1943,7 +1947,7 @@ Action: "${action}"
         // Used again, a spell that reaches farther than its range says is measured by that reach (Produce Flame's 60 feet).
         const reaching = again?.reach ? { ...shaped.spell, range: { kind: "feet" as const, distance: again.reach } } : shaped.spell
         const spaced =
-          mover && floor && !unplaced && !spellRule(spell.id)?.weaponStrike && !(told && !chosen.length && !spellAimAt)
+          mover && floor && !unplaced && !spellRule(spell.id)?.weaponStrike && !objectCast && !(told && !chosen.length && !spellAimAt)
             ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again, ...(spellAimAt ? { aimAt: spellAimAt } : {}) })
             : undefined
         if (spaced?.problem) {
@@ -1994,7 +1998,7 @@ Action: "${action}"
           const tsChoice = choiceFor(spell)
           const tsAttack = pickedWeapon ? trueStrikeAttack({ ...acting, id: self ?? character.name, name: character.name } as Parameters<typeof trueStrikeAttack>[0], pickedWeapon.id, tsChoice === "radiant" ? "radiant" : undefined) : undefined
           if (!target || !tsAttack || !casting) {
-            also.ruling = { name: "Cannot Cast", text: `${character.name} cannot cast ${spell.name} without a proficient weapon and target.` }
+            also.ruling = { name: "Cannot Cast", text: `${character.name} cannot cast ${spell.name} without a proficient weapon and target.`, ...pcAgain }
             return { roll: null, ...also }
           }
           const tsStood = withMove(acting, moved(moveFor(tsAttack.reach !== undefined ? { target: target.id, reach: tsAttack.reach } : undefined)))
@@ -2025,12 +2029,12 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: true, ...rollRequirement })
           return { roll: rollRequirement, ...also }
         }
-        if (attacking) {
+        if (attacking && !objectCast) {
           // A spell attack is the caster's to throw, against the first target's Armor Class.
           const target = everyone.find((other) => other.id === chosen[0])
           const armorClass = target && combatStatsOf(target)?.armorClass
           if (!target || armorClass === undefined || !casting) {
-            also.ruling = { name: "Cannot Cast", text: `${character.name} has no valid target for ${spell.name}.` }
+            also.ruling = { name: "Cannot Cast", text: `${character.name} has no valid target for ${spell.name}.`, ...pcAgain }
             return { roll: null, ...also }
           }
           // The caster as the Bonus Action beside the cast leaves them, since it is applied first (Innate Sorcery).

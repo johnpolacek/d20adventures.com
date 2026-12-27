@@ -233,6 +233,13 @@ export function takeMove(args: {
     heightAt(from) > 0
       ? []
       : surfaces.filter((s) => s.source === "set" && s.kind === "fire" && !pointInSurface(s.shape, from)).map((s) => s.shape)
+  // Voluntary walks to a named place inside an open floor drop (e.g. a burst ship cargo hatch) stop safely
+  // at its rim unless the hero explicitly asks to jump, drop, or fly into it.
+  const avoidDrops = !ask.flying && ask.constraint?.method !== "drop" && !ask.jump
+  const staticDrops = avoidDrops
+    ? (floor.drops ?? []).filter((d) => !d.water && d.feet > 0 && !pointInSurface(d.shape, from)).map((d) => d.shape)
+    : []
+  const skirtShapes = [...staticFires, ...staticDrops]
   const walkFloor = staticFires.length ? { ...floor, solids: [...floor.solids, ...staticFires.map(padFireSolid)] } : floor
   const rough =
     itemIgnoresDifficultTerrain(args.mover.sheet) || spellIgnoresDifficultTerrain(args.mover) || heightAt(from) > 0
@@ -259,7 +266,7 @@ export function takeMove(args: {
     const enemies = watchers.map((other) => other.position as Point)
     const areas = floorAreas(everyone)
     // The place or map coordinate named, when the move gets them all the way there and it hides them: the story said they hide there.
-    const hideDest = ask.at ? stepOutsideFire(ask.at, from, staticFires) : place ? stepOutsideFire(place.at, from, staticFires) : undefined
+    const hideDest = ask.at ? stepOutsideFire(ask.at, from, skirtShapes) : place ? stepOutsideFire(place.at, from, skirtShapes) : undefined
     const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
     const reached =
       there &&
@@ -313,9 +320,9 @@ export function takeMove(args: {
     let stopShort = 0
     let targetId: string | undefined
     if (ask.at) {
-      dest = stepOutsideFire(ask.at, from, staticFires)
+      dest = stepOutsideFire(ask.at, from, skirtShapes)
     } else if (place) {
-      dest = stepOutsideFire(place.at, from, staticFires)
+      dest = stepOutsideFire(place.at, from, skirtShapes)
     } else if (toward?.position) {
       const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
       stopShort = stopShortFor(sizeOf(args.mover), sizeOf(toward), reach)
@@ -384,10 +391,10 @@ export function takeMove(args: {
   }
   let walked: ReturnType<typeof walk> | undefined
   if (ask.at) {
-    const dest = stepOutsideFire(ask.at, from, staticFires)
+    const dest = stepOutsideFire(ask.at, from, skirtShapes)
     walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: true, frozen }, walker, crowd: crowd() })
   } else if (place) {
-    const dest = stepOutsideFire(place.at, from, staticFires)
+    const dest = stepOutsideFire(place.at, from, skirtShapes)
     walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
   } else if (toward?.position) {
     const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
