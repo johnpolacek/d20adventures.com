@@ -34,6 +34,9 @@ export default function SiteFooter({ currentYear }: { currentYear: number }) {
             <Link href="/assets" className={link}>
               Assets
             </Link>
+            <Link href="/ui" className={link}>
+              UI
+            </Link>
             <Link href="/sponsors" className={link}>
               Sponsors
             </Link>
