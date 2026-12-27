@@ -1014,7 +1014,8 @@ export function DesktopGame() {
               return Boolean(res && !res.error)
             }
       }
-      autoContinue={!hosting && !soloWatch}
+      autoContinue={!hosting}
+      pauseEvery={soloWatch ? 10 : undefined}
       onContinue={(turnId) => {
         if (hosting) void act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "continue" } }))
         else void invoke({ kind: "continue", turnId }, "writing")

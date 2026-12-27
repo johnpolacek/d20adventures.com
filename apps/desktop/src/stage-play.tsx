@@ -116,7 +116,7 @@ import {
   prowlingKeyOf,
   viewingTurnIdOf,
 } from "./playback-machine"
-import { continueKeyOf } from "./continue-key"
+import { continueKeyOf, watchPaused, type WatchMark } from "./continue-key"
 import {
   type Aim,
   entrancePace,
@@ -332,6 +332,9 @@ export function StagePlay(props: {
   // the story before it is read, and the end of a round once the round has been read. One that fails leaves the
   // Continue button, to retry. Without it Continue always waits for a click.
   autoContinue?: boolean
+  // With every hero played by the AI nobody has to be at the screen, so after this many rounds the game asks before it
+  // plays on, and a forgotten window cannot spend the player's usage.
+  pauseEvery?: number
   // The GM is writing a turn Continue asked for. Unlike `busy`, the story already told reads on, and the card shows
   // the turn being written only once it has been read.
   writing?: boolean
@@ -2697,8 +2700,17 @@ export function StagePlay(props: {
   // the next action card comes up or the game moves on.
   const levelStep = Boolean(owed.length > 0 && !ended && !past && !busy && !held && !reading && taken && turn === latest && levelLater !== latest?._id)
   const ahead = Boolean(autoContinue && !props.writing && (!mode || (held && !props.busy)) && (next || latest === turn))
+  const { pauseEvery } = props
+  const [watchMark, setWatchMark] = useState<WatchMark | null>(null)
+  const latestOrder = latest?.order
+  useEffect(() => {
+    if (!pauseEvery || !adventureId || latestOrder === undefined) return setWatchMark(null)
+    // Counted from the round the watching began at. Going back to an earlier one starts the count there.
+    setWatchMark((m) => (m && m.adventureId === adventureId && m.order <= latestOrder ? m : { adventureId, order: latestOrder }))
+  }, [pauseEvery, adventureId, latestOrder])
+  const askWatch = watchPaused(watchMark, adventureId, latestOrder, pauseEvery)
   const continueKey =
-    !past && !finished && !busy && !stageBlocked && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
+    !askWatch && !past && !finished && !busy && !stageBlocked && !offerHolds && (ahead || (!unseen && !mode)) && !props.overlay && !levelStep && !levelHero && latest && !(next?.type === "pc" && !nextAi) && !nextSummonOwned
       ? continueKeyOf(latest, next?.id)
       : null
   useEffect(() => {
@@ -4064,13 +4076,25 @@ export function StagePlay(props: {
               />
             )}
           </Presence>
-          <Presence show={on && Boolean(!past && !ended && !busy && !reading && !mode && turn && !offerWaits && !summonBarShown && !(autoContinue && continueKey && continued !== continueKey))} motion="rise" asChild>
+          <Presence show={on && Boolean(!past && !ended && !busy && !reading && !mode && turn && !offerWaits && !summonBarShown && !(askWatch && turn !== latest) && !(autoContinue && continueKey && continued !== continueKey))} motion="rise" asChild>
             {turn && (
               <div className={`${panel} absolute bottom-28 left-1/2 z-raised -translate-x-1/2 p-6 text-center`}>
-                <p className={`${passed ? "mb-1" : "mb-3"} font-serif text-xl`}>{actor ? `${actor.name}’s Turn` : "The Round Is Complete"}</p>
+                <p className={`${passed ? "mb-1" : "mb-3"} font-serif text-xl`}>{askWatch ? "Keep Watching?" : actor ? `${actor.name}’s Turn` : "The Round Is Complete"}</p>
                 {passed && <p className="mb-3 font-serif text-sm text-roll-failure">Passed Over · {passed}</p>}
                 {/* Another player's hero acts from their own screen. */}
-                {actor?.type === "pc" && !aiActor ? (
+                {askWatch ? (
+                  <>
+                    <p className="mb-3 text-sm text-muted-foreground">Paused after {pauseEvery} rounds to save your AI usage.</p>
+                    <Button
+                      variant="epic"
+                      size="xs"
+                      className="py-1.5 text-sm"
+                      onClick={() => adventureId && latestOrder !== undefined && setWatchMark({ adventureId, order: latestOrder })}
+                    >
+                      Keep Watching
+                    </Button>
+                  </>
+                ) : actor?.type === "pc" && !aiActor ? (
                   <p className="text-sm text-muted-foreground">Waiting for {actor.name.split(" ")[0]}</p>
                 ) : props.onContinue ? (
                   <Button variant="epic" size="xs" className="py-1.5 text-sm" onClick={() => props.onContinue?.(turn._id)}>
