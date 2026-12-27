@@ -1,5 +1,6 @@
 // Marks laid on the stage's floor (Stage.setGroundMarks): ornate role-distinct rings under combatants,
-// smooth path splines + footsteps along a route, and the perimeter of how far a hero can walk.
+// smooth path splines + footsteps along a route, the perimeter of how far a hero can walk, the ground a spell's
+// area will take, and a glimmer where someone noticed something.
 // They are flat floor decals in the set, rendered with depthWrite: false and renderOrder: 3 so walls
 // and figures occlude them cleanly while they sit crisply over cobbles, grass, and timber decks.
 
@@ -17,6 +18,32 @@ export type GroundMark =
   | { kind: "steps"; path: GroundPoint[]; color: string; /** Metres along the path where the colour changes: the end of a walk, the start of a Dash. */ turnAt?: number; after?: string; opacity?: number }
   | { kind: "edge"; segments: [GroundPoint, GroundPoint][]; color: string; opacity?: number }
   | { kind: "spot"; at: GroundPoint; color: string; radius?: number }
+  | {
+      /**
+       * The ground an area of effect takes, in metres, drawn to the edge the rules measure. A circle lies about `at`.
+       * A cone opens from `at` and a box runs from the middle of its near side, `radius` long toward `angle` (radians
+       * from +x toward +z). A cone's far edge is straight, as the rules have it, `spread` radians wide in all. A box
+       * is `width` across.
+       */
+      kind: "aoe"
+      at: GroundPoint
+      radius: number
+      color: string
+      shape?: "circle" | "cone" | "box"
+      angle?: number
+      spread?: number
+      width?: number
+      opacity?: number
+    }
+  | {
+      /** A soft halo and slow ripples where someone noticed something. With `seconds` it comes up and fades by itself. */
+      kind: "shimmer"
+      at: GroundPoint
+      radius?: number
+      color?: string
+      opacity?: number
+      seconds?: number
+    }
 
 export const UNIT_RING_COLORS: Record<GroundRingRole, string> = {
   active: "#fcd34d",
@@ -31,6 +58,16 @@ const ROLE_INDEX: Record<GroundRingRole, number> = {
   enemy: 2,
   targeted: 3,
 }
+
+/** The warm gold of something noticed. */
+export const SHIMMER_COLOR = "#fcd34d"
+/** How wide a cone opens in the rules: at any point as wide as that point is far from its origin. */
+export const CONE_SPREAD = 2 * Math.atan(0.5)
+// Clear ground kept about an area for the glow outside its edge, in metres.
+const AOE_MARGIN = 0.36
+// The widest area laid over uneven ground, half its quad in metres: a 20-foot radius and its glow. A larger one lies
+// flat, since the ground is read every 10 cm of it.
+const AOE_DRAPED = 7
 
 const LIFT = 0.032
 // Outer visual rim sits at 0.78 in quad [-1, 1] coordinates so halo, outward enemy thorns,
@@ -219,6 +256,132 @@ void main() {
 }
 `
 
+const AOE_VERT = /* glsl */ `
+varying vec2 vM;
+void main() {
+  // Metres from the mark, turned as the world lies: x to +x, y to +z.
+  vM = vec2(position.x, -position.y);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+// The ground a spell's area takes: a double edge with runes between, over a fill that breathes and sends a slow wave
+// out to it. One distance field in metres for all three shapes, so an edge is as thick on any of them.
+const AOE_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uOn;
+uniform float uShape;
+uniform float uRadius;
+uniform float uAngle;
+uniform float uHalfSpread;
+uniform float uWidth;
+uniform vec3 uColor;
+varying vec2 vM;
+
+#define TAU 6.28318530718
+
+float band(float d, float halfW, float aa) {
+  return 1.0 - smoothstep(halfW - aa, halfW + aa, abs(d));
+}
+
+float hash1(float n) {
+  return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+void main() {
+  if (uOn <= 0.002) discard;
+  int shape = int(uShape + 0.5);
+  float reach = max(uRadius, 0.01);
+  vec2 dir = vec2(cos(uAngle), sin(uAngle));
+  float along = dot(vM, dir);
+  float across = vM.x * dir.y - vM.y * dir.x;
+  float aside = abs(across);
+
+  // d: metres outside the edge, below 0 inside. s: metres along that edge. outward: how far out the wave has come.
+  float d;
+  float s;
+  float outward;
+  if (shape == 0) {
+    float r = length(vM);
+    d = r - reach;
+    float cells = max(floor(TAU * reach / 0.42), 6.0);
+    s = (atan(vM.y, vM.x + 0.00001) / TAU + 0.5) * cells * 0.42;
+    outward = r / reach;
+  } else {
+    float far = along - reach;
+    float side = shape == 1 ? aside * cos(uHalfSpread) - along * sin(uHalfSpread) : max(aside - uWidth * 0.5, -along);
+    d = max(far, side);
+    bool onNear = shape == 2 && -along > aside - uWidth * 0.5;
+    s = (far > side || onNear) ? across + 40.0 : along + 80.0;
+    outward = along / reach;
+  }
+  if (d > ${AOE_MARGIN.toFixed(2)}) discard;
+
+  // Small areas wear a narrower border.
+  float k = clamp(reach / 3.0, 0.45, 1.0);
+  float aa = max(fwidth(d) * 1.15, 0.004);
+  float pulse = 0.5 + 0.5 * sin(uTime * 2.6);
+
+  float outer = band(d + 0.03 * k, 0.030 * k, aa);
+  float inner = band(d + 0.34 * k, 0.012 * k, aa);
+
+  // Runes: a stem in each cell, with a slant and a bar where its number gives it one.
+  float cell = floor(s / 0.42);
+  vec2 g = vec2((fract(s / 0.42) - 0.5) * 0.42, d + 0.185 * k);
+  float pick = hash1(cell);
+  float lean = pick > 0.5 ? 1.0 : -1.0;
+  float tall = 1.0 - smoothstep(0.085 * k - aa, 0.085 * k + aa, abs(g.y));
+  float stem = band(g.x + 0.03 * lean, 0.010, aa) * tall;
+  float slant = band(g.x - lean * g.y * 0.75, 0.009, aa) * tall * step(0.22, pick);
+  float bar = band(g.y - 0.03 * lean, 0.009, aa) * (1.0 - smoothstep(0.07 - aa, 0.07 + aa, abs(g.x))) * step(pick, 0.7);
+  float runes = max(stem, max(slant, bar)) * (0.62 + 0.3 * sin(uTime * 1.7 + cell * 1.9));
+
+  float within = 1.0 - smoothstep(-aa, aa, d);
+  float wave = exp(-abs(outward - fract(uTime * 0.32 + 0.4)) * 16.0) * 0.10;
+  float fill = within * (0.10 + 0.05 * pulse + exp(min(d, 0.0) * 1.6) * 0.16 + wave);
+  float glow = (1.0 - within) * exp(-max(d, 0.0) * 11.0) * (0.26 + 0.12 * pulse);
+
+  float lines = max(outer, max(inner * 0.75, runes * within));
+  float a = clamp(lines * 0.95 + fill + glow, 0.0, 1.0) * uOn;
+  if (a <= 0.003) discard;
+  vec3 core = mix(uColor, vec3(1.0, 0.97, 0.86), 0.6);
+  vec3 col = mix(uColor * 0.8, uColor * 1.15, clamp(lines + glow, 0.0, 1.0));
+  col = mix(col, core * 1.25, clamp(outer * 0.7 + runes * 0.45, 0.0, 1.0));
+  gl_FragColor = vec4(col, a);
+}
+`
+
+// A soft halo that breathes, and two rings that open out from it one after the other. At time 0, with motion off, it
+// stands still with one ring part way out.
+const SHIMMER_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uOn;
+uniform vec3 uColor;
+varying vec2 vQ;
+
+float ripple(float r, float phase) {
+  float at = 0.14 + phase * 0.74;
+  float aa = max(fwidth(r) * 1.15, 0.004);
+  float line = 1.0 - smoothstep(0.012 - aa, 0.012 + aa, abs(r - at));
+  float soft = exp(-abs(r - at) * 22.0) * 0.5;
+  return (line * 0.7 + soft) * (1.0 - phase) * smoothstep(0.0, 0.16, phase);
+}
+
+void main() {
+  if (uOn <= 0.002) discard;
+  float r = length(vQ);
+  if (r > 1.0) discard;
+  float breath = 0.82 + 0.18 * sin(uTime * 2.8);
+  float halo = (1.0 - smoothstep(0.0, 0.72, r)) * 0.34 * breath;
+  float t = uTime * 0.42 + 0.35;
+  float rings = ripple(r, fract(t)) + ripple(r, fract(t + 0.5));
+  float a = clamp(halo + rings, 0.0, 1.0) * (1.0 - smoothstep(0.86, 1.0, r)) * uOn;
+  if (a <= 0.003) discard;
+  vec3 col = mix(uColor, vec3(1.0, 0.95, 0.8), clamp(rings * 0.45 + halo * 0.4, 0.0, 1.0)) * 1.1;
+  gl_FragColor = vec4(col, a);
+}
+`
+
 function material(color: string, opacity: number) {
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
 }
@@ -266,6 +429,69 @@ export function createUnitRingMesh(opts: {
   mesh.raycast = () => {}
   return mesh
 }
+
+// A see-through floor decal's settings, as the unit rings have them.
+const DECAL = { transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } as const
+
+function decal(name: string, half: number, mat: THREE.ShaderMaterial) {
+  mat.customProgramCacheKey = () => `d20-ground-${name}`
+  const geo: THREE.BufferGeometry = new THREE.PlaneGeometry(half * 2, half * 2)
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.name = `ground-${name}`
+  mesh.raycast = () => {}
+  return mesh
+}
+
+const AOE_SHAPE = { circle: 0, cone: 1, box: 2 } as const
+
+function createAoeMesh(mark: Extract<GroundMark, { kind: "aoe" }>) {
+  const shape = mark.shape ?? "circle"
+  const halfSpread = Math.min(Math.max(mark.spread ?? CONE_SPREAD, 0.05), Math.PI * 0.9) / 2
+  const width = mark.width ?? mark.radius
+  const corner = shape === "circle" ? mark.radius : Math.hypot(mark.radius, shape === "cone" ? mark.radius * Math.tan(halfSpread) : width / 2)
+  const half = corner + AOE_MARGIN
+  const mesh = decal(
+    "aoe",
+    half,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uOn: { value: mark.opacity ?? 0.9 },
+        uShape: { value: AOE_SHAPE[shape] },
+        uRadius: { value: mark.radius },
+        uAngle: { value: mark.angle ?? 0 },
+        uHalfSpread: { value: halfSpread },
+        uWidth: { value: width },
+        uColor: { value: new THREE.Color(mark.color) },
+      },
+      vertexShader: AOE_VERT,
+      fragmentShader: AOE_FRAG,
+      ...DECAL,
+    })
+  )
+  return { mesh, half }
+}
+
+function createShimmerMesh(mark: Extract<GroundMark, { kind: "shimmer" }>) {
+  const half = mark.radius ?? 0.95
+  const mesh = decal(
+    "shimmer",
+    half,
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uHalf: { value: half }, uOn: { value: mark.opacity ?? 0.85 }, uColor: { value: new THREE.Color(mark.color ?? SHIMMER_COLOR) } },
+      vertexShader: UNIT_RING_VERT,
+      fragmentShader: SHIMMER_FRAG,
+      ...DECAL,
+    })
+  )
+  return { mesh, half }
+}
+
+// When a shimmer was first drawn, by its mark, so one laid again beside other marks goes on where it was.
+const shimmerBegan = new WeakMap<GroundMark, number>()
+type Fading = { mark: Extract<GroundMark, { kind: "shimmer" }>; material: THREE.ShaderMaterial }
+const SHIMMER_IN = 0.35
+const SHIMMER_OUT = 0.9
 
 // Builds a smooth flat ribbon strip along a polyline segment, split cleanly at `turnAt` if needed.
 function addPathRibbon(group: THREE.Group, points: readonly GroundPoint[], color: string, opacity: number, width: number) {
@@ -349,6 +575,7 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
   const group = new THREE.Group()
   group.name = "ground-marks"
   const animatedMaterials: THREE.ShaderMaterial[] = []
+  const fading: Fading[] = []
 
   for (const mark of marks) {
     if (mark.kind === "ring") {
@@ -373,6 +600,19 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
           }
         } else group.add(flat(new THREE.Mesh(new THREE.RingGeometry(mark.radius - width / 2, mark.radius + width / 2, 64), material(mark.color, mark.opacity ?? 0.8)), mark.at))
       }
+    } else if (mark.kind === "aoe") {
+      const { mesh, half } = createAoeMesh(mark)
+      flat(mesh, mark.at)
+      if (half <= AOE_DRAPED) drape?.lay(mesh, mark.at, half)
+      animatedMaterials.push(mesh.material)
+      group.add(mesh)
+    } else if (mark.kind === "shimmer") {
+      const { mesh, half } = createShimmerMesh(mark)
+      flat(mesh, mark.at, LIFT + 0.004)
+      drape?.lay(mesh, mark.at, half)
+      animatedMaterials.push(mesh.material)
+      if (mark.seconds) fading.push({ mark, material: mesh.material })
+      group.add(mesh)
     } else if (mark.kind === "spot") {
       group.add(flat(new THREE.Mesh(new THREE.CircleGeometry(mark.radius ?? 0.09, 20), material(mark.color, 0.9)), mark.at))
     } else if (mark.kind === "steps") {
@@ -395,7 +635,8 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
         if (length < 1e-4) continue
         const ux = (b.x - a.x) / length
         const uz = (b.z - a.z) / length
-        for (let d = carry; d < length; d += 0.45) {
+        let d = carry
+        for (; d < length; d += 0.45) {
           const along = walked + d
           const side = Math.round(along / 0.45) % 2 ? 0.075 : -0.075
           const past = mark.turnAt !== undefined && along > mark.turnAt
@@ -405,7 +646,8 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
           step.rotation.z = Math.atan2(ux, uz)
           group.add(step)
         }
-        carry = 0.45 - ((length - carry) % 0.45)
+        // What is left of this stride falls in the next stretch, however short the stretches are.
+        carry = d - length
         walked += length
       }
       // Terminal anchor ring at the path's destination.
@@ -427,15 +669,27 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
     }
   }
   group.userData.ringMaterials = animatedMaterials
+  group.userData.fading = fading
   return group
 }
 
-/** Advances time on ornate unit ring decals inside a ground-marks group (pass 0 for reduced motion). */
+/** Advances time on the animated decals inside a ground-marks group (pass 0 for reduced motion, which holds them still). */
 export function updateGroundMarks(group: THREE.Group, time: number) {
   const mats = group.userData.ringMaterials as THREE.ShaderMaterial[] | undefined
   if (!mats?.length) return
   for (let i = 0; i < mats.length; i++) {
     mats[i].uniforms.uTime.value = time
+  }
+  for (const { mark, material } of (group.userData.fading ?? []) as Fading[]) {
+    const full = mark.opacity ?? 0.85
+    if (!time || !mark.seconds) {
+      material.uniforms.uOn.value = full
+      continue
+    }
+    const began = shimmerBegan.get(mark) ?? time
+    shimmerBegan.set(mark, began)
+    const age = time - began
+    material.uniforms.uOn.value = full * Math.max(0, Math.min(1, age / SHIMMER_IN, (mark.seconds - age) / SHIMMER_OUT))
   }
 }
 
@@ -483,4 +737,6 @@ export function disposeGroundMarks(group: THREE.Group) {
     mesh.geometry?.dispose()
     ;(mesh.material as THREE.Material | undefined)?.dispose()
   })
+  group.userData.ringMaterials = []
+  group.userData.fading = []
 }

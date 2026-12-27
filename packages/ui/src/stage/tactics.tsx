@@ -52,6 +52,17 @@ function Boot({ className }: { className?: string }) {
   )
 }
 
+// An eye with a stroke through it.
+function EyeStruck({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className={cn("shrink-0", className)} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1.6 8.2C3.2 5.4 5.4 4 8 4s4.8 1.4 6.4 4.2C12.8 10.8 10.6 12.2 8 12.2S3.2 10.8 1.6 8.2Z" />
+      <circle cx="8" cy="8.1" r="1.7" />
+      <path d="M2.8 13.6 13.3 2.5" />
+    </svg>
+  )
+}
+
 function Token({ kind, spent }: { kind: Resource; spent: boolean }) {
   const r = RESOURCE[kind]
   return (
@@ -256,8 +267,31 @@ export function PathReadout({ approach, className }: { approach: NonNullable<Tar
   )
 }
 
-/** One line over a figure: who they are and how far, with a mark where the hero's own spell is on them. */
-export function TacticsTag({ target, strong = false, onChoose, onHover }: { target: TargetFacts; strong?: boolean; onChoose?: () => void; onHover?: (over: boolean) => void }) {
+/**
+ * How someone the hero knows of goes unseen, in a word, or null. `hidden` says they took the Hide action, which the
+ * facts leave out of their marks. A spell or a feature that hides them is among the marks as Invisible.
+ */
+export function stealthOf(target: Pick<TargetFacts, "marks">, hidden = false): "Hidden" | "Invisible" | null {
+  if (hidden) return "Hidden"
+  return target.marks.some((mark) => mark.kind === "condition" && mark.name === "Invisible") ? "Invisible" : null
+}
+
+/** One line over a figure: who they are and how far, whether they go unseen, and a mark where the hero's own spell is on them. */
+export function TacticsTag({
+  target,
+  strong = false,
+  hidden = false,
+  onChoose,
+  onHover,
+}: {
+  target: TargetFacts
+  strong?: boolean
+  /** They are hidden by the Hide action. */
+  hidden?: boolean
+  onChoose?: () => void
+  onHover?: (over: boolean) => void
+}) {
+  const stealth = stealthOf(target, hidden)
   const tone = TACTICS_TONE[target.tone]
   const feet = feetOf(target)
   const look = cn(
@@ -270,6 +304,12 @@ export function TacticsTag({ target, strong = false, onChoose, onHover }: { targ
       <span aria-hidden="true" className="size-1.5 rotate-45" style={{ background: tone.hex }} />
       <span className="max-w-[11rem] truncate text-3xs font-medium tracking-wide text-foreground">{target.name}</span>
       {feet !== null && <span className="font-mono text-3xs tabular-nums text-accent-soft">{feet} ft</span>}
+      {stealth && (
+        <span className="inline-flex items-center gap-1 rounded-hud border border-primary-200/50 bg-primary-700/40 px-1 py-px text-4xs font-medium tracking-wide text-primary-50">
+          <EyeStruck className="size-3" />
+          {stealth}
+        </span>
+      )}
       {target.marks.some((m) => m.mine) && <Sparkles className="size-3 text-accent" aria-hidden="true" />}
     </>
   )
@@ -278,7 +318,7 @@ export function TacticsTag({ target, strong = false, onChoose, onHover }: { targ
     <Button
       variant="plain"
       type="button"
-      aria-label={`${target.name}${feet !== null ? `, ${feet} feet` : ""}${target.foe ? `, ${target.verdict}` : ""}`}
+      aria-label={`${target.name}${feet !== null ? `, ${feet} feet` : ""}${stealth ? `, ${stealth}` : ""}${target.foe ? `, ${target.verdict}` : ""}`}
       onClick={onChoose}
       onPointerEnter={() => onHover?.(true)}
       onPointerLeave={() => onHover?.(false)}

@@ -47,6 +47,7 @@ function sameCoords(prev: Record<string, StageLabelAnchor>, next: Record<string,
 export function StageHotspots({
   items,
   hoveredKey,
+  hoverDetail,
   revealed,
   compact = false,
   dockHeight = 0,
@@ -54,6 +55,8 @@ export function StageHotspots({
 }: {
   items: readonly StageLabelItem[]
   hoveredKey: string | null
+  /** A few words after the name of the one hovered on the stage: how far the walk there is. */
+  hoverDetail?: string
   revealed: boolean
   compact?: boolean
   dockHeight?: number
@@ -125,6 +128,7 @@ export function StageHotspots({
       <span className="inline-flex items-center gap-1.5">
         <LabelIcon kind={item.kind} />
         <span>{item.label}</span>
+        {hoverDetail && item.key === hoveredKey && <span className={cn("font-mono whitespace-nowrap tabular-nums text-accent-soft", compact ? "text-4xs" : "text-3xs")}>{hoverDetail}</span>}
       </span>
       {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-4xs" : "text-3xs")}>{item.prompt}</span>}
     </>

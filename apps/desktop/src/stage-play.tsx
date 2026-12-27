@@ -11,7 +11,7 @@ import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, castHotspots, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { Aware, AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
-import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
+import type { SpellAimCreature, SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
@@ -21,6 +21,7 @@ import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import type { LevelUpChoices } from "@d20/gm-core/sheet/level-up"
 import type { RespecChoices } from "@d20/gm-core/sheet/respec"
 import type { SummonCommand } from "@d20/gm-core/sheet/summoned"
+import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
 import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
@@ -32,7 +33,7 @@ import { REST_SECONDS } from "@d20/gm-core/sheet/time"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
 import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
-import type { PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode, VRStanding } from "@d20/stage"
+import type { GroundMark, PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode, VRStanding } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
 import { served } from "@d20/stage/served"
@@ -84,7 +85,7 @@ import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/
 import { TurnStrip } from "@d20/ui/stage/tactics"
 import { Mending, mendSound, prepareLinen } from "@d20/ui/stage/mending"
 import { contact, healingGlow, mendings, recoveredAt, wrapsAfter } from "./mending"
-import { stagedBarks } from "./barks"
+import { NOTICED_SECONDS, stagedBarks } from "./barks"
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
@@ -140,7 +141,7 @@ import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor 
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, recentStory, replyKey, stageSeconds } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
-import { TacticsLayer } from "./tactics-layer"
+import { noticedSpot, TacticsLayer, useSpellAim, walkPreview } from "./tactics-layer"
 import { CombatCallouts, type CombatCalloutItem } from "@d20/ui/stage/combat-callouts"
 import { extractCombatCallouts, type StagedCallout } from "./combat-callouts"
 import { awake, undergroundChanges, wardens } from "./catacombs"
@@ -1812,16 +1813,25 @@ export function StagePlay(props: {
   const [barks, setBarks] = useState<(Omit<Bark, "anchor"> & { cast: string })[]>([])
   const barkHere = reading && taken && started ? paragraphBarks.get(paragraph) : undefined
   const barkCast = barkHere && castOf(barkHere.character)
+  // The floor glimmers where they noticed it, for as long as it is worth a look.
+  const [noticed, setNoticed] = useState<GroundMark | null>(null)
+  useEffect(() => {
+    if (!noticed) return
+    const timer = setTimeout(() => setNoticed(null), NOTICED_SECONDS * 1000)
+    return () => clearTimeout(timer)
+  }, [noticed])
   const barkKey = barkHere && barkCast ? `${barkHere.key}:${replaySeq}` : ""
   const quiet = speech.length > 0 || !reading
   // Before the one that adds, so a round that opens on a bark keeps it.
   useEffect(() => {
     setBarks((was) => (was.length ? [] : was))
+    setNoticed(null)
   }, [turn?._id, stage, quiet])
   useEffect(() => {
     if (!barkKey || !barkHere || !barkCast) return
     const { text, tag } = barkHere
     setBarks((was) => [...was.filter((b) => b.cast !== barkCast), { key: barkKey, cast: barkCast, text, tag }])
+    if (stage?.isOnStage(barkCast)) setNoticed({ kind: "shimmer", at: noticedSpot(stage, barkCast, barkHere.at, castOf), seconds: NOTICED_SECONDS })
   }, [barkKey, barkCast])
   const endBark = useCallback((key: string) => setBarks((was) => was.filter((b) => b.key !== key)), [])
   // Earlier turns' beats in the encounter currently on screen, so conversational facing stays deterministic across rounds.
@@ -2219,8 +2229,14 @@ export function StagePlay(props: {
 
   // Interactive check shared by pointer clicks and revealed hotspot label buttons.
   const canClickToActRef = useRef(false)
+  // With a spell aimed in a fight, a click on someone aims it at them. True when it did.
+  const aimAtRef = useRef<(characterId: string) => boolean>(() => false)
+  // A click takes up the walk drawn to what was hovered, until something else is.
+  const [walkTaken, setWalkTaken] = useState(false)
+  useEffect(() => setWalkTaken(false), [hoveredTarget])
   const applyStageClick = useCallback(
     (picked: PickedTarget) => {
+      setWalkTaken(true)
       const extra = picked.kind === "cast" && extras.find((h) => h.id === picked.id)
       if (picked.kind === "hotspot" || extra) {
         const spot = extra || stageHotspots.find((h) => h.id === picked.id)
@@ -2239,6 +2255,7 @@ export function StagePlay(props: {
       const characters = turnRef.current?.characters
       const character = characters?.find((c) => c.id === picked.id) ?? characters?.find((c) => stage && castIdFor(stage.cast, c) === picked.id)
       if (character && character.type === "npc" && !isDead(character) && !hasFled(character) && canClickToActRef.current) {
+        if (aimAtRef.current(character.id)) return
         setReplyTarget({ id: character.id, kind: "npc", label: character.name })
         setDraft(`Speak with ${character.name}`)
         const sid = stage && castIdFor(stage.cast, character)
@@ -2338,6 +2355,25 @@ export function StagePlay(props: {
   })
   const tacticsChosen = tactics && replyTarget?.kind === "npc" ? (tactics.targets.find((t) => t.id === replyTarget.id)?.id ?? null) : null
   const tacticsFocus = tactics && hoveredCharacter ? (tactics.targets.find((t) => t.id === hoveredCharacter)?.id ?? null) : null
+  // An area spell aimed on the floor plan, over whoever is looked at now: the ground it takes and who is in it.
+  const aimKnown = tactics ? toldCharacters.filter((c) => c.id === examiner?.id || tactics.targets.some((t) => t.id === c.id)) : []
+  const aimOver = tacticsFocus ? toldCharacters.find((c) => c.id === tacticsFocus && c.type === "npc")?.position : undefined
+  const spellAim = useSpellAim({ target: tactics ? replyTarget : null, heroId: examiner?.id, known: aimKnown as unknown as readonly SpellAimCreature[], floor: props.floor, over: aimOver })
+  // The words the aim put in the reply box, so aiming again rewrites them and never what the player wrote.
+  const aimText = useRef("")
+  aimAtRef.current = (id) => {
+    const at = spellAim && toldCharacters.find((c) => c.id === id)?.position
+    if (!spellAim || !at) return false
+    const aimed = spellAim.aimedAt(at)
+    if (aimed) {
+      const wrote = aimText.current
+      setReplyTarget(aimed.target)
+      setDraft((prev) => (!prev.trim() || prev === wrote ? aimed.text : prev))
+      aimText.current = aimed.text
+    }
+    return true
+  }
+  const hiddenIds = new Set(toldCharacters.filter(isHidden).map((c) => c.id))
   // The lens is up while it is asked for, and while someone in the fight is chosen.
   const lensUp = Boolean(tactics) && (lensAsked || Boolean(tacticsChosen))
   // Whose turn the strip tells of: the hero to act, where this player plays them.
@@ -2943,6 +2979,25 @@ export function StagePlay(props: {
     return [{ name: c.name, image: portrait(c), current: recoveredAt(m, elapsed), max: sheets[c.id]?.hitPoints.maximum, wraps: wrapsFor(c.id) }]
   }) : []
   const care = mends[0]
+  // Out of a fight, the walk to whatever clickable thing is hovered while the hero can act. An idle stage stays clean.
+  const canStroll = Boolean(on && stage && !combatMode && !walkTaken && canClickToActRef.current)
+  const strollKey = canStroll && hoveredTarget ? `${hoveredTarget.kind}:${hoveredTarget.id}` : ""
+  const strollCast = canStroll ? castOf(cardActor?.id) : undefined
+  const stroll = useMemo(() => {
+    if (!stage || !strollKey || !strollCast || !hoveredTarget || !stageLabels.some((l) => l.key === strollKey)) return null
+    if (hoveredTarget.kind === "cast") return walkPreview(stage, strollCast, stage.castAt(hoveredTarget.id))
+    const spot = stageHotspots.find((h) => h.id === hoveredTarget.id)
+    return spot ? walkPreview(stage, strollCast, { x: spot.at[0], z: spot.at[1] }, spot.radius) : null
+  }, [stage, strollKey, strollCast, stageLabels, stageHotspots])
+  // The floor holds one set of marks. While the lens or an aimed spell draws there, it lays these with its own.
+  const lensMarks = Boolean(on && tactics && (lensUp || spellAim))
+  useEffect(() => {
+    if (!stage || !on || lensMarks) return
+    const marks = [...(stroll?.marks ?? []), ...(noticed ? [noticed] : [])]
+    if (!marks.length) return
+    stage.setGroundMarks(marks)
+    return () => stage.setGroundMarks([])
+  }, [stage, on, lensMarks, stroll, noticed])
   const recovered = care ? recoveredAt(care, elapsed) : 0
   const gain = care ? recovered - care.from : 0
   const outcome = !care ? "" : patients.length > 1 ? patients.map(p => p.name).join(" · ")
@@ -3659,6 +3714,9 @@ export function StagePlay(props: {
             <TacticsLayer
               stage={stage}
               tactics={tactics}
+              aim={spellAim}
+              noticed={noticed}
+              hidden={hiddenIds}
               castOf={castOf}
               portraits={Object.fromEntries(toldCharacters.map((c) => [c.id, portrait(c)]))}
               up={lensUp}
@@ -3677,6 +3735,7 @@ export function StagePlay(props: {
               // In a fight the lens tags the creatures (./tactics-layer), and these are the things and the ways out.
               items={tactics ? stageLabels.filter((l) => !tactics.targets.some((t) => t.id === l.id)) : stageLabels}
               hoveredKey={hoveredTarget ? `${hoveredTarget.kind}:${hoveredTarget.id}` : null}
+              hoverDetail={stroll?.detail}
               revealed={altHeld || revealPinned}
               compact={compact}
               onSelect={(item) => {
@@ -4180,6 +4239,7 @@ export function StagePlay(props: {
               })
             },
             onStageSpell: (destination) => {
+              aimText.current = destination.text
               setReplyTarget(destination.target)
               setDraft((prev) => (prev.trim() ? prev : destination.text))
               setOpen(null)

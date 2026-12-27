@@ -4,7 +4,12 @@
 import type { Sensed, StoryBeat } from "@d20/gm-core/story/beats"
 import { isDown } from "@d20/gm-core/utils/turn-actors"
 
-export type StagedBark = { key: string; character: string; text: string; tag: string }
+/** Where what was noticed is, as the beat has it: who, a mark of the set, or a point of the floor in feet. */
+export type NoticedAt = { target?: string; place?: string; point?: { x: number; y: number } }
+export type StagedBark = { key: string; character: string; text: string; tag: string; at?: NoticedAt }
+
+/** How long the floor glimmers where something was noticed. */
+export const NOTICED_SECONDS = 3.5
 
 const LINES: Record<Sensed, readonly string[]> = {
   secret: ["Wait. There’s something here.", "This isn’t what it looks like.", "Hold on. Look at this."],
@@ -28,7 +33,14 @@ export function stagedBarks(
     const hero = turn.characters.find((c) => c.id === beat.character)
     if (hero?.type !== "pc" || isDown(hero)) return
     const lines = LINES[beat.sensed]
-    barks.set(at, { key: `${turn._id}:${at}`, character: hero.id, text: lines[((turn.order ?? 0) + at) % lines.length], tag: "Perception" })
+    const { target, place, point } = beat
+    barks.set(at, {
+      key: `${turn._id}:${at}`,
+      character: hero.id,
+      text: lines[((turn.order ?? 0) + at) % lines.length],
+      tag: "Perception",
+      ...(target || place || point ? { at: { ...(target ? { target } : {}), ...(place ? { place } : {}), ...(point ? { point: { x: point.x, y: point.y } } : {}) } } : {}),
+    })
   })
   return barks
 }

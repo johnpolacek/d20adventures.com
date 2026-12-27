@@ -94,3 +94,93 @@ test("steps ground mark draws split walk/dash spline ribbons, footsteps, and des
   }
   disposeGroundMarks(group)
 })
+
+const shaderOf = (o: THREE.Object3D) => (o as THREE.Mesh).material as THREE.ShaderMaterial
+
+test("aoe marks draw a circle, a cone and a box in metres, animate, and free what they hold", () => {
+  const group = buildGroundMarks([
+    { kind: "aoe", at: { x: 2, z: -1, y: 0.4 }, radius: 6.1, color: "#ffd88a" },
+    { kind: "aoe", at: { x: 0, z: 0 }, radius: 4.57, color: "#e39a7c", shape: "cone", angle: Math.PI / 2 },
+    { kind: "aoe", at: { x: 0, z: 0 }, radius: 4, width: 2, color: "#e39a7c", shape: "box", opacity: 0.5 },
+  ])
+  assert.equal(group.children.length, 3)
+  const [circle, cone, box] = group.children.map(shaderOf)
+  assert.deepEqual([circle, cone, box].map((m) => m.uniforms.uShape.value), [0, 1, 2])
+  assert.equal(circle.uniforms.uRadius.value, 6.1)
+  assert.equal(cone.uniforms.uAngle.value, Math.PI / 2)
+  // A cone opens as the rules measure it: atan(1/2) to each side.
+  assert.ok(Math.abs(cone.uniforms.uHalfSpread.value - Math.atan(0.5)) < 1e-9)
+  assert.equal(box.uniforms.uWidth.value, 2)
+  assert.equal(box.uniforms.uOn.value, 0.5)
+  assert.ok(Math.abs(group.children[0].position.y - 0.432) < 1e-9)
+
+  // The far corners of a cone lie inside its quad.
+  const quad = (group.children[1] as THREE.Mesh<THREE.PlaneGeometry>).geometry.parameters
+  assert.ok(quad.width / 2 >= Math.hypot(4.57, 4.57 / 2))
+
+  let freed = 0
+  for (const child of group.children) {
+    const mesh = child as THREE.Mesh
+    const mat = shaderOf(child)
+    assert.equal(mesh.renderOrder, 3)
+    assert.equal(mat.depthWrite, false)
+    assert.equal(mat.transparent, true)
+    assert.equal(mat.customProgramCacheKey(), "d20-ground-aoe")
+    assert.match(mat.fragmentShader, /fwidth/)
+    assert.doesNotMatch(mat.fragmentShader, /\bpow\(/)
+    mesh.geometry.addEventListener("dispose", () => freed++)
+    mat.addEventListener("dispose", () => freed++)
+  }
+  updateGroundMarks(group, 2.5)
+  for (const child of group.children) assert.equal(shaderOf(child).uniforms.uTime.value, 2.5)
+  disposeGroundMarks(group)
+  assert.equal(freed, 6)
+})
+
+test("a shimmer comes up, fades by itself, goes on when laid again, and stands still with motion off", () => {
+  const mark: GroundMark = { kind: "shimmer", at: { x: 1, z: 1 }, opacity: 0.8, seconds: 3.5 }
+  const group = buildGroundMarks([mark])
+  const mat = shaderOf(group.children[0])
+  assert.equal(mat.customProgramCacheKey(), "d20-ground-shimmer")
+  assert.equal(mat.depthWrite, false)
+  assert.doesNotMatch(mat.fragmentShader, /\bpow\(/)
+
+  updateGroundMarks(group, 0)
+  assert.equal(mat.uniforms.uOn.value, 0.8)
+  updateGroundMarks(group, 10)
+  assert.equal(mat.uniforms.uOn.value, 0)
+  updateGroundMarks(group, 11.5)
+  assert.equal(mat.uniforms.uOn.value, 0.8)
+
+  let freed = 0
+  mat.addEventListener("dispose", () => freed++)
+  disposeGroundMarks(group)
+  assert.equal(freed, 1)
+
+  const again = buildGroundMarks([mark, { kind: "spot", at: { x: 0, z: 0 }, color: "#ffffff" }])
+  updateGroundMarks(again, 12)
+  assert.equal(shaderOf(again.children[0]).uniforms.uOn.value, 0.8)
+  updateGroundMarks(again, 13.5)
+  assert.equal(shaderOf(again.children[0]).uniforms.uOn.value, 0)
+  disposeGroundMarks(again)
+})
+
+test("a shimmer with no span of its own stays until it is lifted", () => {
+  const group = buildGroundMarks([{ kind: "shimmer", at: { x: 0, z: 0 } }])
+  updateGroundMarks(group, 5)
+  updateGroundMarks(group, 60)
+  assert.equal(shaderOf(group.children[0]).uniforms.uOn.value, 0.85)
+  disposeGroundMarks(group)
+})
+
+test("footsteps keep their stride along a path sampled in short stretches", () => {
+  const footsteps = (path: { x: number; z: number }[]) => {
+    const group = buildGroundMarks([{ kind: "steps", path, color: "#ffd88a" }])
+    const count = group.children.filter((c) => ((c as THREE.Mesh).geometry as THREE.BufferGeometry).type === "CircleGeometry").length
+    disposeGroundMarks(group)
+    return count
+  }
+  const whole = footsteps([{ x: 0, z: 0 }, { x: 6, z: 0 }])
+  assert.equal(whole, 13)
+  assert.equal(footsteps(Array.from({ length: 16 }, (_, i) => ({ x: i * 0.4, z: 0 }))), whole)
+})
