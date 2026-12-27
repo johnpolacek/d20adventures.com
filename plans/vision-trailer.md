@@ -30,7 +30,7 @@ Short generated video animated from the Realm of Myr setting painting (`/stage/r
 **VO / Text:** "Explore the city of Kordavos. Voiced and improvised by an AI Game Master."
 *Covert Cargo* dawn river pier (Lyra's violet *Detect Magic* wave sweeping over the sealed crate) → *The Harvest Festival* packed with 60 3D townsfolk, fire-eater, bard's lute, and a quick pickpocket beat → four crisp 1.5-second glides across live 3D sets: *Dragonbone Inn* (hanging wyrm skull & hearth), *Silver Serpent Tavern* (broken-up ship hull bar), *Blackthorn Ballroom* (masked noble crowd under crystal chandeliers), and *The Old Grand Library* (sunbeams & black walnut stacks).
 
-**VO:** "Play solo or with friends. Host a table and send a link — nobody has to sit out as DM." / **Text:** PLAY SOLO OR WITH FRIENDS.
+**VO:** "Play solo or with friends. Host a table and send a link." / **Text:** PLAY SOLO OR WITH FRIENDS.
 Show the live UI: quick clean shot of the desktop host screen / `/@handle` Playbill & invite link, cutting into the live multiplayer stage UI (party portraits & turn strip, ActionDock, Journal / Recent Story, heroes acting together).
 
 **VO / Text:** "Free. Open source. Write your own adventures. Bring your own AI."

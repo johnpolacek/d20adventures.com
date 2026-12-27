@@ -60,3 +60,16 @@ The first one, before and after:
 - A thread for an `/updates` post follows the post, with its pictures. One post per section, in order, each carrying that section’s image, and the last post links the writeup. John, 2026-11-21: “i was expecting the x post to match the content of the update and use the same images.”
 - Every X draft tags the tools and people it names, once each, in the first post that names them, with the checked handles in `lib/content-queue/handles.json` (John, 2026-11-29: “the x posts should make sure to tag any relevant x users”). A name missing from that list gets its handle from the official site, added there with the source, never guessed.
 - Attach a matching image to every post in an X or Bluesky update thread. Keep the first post link-free, and on posts after the first only add a link when there is a specific relevant destination (such as an Asset Library view, `/ui`, `/assets`, `d20bench.com`, or the final post’s link to the writeup) — skip bare top-level `d20adventures.com` links or links to a different `/updates` post (John, 2026-12-06; extended 2026-12-20).
+
+## Trailer voiceover & pronunciation
+
+When generating trailer narration (John, 2026-12-27):
+
+- **Voice & model:** `gemini-api tts -m gemini-3.8-flash-tts -v Orus` using `--style`:
+  `"Calm, grounded, warm resonant baritone game trailer narration — confident, plainspoken, unhurried, rich cinematic warmth."`
+- **Pronunciation guide (always spell phonetically in the TTS input, while keeping standard spelling in on-screen captions and `.vtt`):**
+  - **Kordavos** → spell `Cor-DAAH-vohs` in TTS input and append to `--style`:
+    `"CRITICAL PRONUNCIATION: Pronounce the city name strictly as /kɔːrˈdɑːvoʊs/ — three crisp syllables: Core (like door), DAAH (stressed pure open AH like open up and say AAAH, with NO L sound), vohs (long O like host without the t)."`
+  - **D20Adventures.com** → write `"D20 Adventures dot com"` in TTS input; capitalize as `D20Adventures.com` on screen.
+- **Verify audio before cutting:** Run `gemini-api analyze` on any newly synthesized proper-noun line to confirm the actual audio waveform hits the intended syllables before mixing.
+- **Mix balance:** Keep gameplay SFX subtle underneath the VO and score (around −7 to −14 dB relative to dialogue; no loud synthetic FX spikes), and normalize finished masters to −14 LUFS.
