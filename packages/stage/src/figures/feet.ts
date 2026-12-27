@@ -6,7 +6,7 @@ const up = new Vector3(0, 1, 0)
 
 // Probe at each ankle, preserving the clip's lift during the swing. Only the
 // displayed pose changes. Never feed the previous IK result into the mixer.
-export function fitFeet(rig: Rig, floor: Pick<Floor, "sample">) {
+export function fitFeet(rig: Rig, floor: Pick<Floor, "stand">) {
   const left = rig.limbs.get("legL"), right = rig.limbs.get("legR")
   if (!left || !right) return
   const feet = [left, right].map((leg: Chain) => ({
@@ -35,7 +35,7 @@ export function fitFeet(rig: Rig, floor: Pick<Floor, "sample">) {
       let lowest = 0
       for (const f of feet) {
         f.leg.end.getWorldPosition(f.ankle)
-        const hit = floor.sample(f.ankle.x, f.ankle.z, y)
+        const hit = floor.stand(f.ankle.x, f.ankle.z, y)
         f.offset = hit ? hit.y - y : 0
         f.normal.copy(hit?.normal ?? up)
         lowest = Math.min(lowest, f.offset)

@@ -4,6 +4,7 @@
 // and figures occlude them cleanly while they sit crisply over cobbles, grass, and timber decks.
 
 import * as THREE from "three"
+import type { GroundDrape } from "./ground-drape"
 
 /** A point of the floor, in metres. `y` is how high the floor stands there: a deck is above the bank. */
 export type GroundPoint = { x: number; z: number; y?: number }
@@ -34,13 +35,13 @@ const ROLE_INDEX: Record<GroundRingRole, number> = {
 const LIFT = 0.032
 // Outer visual rim sits at 0.78 in quad [-1, 1] coordinates so halo, outward enemy thorns,
 // and pulsing targeted waves have clean room to fade before the quad edge.
-const RING_UV_RADIUS = 0.78
-const RING_QUAD_SCALE = 1 / RING_UV_RADIUS
+export const RING_UV_RADIUS = 0.78
 
 const UNIT_RING_VERT = /* glsl */ `
+uniform float uHalf;
 varying vec2 vQ;
 void main() {
-  vQ = position.xy;
+  vQ = position.xy / uHalf;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `
@@ -236,12 +237,14 @@ export function createUnitRingMesh(opts: {
   color?: string
   opacity?: number
   name?: string
-}): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
-  const diameter = opts.radius * 2 * RING_QUAD_SCALE
-  const geo = new THREE.PlaneGeometry(diameter, diameter)
+}): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  const half = opts.radius / RING_UV_RADIUS
+  const geo: THREE.BufferGeometry = new THREE.PlaneGeometry(half * 2, half * 2)
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      // Half the quad, in metres.
+      uHalf: { value: half },
       uOn: { value: opts.opacity ?? 0.9 },
       uRole: { value: ROLE_INDEX[opts.role] },
       uColor: { value: new THREE.Color(opts.color ?? UNIT_RING_COLORS[opts.role]) },
@@ -341,8 +344,8 @@ function splitPathAt(path: readonly GroundPoint[], turnAt: number): [GroundPoint
   return [before, after]
 }
 
-/** The marks as one group of flat shapes, to be added to the stage's world. */
-export function buildGroundMarks(marks: readonly GroundMark[]): THREE.Group {
+/** The marks as one group of flat shapes, to be added to the stage's world. With `drape`, the unit rings follow the ground. */
+export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDrape): THREE.Group {
   const group = new THREE.Group()
   group.name = "ground-marks"
   const animatedMaterials: THREE.ShaderMaterial[] = []
@@ -357,6 +360,7 @@ export function buildGroundMarks(marks: readonly GroundMark[]): THREE.Group {
           opacity: mark.opacity ?? (mark.role === "ally" ? 0.68 : 0.92),
         })
         flat(ring, mark.at)
+        drape?.lay(ring, mark.at, ring.material.uniforms.uHalf.value)
         animatedMaterials.push(ring.material)
         group.add(ring)
       } else {

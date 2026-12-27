@@ -17,9 +17,9 @@ type Part = LookSet["objects"][number] & Spec
 const T = "/stage/textures/"
 const DOCK_MATERIALS: Record<string, MaterialSpec> = {
   ...QUAY_MATERIALS,
-  // Boards that lie wet at the river's edge, and a deck whose green paint is going.
-  wyrmPlanks: { ...ROAD_MATERIALS.wyrmPlanks, tint: "#c2a27a", roughness: 0.5, relief: 1.7, mirrored: false } as MaterialSpec,
-  dockDeck: { type: "image", tint: "#dff6f0", map: `${T}dock-deck.webp`, normal: `${T}dock-deck-normal.webp`, relief: 1.5, size: [1, 1], roughness: 0.55, shade: true, mirrored: false } as MaterialSpec,
+  // Boards that lie wet at the river's edge, and a deck whose green paint is going. Both are walked on.
+  wyrmPlanks: { ...ROAD_MATERIALS.wyrmPlanks, footstep: "wood", tint: "#c2a27a", roughness: 0.5, relief: 1.7, mirrored: false } as MaterialSpec,
+  dockDeck: { type: "image", footstep: "wood", tint: "#dff6f0", map: `${T}dock-deck.webp`, normal: `${T}dock-deck-normal.webp`, relief: 1.5, size: [1, 1], roughness: 0.55, shade: true, mirrored: false } as MaterialSpec,
   dockAcid: { type: "image", floor: false, map: `${T}road-tarnish.webp`, size: [0.4, 0.4], roughness: 0.14, metalness: 0.1, shade: true, mirrored: false } as MaterialSpec,
   water: { type: "water", color: "#1a4a50", reflect: 0.95, ripple: 0.55, flow: [1, 0], mirror: 0.45, glint: 0.1 } as MaterialSpec,
   // The ship's own carving, a running scroll of leaves (scripts/stage-textures-carving.mjs).

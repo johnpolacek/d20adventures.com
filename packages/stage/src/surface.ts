@@ -23,6 +23,8 @@ export function surfaceOf(name: string, type: MaterialSpec["type"]): Surface | n
 type Tri = { ax: number; ay: number; az: number; bx: number; by: number; bz: number; cx: number; cy: number; cz: number; surface: Surface }
 // A triangle that covers more cells than this is kept in one list of its own: a set's whole ground is two of them.
 const WIDE = 64
+// How far to each side of a point a foot reaches, in metres.
+const SPAN = 0.06
 const key = (ix: number, iz: number) => (ix + 4096) * 8192 + (iz + 4096)
 
 /**
@@ -91,10 +93,24 @@ export class Floor {
   follow(x: number, z: number, y: number, tx: number, tz: number) {
     const steps = Math.max(1, Math.ceil(Math.hypot(tx - x, tz - z) / 0.12))
     for (let i = 1; i <= steps; i++) {
-      const hit = this.sample(x + (tx - x) * i / steps, z + (tz - z) * i / steps, y)
+      const hit = this.stand(x + (tx - x) * i / steps, z + (tz - z) * i / steps, y)
       if (hit) y = hit.y
     }
     return y
+  }
+
+  // What someone stands on at a point. A foot spans the gap between two boards, so where the floor on both sides of the
+  // point is higher, they stand on the lower of the two. A stair has only one higher side, and is not raised.
+  stand(x: number, z: number, y: number) {
+    let best = this.sample(x, z, y)
+    for (const [dx, dz] of [[SPAN, 0], [0, SPAN]]) {
+      const a = this.sample(x + dx, z + dz, y)
+      const b = a && this.sample(x - dx, z - dz, y)
+      if (!a || !b) continue
+      const low = a.y < b.y ? a : b
+      if (!best || low.y > best.y + 0.005) best = low
+    }
+    return best
   }
 
   sample(x: number, z: number, y: number, up = 0.26, down = 0.26) {

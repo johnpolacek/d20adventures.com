@@ -1,5 +1,6 @@
 import * as THREE from "three"
-import { createUnitRingMesh, UNIT_RING_COLORS } from "../ground-marks"
+import type { GroundDrape } from "../ground-drape"
+import { createUnitRingMesh, RING_UV_RADIUS, UNIT_RING_COLORS } from "../ground-marks"
 import { type SharedUniforms, stageMaterial } from "../materials/atmosphere"
 import type { Voice } from "../effects"
 import type { MaskSource } from "../render/character-mask"
@@ -324,7 +325,7 @@ class Contacts {
 function turnRing() {
   const ring = createUnitRingMesh({
     role: "active",
-    radius: 1,
+    radius: RING_UV_RADIUS,
     color: UNIT_RING_COLORS.active,
     opacity: 0,
     name: "turn-ring",
@@ -371,6 +372,7 @@ export class Standees {
   private ringOn = 0
   private ringAt: string | null = null
   private ringT = 0
+  private ringLaid = ""
   private loading = new Set<string>()
   private disposed = false
 
@@ -378,7 +380,8 @@ export class Standees {
   constructor(
     cast: CastMember[],
     private shared: SharedUniforms,
-    private maxAnisotropy: number
+    private maxAnisotropy: number,
+    private drape?: GroundDrape
   ) {
     this.group.name = "standees"
     for (const c of cast) this.make(c)
@@ -643,7 +646,12 @@ export class Standees {
     const c = s.cast
     const r = Math.max(0.56, 0.32 + c.height * 0.16)
     this.ring.position.set(c.x, (c.y ?? 0) + 0.03, c.z)
-    this.ring.scale.setScalar(r * (0.94 + 0.06 * this.ringOn))
+    if (this.drape) {
+      const laid = `${c.x},${c.y ?? 0},${c.z},${r}`
+      if (laid !== this.ringLaid) this.drape.lay(this.ring, c, r)
+      this.ringLaid = laid
+      this.ring.material.uniforms.uHalf.value = r * (0.94 + 0.06 * this.ringOn)
+    } else this.ring.scale.setScalar(r * (0.94 + 0.06 * this.ringOn))
     this.ring.material.uniforms.uTime.value = this.ringT
     this.ring.material.uniforms.uOn.value = this.ringOn * 0.92
   }

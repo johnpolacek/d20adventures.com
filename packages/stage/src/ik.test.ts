@@ -84,7 +84,7 @@ test("a split stance bends only the higher leg and leaves no correction on the n
   const rig = figure(true)
   const l = rig.limbs.get("legL")!, r = rig.limbs.get("legR")!
   const left = at(l.end), right = at(r.end)
-  const fit = fitFeet(rig, { sample: x => ({ y: x > 0 ? 0.15 : 0, normal: V(0, 1, 0), surface: "stone" }) })!
+  const fit = fitFeet(rig, { stand: x => ({ y: x > 0 ? 0.15 : 0, normal: V(0, 1, 0), surface: "stone" }) })!
   fit.update(0, 1 / 60, true)
   assert.ok(Math.abs(at(l.end).y - left.y - 0.15) < 0.005)
   assert.ok(at(r.end).distanceTo(right) < 1e-5)

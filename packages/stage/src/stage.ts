@@ -16,6 +16,7 @@ import { HandPropCoordinator } from "./hand-props"
 import { HeldFlames } from "./held-flames"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
+import { GroundDrape } from "./ground-drape"
 import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint, updateGroundMarks } from "./ground-marks"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
 import { SLUNG } from "./figures/clips"
@@ -885,7 +886,7 @@ export class Stage {
     if (sun.visible) this.crowd.models?.shadeFrom(A.sun.direction)
     this.world.add(this.crowd.group)
     this.cast = resolveCast(set, staging)
-    this.standees = new Standees(this.cast, this.shared, maxAnisotropy)
+    this.standees = new Standees(this.cast, this.shared, maxAnisotropy, (this.drape = new GroundDrape(this.floor)))
     this.world.add(this.standees.group)
     this.models = new Models(this.cast, this.shared, this.standees, renderer, this.flags.optimized !== false, this.floor)
     this.models.solid = (p) => solidAt(this.sight, p[0], p[1], p[2])
@@ -3355,6 +3356,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
   private suppressHoverHalo = false
   private groundMarks: THREE.Group | null = null
+  private drape: GroundDrape
   /** Lays marks on the floor in place of any laid before (./ground-marks): rings, footsteps, the edge of a walk. None lifts them. */
   setGroundMarks(marks: readonly GroundMark[]) {
     if (this.groundMarks) {
@@ -3368,7 +3370,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.suppressHoverHalo = hasTargeted
     if (hasTargeted && this.hoverHalo) this.hoverHalo.mesh.visible = false
     if (!marks.length) return
-    this.groundMarks = buildGroundMarks(marks)
+    this.groundMarks = buildGroundMarks(marks, this.drape)
     this.world.add(this.groundMarks)
   }
   /** How high the floor stands at a point, in metres, as a figure walking there from `from` would find it: up a gangway, onto a deck. */
