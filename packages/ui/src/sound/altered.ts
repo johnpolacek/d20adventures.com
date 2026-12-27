@@ -13,8 +13,9 @@ type Layer = {
   // Nothing much above this many Hz is kept, for a layer felt more than heard.
   dull?: number
 }
-// `slow` is how much longer the words take, at the same pitch, and `hall` how much of the hall is heard.
-type Recipe = { layers: Layer[]; slow?: number; hall: number }
+// `slow` is how much longer the words take, at the same pitch, and `hall` how much of the hall is heard,
+// with none for someone who stands in the room.
+type Recipe = { layers: Layer[]; slow?: number; hall?: number }
 
 const RECIPES: Record<AlteredVoiceId, Recipe> = {
   // The Covenant's: a low voice through a wooden mask, its edge taken off and its chest left in.
@@ -28,6 +29,14 @@ const RECIPES: Record<AlteredVoiceId, Recipe> = {
     hall: 0.22,
   },
   fx_whisper: { layers: [{ pitch: 1, gain: 1 }], hall: 0.25 },
+  // A big, gruff man: lower and a little slower, with more chest under the words.
+  fx_gruff: {
+    layers: [
+      { pitch: 0.86, gain: 1 },
+      { pitch: 0.86, gain: 0.5, dull: 500 },
+    ],
+    slow: 1.06,
+  },
 }
 
 /** The Kokoro voice that says the words, whether or not they are altered after. */
@@ -39,7 +48,7 @@ export function baseVoice(voice: string): KokoroVoiceId | string {
 export function alterSpeech(audio: Float32Array, rate: number, voice: string): Float32Array {
   const altered = alteredVoice(voice)
   if (!altered || !audio.length) return audio
-  const { layers, slow = 1, hall } = RECIPES[altered.id]
+  const { layers, slow = 1, hall = 0 } = RECIPES[altered.id]
   const length = Math.round(audio.length * slow)
   const mixed = new Float32Array(length + Math.ceil(rate * Math.max(0, ...layers.map((l) => l.late ?? 0))))
   for (const { pitch, gain, late = 0, dull } of layers) {
@@ -48,7 +57,7 @@ export function alterSpeech(audio: Float32Array, rate: number, voice: string): F
     const start = Math.round(late * rate)
     for (let i = 0; i < layer.length; i++) mixed[start + i] += gain * layer[i]
   }
-  return leveled(inHall(mixed, hall, rate), loudness(audio))
+  return leveled(hall ? inHall(mixed, hall, rate) : eased(mixed, rate), loudness(audio))
 }
 
 // Played slower or faster: lower and longer, or higher and shorter.
@@ -123,6 +132,13 @@ function inHall(x: Float32Array, wet: number, rate: number) {
   }
   for (let i = 0; i < tail; i++) out[x.length + i] *= 1 - i / tail
   return out
+}
+
+// Let down to nothing over its last hundredth of a second, so it never ends on a click.
+function eased(x: Float32Array, rate: number) {
+  const n = Math.min(x.length, Math.round(rate * 0.01))
+  for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n
+  return x
 }
 
 // How loud the spoken parts are, leaving the silences out.

@@ -49,6 +49,15 @@ test("the masked voice is lower and duller, as if through wood", () => {
   assert.ok(tone(middle, 92.4 * 29) / tone(middle, 92.4) < 0.7 * (tone(before, 110 * 29) / tone(before, 110)), "it is as bright as before")
 })
 
+test("the gruff voice is lower, with more chest, and no hall after it", () => {
+  const said = alterSpeech(speech, RATE, "fx_gruff")
+  const middle = said.subarray(RATE * 0.2, RATE * 0.8)
+  const before = speech.subarray(RATE * 0.2, RATE * 0.8)
+  assert.ok(tone(middle, 94.6) > 3 * tone(middle, 110), "it is not lower")
+  assert.ok(tone(middle, 94.6 * 20) / tone(middle, 94.6) < 0.85 * (tone(before, 110 * 20) / tone(before, 110)), "it has no more chest")
+  assert.equal(said.length, Math.round(speech.length * 1.06))
+})
+
 test("an altered voice is only ever given by a sheet", () => {
   assert.equal(isKokoroVoice("fx_masked"), false)
   assert.ok(isVoice("fx_masked"))
