@@ -32,5 +32,7 @@
   { "name": "Matt Pocock", "as": "@mattpocockuk", "source": "github.com/mattpocock profile twitter_username", "checked": "2026-12-20" },
   { "name": "Addy Osmani", "as": "@addyosmani", "source": "github.com/addyosmani profile twitter_username", "checked": "2026-12-20" },
   { "name": "Emil Kowalski", "as": "@emilkowalski", "source": "github.com/emilkowalski profile twitter_username", "checked": "2026-12-20" },
-  { "name": "Vercel", "as": "@vercel", "source": "github.com/vercel-labs org twitter_username", "checked": "2026-12-20" }
+  { "name": "Vercel", "as": "@vercel", "source": "github.com/vercel-labs org twitter_username", "checked": "2026-12-20" },
+  { "name": "Kevin MacLeod", "as": "@kmacleod", "source": "incompetech.com", "checked": "2026-12-27" },
+  { "name": "Of Far Different Nature", "as": "@FH_Sound", "source": "itch.io/profile/fardifferent", "checked": "2026-12-27" }
 ]
