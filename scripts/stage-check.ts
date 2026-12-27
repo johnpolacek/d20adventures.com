@@ -179,7 +179,8 @@ function checkSightlines(
       { kind: "down", victim: c.id },
       { kind: "deathSave", hero: c.id, success: true },
       { kind: "heal", actor: c.id },
-      { kind: "exit", who: c.id }
+      { kind: "exit", who: c.id },
+      { kind: "introduction", who: c.id }
     )
   }
   if (cast.length >= 2) {

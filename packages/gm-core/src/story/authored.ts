@@ -1,4 +1,4 @@
-import { type StoryOutput, storyOutputSchema } from "./beats"
+import { type AuthoredOutput, authoredOutputSchema } from "./beats"
 import { findCharacter, type StoryScene } from "./clean"
 import { nameOf, type StoryNames } from "./render"
 
@@ -10,13 +10,15 @@ import { nameOf, type StoryNames } from "./render"
 //   {actor: thalbern, posture: kneel, private: true} Thalbern kneels unseen in the thicket below the stern.
 //   {hero: branka-stoneveil} A broad dwarf with copper braids stares up at the old sigil over the arch.
 //   {actor: lyra, sound: splash} Lyra goes over the rail into the black water.
+//   {actor: lyra, introduces: Reinhard} She barely knows her escorts. Reinhard, big and gruff, runs security.
 //
 // With `speaker` it is a line, with `actor` an action, and otherwise narration. A paragraph without braces is
 // narration. `hero` is an actor who is one of the heroes: with a `scene`, the paragraph is left out when that hero is
 // not in it, as when a party does not include them. cleanStory then checks the ids against the scene, as it does the
-// GM's.
+// GM's. `introduces` names who a paragraph of narration or action presents, and the camera closes in and circles them as
+// it is read, the first time a turn does so. Give each person a paragraph of their own.
 const LABELS = /^\{([^}]*)\}\s*/
-const KEYS: Record<string, keyof StoryOutput[number]> = {
+const KEYS: Record<string, keyof AuthoredOutput[number]> = {
   actor: "who",
   speaker: "who",
   target: "to",
@@ -34,9 +36,10 @@ const KEYS: Record<string, keyof StoryOutput[number]> = {
   sound: "sound",
   delivery: "delivery",
   private: "private",
+  introduces: "introduces",
 }
 
-export function authoredStory(text: string, scene?: StoryScene, deadIds?: ReadonlySet<string>): StoryOutput {
+export function authoredStory(text: string, scene?: StoryScene, deadIds?: ReadonlySet<string>): AuthoredOutput {
   const raw = text
     .replace(/\r\n/g, "\n")
     .split(/\n\s*\n/)
@@ -53,11 +56,11 @@ export function authoredStory(text: string, scene?: StoryScene, deadIds?: Readon
         else if (key && v.length) labels[key] = v.join(":").trim()
       }
       if (scene && /\bhero\s*:/i.test(m[1]) && !findCharacter(scene, String(labels.who ?? ""))) return []
-      if (deadIds?.size && ((typeof labels.who === "string" && deadIds.has(labels.who)) || (typeof labels.to === "string" && deadIds.has(labels.to)))) return []
+      if (deadIds?.size && [labels.who, labels.to, labels.introduces].some((id) => typeof id === "string" && deadIds.has(id))) return []
       const kind = /\bspeaker\s*:/i.test(m[1]) ? "line" : /\b(actor|hero)\s*:/i.test(m[1]) ? "action" : "narration"
       return [{ ...labels, kind, text: p.slice(m[0].length).trim() }]
     })
-  return storyOutputSchema.parse(raw)
+  return authoredOutputSchema.parse(raw)
 }
 
 // An authored intro with a paragraph for each created hero, by hero id, after its last hero paragraph, or at its end

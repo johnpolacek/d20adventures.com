@@ -34,6 +34,8 @@ export type Moment =
   // `speed` is how fast they walk on, in metres a second: a slow one is a prowl, shot for as long as it walks.
   | { kind: "entrance"; who: string; monster: boolean; from: readonly [number, number]; home: readonly [number, number]; speed?: number }
   | { kind: "exit"; who: string }
+  // The story presents someone: who they are, before they do anything.
+  | { kind: "introduction"; who: string }
   | { kind: "action"; actor: string; target?: string }
 
 // How a glide eases: `glide` evenly in and out, `snap` fast off the mark and settling (a whip toward a blow), `drift`
@@ -131,6 +133,7 @@ export function subjectsOf(m: Moment): string[] {
       return [m.target ?? m.actor]
     case "entrance":
     case "exit":
+    case "introduction":
       return [m.who]
   }
 }
@@ -677,6 +680,47 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const who = get(m.who)
       if (!who) return null
       return take(on(who, "wide", s, 40), "exit", { duration: 1400, follow: [who.id], move: { push: -0.12, seconds: 5 } })
+    }
+    case "introduction": {
+      const who = get(m.who)
+      if (!who) return null
+      // Cut to them from the waist up, off to one side, then circle round toward their face and close in as the words
+      // are read. Someone they are face to face with would fill the picture, so then it stops short of their face or
+      // circles the other way: the first view with nobody nearer the lens in it, from where it opens to where it ends,
+      // else the first that sees them.
+      const portrait = (side: number, k: number, angle: number, end: number): Subject => ({
+        ...on(who, "medium", side, angle),
+        ...(big(who) ? {} : { distance: clamp(who.height * 1.55, 1.7, 3.4) * k, height: who.height * 0.84, lookHeight: who.height * 0.74 }),
+        orbit: (side * (end - angle)) / 6,
+        sweep: Math.abs(end - angle),
+      })
+      const lensOf = (shot: StagingShot) => {
+        const { position, target, fov } = frameShot(shot, ctx.cast as CastMember[])
+        return { position, target, fov }
+      }
+      const seen = (shot: Subject) => {
+        const lens = lensOf(shot)
+        if (inTheWay({ x: lens.position[0], z: lens.position[2] }, who, [who.id], ctx.cast)) return false
+        return !ctx.sees || ctx.sees(lens, who.height, [who])
+      }
+      const push = 0.26
+      const alone = (shot: Subject) =>
+        [shot, { ...shot, angle: shot.angle + Math.sign(shot.orbit ?? 0) * (shot.sweep ?? 0), distance: shot.distance * (1 - push) }].every((view) => {
+          const { position, fov } = lensOf(view)
+          const [dx, dz] = [who.x - position[0], who.z - position[2]]
+          const far = Math.hypot(dx, dz)
+          // Half the picture's width at one metre, on a screen 1.6 times as wide as it is high, and half a person more.
+          const wide = Math.tan((fov * DEG) / 2) * 1.6
+          return !ctx.cast.some((c) => {
+            if (c.id === who.id) return false
+            const [ox, oz] = [c.x - position[0], c.z - position[2]]
+            const depth = (ox * dx + oz * dz) / far
+            return depth > 0 && depth < far && Math.abs(ox * dz - oz * dx) / far < depth * wide + 0.35
+          })
+        })
+      const tries = [1, 0.8, 0.65].flatMap((k) => [[36, 4], [62, 36], [36, 62]].flatMap(([from, to]) => [portrait(s, k, from, to), portrait(-s, k, from, to)]))
+      const open = tries.filter(seen)
+      return take(open.find(alone) ?? open[0] ?? tries[0], "introduction", { cut: true, move: { push, seconds: 7 } })
     }
     case "action": {
       const actor = get(m.actor)

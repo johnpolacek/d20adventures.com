@@ -1,5 +1,5 @@
 import { sanitizeUserVisibleProse } from "../utils/narrative-utils"
-import type { ActionBeat, LineBeat, StoryBeat, StoryBy, StoryOutput } from "./beats"
+import type { ActionBeat, AuthoredOutput, LineBeat, StoryBeat, StoryBy } from "./beats"
 
 // Who and where a step may name: the characters in the scene, and the set's named places when it has a 3D scene.
 export interface StoryCast {
@@ -93,7 +93,7 @@ export interface StoryCleanStats {
 // The beats a step wrote, checked against the scene: ids resolved from names, anything off a menu dropped, spoken words
 // kept out of narration and actions, and every text cleaned as prose shown to players. Returns both the cleaned beats
 // and deterministic drop statistics without side effects.
-export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: StoryBy): { beats: StoryBeat[]; stats: StoryCleanStats } {
+export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, by: StoryBy): { beats: StoryBeat[]; stats: StoryCleanStats } {
   const beats: StoryBeat[] = []
   const drops: string[] = []
   const stats: StoryCleanStats = { pcLineHijacks: 0, stageDrops: 0 }
@@ -101,7 +101,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     stats.stageDrops++
     drops.push(reason)
   }
-  const line = (speaker: StoryCast, text: string, to?: StoryCast, alsoTo?: string[], delivery?: string, hidden?: boolean, cue?: StoryOutput[number]) => {
+  const line = (speaker: StoryCast, text: string, to?: StoryCast, alsoTo?: string[], delivery?: string, hidden?: boolean, cue?: AuthoredOutput[number]) => {
     const words = unquote(sanitizeUserVisibleProse(text))
     if (!words) return
     if (!maySpeak(speaker, by)) {
@@ -135,6 +135,8 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     const to = findCharacter(scene, out.to)
     if (out.who?.trim() && !who) drop(`unknown who "${out.who.trim()}"`)
     if (out.to?.trim() && !to) drop(`unknown to "${out.to.trim()}"`)
+    const introduces = findCharacter(scene, out.introduces)?.id
+    if (out.introduces?.trim() && !introduces) drop(`unknown introduces "${out.introduces.trim()}"`)
     const alsoTo: string[] = []
     for (const raw of out.alsoTo ?? []) {
       const resolved = findCharacter(scene, raw)
@@ -165,6 +167,7 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
       const action: ActionBeat = { kind: "action", by, text: rest, actor: who.id }
       if (to && to.id !== who.id) action.target = to.id
       if (alsoTo.length) action.alsoTo = alsoTo
+      if (introduces) action.introduces = introduces
       // Where they come in from, when they enter. Where they end up is the engine's: the story does not move anyone.
       const from = findPlace(scene, out.from)?.id
       if (out.from?.trim() && !from) drop(`unknown from "${out.from.trim()}"`)
@@ -193,17 +196,17 @@ export function cleanStoryWithStats(output: StoryOutput, scene: StoryScene, by: 
     }
     // Quoted words in a narration stay in it. They were once given to the one character the narration named, and
     // "Kara hears the guard shout \"Halt!\"" put the guard's word in Kara's mouth. A speaker is the line beat's to say.
-    if (/\w/.test(text)) beats.push({ kind: "narration", by, text, ...(place ? { place } : {}), ...(out.sound ? { sound: out.sound } : {}) })
+    if (/\w/.test(text)) beats.push({ kind: "narration", by, text, ...(place ? { place } : {}), ...(introduces ? { introduces } : {}), ...(out.sound ? { sound: out.sound } : {}) })
   }
   return { beats, stats: drops.length ? { ...stats, drops } : stats }
 }
 
-export function cleanStory(output: StoryOutput, scene: StoryScene, by: StoryBy): StoryBeat[] {
+export function cleanStory(output: AuthoredOutput, scene: StoryScene, by: StoryBy): StoryBeat[] {
   return cleanStoryWithStats(output, scene, by).beats
 }
 
 export function cleanStoryMetered(
-  output: StoryOutput,
+  output: AuthoredOutput,
   scene: StoryScene,
   by: StoryBy,
   meter?: { storyClean?(stats: StoryCleanStats, by: StoryBy): void }

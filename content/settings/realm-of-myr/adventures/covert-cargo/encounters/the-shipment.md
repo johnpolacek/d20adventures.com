@@ -101,7 +101,9 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: 1749159962941, private: true} She came to see Faelendarian elves and a Valkaran relic firsthand.
 
-{actor: 1749159962941, private: true} She barely knows her escorts. Reinhard, big and gruff, runs security. Silas, slender and quiet, recruited her at the Grand Library.
+{actor: 1749159962941, private: true, introduces: Reinhard} She barely knows her escorts. Reinhard, big and gruff, runs security.
+
+{actor: 1749159962941, private: true, introduces: Silas} Silas, slender and quiet, recruited her at the Grand Library.
 
 {actor: 1749307435667, private: true} Poppen Quickfoot hides in the brush above the bank. Weeks of rumors led him here. This could be the score that makes his name.
 
@@ -109,13 +111,15 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {actor: thalbern, private: true, posture: kneel} Below the stern, Thalbern kneels in a thicket, longbow across his knee. Wollandora spoke of relics stolen from the elven vaults. Here is the boat she described. No one has seen him. A lookout in the trees could see the whole approach to the pier.
 
-{actor: Aelar Moonglimmer, sound: door-open} The cabin door opens. A tall elf in dark clothes steps out. A second elf, a spearman, watches from the stern.
+{actor: Aelar Moonglimmer, sound: door-open} The cabin door opens. A tall elf in dark clothes steps out.
 
-{actor: Aelar Moonglimmer, target: Silas} The elf steps to the crate.
+{introduces: Elven Fighter} A second elf, a spearman, watches from the stern.
+
+{actor: Aelar Moonglimmer, target: Silas, introduces: Aelar Moonglimmer} The elf steps to the crate.
 
 {speaker: Aelar Moonglimmer, to: Silas, delivery: low and clear} You have the arrangement?
 
-{actor: Silas, target: Aelar Moonglimmer} Silas glides from the shadows by the door.
+{actor: Silas, target: Aelar Moonglimmer, introduces: Silas} Silas glides from the shadows by the door.
 
 {speaker: Silas, to: Aelar Moonglimmer} I have it here, Aelar.
 
@@ -125,7 +129,7 @@ A river boat bound for Kordavos lies moored at a hidden pier on the Mordava.
 
 {speaker: Aelar Moonglimmer, to: Silas} The shipment is ready for your specialist's inspection.
 
-{actor: Reinhard, target: 1749159962941, gesture: nod} Reinhard nods at Lyra.
+{actor: Reinhard, target: 1749159962941, gesture: nod, introduces: Reinhard} Reinhard nods at Lyra.
 
 {speaker: Reinhard, to: 1749159962941, delivery: eager} Ok, let's get on with it then.
 

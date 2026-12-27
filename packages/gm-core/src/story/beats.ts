@@ -61,7 +61,9 @@ export interface StoryObject {
   to?: string
 }
 
-export type NarrationBeat = { kind: "narration"; by: StoryBy; text: string; place?: string; sound?: StorySound }
+// `introduces` is whoever an authored paragraph presents to the players, for the camera to dwell on. It need not be the
+// actor: Lyra thinks of Reinhard, and the view is of him.
+export type NarrationBeat = { kind: "narration"; by: StoryBy; text: string; place?: string; introduces?: string; sound?: StorySound }
 // Written only by the rules. A rescuer can be named by the intro, never by parsing the narration.
 const recoverySchema = z.object({
   kind: z.enum(RECOVERY_KINDS),
@@ -82,6 +84,7 @@ export type ActionBeat = BodyCue & {
   actor: string
   target?: string
   alsoTo?: string[]
+  introduces?: string
   enters?: StoryEntrance
   effect?: StoryEffect
   object?: StoryObject
@@ -215,7 +218,7 @@ const harmSchema = z.array(
 // The stored shape, for stores that check what they keep.
 const bodyCue = { gesture: z.enum(GESTURES).optional(), posture: z.enum(POSTURES).optional() }
 export const storyBeatSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("narration"), by, text: z.string(), place: id.optional(), sound: z.enum(SOUNDS).optional() }),
+  z.object({ kind: z.literal("narration"), by, text: z.string(), place: id.optional(), introduces: id.optional(), sound: z.enum(SOUNDS).optional() }),
   z.object({
     ...bodyCue,
     recovery: recoverySchema.optional(),
@@ -225,6 +228,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     actor: id,
     target: id.optional(),
     alsoTo: z.array(id).optional(),
+    introduces: id.optional(),
     enters: z.object({ from: id, pace: z.enum(PACES).optional() }).optional(),
     effect: z.object({ kind: z.enum(EFFECT_KINDS), element: z.enum(ELEMENTS).optional() }).optional(),
     object: z.object({ kind: z.enum(OBJECT_KINDS), use: z.boolean().optional(), to: id.optional() }).optional(),
@@ -329,5 +333,8 @@ export const storyOutputSchema = z
   )
   .describe("the beats, in the order they happen")
 export type StoryOutput = z.infer<typeof storyOutputSchema>
+// What an author may write on top of that. The GM is never offered it.
+export const authoredOutputSchema = z.array(storyOutputSchema.element.extend({ introduces: z.string().optional() }))
+export type AuthoredOutput = z.infer<typeof authoredOutputSchema>
 
 export const isSpoken = (beat: StoryBeat): beat is LineBeat => beat.kind === "line"

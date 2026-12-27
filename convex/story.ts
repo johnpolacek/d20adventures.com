@@ -41,7 +41,7 @@ const recovery = v.optional(v.object({
 const bodyCue = { gesture: v.optional(oneOf(GESTURES)), posture: v.optional(oneOf(POSTURES)) }
 export const storyValidator = v.array(
   v.union(
-    v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()), sound: v.optional(oneOf(SOUNDS)) }),
+    v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()), introduces: v.optional(v.string()), sound: v.optional(oneOf(SOUNDS)) }),
     v.object({
       ...bodyCue,
       kind: v.literal("action"),
@@ -51,6 +51,7 @@ export const storyValidator = v.array(
       actor: v.string(),
       target: v.optional(v.string()),
       alsoTo: v.optional(v.array(v.string())),
+      introduces: v.optional(v.string()),
       enters: v.optional(v.object({ from: v.string(), pace: v.optional(oneOf(PACES)) })),
       pace: v.optional(oneOf(PACES)),
       effect: v.optional(v.object({ kind: oneOf(EFFECT_KINDS), element: v.optional(oneOf(ELEMENTS)) })),

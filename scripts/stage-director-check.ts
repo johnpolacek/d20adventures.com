@@ -354,6 +354,7 @@ check("every director moment in a tight enclosed room stays inside its walls and
     { kind: "check", actor: "hero", success: false, natural: 1 },
     { kind: "heal", actor: "hero" },
     { kind: "exit", who: "hero" },
+    { kind: "introduction", who: "hero" },
     { kind: "action", actor: "hero", target: "foe" },
   ]
   for (const plan of planTakes(moments, "indoor")) {
@@ -409,6 +410,7 @@ async function checkRealInteriors() {
       { kind: "down", victim: a.id },
       { kind: "deathSave", hero: a.id, success: true },
       { kind: "exit", who: a.id },
+      { kind: "introduction", who: a.id },
     ]
     for (const plan of planTakes(moments, stagingKey)) {
       const take = compose(plan!, dctx)

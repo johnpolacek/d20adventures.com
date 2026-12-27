@@ -112,6 +112,7 @@ type Play = "reach" | "grab" | "purse" | "slash" | "bolt" | "beam" | "burst" | "
 const ELEMENTS: Element[] = ["fire", "frost", "lightning", "radiant", "nature", "shadow", "arcane"]
 const TAKES: { key: string; moment: (a: string, b: string, s: Stage) => Moment; play: Play }[] = [
   { key: "establish", moment: (a, b) => ({ kind: "establish", party: [a, b] }), play: null },
+  { key: "introduce", moment: (a) => ({ kind: "introduction", who: a }), play: null },
   { key: "calm", moment: (a, b) => ({ kind: "line", speaker: a, listener: b, tone: "calm" }), play: null },
   { key: "reply", moment: (a, b) => ({ kind: "line", speaker: b, listener: a, tone: "calm" }), play: null },
   { key: "tense", moment: (a, b) => ({ kind: "line", speaker: a, listener: b, tone: "tense" }), play: null },

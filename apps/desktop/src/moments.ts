@@ -54,6 +54,8 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
   // The roll that decided a beat: each roller's last one before it. In parallel exploration heroes' beats interleave,
   // so one hero's blow is never read with another hero's roll.
   const lastRollByActor = new Map<string, RollBeat>()
+  // Someone is introduced once: a hero told of them early is not shown them again as they step forward.
+  const introduced = new Set<string>()
   return paragraphs.map((p, i) => {
     const beats = p.beats
     const first = beats[0]
@@ -89,6 +91,12 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
         if (target && (kind === "slash" || kind === "impact" || kind === "arrow")) return { kind: "strike", actor, target, outcome, ranged: kind === "arrow" }
         if (target && (kind === "bolt" || kind === "beam")) return { kind: "spell", actor, target, outcome }
         return { kind: "spell", actor, target, area: true, outcome }
+      }
+      const presents = beats.find((b) => (b.kind === "narration" || b.kind === "action") && b.introduces)
+      const newcomer = presents && "introduces" in presents ? ctx.castOf(presents.introduces) : undefined
+      if (newcomer && !introduced.has(newcomer)) {
+        introduced.add(newcomer)
+        return { kind: "introduction", who: newcomer }
       }
       const line = beats.find((b) => b.kind === "line")
       if (line?.kind === "line") {
