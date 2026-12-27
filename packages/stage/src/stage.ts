@@ -3097,6 +3097,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return key
   }
   render() {
+    if (this.lostContext || this.lifecycle.isDisposed) return
     const before = this.shared.beforeVfx.value
     this.effects.beforeVfx = this.pipeline.impact.beforeVfx = before
     for (const mesh of this.oldSparks) mesh.visible = before

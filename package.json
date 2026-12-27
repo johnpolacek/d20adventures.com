@@ -143,6 +143,7 @@
     "desktop:release": "sh scripts/desktop-release.sh",
     "desktop:wipe": "NODE_NO_WARNINGS=1 tsx scripts/desktop-wipe.ts",
     "scout": "node scripts/scout.mjs",
+    "admin:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/admin-check.ts",
     "feedback": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/feedback.ts",
     "content:posts": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/content-posts.ts",
     "content:daily": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/content-daily.ts",
