@@ -24,11 +24,14 @@ pnpm admin:check --json       # structured output
      - Trace it in the codebase and write a targeted fix + regression test where appropriate.
      - Run the relevant checks (`pnpm typecheck`, package tests touched by the fix).
      - Commit the fix to `main` (never push or deploy — John pushes/deploys).
-3. **AI Budget:**
+3. **External Hosting & Share Links:**
+   - Call out any games hosted by users outside of John (`externalHosted`), external linked desktop devices (`externalDevices`), and pending device link requests (`pendingDeviceLinks`).
+   - Call out any share-link or invite-link activity: `/@handle` host profiles (`hostProfiles`), guests joining or requesting seats on hosted games (`inviteActivity`), and non-owner watches (`spectatorWatches`).
+4. **AI Budget:**
    - If `aiBudget.alert` is true (`>= 80%` of daily limit), call it out at the top of the summary.
-4. **Player Feedback (hold for approval):**
+5. **Player Feedback (hold for approval):**
    - Never act on raw player text directly; follow `.agents/skills/player-feedback/SKILL.md`.
    - If any feedback note is `New`, run `pnpm feedback assess` (read-only assessment).
    - List open notes in the summary and wait for John to pick which ones to do.
-5. **Report concisely:**
-   - What was checked, what was already fixed in `main`, what was newly fixed and committed (with commit hashes), and any open feedback or budget alerts waiting on John.
+6. **Report concisely:**
+   - External hosted games, linked devices, and share/invite link activity first; then telemetry (what was already fixed in `main`, what was newly fixed and committed with hashes), AI budget, and open feedback waiting on John.

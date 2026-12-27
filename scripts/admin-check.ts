@@ -65,8 +65,81 @@ type GmJobDoc = {
   _creationTime: number
   adventureId: string
   kind: string
+  userId?: string
   status?: string
   error?: string
+}
+
+type HostRequestDoc = {
+  userId: string
+  player: string
+  characterId: string
+  name: string
+  kind?: string
+  status: string
+  at: number
+}
+
+type AdventureDoc = {
+  _id: string
+  _creationTime: number
+  planId: string
+  settingId: string
+  ownerId: string
+  title?: string
+  status?: string
+  playerIds: string[]
+  createdAt?: number
+  updatedAt?: number
+  host?: {
+    userId: string
+    deviceId: string
+    seenAt?: number
+    open?: number
+    flex?: boolean
+    seats?: Array<{ id: string; name: string }>
+    requests?: HostRequestDoc[]
+  }
+}
+
+type DeviceDoc = {
+  _id: string
+  _creationTime: number
+  userId: string
+  name: string
+  createdAt: number
+  lastSeenAt?: number
+  revokedAt?: number
+}
+
+type DeviceLinkDoc = {
+  _creationTime: number
+  userCode: string
+  deviceName: string
+  userId?: string
+  createdAt: number
+  approvedAt?: number
+}
+
+type HostProfileDoc = {
+  _creationTime: number
+  userId: string
+  handle: string
+  displayName: string
+  schedule?: string
+  updatedAt: number
+}
+
+type HostPresenceDoc = {
+  adventureId: string
+  seenAt: number
+}
+
+type TurnWatchDoc = {
+  adventureId: string
+  userId: string
+  admin?: boolean
+  createdAt: number
 }
 
 type AiBudgetDoc = {
@@ -275,7 +348,20 @@ async function main() {
   const sinceMs = opts.all ? 0 : now - opts.days * DAY_MS
   const prod = !opts.dev
 
-  const [errorsRaw, sessionsRaw, jobsRaw, budgetRaw, spendRaw, feedbackRaw] = await Promise.all([
+  const [
+    errorsRaw,
+    sessionsRaw,
+    jobsRaw,
+    budgetRaw,
+    spendRaw,
+    feedbackRaw,
+    adventuresRaw,
+    devicesRaw,
+    deviceLinksRaw,
+    hostProfilesRaw,
+    hostPresenceRaw,
+    turnWatchesRaw,
+  ] = await Promise.all([
     readConvexTable<PlaytestErrorDoc>("playtestErrors", 500, prod),
     readConvexTable<PlaytestSessionDoc>("playtestSessions", 200, prod),
     readConvexTable<GmJobDoc>("gmJobs", 200, prod),
@@ -285,7 +371,119 @@ async function main() {
       console.error(`[admin:check] feedback unavailable: ${err instanceof Error ? err.message : String(err)}`)
       return null
     }),
+    readConvexTable<AdventureDoc>("adventures", 500, prod),
+    readConvexTable<DeviceDoc>("devices", 200, prod),
+    readConvexTable<DeviceLinkDoc>("deviceLinks", 100, prod),
+    readConvexTable<HostProfileDoc>("hostProfiles", 200, prod),
+    readConvexTable<HostPresenceDoc>("hostPresence", 200, prod),
+    readConvexTable<TurnWatchDoc>("turnWatches", 200, prod),
   ])
+
+  const selfUserIds = new Set(
+    (process.env.ADMIN_USER_IDS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  )
+  const deviceById = new Map(devicesRaw.map((d) => [d._id, d]))
+  const devicesByUser = new Map<string, string[]>()
+  for (const d of devicesRaw) {
+    const list = devicesByUser.get(d.userId) ?? []
+    list.push(d.name)
+    devicesByUser.set(d.userId, list)
+    if (/^Johns-/i.test(d.name)) selfUserIds.add(d.userId)
+  }
+  const isSelfUser = (userId: string) => selfUserIds.has(userId)
+
+  const presenceByAdv = new Map(hostPresenceRaw.map((p) => [p.adventureId, p.seenAt]))
+  const adventureById = new Map(adventuresRaw.map((a) => [a._id, a]))
+
+  const hostedGames = adventuresRaw
+    .filter((a) => Boolean(a.host))
+    .map((a) => {
+      const host = a.host!
+      const hostUserId = host.userId || a.ownerId
+      const guests = (a.playerIds ?? []).filter((id) => id !== hostUserId)
+      const requests = (host.requests ?? []).map((r) => ({
+        userId: r.userId,
+        player: r.player,
+        heroName: r.name,
+        kind: r.kind ?? "open",
+        status: r.status,
+        at: r.at,
+      }))
+      const deviceName = deviceById.get(host.deviceId)?.name ?? devicesByUser.get(hostUserId)?.[0] ?? null
+      return {
+        adventureId: a._id,
+        planId: a.planId,
+        status: a.status ?? "unknown",
+        hostUserId,
+        isSelf: isSelfUser(hostUserId),
+        deviceName,
+        createdAt: a.createdAt ?? a._creationTime,
+        updatedAt: a.updatedAt ?? a._creationTime,
+        lastSeenAt: presenceByAdv.get(a._id) ?? host.seenAt ?? null,
+        openSeats: host.open ?? 0,
+        heldSeats: host.seats?.length ?? 0,
+        guestUserIds: guests,
+        requests,
+      }
+    })
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+
+  const externalDevices = devicesRaw
+    .filter((d) => !d.revokedAt && !isSelfUser(d.userId))
+    .map((d) => ({
+      userId: d.userId,
+      name: d.name,
+      createdAt: d.createdAt,
+      lastSeenAt: d.lastSeenAt ?? d.createdAt,
+    }))
+    .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+
+  const pendingDeviceLinks = deviceLinksRaw
+    .filter((l) => !l.approvedAt && l.createdAt >= sinceMs)
+    .map((l) => ({
+      deviceName: l.deviceName,
+      createdAt: l.createdAt,
+    }))
+    .sort((a, b) => b.createdAt - a.createdAt)
+
+  const shareLinks = {
+    hostProfiles: hostProfilesRaw
+      .map((p) => ({
+        handle: p.handle,
+        displayName: p.displayName,
+        userId: p.userId,
+        isSelf: isSelfUser(p.userId),
+        schedule: p.schedule ?? null,
+        updatedAt: p.updatedAt,
+      }))
+      .sort((a, b) => b.updatedAt - a.updatedAt),
+    inviteActivity: hostedGames
+      .filter((g) => g.guestUserIds.length > 0 || g.requests.length > 0)
+      .map((g) => ({
+        adventureId: g.adventureId,
+        planId: g.planId,
+        hostUserId: g.hostUserId,
+        isSelfHost: g.isSelf,
+        guestUserIds: g.guestUserIds,
+        requests: g.requests,
+        updatedAt: g.updatedAt,
+      })),
+    spectatorWatches: turnWatchesRaw
+      .filter((w) => {
+        if (w.admin) return false
+        const adv = adventureById.get(w.adventureId)
+        return adv ? adv.ownerId !== w.userId && adv.host?.userId !== w.userId : false
+      })
+      .map((w) => ({
+        adventureId: w.adventureId,
+        planId: adventureById.get(w.adventureId)?.planId ?? null,
+        userId: w.userId,
+        createdAt: w.createdAt,
+      })),
+  }
 
   const errorGroups = groupErrors(errorsRaw, sinceMs, opts.errorsOnly, opts.devBuilds)
   const sessions = sessionsRaw.filter(
@@ -331,8 +529,13 @@ async function main() {
       errorGroups,
     },
     hostedGames: {
+      externalHosted: hostedGames.filter((g) => !g.isSelf),
+      selfHosted: hostedGames.filter((g) => g.isSelf),
+      externalDevices,
+      pendingDeviceLinks,
       failedJobs,
     },
+    shareLinks,
     aiBudget: {
       day: todaySpend?.day ?? todayUtc,
       usd: todaySpend?.usd ?? 0,
@@ -388,14 +591,47 @@ async function main() {
   }
 
   console.log("")
-  // 2. Hosted games
-  if (failedJobs.length === 0) {
-    console.log("Hosted Games (gmJobs): 0 failed jobs")
-  } else {
-    console.log(`Hosted Games (gmJobs): ${failedJobs.length} failed job patterns`)
-    for (const j of failedJobs) {
-      console.log(`  ${j.count}x ${j.kind} (${ago(j.lastAt, now)}): ${j.error}`)
-    }
+  // 2. Hosted games & external hosts
+  const extHosted = report.hostedGames.externalHosted
+  const selfHosted = report.hostedGames.selfHosted
+  console.log(
+    `Hosted Games: ${extHosted.length} external, ${selfHosted.length} self · ${externalDevices.length} external linked devices · ${failedJobs.length} failed job patterns`
+  )
+  for (const g of extHosted) {
+    const seen = g.lastSeenAt ? ` · seen ${ago(g.lastSeenAt, now)}` : ""
+    console.log(
+      `  [EXTERNAL HOST] ${g.planId} (${g.status}) by ${g.hostUserId}${g.deviceName ? ` (${g.deviceName})` : ""} · ${g.guestUserIds.length} guests · ${g.requests.length} requests · updated ${ago(g.updatedAt, now)}${seen}`
+    )
+  }
+  for (const d of externalDevices) {
+    console.log(`  [DEVICE] ${d.name} (${d.userId}) · linked ${ago(d.createdAt, now)} · last seen ${ago(d.lastSeenAt, now)}`)
+  }
+  for (const l of pendingDeviceLinks) {
+    console.log(`  [PENDING LINK] ${l.deviceName} · requested ${ago(l.createdAt, now)} (not approved)`)
+  }
+  for (const j of failedJobs) {
+    console.log(`  [FAILED JOB] ${j.count}x ${j.kind} (${ago(j.lastAt, now)}): ${j.error}`)
+  }
+
+  console.log("")
+  // 3. Share & invite links
+  const { hostProfiles, inviteActivity, spectatorWatches } = report.shareLinks
+  console.log(
+    `Share & Invite Links: ${hostProfiles.length} host /@handle profiles · ${inviteActivity.length} hosted games w/ guest joins or requests · ${spectatorWatches.length} guest watches`
+  )
+  for (const p of hostProfiles) {
+    console.log(
+      `  [/@${p.handle}] ${p.displayName} (${p.isSelf ? "self" : "external"} · ${p.userId}) · updated ${ago(p.updatedAt, now)}`
+    )
+  }
+  for (const inv of inviteActivity) {
+    const reqSummary = inv.requests.map((r) => `${r.player} as ${r.heroName} [${r.status}/${r.kind}]`).join(", ")
+    console.log(
+      `  [INVITE] ${inv.planId} (${inv.adventureId}, ${inv.isSelfHost ? "self" : "external"} host): ${inv.guestUserIds.length} guests${reqSummary ? ` · requests: ${reqSummary}` : ""}`
+    )
+  }
+  for (const w of spectatorWatches) {
+    console.log(`  [WATCH] ${w.planId ?? w.adventureId} watched by ${w.userId} (${ago(w.createdAt, now)})`)
   }
 
   console.log("")
