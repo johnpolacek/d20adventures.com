@@ -1,7 +1,7 @@
 "use client"
 
 // Turn order across the top of the stage, as in Baldur's Gate 3: everyone in initiative order, whoever the story is
-// about larger and framed in gold. Whoever's turn the game waits on is lit in gold and carries a small brass marker,
+// about larger and framed in gold. Whoever's turn the game waits on is lit in gold and carries a small gold d20,
 // also while the story of an earlier turn is still read. A portrait lights with its figure when either is looked at
 // (`litId`, `onHover`). Clicking a portrait takes the camera to that character, and a
 // right-click, or the keyboard's menu key, examines them (./examine-card). A
@@ -11,12 +11,13 @@
 // so. The name under the strip carries that character's conditions and lasting spells, and who the turn passed over to
 // reach its actor.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 import { Button } from "../button"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
-import { cn, entrance, initials, onBrokenImage, type MotionProps } from "../utils"
+import { cn, entrance, type MotionProps } from "../utils"
+import { ArmorBadge, HealthBar, healthOf, Portrait, TurnDie } from "./frame"
 import { Linen } from "./mending"
 import { DeathSaveMarks } from "./roll-parts"
 import { hitPointsShort, type Standing, standingWords, WOUND_TONE } from "./standing"
@@ -31,37 +32,6 @@ export interface OrderEntry {
   standing?: Standing
   // In words: "Prone, Poisoned, Dodging, Bless, Concentrating On Bless".
   conditions?: string
-}
-
-const healthColor = (health: number) => (health <= 25 ? "#c8452f" : health <= 50 ? "#d98a3a" : health <= 75 ? "#d9b44a" : "#7fb069")
-
-function HealthBar({ health, compact }: { health: number; compact: boolean }) {
-  const fillRef = useRef<HTMLDivElement>(null)
-  const painted = useRef(false)
-  useGSAP(
-    () => {
-      const el = fillRef.current
-      if (!el) return
-      const scaleX = health / 100
-      const backgroundColor = healthColor(health)
-      if (!painted.current || prefersReducedMotion()) {
-        painted.current = true
-        gsap.set(el, { scaleX, backgroundColor })
-        return
-      }
-      const tween = gsap.to(el, { scaleX, backgroundColor, duration: 0.34, ease: "power2.out", overwrite: "auto" })
-      return () => {
-        tween.kill()
-      }
-    },
-    { dependencies: [health], scope: fillRef }
-  )
-  return (
-    <div className={cn("w-full border border-primary/50 bg-background", compact ? "mt-0.5 h-[4px]" : "mt-1 h-[6px]")}>
-      {/* The bar is scaled under GSAP, not resized, so a wound costs no layout. */}
-      <div ref={fillRef} className="h-full origin-left" />
-    </div>
-  )
 }
 
 type Chip = { entry: OrderEntry; here: boolean; step: number }
@@ -130,7 +100,6 @@ export function TurnOrder({
 }) {
   const labelled = order.find((c) => c.id === activeId)
   const chips = useChips(order)
-  const [brokenPortraits, setBrokenPortraits] = useState<Record<string, boolean>>({})
   // Half the strip's width, for the encounter's title at the top left to keep clear of it however many take turns.
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -180,24 +149,15 @@ export function TurnOrder({
           const turn = c.id === turnId
           const s = c.standing
           const hero = s?.kind === "hero" ? s : undefined
-          const health = hero ? Math.max(0, Math.min(100, Math.round((hero.hitPoints / Math.max(1, hero.maximum)) * 100))) : undefined
+          const health = hero ? healthOf(hero) : undefined
           const band = hero ? hitPointsShort(hero) : s && s.kind !== "wound" ? standingWords(s).split(",")[0] : undefined
           const name = `${c.name}${c.npc ? " (NPC)" : ""}${s ? `, ${standingWords(s)}` : ""}${c.conditions ? `, ${c.conditions}` : ""}${turn ? ", their turn" : ""}`
-          const showPortrait = Boolean(c.portrait && !brokenPortraits[c.portrait])
           return (
             <Presence key={c.id} show={here} motion="pop" index={step} asChild>
               <div data-turn-chip={c.id} className="relative flex shrink-0 flex-col items-center">
                 <Presence show={turn} motion="pop" initial={false} asChild>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "stage-stone pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 place-items-center rounded-full border shadow-[0_0_0_2px_#1c1410,0_2px_6px_#000a]",
-                      compact ? "-top-1.5 h-3 w-3" : "-top-2 h-4 w-4"
-                    )}
-                  >
-                    <svg viewBox="0 0 10 10" fill="currentColor" className={compact ? "h-1.5 w-1.5" : "h-2 w-2"}>
-                      <path d="M1.5 3h7L5 8z" />
-                    </svg>
+                  <span aria-hidden="true" className={cn("pointer-events-none absolute left-1/2 z-10 -translate-x-1/2", compact ? "-top-2" : "-top-2.5")}>
+                    <TurnDie className={compact ? "size-4" : "size-5"} />
                   </span>
                 </Presence>
                 <Tip label={name}>
@@ -220,62 +180,56 @@ export function TurnOrder({
                     aria-label={name}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "relative overflow-hidden border bg-background p-[2px] shadow-[0_4px_14px_#0008] transition-[opacity,border-color,scale] duration-150 ease-snap active:scale-95",
-                      active || turn ? "border-accent shadow-[0_0_0_2px_#1c1410,0_0_18px_#e3b67c55]" : "border-primary/50 opacity-75 hover:opacity-100",
-                      c.id === litId && "border-accent opacity-100 shadow-[0_0_0_2px_#1c1410,0_0_22px_#fcd34d99]",
-                      s?.kind === "dead" && "grayscale",
-                      compact ? (active ? "h-12 w-10" : "h-9 w-7") : active ? "h-[78px] w-[62px]" : "h-[58px] w-[46px]",
-                      c.npc && !active && !turn && "border-[#8a4a3a]/70"
+                      "block transition-[opacity,scale] duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95",
+                      !active && !turn && c.id !== litId && "opacity-80 hover:opacity-100"
                     )}
                   >
-                    {showPortrait ? (
-                      <img
-                        ref={onBrokenImage(() => c.portrait && setBrokenPortraits((prev) => ({ ...prev, [c.portrait!]: true })))}
-                        src={c.portrait}
-                        alt=""
-                        className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]"
-                        onError={() => c.portrait && setBrokenPortraits((prev) => ({ ...prev, [c.portrait!]: true }))}
-                      />
-                    ) : (
-                      <span aria-hidden="true" className="grid h-full place-items-center font-display text-sm text-accent">
-                        {initials(c.name)}
-                      </span>
-                    )}
-                    {!!c.wraps && <Linen count={c.wraps} />}
-                    {band && (
-                      <span
-                        className={cn(
-                          "absolute inset-x-0 bottom-0 truncate bg-background/85 px-0.5 font-sans tabular-nums leading-tight",
-                          hero || s?.kind === "stable" ? "text-foreground" : "tracking-wide text-roll-failure",
-                          compact ? "text-4xs" : active ? "text-3xs" : "text-4xs"
-                        )}
-                      >
-                        {band}
-                      </span>
-                    )}
+                    <Portrait
+                      src={c.portrait}
+                      name={c.name}
+                      foe={c.npc}
+                      lit={active || turn || c.id === litId}
+                      dead={s?.kind === "dead"}
+                      className={compact ? (active ? "h-12 w-10" : "h-9 w-8") : active ? "h-[78px] w-[62px]" : "h-[58px] w-[46px]"}
+                    >
+                      {!!c.wraps && <Linen count={c.wraps} />}
+                      {band && (
+                        <span
+                          className={cn(
+                            "absolute inset-x-0 bottom-0 z-1 truncate bg-linear-to-t from-background via-background/85 to-background/40 text-center font-sans tabular-nums leading-tight",
+                            hero || s?.kind === "stable" ? "text-foreground" : "tracking-wide text-roll-failure",
+                            !compact && active ? "text-3xs" : "text-4xs"
+                          )}
+                        >
+                          {band}
+                        </span>
+                      )}
+                    </Portrait>
                   </Button>
                 </Tip>
                 {/* Armor Class on a shield at the portrait's corner. */}
                 <Presence show={Boolean(hero)} motion="fade" initial={false} asChild>
                   {hero && (
-                    <span aria-hidden="true" className={cn("pointer-events-none absolute z-10 grid place-items-center", compact ? "-top-1 -left-1.5 h-4 w-3.5" : "-top-1.5 -left-2 h-[22px] w-[19px]")}>
-                      <svg viewBox="0 0 20 23" className="absolute inset-0 h-full w-full drop-shadow-[0_1px_2px_#000c]">
-                        <path d="M10 1 19 4v7c0 6-4 9.5-9 11C5 20.5 1 17 1 11V4Z" fill="#1c1410" stroke="#e3b67c" strokeWidth="1.2" />
-                      </svg>
-                      <span className={cn("relative font-serif font-semibold tabular-nums leading-none text-accent-soft", compact ? "text-4xs" : "text-4xs")}>{hero.armorClass}</span>
+                    <span aria-hidden="true" className={cn("pointer-events-none absolute z-10", compact ? "-top-1 -left-1.5" : "-top-1.5 -left-2")}>
+                      <ArmorBadge value={hero.armorClass} small className={cn(compact && "h-4 w-3.5")} />
                     </span>
                   )}
                 </Presence>
                 <Presence show={health !== undefined} motion="fade" initial={false} asChild>
-                  {health !== undefined && <HealthBar health={health} compact={compact} />}
+                  {health !== undefined && (
+                    // As tall as an NPC's wound word, so everyone's portrait stands on one line.
+                    <div className={cn("h-2.5 w-full", compact ? "mt-0.5" : "mt-1")}>
+                      <HealthBar health={health} compact={compact} />
+                    </div>
+                  )}
                 </Presence>
                 {s?.kind === "wound" && (
                   <span
                     aria-hidden="true"
                     // Unhurt goes unsaid. It keeps its room, so the portrait does not shift at the first wound.
                     className={cn(
-                      "font-sans tracking-label uppercase leading-none [text-shadow:0_1px_3px_#000]",
-                      compact ? "mt-0.5 text-4xs" : "mt-1 text-4xs",
+                      "h-2.5 font-sans text-4xs leading-none tracking-label uppercase [text-shadow:0_1px_3px_#000]",
+                      compact ? "mt-0.5" : "mt-1",
                       s.word === "Unhurt" && "invisible"
                     )}
                     style={{ color: WOUND_TONE[s.word] }}

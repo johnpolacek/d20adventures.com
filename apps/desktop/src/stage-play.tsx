@@ -54,7 +54,7 @@ import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
-import { IconButton, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
+import { IconButton, JournalTrigger, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
 import { LevelUp } from "@d20/ui/stage/level-up"
@@ -81,7 +81,7 @@ import { contact, healingGlow, mendings, recoveredAt, wrapsAfter } from "./mendi
 import { TurnOrder } from "@d20/ui/stage/turn-order"
 import { useStage } from "@d20/ui/stage/use-stage"
 import { Button } from "@d20/ui/button"
-import { BookOpen, ChevronsLeft } from "@d20/ui/pen-icons"
+import { ChevronsLeft } from "@d20/ui/pen-icons"
 import { Presence } from "@d20/ui/presence"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@d20/ui/utils"
@@ -3316,42 +3316,7 @@ export function StagePlay(props: {
       onView={(id) => choreographerRef.current?.selectShot(id)}
       bottomLeft={
         <>
-          <Button
-            variant="plain"
-            type="button"
-            data-tour="journal"
-            aria-pressed={open === "journal"}
-            aria-label={journalUnreadAny ? "Journal (new entries)" : "Journal"}
-            onClick={() => setOpen(open === "journal" ? null : "journal")}
-            className={cn(
-              "group inline-flex shrink-0 items-center rounded-full pr-2 text-left transition-[color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/70 active:scale-[0.97]",
-              compact ? "gap-2" : "gap-2.5"
-            )}
-          >
-            <span
-              className={cn(
-                "stage-navy relative grid place-items-center rounded-full border transition-[filter,border-color,background-color,color] duration-150 ease-snap",
-                compact ? "h-7 w-7" : "h-10 w-10",
-                open === "journal" || journalUnreadAny
-                  ? "border-accent text-accent"
-                  : "border-foreground/25 text-foreground group-hover:border-accent group-hover:text-accent"
-              )}
-            >
-              <BookOpen aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
-              <Presence show={journalUnreadAny && open !== "journal"} motion="pop" asChild>
-                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_#fcd34da0]" />
-              </Presence>
-            </span>
-            <span
-              className={cn(
-                "font-display tracking-wide [text-shadow:0_1px_10px_#000] transition-colors duration-150",
-                compact ? "text-xs" : "text-sm",
-                open === "journal" ? "text-accent" : "text-foreground group-hover:text-accent"
-              )}
-            >
-              Journal
-            </span>
-          </Button>
+          <JournalTrigger open={open === "journal"} unread={journalUnreadAny} compact={compact} onClick={() => setOpen(open === "journal" ? null : "journal")} />
           {on && tactics && (
             <div className={compact ? "ml-2" : "ml-5"}>
               <TurnStrip
@@ -3377,7 +3342,7 @@ export function StagePlay(props: {
               disabled={!canRewind}
               onClick={rewindTurn}
               className={cn(
-                "shrink-0 rounded-hud border border-transparent text-[#bfc5b9] not-disabled:hover:bg-white/5 not-disabled:hover:text-white",
+                "shrink-0 rounded-hud border border-transparent text-soft-foreground not-disabled:hover:bg-white/5 not-disabled:hover:text-accent",
                 compact ? "h-7 w-7 min-h-0 px-0" : "h-9 w-9"
               )}
             >
@@ -4096,6 +4061,7 @@ export function StagePlay(props: {
               }}
             />
           )}
+              turnId={ended ? null : (actor?.id ?? null)}
           <Presence show={on && open === "feedback" && Boolean(props.onFeedback)} motion="right" asChild>
             {props.onFeedback && (
               <FeedbackPanel
@@ -4314,12 +4280,12 @@ function traceShot(stage: Stage, paragraph: number, which: unknown, take: Take |
 function SceneLoading({ progress, ready = false, cover = false, children }: { progress: number | null; ready?: boolean; cover?: boolean; children?: ReactNode }) {
   return (
     <div className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 ${cover ? "bg-black" : ""}`}>
-      <div className={`font-display text-sm tracking-[0.2em] text-[#f3d6a6] uppercase ${ready ? "" : "animate-pulse"}`} role="status" aria-live="polite">
+      <div className={`font-display text-sm tracking-[0.2em] text-brass-pale uppercase ${ready ? "" : "animate-pulse"}`} role="status" aria-live="polite">
         {ready ? "Game Ready" : "Loading"}
       </div>
       {progress !== null && (
         <div className="h-[3px] w-48 overflow-hidden bg-black/50 shadow-[0_0_0_1px_#0008]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <div className="h-full bg-[#f3d6a6] transition-[width] duration-500 ease-out" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <div className="h-full bg-brass-pale transition-[width] duration-500 ease-out" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       )}
       {children}

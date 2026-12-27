@@ -17,11 +17,12 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@d20/ui/avatar"
 import { Badge } from "@d20/ui/badge"
 import { Button, buttonClassName, type ButtonSize, type ButtonVariant, Option } from "@d20/ui/button"
-import { Pill } from "@d20/ui/stage/hud"
+import { dock, Pill } from "@d20/ui/stage/hud"
 import { ActionDock } from "@d20/ui/stage/action-dock"
 import { served } from "@/lib/served"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { Gamepad2Icon, HomeIcon, UsersIcon, XIcon } from "@d20/ui/pen-icons"
+import { ChromeDemo } from "./chrome-demo"
 import { ExamineDemo } from "./examine-demo"
 import { MomentsDemo } from "./moments-demo"
 import { NarratorDemo } from "./narrator-demo"
@@ -255,7 +256,7 @@ function ActionDemo() {
   const [draft, setDraft] = useState("")
   const [played, setPlayed] = useState("")
   return (
-    <div className="stage-grain border-y border-roll-critical/30 bg-panel">
+    <div className={cn(dock, "relative")}>
       <ActionDock
         actor={lyra}
         onReviewStory={() => {}}
@@ -379,7 +380,11 @@ const palettes: { name: string; note: string; swatches: { label: string; classNa
     note: "the encounter HUD",
     swatches: [
       { label: "gold", className: "bg-accent" },
-      { label: "brass", className: "bg-primary" },
+      { label: "brass", className: "bg-brass" },
+      { label: "brass-pale", className: "bg-brass-pale" },
+      { label: "umber", className: "bg-umber" },
+      { label: "foe", className: "bg-foe" },
+      { label: "purple", className: "bg-primary" },
       { label: "parchment", className: "bg-accent-soft" },
       { label: "muted", className: "bg-muted-foreground" },
       { label: "sage", className: "bg-soft-foreground" },
@@ -1401,6 +1406,7 @@ const tiles: Tile[] = [
   { name: "Faces", full: true, demo: <FacesDemo /> },
   { name: "Typography", full: true, demo: <TypographyDemo /> },
   { name: "Narration", full: true, demo: <NarrationDemo /> },
+  { name: "Stage Chrome", full: true, demo: <ChromeDemo /> },
   { name: "Action Dock", full: true, demo: <ActionDemo /> },
   { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },

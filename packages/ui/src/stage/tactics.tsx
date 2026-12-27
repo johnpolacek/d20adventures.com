@@ -13,7 +13,8 @@ import { Button } from "../button"
 import { AlertTriangle, Eye, Shield, Sparkles } from "../pen-icons"
 import { Tip } from "../tooltip"
 import { cn } from "../utils"
-import { eyebrow } from "./hud"
+import { Portrait } from "./frame"
+import { eyebrow, panel } from "./hud"
 
 /** How an answer is coloured: on the floor (`hex`) and in the interface. */
 export const TACTICS_TONE: Record<Tone, { hex: string; text: string; border: string }> = {
@@ -81,7 +82,7 @@ export function TurnStrip({ turn, on, onShow, lens, onLens, compact = false }: {
           className={cn(
             "inline-flex items-center gap-1.5 rounded-hud border font-medium tracking-wide uppercase transition-[color,background-color,border-color,scale] duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.97]",
             compact ? "px-2 py-1 text-4xs" : "px-2.5 py-1.5 text-3xs",
-            lens ? "stage-navy border-accent text-accent" : "border-foreground/25 text-soft-foreground hover:border-accent hover:text-accent"
+            "stage-navy", lens ? "border-accent text-accent" : "border-brass/45 text-soft-foreground hover:border-accent hover:text-accent"
           )}
         >
           <Eye className="size-3.5" aria-hidden="true" />
@@ -153,7 +154,7 @@ function Readout({ target, portrait }: { target: TargetFacts; portrait?: string 
   return (
     <span className="block text-left font-sans">
       <span className="flex items-center gap-2.5">
-        {portrait && <img src={portrait} alt="" className="size-8 shrink-0 rounded-full object-cover object-top shadow-[0_0_0_2px_#000,0_0_0_3px_var(--color-roll-critical)]" />}
+        {portrait && <Portrait src={portrait} name={target.name} foe={target.foe} lit className="h-10 w-8" initialsClass="text-3xs" />}
         <span className="min-w-0 flex-1 font-display text-xs leading-tight text-foreground [overflow-wrap:anywhere]">{target.name}</span>
         {feet !== null && (
           <span className="shrink-0 text-right leading-none">
@@ -199,7 +200,7 @@ export function TacticsTag({ target, strong = false, onChoose, onHover }: { targ
   const feet = feetOf(target)
   const look = cn(
     "flex items-center gap-1.5 rounded-hud border bg-panel/90 px-2 py-0.5 font-sans whitespace-nowrap shadow-[0_4px_12px_#0009] transition-[border-color,scale] duration-150 ease-snap",
-    strong ? cn(tone.border, "scale-105") : "border-foreground/20",
+    strong ? cn(tone.border, "scale-105") : "border-brass/35",
     target.cover === "total" && "opacity-70"
   )
   const inside: ReactNode = (
@@ -251,9 +252,9 @@ export function TacticsRail({
   maxHeight?: number
 }) {
   return (
-    <section aria-label="Everyone in the fight" className={cn("stage-grain rounded-md border border-foreground/25 bg-panel/[.94] shadow-[0_20px_50px_#0008]", compact ? "w-[230px] px-2.5 py-2" : "w-[300px] px-3.5 py-3")}>
+    <section aria-label="Everyone in the fight" className={cn(panel, compact ? "w-[230px] px-2.5 py-2" : "w-[300px] px-3.5 py-3")}>
       <div className={eyebrow}>In This Fight</div>
-      <ul className={cn("mt-1.5 divide-y divide-foreground/12 overflow-y-auto", maxHeight === undefined && "max-h-[46vh]")} style={maxHeight === undefined ? undefined : { maxHeight }}>
+      <ul className={cn("mt-1.5 divide-y divide-brass/15 overflow-y-auto", maxHeight === undefined && "max-h-[46vh]")} style={maxHeight === undefined ? undefined : { maxHeight }}>
         {targets.map((t) => {
           const tone = TACTICS_TONE[t.tone]
           const feet = feetOf(t)
@@ -278,7 +279,7 @@ export function TacticsRail({
                   <Readout target={t} portrait={portraits[t.id]} />
                 ) : (
                   <span className="flex items-center gap-2">
-                    {portraits[t.id] && <img src={portraits[t.id]} alt="" className="size-6 shrink-0 rounded-full object-cover object-top opacity-90" />}
+                    {portraits[t.id] && <Portrait src={portraits[t.id]} name={t.name} foe={t.foe} className="h-7 w-6" initialsClass="text-4xs" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-display text-2xs text-foreground">{t.name}</span>
                       <span className={cn("block truncate text-4xs font-medium tracking-wide uppercase", tone.text)}>{t.verdict}</span>

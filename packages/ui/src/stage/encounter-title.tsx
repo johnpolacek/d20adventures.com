@@ -88,8 +88,8 @@ export function EncounterTitle({
       <div data-enc="band" aria-hidden="true" className="pointer-events-none absolute -inset-y-8 inset-x-0 bg-[linear-gradient(180deg,transparent,#000000cc_24%,#0a0705dd_50%,#000000cc_76%,transparent)]" />
       <div aria-hidden="true" className={cn("relative flex w-[min(640px,84%)] flex-col items-center", compact ? "gap-1.5" : "gap-3")}>
         <div className="relative flex w-full items-center justify-center">
-          <span data-enc="rule" className="h-px w-full bg-[linear-gradient(90deg,transparent,#e3b67c_30%,#e3b67c_70%,transparent)]" />
-          <span data-enc="gem" className="absolute size-2 rotate-45 border border-[#e3b67c] bg-background shadow-[0_0_8px_#e3b67c70]" />
+          <span data-enc="rule" className="h-px w-full brass-rule" />
+          <span data-enc="gem" className="absolute size-2 rotate-45 border border-brass bg-umber shadow-[0_0_8px_#e3b67c70]" />
           <span data-enc="glint" className="pointer-events-none invisible absolute left-0 h-[3px] w-1/4 bg-[linear-gradient(90deg,transparent,#fff7dc,transparent)] opacity-0 blur-[1px]" />
         </div>
         <div data-enc="words" className="flex flex-col items-center text-center">
@@ -116,7 +116,7 @@ export function EncounterTitle({
           )}
         </div>
         <div className="relative flex w-full items-center justify-center">
-          <span data-enc="rule" className="h-px w-full bg-[linear-gradient(90deg,transparent,#e3b67c_30%,#e3b67c_70%,transparent)]" />
+          <span data-enc="rule" className="h-px w-full brass-rule" />
         </div>
       </div>
     </div>

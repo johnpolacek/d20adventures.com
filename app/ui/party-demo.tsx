@@ -33,6 +33,7 @@ export function PartyDemo() {
           party={heroes}
           heroes={heroes}
           pack={{ copper: 730 }}
+          turnId="cassia"
           onSheet={setId}
           onClose={() => setOpen(false)}
         />

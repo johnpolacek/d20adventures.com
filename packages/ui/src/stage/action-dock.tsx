@@ -8,18 +8,24 @@ import { Presence } from "../presence"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, staggered } from "../utils"
+import { Portrait } from "./frame"
 import { Pill } from "./hud"
 import type { CardCharacter, CardListenable, CardMode, PromptCardProps, RecentLine } from "./prompt-card"
 import { standingWords } from "./standing"
 
+// A brass line down the left of a column, fading at both ends.
+const divider = "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-linear-to-b before:from-transparent before:via-brass/55 before:to-transparent"
+// Where the player writes: sunk into the dock.
+const well = "rounded-hud border border-brass/40 bg-black/60 shadow-[inset_0_2px_16px_#0009,0_1px_0_#f3d6a614]"
+
 function Heading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-2 font-sans text-4xs font-semibold tracking-label text-roll-critical uppercase xl:text-3xs">
+    <h3 className="flex items-center gap-2 font-sans text-4xs font-semibold tracking-label text-brass-pale uppercase xl:text-3xs [&>svg]:text-brass">
       {children}
-      <span
-        aria-hidden
-        className="h-px flex-1 bg-linear-to-r from-roll-critical/40 to-transparent before:block before:size-1 before:-translate-y-0.5 before:rotate-45 before:bg-roll-critical"
-      />
+      <span aria-hidden className="relative h-px flex-1">
+        <span className="brass-rule-start absolute inset-0 opacity-60" />
+        <span className="absolute top-1/2 left-0 size-1.5 -translate-y-1/2 rotate-45 border border-brass bg-umber" />
+      </span>
     </h3>
   )
 }
@@ -65,11 +71,7 @@ function RecentStory({ lines, compact, review }: { lines: readonly RecentLine[];
           {visible.map(({ text, speaker }, i) => (
             <div key={i} className="flex items-start gap-2.5 last:text-accent-soft">
               {speaker?.portrait && !compact && (
-                <img
-                  alt=""
-                  src={speaker.portrait}
-                  className="my-1 ml-1 size-7 shrink-0 rounded-full object-cover object-top shadow-[0_0_0_2px_black,0_0_0_3px_var(--color-roll-critical)]"
-                />
+                <Portrait src={speaker.portrait} name={speaker.name} className="my-1 ml-0.5 h-8 w-[26px] p-px" initialsClass="text-4xs" />
               )}
               <p className={speaker ? "text-foreground italic" : undefined}>
                 {speaker && (
@@ -113,14 +115,17 @@ function HeroRing({
         aria-label={c.standing ? `${c.name}, ${standingWords(c.standing)}` : c.name}
         aria-current={big || undefined}
         className={cn(
-          "m-0 shrink-0 overflow-hidden rounded-full bg-background transition-[opacity,scale] duration-150 ease-snap active:scale-95",
-          big
-            ? "shadow-[0_0_0_2px_#000,0_0_0_3px_var(--color-accent),0_0_36px_color-mix(in_srgb,var(--color-accent)_27%,transparent)]"
-            : "opacity-60 shadow-[0_0_0_2px_#000,0_0_0_3px_color-mix(in_srgb,var(--color-accent)_40%,transparent)] hover:opacity-90",
-          big ? (compact ? "size-7" : "size-9") : compact ? "size-5" : "size-6"
+          "m-0 shrink-0 transition-[opacity,scale] duration-150 ease-snap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95",
+          !big && "opacity-65 hover:opacity-100"
         )}
       >
-        {c.portrait && <img src={c.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />}
+        <Portrait
+          src={c.portrait}
+          name={c.name}
+          lit={big}
+          className={big ? (compact ? "h-8 w-[26px] p-px" : "h-10 w-8") : cn("p-px", compact ? "h-6 w-5" : "h-7 w-[23px]")}
+          initialsClass={big && !compact ? "text-xs" : "text-4xs"}
+        />
       </Button>
     )
     if (!canListen) return btn
@@ -227,7 +232,8 @@ function Questions({ ask, close, compact, open }: { ask: NonNullable<PromptCardP
         }
       }}
       className={cn(
-        "min-w-0 self-center border-l border-roll-critical/30 text-left",
+        divider,
+        "min-w-0 self-center text-left",
         compact ? "w-[34%] pl-2 text-2xs" : "w-[32%] pl-[1.6vw] text-xs xl:text-sm"
       )}
     >
@@ -279,13 +285,13 @@ function Questions({ ask, close, compact, open }: { ask: NonNullable<PromptCardP
             type="button"
             disabled={!!pending}
             onClick={() => send({ topic })}
-            className="rounded-hud border border-roll-critical/30 bg-black/25 px-2 py-1 text-2xs capitalize text-accent-soft hover:border-accent disabled:opacity-50"
+            className="rounded-hud border border-brass/35 bg-black/25 px-2 py-1 text-2xs capitalize text-accent-soft transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
           >
             {topic}
           </Button>
         ))}
       </div>
-      <div className="flex items-end gap-1 rounded-hud border border-roll-critical/40 bg-black/60 p-1 focus-within:border-accent">
+      <div className={cn(well, "flex items-end gap-1 p-1 focus-within:border-accent")}>
         <Textarea
           ref={field}
           plain
@@ -382,7 +388,7 @@ export function ActionDock({
   return (
     <div
       className={cn(
-        "mx-auto flex max-h-[65dvh] max-w-[2100px] items-start overflow-y-auto bg-linear-to-br from-roll-critical/10 via-black/30 to-black/60 font-sans [scrollbar-width:thin]",
+        "mx-auto flex max-h-[65dvh] max-w-[2100px] items-start overflow-y-auto font-sans [scrollbar-width:thin]",
         compact ? "gap-2 px-3 py-1.5" : "gap-[1.7vw] px-[2.5vw] py-3 xl:py-4"
       )}
     >
@@ -503,7 +509,8 @@ export function ActionDock({
           rows={compact ? 2 : 4}
           placeholder={demo ? "Demo only · Click Suggest for a reply" : `What does ${actor.name.split(" ")[0]} say and do?`}
           className={cn(
-            "block w-full min-w-0 resize-none field-sizing-content overflow-y-auto overscroll-contain rounded-hud border border-roll-critical/35 bg-black/60 text-left font-serif leading-[1.5] text-foreground shadow-[inset_0_2px_16px_#0009] placeholder:text-muted-foreground placeholder:italic focus:border-accent focus:outline-none disabled:cursor-not-allowed",
+            well,
+            "block w-full min-w-0 resize-none field-sizing-content overflow-y-auto overscroll-contain text-left font-serif leading-[1.5] text-foreground placeholder:text-muted-foreground placeholder:italic focus:border-accent focus:outline-none disabled:cursor-not-allowed",
             compact
               ? "max-h-[24dvh] min-h-[calc(2lh+12px)] px-2 py-1 text-xs"
               : "max-h-[min(31dvh,calc(9lh+26px))] min-h-[calc(4lh+26px)] px-4 py-2.5 text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base"
@@ -567,7 +574,7 @@ export function ActionDock({
             <div
               role="alert"
               className={cn(
-                "rounded-lg border border-accent/30 bg-black/50 text-left font-serif text-foreground",
+                "rounded-hud border border-accent/40 bg-black/50 text-left font-serif text-foreground",
                 compact ? "mt-1.5 px-3 py-2 text-2xs" : "mt-2.5 px-4 py-3 text-sm"
               )}
             >
@@ -603,7 +610,7 @@ export function ActionDock({
       {!questionsOpen && suggestions && (!Array.isArray(suggestions) || suggestions.length > 0) && (
         <aside
           aria-label="Suggestions"
-          className={cn("min-w-0 self-center border-l border-roll-critical/25 text-left", compact ? "w-[22%] pl-2" : "w-[20%] pl-[1.6vw]")}
+          className={cn(divider, "min-w-0 self-center text-left", compact ? "w-[22%] pl-2" : "w-[20%] pl-[1.6vw]")}
         >
           <Heading>
             <Sparkles className="size-3.5" />
@@ -636,7 +643,7 @@ export function ActionDock({
                       style={staggered(i)}
                       onClick={() => choose(s.text)}
                       className={cn(
-                        "enter-rise flex w-full items-center gap-2 border-b border-foreground/15 text-left font-medium text-soft-foreground transition-colors last:border-0 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-pressed:text-accent",
+                        "enter-rise flex w-full items-center gap-2 border-b border-brass/15 text-left font-medium text-soft-foreground transition-colors last:border-0 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-pressed:text-accent",
                         compact ? "min-h-7 py-1 text-2xs" : "min-h-10 py-1.5 text-xs xl:text-sm"
                       )}
                     >
@@ -644,7 +651,7 @@ export function ActionDock({
                       {supporters.length > 0 && (
                         <span className="rounded-full border border-accent/45 bg-accent/15 px-1.5 text-3xs text-accent">{supporters.length}</span>
                       )}
-                      <ChevronRight className="size-3 shrink-0 text-roll-critical" />
+                      <ChevronRight className="size-3 shrink-0 text-brass" />
                     </Button>
                   </Tip>
                 )

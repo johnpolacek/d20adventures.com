@@ -10,9 +10,11 @@ import { Button, type ButtonProps } from "../button"
 import { D20_EDGES } from "../d20-edges"
 import { D20Icon } from "../icons"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
+import { BookOpen } from "../pen-icons"
 import { Presence } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, titleCase } from "../utils"
+import { BrassRule } from "./frame"
 import { stageMotion } from "./stage-motion"
 
 export function useMedia(query: string) {
@@ -47,12 +49,25 @@ export function useJoined() {
 }
 
 export const eyebrow = "font-sans text-4xs font-medium uppercase tracking-label text-accent"
-export const panel = "stage-grain rounded-md border border-foreground/25 bg-panel/[.97] shadow-[0_20px_50px_#0006,inset_0_1px_0_#f0d6b214,inset_0_0_60px_#0000004d]"
+/** A framed panel: a drawer, a card, a modal. Its corners and paper are `stage-frame` in components/theme.css. */
+export const panel = "stage-frame rounded-hud border border-brass/40 bg-panel/95"
+/** The bar the action dock sits in, edge to edge: a brass line along its top, brightest at the gem in its middle. */
+export const dock =
+  "stage-grain border-y border-brass/30 bg-panel/95 shadow-[0_-18px_44px_#0009,inset_0_1px_0_#f3d6a61f,inset_0_24px_40px_-24px_#e3b67c24] before:pointer-events-none before:absolute before:inset-x-0 before:-top-px before:h-px before:brass-rule after:pointer-events-none after:absolute after:-top-[5px] after:left-1/2 after:size-[9px] after:-translate-x-1/2 after:rotate-45 after:border after:border-brass after:bg-umber"
 
-/** The HUD's small button: the outline button at its smallest. `active` marks the chosen one of a set, and `variant="primary"` the
- * action a panel waits on. */
-export function Pill({ variant = "outline", size = "xs", ...rest }: ButtonProps) {
-  return <Button variant={variant} size={size} type="button" {...rest} />
+/** The HUD's small button: the outline button at its smallest, in a brass hairline. `active` marks the chosen one of a set, and
+ * `variant="primary"` the action a panel waits on. */
+export function Pill({ variant = "outline", size = "xs", active, className, ...rest }: ButtonProps) {
+  return (
+    <Button
+      variant={variant}
+      size={size}
+      type="button"
+      active={active}
+      className={cn("rounded-hud", variant === "outline" && (active ? "border" : "stage-navy border border-brass/45 not-disabled:hover:border-accent"), className)}
+      {...rest}
+    />
+  )
 }
 
 // A chevron, or two, thin and a little uneven, as if drawn by hand: the strokes bow and cross at the tip. It is as tall as
@@ -77,6 +92,9 @@ export function Chevron({ double = false, className }: { double?: boolean; class
   )
 }
 
+/** The round button of the HUD, a navy seal in a brass ring. The caller gives it a size and its ring's colour. */
+export const seal = "stage-navy grid place-items-center rounded-full border transition-[filter,border-color,background-color,color,scale] duration-150 ease-snap"
+
 export function IconButton({ label, active, children, ...rest }: Omit<ButtonProps, "variant" | "size"> & { label: string; active?: boolean }) {
   return (
     <Tip label={label}>
@@ -85,14 +103,49 @@ export function IconButton({ label, active, children, ...rest }: Omit<ButtonProp
         type="button"
         aria-label={label}
         className={cn(
-          "stage-navy grid h-10 w-10 place-items-center rounded-full border transition-[filter,border-color,background-color,scale] duration-150 ease-snap active:scale-95 [&_svg]:h-4 [&_svg]:w-4",
-          active ? "border-accent" : "border-foreground/25 hover:border-accent"
+          seal,
+          "h-10 w-10 active:scale-95 [&_svg]:h-4 [&_svg]:w-4",
+          active ? "border-accent text-accent" : "border-brass/45 hover:border-accent"
         )}
         {...rest}
       >
         {children}
       </Button>
     </Tip>
+  )
+}
+
+/** The way into the journal, at the left end of the perspective bar. `unread` lights it for an entry not yet read. */
+export function JournalTrigger({ open, unread = false, compact = false, onClick }: { open: boolean; unread?: boolean; compact?: boolean; onClick: () => void }) {
+  return (
+    <Button
+      variant="plain"
+      type="button"
+      data-tour="journal"
+      aria-pressed={open}
+      aria-label={unread ? "Journal (new entries)" : "Journal"}
+      onClick={onClick}
+      className={cn(
+        "group inline-flex shrink-0 items-center rounded-full pr-2 text-left transition-[color,scale] duration-150 ease-snap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 active:scale-[0.97]",
+        compact ? "gap-2" : "gap-2.5"
+      )}
+    >
+      <span className={cn(seal, "relative", compact ? "h-7 w-7" : "h-10 w-10", open || unread ? "border-accent text-accent" : "border-brass/45 text-foreground group-hover:border-accent group-hover:text-accent")}>
+        <BookOpen aria-hidden="true" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
+        <Presence show={unread && !open} motion="pop" asChild>
+          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_#fcd34da0]" />
+        </Presence>
+      </span>
+      <span
+        className={cn(
+          "font-display tracking-wide transition-colors duration-150 [text-shadow:0_1px_10px_#000]",
+          compact ? "text-xs" : "text-sm",
+          open ? "text-accent" : "text-brass-pale group-hover:text-accent"
+        )}
+      >
+        Journal
+      </span>
+    </Button>
   )
 }
 
@@ -178,10 +231,10 @@ function Perspectives({ views, activeView, onView, compact }: PerspectiveProps) 
               className={cn(
                 "flex shrink-0 items-center rounded-hud border whitespace-nowrap transition-[color,background-color,border-color,scale] duration-150 ease-snap active:scale-[0.97]",
                 compact ? "gap-2 px-2 py-1 text-4xs" : views.length > 6 ? "gap-1.5 px-1.5 py-2.5 text-3xs" : "gap-2.5 px-4 py-3 text-3xs",
-                activeView === v.id ? "stage-navy border-primary/50 text-[#fbe7c9]" : "border-transparent text-[#bfc5b9] hover:bg-white/5 hover:text-white"
+                activeView === v.id ? "stage-navy border-brass/60 text-brass-pale" : "border-transparent text-soft-foreground/85 hover:bg-white/5 hover:text-white"
               )}
             >
-              <small className={cn("text-4xs", activeView === v.id ? "text-accent" : "text-[#a6a58c]")}>{String(i + 1).padStart(2, "0")}</small>
+              <small className={cn("text-4xs tabular-nums", activeView === v.id ? "text-accent" : "text-brass/75")}>{String(i + 1).padStart(2, "0")}</small>
               {titleCase(v.label)}
             </Button>
           ))}
@@ -320,6 +373,8 @@ export function StageHud({
             <div style={{ maxWidth: compact ? "calc(50vw - var(--turn-order-half, 100px) - 58px)" : "calc(50vw - var(--turn-order-half, 134px) - 110px)" }}>
               <div className={cn(eyebrow, compact && "text-4xs")}>{title.eyebrow}</div>
               <h1 className={cn("font-display leading-[1.12] [text-shadow:0_2px_18px_#1a0e08c0]", compact ? "mt-0.5 text-sm" : "mt-1.5 text-[clamp(20px,2vw,28px)]")}>{title.text}</h1>
+              {/* Under the title, out of the flow, so the title keeps its place beside the die. */}
+              {title.text && <span aria-hidden="true" className={cn("brass-rule-start pointer-events-none absolute h-px w-[min(16rem,22vw)] opacity-55", compact ? "mt-0.5" : "mt-1.5")} />}
             </div>
           </div>
           <div
@@ -332,7 +387,10 @@ export function StageHud({
 
         {/* The rule over the perspective bar runs edge to edge. */}
         <Presence show={views.length > 0} motion="fade" asChild>
-          <div aria-hidden="true" className={cn("stage-rule pointer-events-none absolute inset-x-0 h-px opacity-60", compact ? "bottom-11" : docked ? "bottom-14" : "bottom-24")} />
+          <div className={cn("pointer-events-none absolute inset-x-0", compact ? "bottom-11" : docked ? "bottom-14" : "bottom-24")}>
+            {/* Docked, the dock's own edge is there, with no gem on it. */}
+            <BrassRule gem={!docked && !compact} />
+          </div>
         </Presence>
         {!compact && (
           <aside
@@ -344,7 +402,7 @@ export function StageHud({
             )}
           >
             {map ?? (
-              <svg viewBox="0 0 60 60" aria-hidden="true" className={cn("shrink-0 fill-none stroke-accent", docked ? "size-7" : "size-12")} strokeWidth=".8">
+              <svg viewBox="0 0 60 60" aria-hidden="true" className={cn("shrink-0 fill-none stroke-brass", docked ? "size-7" : "size-12")} strokeWidth=".8">
                 <circle cx="30" cy="30" r="23" opacity=".4" />
                 <path d="m30 1 4 25 25 4-25 4-4 25-4-25-25-4 25-4Z" />
                 <circle cx="30" cy="30" r="4" />
@@ -353,7 +411,7 @@ export function StageHud({
             <div className={docked ? "min-w-0 flex-1 text-right" : "contents"}>
               <div className="max-w-[200px] truncate text-4xs tracking-label text-soft-foreground uppercase [text-shadow:0_1px_6px_#000]">{location.name}</div>
               <Presence show={Boolean(location.status)} motion="fade" asChild>
-                <div className="text-4xs tracking-wide text-[#e8c898] [text-shadow:0_1px_6px_#000]">{location.status}</div>
+                <div className="text-4xs tracking-wide text-brass-pale [text-shadow:0_1px_6px_#000]">{location.status}</div>
               </Presence>
             </div>
           </aside>

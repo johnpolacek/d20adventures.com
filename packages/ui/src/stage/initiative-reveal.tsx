@@ -12,6 +12,7 @@ import { useRef } from "react"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { initiativeCard, initiativeLock, initiativeOpen } from "../sound/moments"
 import { cn } from "../utils"
+import { Portrait } from "./frame"
 import { eyebrow } from "./hud"
 
 export interface InitiativeEntry {
@@ -30,13 +31,6 @@ const STEP = 0.09
 const HOLD = 1.05
 // How long the still band stays with reduced motion.
 const STILL = 1.8
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
 
 export function InitiativeReveal({
   order,
@@ -145,8 +139,8 @@ export function InitiativeReveal({
       <div data-init="band" aria-hidden="true" className="pointer-events-none absolute -inset-y-10 inset-x-0 bg-[linear-gradient(180deg,transparent,#000000d9_22%,#0a0705e6_50%,#000000d9_78%,transparent)]" />
       <div aria-hidden="true" className={cn("relative flex w-[min(720px,88%)] flex-col items-center", compact ? "gap-2" : "gap-4")}>
         <div className="relative flex w-full items-center justify-center">
-          <span data-init="rule" className="h-px w-full bg-[linear-gradient(90deg,transparent,#e3b67c_30%,#e3b67c_70%,transparent)]" />
-          <span data-init="gem" className="absolute size-2.5 rotate-45 border border-[#e3b67c] bg-background shadow-[0_0_10px_#e3b67c80]" />
+          <span data-init="rule" className="h-px w-full brass-rule" />
+          <span data-init="gem" className="absolute size-2.5 rotate-45 border border-brass bg-umber shadow-[0_0_10px_#e3b67c80]" />
           <span data-init="glint" className="pointer-events-none invisible absolute left-0 h-[3px] w-1/4 bg-[linear-gradient(90deg,transparent,#fff7dc,transparent)] opacity-0 blur-[1px]" />
         </div>
         <div data-init="words" className="flex flex-col items-center text-center">
@@ -166,17 +160,11 @@ export function InitiativeReveal({
               {i === 0 && (
                 <span data-init="first" className={cn("pointer-events-none absolute inset-x-0 top-0 shadow-[0_0_0_1px_#fcd34d,0_0_22px_#fcd34d80]", compact ? "h-[70px]" : "h-[96px]")} />
               )}
-              <div className={cn("w-full border bg-background p-[2px] shadow-[0_0_0_2px_#1c1410,0_6px_18px_#000a]", compact ? "h-[70px]" : "h-[96px]", entry.npc ? "border-[#8a4a3a]" : "border-[#e3b67c]")}>
-                {entry.portrait ? (
-                  <img src={entry.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-                ) : (
-                  <span className={cn("grid h-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#2a2018,#0b0806)] font-display text-accent", compact ? "text-sm" : "text-xl")}>{initials(entry.name)}</span>
-                )}
-              </div>
+              <Portrait src={entry.portrait} name={entry.name} foe={entry.npc} className={cn("w-full", compact ? "h-[70px]" : "h-[96px]")} initialsClass={compact ? "text-sm" : "text-xl"} />
               {/* What they rolled, on a brass plaque over the portrait's foot. */}
               <span
                 className={cn(
-                  "relative -mt-2.5 grid place-items-center rounded-hud border border-[#e3b67c] bg-[#1c1410] font-mono leading-none tabular-nums text-accent shadow-[0_2px_6px_#000c]",
+                  "relative -mt-2.5 grid place-items-center rounded-hud border border-brass bg-umber font-mono leading-none tabular-nums text-accent shadow-[0_2px_6px_#000c]",
                   compact ? "h-4 min-w-6 px-1 text-4xs" : "h-6 min-w-9 px-1.5 text-sm"
                 )}
               >

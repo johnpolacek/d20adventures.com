@@ -32,7 +32,7 @@ const unfound = (c: LoreCategory, n: number) => `${n} ${UNFOUND[c][n === 1 ? 0 :
 const reach = "after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']"
 
 // Scene titles in the journal wear this warm parchment gold.
-const titleInk = "text-[#f3d6a6]"
+const titleInk = "text-brass-pale"
 
 const isKnown = (e: LoreEntry): e is KnownLore => !e.locked
 const inlineText = (runs: LoreInline[]) => runs.map((r) => (typeof r === "string" ? r : r.bold)).join("")

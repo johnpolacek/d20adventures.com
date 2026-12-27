@@ -20,7 +20,7 @@ const DialogClose = BaseDialogClose
 
 export const backdropClass =
   "fixed inset-0 bg-black/80 transition-opacity duration-150 ease-snap data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none"
-/** The surface of every small popup: menu, select, hover card, toast and tooltip. */
+/** The surface of every small popup but the tooltip: menu, select, hover card and toast. */
 export const popupSurface = "rounded-lg border border-white/20 bg-black/90 text-white shadow-lg ring-4 ring-black outline-hidden"
 /** The surface of a modal, plain or alert. */
 export const dialogSurface = "rounded-lg border border-white/20 bg-black p-6 text-white shadow-lg ring-[6px] ring-black/70"

@@ -14,7 +14,7 @@ import { eyebrow, useJoined } from "./hud"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
 
 // The warm parchment of the Story tab's scene titles, so the two pages read as one book.
-const INK = "text-[#f3d6a6]"
+const INK = "text-brass-pale"
 
 /** A tier's colour, from the roll tones: gold for allies, green for friends, rust for the wary and the hostile. */
 const FACTION_TIER_TONE: Record<FactionTier, string> = {

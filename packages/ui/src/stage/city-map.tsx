@@ -9,6 +9,7 @@ import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { prefersReducedMotion } from "../motion"
 import { cn, entrance, type MotionProps } from "../utils"
+import { PanelClose } from "./frame"
 import { eyebrow, Pill, panel } from "./hud"
 
 // Labels in the body serif. A CSS variable works only through style, not the font-family attribute.
@@ -315,11 +316,12 @@ export function CityMapPanel({ map, trail, compact, onClose, className, style, o
       onAnimationEnd={onAnimationEnd}
       aria-label="Map"
     >
-      <header className="flex flex-wrap items-center gap-2 border-b border-foreground/20 px-5 py-3">
+      <PanelClose label="Close" onClick={onClose} />
+      <header className="flex flex-wrap items-center gap-2 border-b border-brass/25 py-3 pr-10 pl-5">
         <div className="mr-3">
           <div className={eyebrow}>Map</div>
           <Swap id={title} asChild>
-            <h2 className="font-serif text-xl">{title}</h2>
+            <h2 className="font-display text-xl">{title}</h2>
           </Swap>
           <p className="text-xs text-muted-foreground">You are at {placeName(map, here)}</p>
         </div>
@@ -340,9 +342,6 @@ export function CityMapPanel({ map, trail, compact, onClose, className, style, o
             {isBelow(here) ? " ·" : ""}
           </Pill>
         )}
-        <Pill className="ml-auto" onClick={onClose}>
-          Close
-        </Pill>
       </header>
       <div className="grid min-h-0 flex-1 place-items-center overflow-hidden p-3">
         <div className={cn("relative h-full max-w-full overflow-hidden rounded-sm", art ? "aspect-square" : "w-full")}>

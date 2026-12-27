@@ -15,7 +15,7 @@ import { Button, type ButtonProps, epicReducedButtonStyle } from "../button"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
-import { Chevron, eyebrow, panel } from "./hud"
+import { Chevron, eyebrow, panel, seal } from "./hud"
 import { FeatureEntry } from "./roll-parts"
 import type { RollPace } from "./roll-pace"
 import { RollResult } from "./roll-result"
@@ -34,7 +34,8 @@ function Control({ label, children, className, ...rest }: Omit<ButtonProps, "var
         type="button"
         aria-label={label}
         className={cn(
-          "stage-navy grid h-7 w-7 place-items-center rounded-full border border-foreground/25 text-foreground transition-[filter,border-color,background-color,scale] duration-150 ease-snap hover:border-accent enabled:active:scale-90 disabled:cursor-default disabled:opacity-35 [&_svg]:h-3 [&_svg]:w-3",
+          seal,
+          "h-7 w-7 border-brass/45 text-foreground hover:border-accent enabled:active:scale-90 disabled:cursor-default disabled:opacity-35 [&_svg]:h-3 [&_svg]:w-3",
           className
         )}
         {...rest}
@@ -327,10 +328,10 @@ export function Narration({
       onAnimationEnd={onAnimationEnd}
     >
       <div ref={inner} className={compact ? "px-3 pt-2 pb-2" : "px-5 pt-4 pb-3"}>
-        <div className={cn(eyebrow, "flex items-center gap-3 before:h-px before:w-6 before:bg-accent", compact ? "mb-1" : "mb-2")}>
+        <div className={cn(eyebrow, "flex items-center gap-3 before:h-px before:w-6 before:bg-brass", compact ? "mb-1" : "mb-2")}>
           <span className="min-w-0 truncate">{shownHeading}</span>
           {shownBadge && (
-            <span className="max-w-[48%] shrink-0 truncate rounded-hud border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-sans text-4xs font-medium tracking-wide text-accent/90 uppercase">
+            <span className="max-w-[48%] shrink-0 truncate rounded-hud border border-brass/45 bg-accent/10 px-1.5 py-0.5 font-sans text-4xs font-medium tracking-wide text-accent/90 uppercase">
               {shownBadge}
             </span>
           )}

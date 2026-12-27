@@ -8,10 +8,10 @@ import { formatCopper } from "@d20/gm-core/sheet/coins"
 import { type MerchantDef, merchantView, type TradeAction } from "@d20/gm-core/sheet/merchants"
 import type { MerchantRuntimeState, PartyPack } from "@d20/gm-core/sheet/party-pack"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
-import { CoinsIcon, LockIcon, StoreIcon, XIcon } from "../pen-icons"
+import { CoinsIcon, LockIcon, StoreIcon } from "../pen-icons"
 import { useEffect, useMemo, useState } from "react"
-import { Button } from "../button"
 import { cn, entrance, firstWord, type MotionProps } from "../utils"
+import { PanelClose } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 
 export interface MerchantHero {
@@ -97,15 +97,7 @@ export function MerchantSheet({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <Button
-        variant="plain"
-        type="button"
-        onClick={onClose}
-        aria-label="Close Merchant"
-        className="absolute top-0 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
-      >
-        <XIcon aria-hidden="true" className="size-4" />
-      </Button>
+      <PanelClose label="Close Merchant" onClick={onClose} />
 
       <div className="flex items-center gap-2">
         <StoreIcon aria-hidden="true" className="size-4 text-accent" />

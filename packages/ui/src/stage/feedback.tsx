@@ -14,6 +14,7 @@ import { Switch } from "../switch"
 import { Textarea } from "../textarea"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
+import { PanelClose } from "./frame"
 import { eyebrow, Pill, panel } from "./hud"
 
 export type FeedbackStart = { kind: FeedbackDraft["kind"]; rating?: number; attachDiagnostics?: boolean }
@@ -29,7 +30,7 @@ export function FeedbackButton({ active, onClick }: { active: boolean; visible?:
           aria-label="Give Us Feedback"
           aria-pressed={active}
           onClick={onClick}
-          className="stage-stone grid h-10 w-10 place-items-center rounded-full border-0 transition-[filter,scale] duration-150 ease-snap active:scale-95"
+          className="stage-stone grid h-10 w-10 place-items-center rounded-full border border-brass/70 transition-[filter,scale] duration-150 ease-snap active:scale-95"
         >
           <ThumbsUpDownSolid />
         </Button>
@@ -183,20 +184,10 @@ export function FeedbackPanel({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className={eyebrow}>Playtest</div>
-          <h2 className="mt-1 font-serif text-2xl">{ending ? "How Was Your Adventure?" : "Give Us Feedback"}</h2>
-        </div>
-        <Button
-          variant="plain"
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="grid size-7 shrink-0 place-items-center rounded-full text-foreground/60 transition-[color,background-color,scale] duration-150 ease-snap hover:bg-white/10 hover:text-foreground active:scale-90"
-        >
-          <X className="size-4" />
-        </Button>
+      <PanelClose label="Close" onClick={onClose} />
+      <div className="pr-4">
+        <div className={eyebrow}>Playtest</div>
+        <h2 className="mt-1 font-display text-xl leading-tight">{ending ? "How Was Your Adventure?" : "Give Us Feedback"}</h2>
       </div>
 
       {/* The gate, the form and the thanks take each other's place. */}

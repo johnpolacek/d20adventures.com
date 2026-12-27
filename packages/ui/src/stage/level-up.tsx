@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Presence } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
+import { Portrait } from "./frame"
 import { eyebrow, Pill, panel } from "./hud"
 import { ABILITY_NAMES, type AbilityId, emptyPicks, fromChoices, missing, type Picks, preparable, raiseOf, spellsToPick, toChoices, toggled, togglePick, unmet, withBookSpells } from "./level-up-view"
 
@@ -450,9 +451,7 @@ export function LevelUp({
       aria-label={`${hero} Levels Up`}
     >
       <header className="flex items-center gap-3">
-        {portrait && (
-          <img src={portrait} alt="" className="h-12 w-12 shrink-0 rounded-full border border-accent/60 object-cover object-top" />
-        )}
+        {portrait && <Portrait src={portrait} name={hero} lit className="h-14 w-12" />}
         <div className="min-w-0">
           <div className={eyebrow}>Level Up</div>
           <h2 className={cn("font-display leading-tight", compact ? "text-xl" : "text-2xl")}>

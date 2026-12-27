@@ -11,11 +11,11 @@
 import type { Examine, ExamineMark, ExamineOdds } from "@d20/gm-core/sheet/examine"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import type { ReactNode } from "react"
-import { Button } from "../button"
-import { ScrollText, Shield, ShieldAlert, ShieldCheck, Sparkles, Swords, XIcon } from "../pen-icons"
+import { ScrollText, Shield, ShieldAlert, ShieldCheck, Sparkles, Swords } from "../pen-icons"
 import { Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
+import { ArmorBadge, BrassRule, HealthBar, healthOf, PanelClose, Portrait } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 import { DeathSaveMarks } from "./roll-parts"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
@@ -35,17 +35,7 @@ export interface ExamineInfo extends Examine {
   viewer?: string
 }
 
-// The turn order's brass, for the shield and the plate's hairlines.
-const BRASS = "#e3b67c"
-const hairline = "h-px w-full bg-[linear-gradient(90deg,transparent,#e3b67c66_18%,#e3b67c66_82%,transparent)]"
-
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
 
 // Likely, even, or a long shot, in the colours a roll's verdict uses.
 const oddsTone = (percent: number) => (percent >= 65 ? ROLL_SUCCESS : percent >= 35 ? ROLL_CRITICAL : ROLL_FAILURE)
@@ -56,19 +46,6 @@ const ATTITUDE_TONE: Record<NpcAttitude, string> = {
   indifferent: "var(--color-muted-foreground)",
   unfriendly: ROLL_FAILURE,
   hostile: ROLL_FAILURE,
-}
-
-/** Armor Class on a shield, as the turn order wears it. */
-export function ArmorBadge({ value, className }: { value: number; className?: string }) {
-  return (
-    <span className={cn("relative grid h-[34px] w-[30px] place-items-center", className)}>
-      <svg viewBox="0 0 20 23" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_2px_3px_#000c]">
-        <path d="M10 1 19 4v7c0 6-4 9.5-9 11C5 20.5 1 17 1 11V4Z" fill="#1c1410" stroke={BRASS} strokeWidth="1.1" />
-        <path d="M10 3.4 17 5.7v5.4c0 4.6-3 7.4-7 8.7-4-1.3-7-4.1-7-8.7V5.7Z" fill="none" stroke={BRASS} strokeWidth=".5" opacity=".45" />
-      </svg>
-      <span className="relative -mt-0.5 font-serif text-sm font-semibold tabular-nums leading-none text-accent-soft">{value}</span>
-    </span>
-  )
 }
 
 // How an NPC's wound word reads at a glance: three marks, one lost with each step down. It says no more than the word.
@@ -82,8 +59,6 @@ function StandingLine({ standing: s, attitude }: { standing?: Standing; attitude
   )
   if (!s) return mood ? <div className="mt-2 flex items-center gap-2">{mood}</div> : null
   if (s.kind === "hero") {
-    const health = Math.max(0, Math.min(100, Math.round((s.hitPoints / Math.max(1, s.maximum)) * 100)))
-    const tone = health <= 25 ? WOUND_TONE.Dead : health <= 50 ? WOUND_TONE.Bloodied : health <= 75 ? WOUND_TONE.Hurt : WOUND_TONE.Unhurt
     return (
       <div className="mt-2">
         <div className="flex items-baseline gap-1.5">
@@ -92,10 +67,7 @@ function StandingLine({ standing: s, attitude }: { standing?: Standing; attitude
           <span className={cn(eyebrow, "text-muted-foreground")}>Hit Points</span>
           {s.temporary ? <span className="ml-auto font-serif text-xs tabular-nums text-accent-soft">+{s.temporary} Temporary</span> : null}
         </div>
-        <div className="mt-1.5 h-[5px] w-full border border-primary/50 bg-background">
-          {/* Scaled, not resized, so a wound costs no layout. */}
-          <div className="h-full origin-left transition-[transform,background-color] duration-300 ease-out" style={{ transform: `scaleX(${health / 100})`, backgroundColor: tone }} />
-        </div>
+        <HealthBar health={healthOf(s)} className="mt-1.5" />
       </div>
     )
   }
@@ -324,7 +296,7 @@ function Marks({ marks }: { marks: readonly ExamineMark[] }) {
 function Section({ label, aside, children }: { label: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-3.5">
-      <div className={cn(hairline, "mb-3")} />
+      <BrassRule gem={false} className="mb-3" />
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className={eyebrow}>{label}</h3>
         {aside}
@@ -382,33 +354,13 @@ export function ExamineCard({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      {/* A brass line along the top edge, as a plate is set in its frame. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-0 h-px bg-[linear-gradient(90deg,transparent,#e3b67c_30%,#e3b67c_70%,transparent)] opacity-70" />
-      {onClose && (
-        <Button
-          variant="plain"
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-0 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
-        >
-          <XIcon aria-hidden="true" className="size-4" />
-        </Button>
-      )}
+      {onClose && <PanelClose label="Close" onClick={onClose} />}
       {/* Another creature's plate takes this one's place. */}
       <Swap id={info.id}>
         <span className="sr-only">{speech}.</span>
         <header className="flex gap-3.5">
           <div className="relative shrink-0 self-start">
-            <div className="h-[84px] w-[66px] border bg-background p-[2px] shadow-[0_0_0_2px_#1c1410,0_4px_14px_#0008]" style={{ borderColor: info.npc ? "#8a4a3ab3" : BRASS }}>
-              {info.portrait ? (
-                <img src={info.portrait} alt="" className={cn("block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]", info.standing?.kind === "dead" && "grayscale")} />
-              ) : (
-                <span aria-hidden="true" className="grid h-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#2a2018,#0b0806)] font-display text-xl text-accent">
-                  {initials(info.name)}
-                </span>
-              )}
-            </div>
+            <Portrait src={info.portrait} name={info.name} foe={info.npc} dead={info.standing?.kind === "dead"} className="h-[84px] w-[66px]" initialsClass="text-xl" />
             {info.armorClass !== undefined && (
               <Tip label={`Armor Class ${info.armorClass}${info.armorFrom ? ` · ${info.armorFrom}` : ""}`}>
                 <span tabIndex={0} aria-label={`Armor Class ${info.armorClass}`} className="absolute -bottom-2.5 -left-2.5 outline-none">

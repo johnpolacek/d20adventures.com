@@ -114,10 +114,10 @@ export function StageHotspots({
 
   const pillClasses = (isHovered: boolean, showPrompt: boolean) =>
     cn(
-      "inline-flex flex-col items-start border bg-panel/95 font-serif text-foreground/95 shadow-[0_4px_14px_#0009] transition-[border-color,background-color,scale] duration-150",
-      showPrompt ? "max-w-[240px] gap-0.5 rounded-xl text-left" : "rounded-full",
+      "inline-flex flex-col items-start rounded-hud border bg-panel/95 font-serif text-foreground/95 shadow-[0_0_0_2px_#1c1410b3,0_4px_14px_#0009] transition-[border-color,background-color,scale] duration-150",
+      showPrompt && "max-w-[240px] gap-0.5 text-left",
       compact ? (showPrompt ? "px-2.5 py-1.5 text-2xs" : "px-2.5 py-0.5 text-2xs") : showPrompt ? "px-3 py-1.5 text-xs" : "px-3 py-1 text-xs",
-      isHovered ? "border-accent/45 bg-panel/92" : "border-accent/25 hover:border-accent/55 hover:bg-panel/92"
+      isHovered ? "border-accent/70" : "border-brass/45 hover:border-accent/70"
     )
 
   const pillContent = (item: StageLabelItem, showPrompt: boolean) => (
@@ -126,7 +126,7 @@ export function StageHotspots({
         <LabelIcon kind={item.kind} />
         <span>{item.label}</span>
       </span>
-      {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-[10px]" : "text-[11px]")}>{item.prompt}</span>}
+      {showPrompt && <span className={cn("whitespace-normal font-sans leading-snug text-muted-foreground", compact ? "text-4xs" : "text-3xs")}>{item.prompt}</span>}
     </>
   )
 

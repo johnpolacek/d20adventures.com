@@ -13,7 +13,7 @@ import { useSheetViews } from "@d20/ui/adventure/use-sheet-view"
 import { useTactics } from "@d20/ui/adventure/use-tactics"
 import { Button } from "@d20/ui/button"
 import { ActionDock } from "@d20/ui/stage/action-dock"
-import { StageHud, useCompact } from "@d20/ui/stage/hud"
+import { dock as dockBar, StageHud, useCompact } from "@d20/ui/stage/hud"
 import type { CardCharacter } from "@d20/ui/stage/prompt-card"
 import { standingOf } from "@d20/ui/stage/standing"
 import { TurnStrip } from "@d20/ui/stage/tactics"
@@ -287,7 +287,7 @@ export function CombatLab({ view, cast, params }: { view: FloorView; cast: Fight
       />
 
       {/* The game's action dock, as it is. */}
-      <section ref={dock} className={cn("stage-grain absolute inset-x-0 z-raised border-y border-roll-critical/30 bg-panel/95 shadow-float", compact ? "bottom-11" : "bottom-14")}>
+      <section ref={dock} className={cn(dockBar, "absolute inset-x-0 z-raised", compact ? "bottom-11" : "bottom-14")}>
         <ActionDock
           key={hero.id + sceneId}
           mode={{ kind: "hold", prompt: `What does ${first(hero.name)} do?`, recent, suggestions }}

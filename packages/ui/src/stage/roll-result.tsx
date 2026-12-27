@@ -25,6 +25,7 @@ import { D20Solid } from "./d20"
 import { AutoRollFill, useAutoRoll } from "./auto-roll"
 import { rattle, verdict as sound, type Verdict } from "../sound/dice"
 import { criticalMoment } from "../sound/moments"
+import { Portrait } from "./frame"
 import { eyebrow, useShort } from "./hud"
 import { QUICK, ROLL_AT, type RollPace } from "./roll-pace"
 import type { RollPhase } from "./roll-phase"
@@ -217,9 +218,7 @@ export function RollResult({
   const heading = (
     <>
       <div className={cn("flex items-center gap-2", row ? eyebrow : "justify-center font-serif text-sm leading-[1.4] text-foreground")}>
-        {roll.portrait && (
-          <img src={roll.portrait} alt="" className="h-6 w-6 shrink-0 rounded-full border border-accent/60 object-cover object-top" />
-        )}
+        {roll.portrait && <Portrait src={roll.portrait} name={first} className="h-7 w-6" initialsClass="text-4xs" />}
         <span className={cn("line-clamp-2", row && "leading-[1.5]")}>{rollHeading(roll, first)}</span>
       </div>
       {roll.mode && (

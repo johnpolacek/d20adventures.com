@@ -11,6 +11,7 @@ import { Presence, Swap } from "../presence"
 import { Ornament } from "../typography/ornament"
 import { dropCapSmall } from "../typography/styles"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
+import { PanelClose } from "./frame"
 import { eyebrow, Pill, panel, useJoined } from "./hud"
 import { LoreBook } from "./lore-book"
 import { QuestJournalView } from "./quest-journal"
@@ -199,7 +200,7 @@ function Story({ turns, scroller }: { turns: JournalTurn[]; scroller: RefObject<
         const late = joined(scene[0].number)
         return (
           <section key={scene[0].number} className={cn("mb-6", (late || at < 8) && "enter-rise")} style={late ? undefined : staggered(at)}>
-            <h3 className="text-center font-display text-base text-[#f3d6a6]">{scene[0].title}</h3>
+            <h3 className="text-center font-display text-base text-brass-pale">{scene[0].title}</h3>
             <Ornament className="mt-1 mb-3 scale-75" />
             {scene.map((t, n) => (
               <article key={t.number}>
@@ -249,7 +250,7 @@ function Chat({ chat, scroller }: { chat: ChatLine[]; scroller: RefObject<HTMLDi
   }, [chat.length, scroller])
   return chat.map((m, i) => (
     <p key={i} className={cn("mb-2 text-2xs leading-relaxed", joined(i) && "enter-rise")}>
-      <span className="font-serif text-[#f3d6a6]">{m.from}</span> <span className="text-soft-foreground">{m.text}</span>
+      <span className="font-serif text-brass-pale">{m.from}</span> <span className="text-soft-foreground">{m.text}</span>
     </p>
   ))
 }
@@ -320,14 +321,15 @@ export function Journal({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <div className="relative shrink-0 border-b border-foreground/20">
+      <PanelClose label="Close the journal" onClick={onClose} />
+      <div className="relative shrink-0 border-b border-brass/25">
         {/* The folio's own title, in the room the drawer opens out to on its left. */}
         <Presence show={folio} motion="fade" asChild>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-6 flex items-center pt-4 pb-3.5 font-display text-sm tracking-wide whitespace-nowrap text-[#f3d6a6]/85">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-6 flex items-center pt-4 pb-3.5 font-display text-sm tracking-wide whitespace-nowrap text-brass-pale/85">
             Lore of the Realm
           </span>
         </Presence>
-        <div className={cn("flex items-center justify-between px-5 pt-4 pb-2", column)}>
+        <div className={cn("flex items-center px-5 pt-4 pb-2", column)}>
           <div className={cn("flex", compact ? "gap-3.5" : "gap-4")}>
             {tabs.map((t) => {
               const fresh = (t === "quests" || t === "lore") && Boolean(unread?.[t]) && tab !== t
@@ -350,9 +352,6 @@ export function Journal({
               )
             })}
           </div>
-          <Button variant="plain" type="button" onClick={onClose} aria-label="Close the journal" className="relative text-xl leading-none after:absolute after:-inset-3 after:content-[''] text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90">
-            ×
-          </Button>
         </div>
       </div>
       <Swap id={tab} className="flex min-h-0 flex-1 flex-col">

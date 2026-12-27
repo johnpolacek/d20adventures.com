@@ -18,7 +18,8 @@ import { AutoRollFill, ButtonFill, useAutoRoll } from "./auto-roll"
 import { alwaysMisses, AUTO_KEEP_WAIT, bardicAfterMiss, cardAsk, cardRollTitle, cardShown, throwAgain, throwDice } from "./card-roll"
 import { D20Solid } from "./d20"
 import { rattle } from "../sound/dice"
-import { Chevron, eyebrow, Pill } from "./hud"
+import { Portrait } from "./frame"
+import { Chevron, dock, eyebrow, panel, Pill } from "./hud"
 import type { RollPace } from "./roll-pace"
 import { contestReducer, initialContestPhase, type SingleDieState } from "./roll-phase"
 import { RollResult } from "./roll-result"
@@ -195,9 +196,11 @@ function GmMusing({ note }: { note?: string }) {
   )
 }
 
-// The card's look: dark glass with a warm glow at the top, where the hero's portrait sits.
-const candlelit =
-  "stage-grain rounded-xl border border-accent/20 bg-panel/[.97] shadow-[0_30px_60px_#000a,inset_0_1px_0_color-mix(in_srgb,var(--color-accent)_20%,transparent)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[radial-gradient(ellipse_60%_45%_at_50%_0,color-mix(in_srgb,var(--color-accent)_15%,transparent),transparent_70%)]"
+// The card's look: the stage's frame with a warm glow at the top, where the hero's portrait sits.
+const candlelit = cn(
+  panel,
+  "bg-panel/[.97] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(ellipse_60%_45%_at_50%_0,color-mix(in_srgb,var(--color-accent)_12%,transparent),transparent_70%)]"
+)
 // A d20 in the stage's colours: a real 3D die with its numbers on its faces, which turns slowly until it is thrown,
 // then tumbles and comes to rest on its roll; it lands on `land` when given and reports the natural roll. The GM's die
 // rolls itself.
@@ -570,7 +573,7 @@ function ContestRoll({
   const side = (name: string, skill: string, detail: string) => (
     <>
       <div className="text-4xs tracking-label text-accent uppercase">{name}</div>
-      <div className={cn("font-display text-[#f3d6a6]", compact ? "text-base" : "mt-0.5 text-xl")}>{skill}</div>
+      <div className={cn("font-display text-brass-pale", compact ? "text-base" : "mt-0.5 text-xl")}>{skill}</div>
       <div className="mb-2.5 text-4xs tracking-wide text-muted-foreground uppercase">{detail}</div>
     </>
   )
@@ -697,7 +700,7 @@ export function PromptCard({
       className={cn(
         "absolute z-raised",
         mode.kind === "hold"
-          ? cn("stage-grain inset-x-0 border-y border-roll-critical/30 bg-panel/95 shadow-float", compact ? "bottom-11" : "bottom-14")
+          ? cn(dock, "inset-x-0", compact ? "bottom-11" : "bottom-14")
           : cn(candlelit, "left-1/2 -translate-x-1/2 text-center", compact ? "bottom-[50px] w-[min(430px,calc(100%-24px))] px-3 py-2" : "bottom-[118px] w-[min(520px,calc(100%-40px))] px-6 pt-4 pb-4"),
         entrance("enter-rise", className)
       )}
@@ -734,11 +737,7 @@ export function PromptCard({
       )}
       {mode.kind === "thinking" && mode.who && (
         <div className="flex items-center justify-center gap-3 py-1 text-left">
-          {mode.who.portrait && (
-            <div className={cn("shrink-0 border border-accent bg-background p-[2px] shadow-[inset_0_0_0_1px_#000a,0_2px_8px_#0006]", compact ? "h-9 w-8" : "h-14 w-12")}>
-              <img src={mode.who.portrait} alt="" className="block h-full w-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />
-            </div>
-          )}
+          {mode.who.portrait && <Portrait src={mode.who.portrait} name={mode.who.name} lit className={compact ? "h-9 w-8" : "h-14 w-12"} />}
           <div className="min-w-0">
             <div className={cn(eyebrow, "animate-pulse")}>{mode.who.name}&apos;s turn</div>
             {mode.note && <div className="mt-1 font-serif text-xs text-soft-foreground italic">{mode.note}</div>}
@@ -748,7 +747,7 @@ export function PromptCard({
       {mode.kind === "done" && (
         <>
           <div className={eyebrow}>Encounter complete</div>
-          <div className={cn("font-display text-[#f3d6a6]", compact ? "text-lg" : "mt-1 text-xl")}>{mode.next}</div>
+          <div className={cn("font-display text-brass-pale", compact ? "text-lg" : "mt-1 text-xl")}>{mode.next}</div>
         </>
       )}
     </section>

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { Button } from "../button"
 import { Compass, RotateCcw, Shield, Sparkles, Swords, Users, X } from "../pen-icons"
 import { cn, type MotionProps } from "../utils"
+import { PanelClose } from "./frame"
 import { Chevron, eyebrow, Pill, panel } from "./hud"
 
 export type SummonOffer = {
@@ -138,11 +139,12 @@ export function SummonCommandBar({
     <section
       role="region"
       aria-label={`Command ${options.summonName}`}
-      className={cn(panel, "border-accent/40 text-left", compact ? "px-3 py-2" : "px-4 py-3", className)}
+      className={cn(panel, "relative text-left", compact ? "px-3 py-2" : "px-4 py-3", className)}
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <div className="flex items-center gap-2">
+      {onClose && <PanelClose label={`Close ${options.summonName} controls`} disabled={disabled} onClick={onClose} />}
+      <div className={cn("flex items-center gap-2", onClose && "pr-6")}>
         <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -158,11 +160,6 @@ export function SummonCommandBar({
         <span className={cn("shrink-0 font-mono font-semibold tabular-nums text-foreground/90", compact ? "text-2xs" : "text-xs")}>
           {hp.current}/{hp.maximum} HP
         </span>
-        {onClose && (
-          <Button variant="plain" size="xs" aria-label={`Close ${options.summonName} controls`} disabled={disabled} className="p-1 text-muted-foreground hover:text-foreground" onClick={onClose}>
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
-        )}
       </div>
 
       {options.dismissed ? (

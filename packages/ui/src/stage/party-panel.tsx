@@ -5,8 +5,9 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
 import { type ComponentProps, useState } from "react"
 import { Button } from "../button"
 import { Input } from "../input"
-import { ChevronRight, PackageIcon, Pencil, UsersIcon, XIcon } from "../pen-icons"
+import { ChevronRight, PackageIcon, Pencil, UsersIcon } from "../pen-icons"
 import { cn, entrance, type MotionProps } from "../utils"
+import { ArmorBadge, HealthBar, healthOf, PanelClose, Portrait, TurnDie } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 import { PartyPackContents } from "./party-pack"
 import type { CardCharacter } from "./prompt-card"
@@ -79,14 +80,17 @@ function PartyName({ name, onName }: NameProps) {
   )
 }
 
-const tabStyle = "flex flex-1 items-center justify-center gap-2 border-b-2 border-transparent py-2 text-sm font-semibold text-muted-foreground hover:text-foreground data-selected:border-accent data-selected:text-accent"
+const tabStyle =
+  "-mb-px flex flex-1 items-center justify-center gap-2 border-b border-transparent py-2 font-display text-sm tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent data-selected:border-accent data-selected:bg-linear-to-t data-selected:from-brass/12 data-selected:to-transparent data-selected:text-accent"
 
 export function PartyPanel({
-  name, onName, tab, onTab, party, onSheet, onClose, compact, className, style, onAnimationEnd, ...pack
+  name, onName, tab, onTab, party, turnId = null, onSheet, onClose, compact, className, style, onAnimationEnd, ...pack
 }: MotionProps & NameProps & ComponentProps<typeof PartyPackContents> & {
   tab: "party" | "pack"
   onTab: (tab: "party" | "pack") => void
   party: readonly (CardCharacter & { level?: number })[]
+  // Whose turn the game is on, lit here as in the turn order.
+  turnId?: string | null
   onSheet: (id: string) => void
   onClose: () => void
   compact?: boolean
@@ -103,30 +107,57 @@ export function PartyPanel({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      <Button variant="plain" onClick={onClose} aria-label="Close party" className="absolute top-1 right-1 grid size-8 place-items-center text-muted-foreground hover:text-foreground">
-        <XIcon aria-hidden="true" className="size-4" />
-      </Button>
+      <PanelClose label="Close party" onClick={onClose} />
       <div className={eyebrow}>Party</div>
       <PartyName name={name} onName={onName} />
       <Tabs value={tab} onValueChange={(value) => onTab(value === "pack" ? "pack" : "party")}>
-        <TabsList aria-label="Party" className="mb-2 flex border-b border-foreground/20">
+        <TabsList aria-label="Party" className="mb-2 flex border-b border-brass/30">
           <TabsTab value="party" className={tabStyle}><UsersIcon aria-hidden="true" className="size-4" />Heroes</TabsTab>
           <TabsTab value="pack" className={tabStyle}><PackageIcon aria-hidden="true" className="size-4" />Inventory</TabsTab>
         </TabsList>
-        <TabsPanel value="party" className="divide-y divide-foreground/15">
-          {party.map(({ id, name, portrait, role, level, standing }) => (
-            <Button key={id} variant="plain" onClick={() => onSheet(id)} className="group flex w-full items-center gap-3 py-3 text-left hover:bg-foreground/5">
-              <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-accent/50 bg-black/40 font-display text-lg text-accent">
-                {portrait ? <img src={portrait} alt="" className="size-full object-cover object-top" /> : name[0]}
-              </span>
-              <span className="min-w-0 grow [overflow-wrap:anywhere]">
-                <span className="block font-display text-base leading-tight group-hover:text-accent">{name}</span>
-                <span className="block text-xs text-muted-foreground">{level && `Level ${level} · `}{role}</span>
-                {standing && <span className="block text-xs tabular-nums text-accent">{standing.kind === "hero" ? `${hitPointsShort(standing)} HP` : standingWords(standing)}</span>}
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover:text-accent" />
-            </Button>
-          ))}
+        <TabsPanel value="party" className="divide-y divide-brass/15">
+          {party.map(({ id, name, portrait, role, level, standing }) => {
+            const turn = id === turnId
+            return (
+              <Button
+                key={id}
+                variant="plain"
+                onClick={() => onSheet(id)}
+                className="group flex w-full items-center gap-3.5 py-3 pl-2 text-left transition-colors duration-150 hover:bg-brass/[.06] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+              >
+                {/* The same frame, shield, bar and turn mark as the turn order's (./turn-order). */}
+                <span className="relative shrink-0">
+                  <Portrait src={portrait} name={name} lit={turn} dead={standing?.kind === "dead"} className="h-[62px] w-[50px]" />
+                  {turn && (
+                    <span className="pointer-events-none absolute -top-2.5 left-1/2 z-10 -translate-x-1/2">
+                      <TurnDie className="size-5" />
+                    </span>
+                  )}
+                  {standing?.kind === "hero" && (
+                    <span aria-hidden="true" className="absolute -top-1.5 -left-2 z-10">
+                      <ArmorBadge value={standing.armorClass} small />
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 grow [overflow-wrap:anywhere]">
+                  <span className={cn("block font-display text-base leading-tight transition-colors duration-150 group-hover:text-accent", turn && "text-accent")}>
+                    {name}
+                    {turn && <span className="sr-only">, their turn</span>}
+                  </span>
+                  <span className="block font-sans text-2xs text-muted-foreground">{level && `Level ${level} · `}{role}</span>
+                  {standing?.kind === "hero" ? (
+                    <span className="mt-1.5 flex items-center gap-2.5">
+                      <HealthBar health={healthOf(standing)} />
+                      <span className="min-w-[54px] shrink-0 text-right font-sans text-3xs tabular-nums text-accent-soft">{hitPointsShort(standing)} HP</span>
+                    </span>
+                  ) : (
+                    standing && <span className="mt-1 block font-sans text-2xs text-roll-failure">{standingWords(standing)}</span>
+                  )}
+                </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-brass/70 transition-colors duration-150 group-hover:text-accent" />
+              </Button>
+            )
+          })}
         </TabsPanel>
         <TabsPanel value="pack" className="py-2"><PartyPackContents {...pack} /></TabsPanel>
       </Tabs>

@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from "react"
 import { Button } from "@d20/ui/button"
 import { Input } from "@d20/ui/input"
+import { Portrait } from "@d20/ui/stage/frame"
 import { Pill, eyebrow, panel } from "@d20/ui/stage/hud"
 import { Tip } from "@d20/ui/tooltip"
 import { cn } from "@d20/ui/utils"
@@ -96,13 +97,13 @@ export function ListenBanner({
       aria-live="polite"
       className={cn(
         panel,
-        "enter-drop pointer-events-auto absolute left-1/2 z-raised flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2.5 rounded-full border-accent/40",
+        "enter-drop pointer-events-auto absolute left-1/2 z-raised flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2.5",
         compact ? "top-2 px-2.5 py-1" : "top-6 px-3.5 py-1.5"
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
         <EarIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
-        {speakerPortrait && <img src={speakerPortrait} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover object-top [filter:sepia(.2)_saturate(.88)]" />}
+        {speakerPortrait && <Portrait src={speakerPortrait} name={speakerName} className="h-6 w-5" initialsClass="text-4xs" />}
         <span className={cn("truncate font-serif text-foreground", compact ? "text-2xs" : "text-xs")}>
           Listening to <span className="text-accent">{speakerFirst}</span>
           {target ? <span className="text-muted-foreground"> · {target.label}</span> : null}

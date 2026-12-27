@@ -11,11 +11,11 @@ import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetBreakdown, SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import { useState } from "react"
-import { CoinsIcon, PackageIcon, StoreIcon, XIcon } from "../pen-icons"
-import { Button } from "../button"
+import { CoinsIcon, PackageIcon, StoreIcon } from "../pen-icons"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, formatStatParts, onBrokenImage, type MotionProps } from "../utils"
+import { PanelClose } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
@@ -99,16 +99,7 @@ export function CharacterCard({
       style={style}
       onAnimationEnd={onAnimationEnd}
     >
-      {/* Centered in the corner, as far from the top as from the right. */}
-      <Button
-        variant="plain"
-        type="button"
-        onClick={onClose}
-        aria-label="Close card"
-        className="absolute top-0 right-0 z-10 grid size-6 place-items-center text-muted-foreground transition-[color,scale] duration-150 ease-snap hover:text-foreground active:scale-90"
-      >
-        <XIcon aria-hidden="true" className="size-4" />
-      </Button>
+      <PanelClose label="Close card" onClick={onClose} />
       {/* Another character's card takes this one's place. */}
       <Swap id={info.id}>
         {info.portrait && !portraitFailed && (
@@ -117,7 +108,7 @@ export function CharacterCard({
             src={info.portrait}
             alt=""
             onError={() => info.portrait && setFailedPortrait(info.portrait)}
-            className="-mt-1 mb-3 block h-[132px] w-full border border-primary/50 object-cover object-[50%_15%] [filter:sepia(.2)_saturate(.88)]"
+            className="mt-1 mb-3 block h-[132px] w-full border border-brass/60 object-cover shadow-[0_0_0_2px_var(--color-umber),0_4px_14px_#0008] object-[50%_15%] [filter:sepia(.2)_saturate(.88)]"
           />
         )}
         <div className={cn(eyebrow, "[overflow-wrap:anywhere]")}>{info.role}</div>

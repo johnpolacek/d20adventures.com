@@ -1,6 +1,9 @@
 import { type ClassValue, clsx } from "clsx"
 import type { AnimationEvent, CSSProperties } from "react"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
+
+// `rounded-hud` is our own radius (components/theme.css). Untold, the merge keeps it beside the one it replaces.
+const twMerge = extendTailwindMerge({ extend: { theme: { radius: ["hud"] } } })
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

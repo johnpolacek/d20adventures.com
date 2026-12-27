@@ -28,7 +28,18 @@ Pick the surface that matches what the page is doing. Never mix their palettes o
   - Monospace / dice / technical values: `--font-mono` (`Syne Mono`, monospace)
 - **Type scale (`components/theme.css`):** Both the site and desktop app use an `18px` root. Use only the defined scale (`4xs` = `10px` floor through `9xl`). Nothing may be set smaller than `10px`.
 - **Letter spacing:** Use only the four tokens: `--tracking-tight` (`-0.02em`, large display), `--tracking-normal` (`0em`), `--tracking-wide` (`0.06em`, buttons and small display), and `--tracking-label` (`0.16em`, small uppercase eyebrows/labels).
-- **Color semantics (Stage & Game):** Purple is the brand (`primary`), blue is what you press (`action`), gold is highlight/emphasis (`accent`).
+- **Color semantics (Stage & Game):** Purple is the brand and the chosen one of a set (`primary`), blue is what you press (`action`), gold is whoever or whatever is lit (`accent`), brass is every frame line (`brass`), and iron red frames a foe (`foe`).
+
+---
+
+## The Stage Frame
+
+Every overlay on the stage is one kit. Build from it and do not restyle a border, a portrait or a close button by hand. `/ui` shows it under Stage Chrome.
+
+- **Surfaces (`@d20/ui/stage/hud`):** `panel` for a card, drawer or modal: black paper, brass hairline, a gem at each corner. `dock` for a bar across the stage. `seal` for a round button. A panel brings its own shadow, so add no `shadow-*` to it.
+- **Parts (`@d20/ui/stage/frame`):** `Portrait` (`lit` for whose turn it is, `foe`, `dead`), `HealthBar`, `ArmorBadge`, `TurnDie`, `BrassRule` and `PanelClose`. A face on the stage is an upright `Portrait`, never a circle.
+- **Lines:** `border-brass` at 25% to 60%, `brass-rule` for a line that tapers at both ends and `brass-rule-start` for one that leaves a heading. `text-brass-pale` is a name set in the frame, and `umber` is the dark seat under brass.
+- **Room:** The frame is all background and shadow. It adds no element, moves nothing on hover, and leaves the middle of the picture clear.
 
 ---
 

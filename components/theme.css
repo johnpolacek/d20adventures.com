@@ -91,6 +91,13 @@
   --color-panel: #000000;
   --color-soft-foreground: #d9d9de;
 
+  /* The stage's frame: brass for its lines, the pale brass of a name set in it, the umber it is seated in, and the iron
+     red that takes the brass's place round a foe. Gold (accent) is for what is lit: whose turn it is, what is chosen. */
+  --color-brass: #e3b67c;
+  --color-brass-pale: #f3d6a6;
+  --color-umber: #1c1410;
+  --color-foe: #a05644;
+
   /* A roll's outcome, in the HUD, the journal and the turn list. packages/ui/src/stage/roll-tones.ts holds the same
      values for styles that add alpha to them. */
   --color-roll-success: #b7d38a;
@@ -477,6 +484,69 @@
   background-image: var(--tex-black-paper, url("/images/app/backgrounds/black-paper.png"));
   background-size: 260px;
 }
+/* The stage's frame. Its corner is a small gem with a brass line leaving it along each side, turned four ways. An SVG
+   in an address cannot read a token, so brass and umber are written out in it. */
+:root {
+  --frame-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M8.5 4.5H15M4.5 8.5V15' opacity='.75'/%3E%3Cpath d='M15 4.5H24M4.5 15V24' opacity='.3'/%3E%3Cpath d='M4.5 1.8 7.2 4.5 4.5 7.2 1.8 4.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M15.5 4.5H9M19.5 8.5V15' opacity='.75'/%3E%3Cpath d='M9 4.5H0M19.5 15V24' opacity='.3'/%3E%3Cpath d='M19.5 1.8 22.2 4.5 19.5 7.2 16.8 4.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M8.5 19.5H15M4.5 15.5V9' opacity='.75'/%3E%3Cpath d='M15 19.5H24M4.5 9V0' opacity='.3'/%3E%3Cpath d='M4.5 16.8 7.2 19.5 4.5 22.2 1.8 19.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M15.5 19.5H9M19.5 15.5V9' opacity='.75'/%3E%3Cpath d='M9 19.5H0M19.5 9V0' opacity='.3'/%3E%3Cpath d='M19.5 16.8 22.2 19.5 19.5 22.2 16.8 19.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+}
+/* A framed panel: black paper lit from above and darkening to its edges, with the gem and lines at each corner. It is
+   all background, so it adds no element, takes no room and stays put while the panel scrolls. */
+@utility stage-frame {
+  --frame-corner: 24px;
+  background-image:
+    var(--frame-tl), var(--frame-tr), var(--frame-bl), var(--frame-br),
+    radial-gradient(ellipse 70% 120px at 50% 0, rgb(227 182 124 / 0.1), transparent),
+    radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.42)),
+    var(--tex-black-paper, url("/images/app/backgrounds/black-paper.png"));
+  background-position: left top, right top, left bottom, right bottom, center, center, left top;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: var(--frame-corner) var(--frame-corner), var(--frame-corner) var(--frame-corner), var(--frame-corner) var(--frame-corner), var(--frame-corner) var(--frame-corner), auto, auto, 260px;
+  box-shadow:
+    0 20px 50px #0006,
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(243 214 166 / 0.16),
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    inset 0 0 60px #0000004d;
+  @media (max-height: 520px) {
+    --frame-corner: 16px;
+  }
+}
+/* A framed portrait. The line round it is brass, a foe's iron red, or gold for whoever is lit (`--portrait-line`), and
+   the same colour makes a small bracket in each corner. The picture sinks into the frame at its foot. */
+@utility stage-portrait {
+  --portrait-line: rgb(227 182 124 / 0.62);
+  border-color: var(--portrait-line);
+  box-shadow: 0 0 0 2px var(--color-umber), 0 4px 14px #0008;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--portrait-line) 0 0) left top / 3px 3px no-repeat,
+      linear-gradient(var(--portrait-line) 0 0) right top / 3px 3px no-repeat,
+      linear-gradient(var(--portrait-line) 0 0) left bottom / 3px 3px no-repeat,
+      linear-gradient(var(--portrait-line) 0 0) right bottom / 3px 3px no-repeat;
+    box-shadow: inset 0 0 0 1px rgb(243 214 166 / 0.1), inset 0 0 12px rgb(28 20 16 / 0.75);
+  }
+  &[data-foe] {
+    --portrait-line: var(--color-foe);
+  }
+  &[data-lit] {
+    --portrait-line: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-umber), 0 0 18px rgb(252 211 77 / 0.34);
+  }
+}
+/* A brass hairline that tapers away: at both ends, or only at its far one. */
+@utility brass-rule {
+  background-image: linear-gradient(90deg, transparent, var(--color-brass) 30%, var(--color-brass) 70%, transparent);
+}
+@utility brass-rule-start {
+  background-image: linear-gradient(90deg, var(--color-brass), transparent);
+}
 /* The stage's edges, reddened while a hero the player plays is low or dying (StageHud's `danger`). It breathes slowly,
    and holds still with reduced motion. After Brushwild (kevintngo/procedural-rpg, MIT). */
 @utility stage-danger {
@@ -559,7 +629,11 @@
 }
 @utility stage-navy {
   background-color: rgb(23 37 84 / 0.7);
-  box-shadow: 0 2px 8px #00000066;
+  background-image: radial-gradient(ellipse at 50% 0, rgb(147 197 253 / 0.16), transparent 65%), radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / 0.42));
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.5),
+    0 2px 8px #00000066,
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
   @media (hover: hover) and (pointer: fine) {
     &:hover:not(:disabled) {
       background-color: rgb(23 37 84 / 0.9);

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react"
 import { Button } from "../button"
 import { Swap } from "../presence"
 import { cn, type MotionProps } from "../utils"
+import { Portrait } from "./frame"
 import { Chevron, eyebrow, Pill, panel } from "./hud"
 import { ORDERS, type Order, type OrderRow, REACTION_WAIT_MS, type ReactionId, reactionName } from "./reaction-view"
 
@@ -103,14 +104,12 @@ export function ReactionCard({
         <section
           role="alertdialog"
           aria-label={`${reactionName(reaction)} for ${hero}`}
-          className={cn(panel, "border-primary/50 text-left", compact ? "px-3 py-2" : "px-5 pt-4 pb-4", className)}
+          className={cn(panel, "text-left", compact ? "px-3 py-2" : "px-5 pt-4 pb-4", className)}
           style={style}
           onAnimationEnd={onAnimationEnd}
         >
           <div className="flex items-center gap-2.5">
-            {portrait && (
-              <img src={portrait} alt="" className={cn("shrink-0 rounded-full border border-accent/60 object-cover object-top", compact ? "h-5 w-5" : "h-7 w-7")} />
-            )}
+            {portrait && <Portrait src={portrait} name={hero} className={compact ? "h-6 w-5" : "h-9 w-[30px]"} initialsClass="text-4xs" />}
             <span className={cn(eyebrow, "min-w-0 flex-1 truncate")}>
               {reactionName(reaction)} · {hero.split(" ")[0]}
             </span>
@@ -129,7 +128,7 @@ export function ReactionCard({
           </div>
         </section>
       ) : (
-        <section aria-live="polite" className={cn(panel, "border-primary/50", compact ? "px-3 py-2" : "px-4 py-3", className)} style={style} onAnimationEnd={onAnimationEnd}>
+        <section aria-live="polite" className={cn(panel, compact ? "px-3 py-2" : "px-4 py-3", className)} style={style} onAnimationEnd={onAnimationEnd}>
           <div className="flex items-center gap-3">
             <span className={cn(eyebrow, "min-w-0 flex-1 truncate")}>{`${hero} Is Deciding`}</span>
             {clock}
