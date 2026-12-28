@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 311,
+    "totalEvaluatedItems": 312,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
       "parked": 37,
-      "rejected": 115,
+      "rejected": 116,
       "reference_only": 16
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 44,
+      "3d-rigging-motion": 45,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 34,
       "3d-rendering-vfx-stage": 32,
@@ -3067,6 +3067,52 @@
       "credit": {
         "author": "jtydhr88",
         "handle": null,
+        "discoveredVia": null,
+        "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "conceptual-smooth-rigging",
+      "name": "Conceptual Smooth Rigging",
+      "aliases": [
+        "gokayfem/conceptual-smooth-rigging",
+        "conceptual-smooth-rigging"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "skill",
+      "url": "https://github.com/gokayfem/conceptual-smooth-rigging",
+      "repo": "gokayfem/conceptual-smooth-rigging",
+      "license": "Unlicensed (no LICENSE file; All Rights Reserved by default)",
+      "cost": "$0 (local Blender 5.2+ / Python)",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-27",
+      "lastEvaluated": "2026-12-27",
+      "summary": "AI-agent skill, 18 reference guides, 14 headless Blender 5.2+ Python/bpy audit scripts, and bundled Blender skinning extensions (mantle_skin, stride_skin, seam_tools) for authoring and repairing offline Blender animated performances.",
+      "verdict": "Rejected for D20 Adventures' real-time Three.js/glTF figure pipeline. Its Blender-native corrective skinning extensions (mantle_skin, stride_skin) do not export cleanly to lightweight WebGL2 SkinnedMesh GLBs, and D20 already has glTF-native deformation, pinch, foot-slide, loop-hitch, and penetration QA in asset-library/pipeline/ (legcheck.ts, armcheck.ts, weightcheck.ts, pinch.ts, rig_qa.py). Additionally, the repository has no top-level LICENSE file (All Rights Reserved by default), blocking code porting or skill redistribution unless a permissive license is added. Only relevant as conceptual inspiration if D20 ever builds offline Blender cinematic trailers or writes its own quaternion swing/twist branch-crossing check.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "blender",
+        "rigging",
+        "skinning",
+        "deformation-qa",
+        "agent-skill",
+        "unlicensed"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-27",
+          "sessionId": "6c547403-d840-4433-8493-fec33f55fea2",
+          "title": "Evaluate gokayfem/conceptual-smooth-rigging"
+        }
+      ],
+      "credit": {
+        "author": "Gökay Aydoğan",
+        "handle": "@gokayfem",
         "discoveredVia": null,
         "attribution": null,
         "updateCredit": "not_applicable",
