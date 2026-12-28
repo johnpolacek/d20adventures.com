@@ -34,7 +34,7 @@
       "mid": "#131c28",
       "zenith": "#080d14",
       "gain": 0.4,
-      "clouds": 0.08,
+      "clouds": 0,
       "stars": 0,
       "moon": 0
     },
@@ -43,7 +43,7 @@
       "color": "#1e2632",
       "start": 20
     },
-    "glow": "#ff842c",
+    "glow": "#3a1e12",
     "fill": {
       "color": "#c4def8",
       "intensity": 4.0,
@@ -80,6 +80,16 @@
       "map": "/stage/textures/forge-cavern-pano.webp",
       "arc": 185,
       "yaw": -16,
+      "radius": 62,
+      "bottom": -24,
+      "top": 26,
+      "gain": 1.05,
+      "haze": 0.06
+    },
+    {
+      "map": "/stage/textures/forge-cavern-pano.webp",
+      "arc": 185,
+      "yaw": 164,
       "radius": 62,
       "bottom": -24,
       "top": 26,

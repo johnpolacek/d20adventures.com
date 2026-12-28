@@ -1766,6 +1766,16 @@ export const KORDAVOS_EARLIER: Record<string, Look> = withCrowds<Look>(
 export const LOOKS: Record<string, Look> = withCrowds<Look>({
   ...PREVIOUS_LOOKS,
   ...OPUS_KORDAVOS,
+  // The combat demo's arena. It is built and lit in its own set, so its look adds the figures and little else: without
+  // one, the nine who fight there stood as cards.
+  "realm-of-myr/iron-forge-span": {
+    play: true,
+    params: { paint: "0", isobox: "-10,-27,10,10", isowhole: "1", isohaze: "1", isofill: "0.4", figenv: "0.25", figrim: "ffb27a,0.25" },
+    // The Covenant's black and the dead's old bronze, which their models hold paler than they were painted.
+    tint: { "covenant-assassin": "#6f6a68", "covenant-cultist": "#6a6668", "covenant-cultist-2": "#6a6668", "ancient-undead": "#b09c86", "ancient-undead-2": "#b09c86" },
+    rim: { "covenant-assassin": 0.4, "covenant-cultist": 0.4, "covenant-cultist-2": 0.4 },
+    shots: { wide: { iso: "-33,27,18,52", isoat: "0,-1,0.8" } },
+  },
 })
 
 // The lab's switches for a set's look and one of its shots, under whatever the address gave.
