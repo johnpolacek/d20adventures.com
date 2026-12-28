@@ -1420,8 +1420,9 @@ function HoverRingDemo() {
   )
 }
 
-// Which tab each tile is under. A popup opens over either look, so it is shared. Everything else is the game's.
-const SHARED = new Set(["Icons", "Icon Set", "Faces","Dialog", "Alert Dialog", "Hover Card", "Toast", "Tooltip", "Menu"])
+// Which tab each tile is under. Icons has its own tab, popups and faces are shared, and everything else is the game's.
+const ICONS = new Set(["Icons", "Icon Set"])
+const SHARED = new Set(["Faces", "Dialog", "Alert Dialog", "Hover Card", "Toast", "Tooltip", "Menu"])
 
 const tiles: Tile[] = [
   { name: "Icons", full: true, demo: <IconsDemo /> },
@@ -1740,11 +1741,12 @@ const tiles: Tile[] = [
   },
 ]
 
-type Look = "game" | "ledger" | "shared"
+type Look = "game" | "ledger" | "shared" | "icons"
 const LOOKS: { look: Look; name: string; note: string }[] = [
   { look: "game", name: "Game", note: "The dark stage: play, the desktop app, and every screen that is played." },
   { look: "ledger", name: "Ledger", note: "Parchment, for pages that are read (Updates, About, Terms), used (Admin, the Asset Library), and hung as a board (D20 Bench)." },
   { look: "shared", name: "Shared", note: "Faces and popups that both looks use." },
+  { look: "icons", name: "Icons", note: "App icon, favicon, pen-drawn Lucide icons, and hand-drawn marks." },
 ]
 
 // The tab is kept in the address, as /ui?look=ledger, so a link opens on it.
@@ -1752,7 +1754,7 @@ function useLook(initial: Look): [Look, (look: Look) => void] {
   const [look, setLook] = useState<Look>(initial)
   useEffect(() => {
     const given = new URLSearchParams(window.location.search).get("look")
-    if (given === "ledger" || given === "shared") setLook(given)
+    if (given === "ledger" || given === "shared" || given === "icons") setLook(given)
   }, [])
   const choose = (next: Look) => {
     setLook(next)
@@ -1789,21 +1791,16 @@ function Tiles({ list }: { list: Tile[] }) {
 // tabs hold still as the look changes under them. Only the ink changes.
 function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => void; ledger: boolean }) {
   return (
-    <div className="pt-24">
-      <a
-        href="/ui"
-        className={cn(
-          "mb-3 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-label transition-colors",
-          ledger ? "text-[var(--up-muted)] hover:text-[var(--up-strong)]" : "text-white/55 hover:text-accent-300"
-        )}
+    <header className="pt-24">
+      <h1
+        className={cn("m-0 font-display text-[36px] leading-[44px]", ledger ? "font-normal text-[var(--up-strong)]" : "font-bold text-accent-300")}
+        style={{ margin: 0, fontSize: 36, lineHeight: "44px" }}
       >
-        <PenArrowLeft className="size-3.5" aria-hidden="true" />
-        UI Starter Kit
-      </a>
-      <h1 className={cn("m-0 font-display text-[36px] leading-[44px]", ledger ? "font-normal text-[var(--up-strong)]" : "font-bold text-accent-300")} style={{ margin: 0, fontSize: 36, lineHeight: "44px" }}>
-        D20 / UI
+        D20 UI
       </h1>
-      <p className={cn("mt-2 font-sans text-sm leading-6", ledger ? "text-[var(--up-muted)]" : "text-white/55")}>{LOOKS.find((l) => l.look === look)?.note}</p>
+      <p className={cn("mt-1.5 font-sans text-base leading-6 font-medium", ledger ? "text-[var(--up-strong)]" : "text-white/85")}>
+        Game UI Starter Kit for your AI Agents
+      </p>
       <div role="tablist" aria-label="Look" className={cn("mt-6 flex gap-6 border-b", ledger ? "border-[var(--up-line)]" : "border-white/10")}>
         {LOOKS.map((l) => (
           <button
@@ -1821,14 +1818,15 @@ function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => 
           </button>
         ))}
       </div>
-    </div>
+      <p className={cn("mt-3 font-sans text-sm leading-6", ledger ? "text-[var(--up-muted)]" : "text-white/55")}>{LOOKS.find((l) => l.look === look)?.note}</p>
+    </header>
   )
 }
 
 /**
- * /ui, in three tabs. Game is the dark stage's components. Ledger turns the page itself to parchment, header and all,
+ * /ui, in four tabs. Game is the dark stage's components. Ledger turns the page itself to parchment, header and all,
  * so the header's switch shows it light or dark: a reading page in both looks side by side, then the desk. Shared is
- * what both looks use.
+ * faces and popups that both looks use. Icons holds the app icon, favicon, pen-drawn icons, and hand-drawn marks.
  */
 export function Showcase({ initialLook = "game" }: { initialLook?: Look }) {
   const [look, setLook] = useLook(initialLook)
@@ -1855,10 +1853,17 @@ export function Showcase({ initialLook = "game" }: { initialLook?: Look }) {
     )
   }
 
+  const list =
+    look === "icons"
+      ? tiles.filter((tile) => ICONS.has(tile.name))
+      : look === "shared"
+        ? tiles.filter((tile) => SHARED.has(tile.name))
+        : tiles.filter((tile) => !SHARED.has(tile.name) && !ICONS.has(tile.name))
+
   return (
     <div className="mx-auto max-w-6xl px-4 pb-12">
       <Head look={look} setLook={setLook} ledger={false} />
-      <Tiles list={tiles.filter((tile) => (look === "shared") === SHARED.has(tile.name))} />
+      <Tiles list={list} />
     </div>
   )
 }
