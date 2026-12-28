@@ -25,7 +25,7 @@ test("Opus 5.6's Gates, Harvest Square and clan conflict play together, with the
       assert.equal(libraryLook(key, c.id), c.id)
       assert.equal((await c.load()).look.buildId, c.id)
     }
-    assert.equal(EARLIER_LOOKS[key][0].look, GATE_AND_SQUARE[key])
+    assert.equal(EARLIER_LOOKS[key].find((e) => e.made === "2026-12-21")?.look, GATE_AND_SQUARE[key])
   }
   // No other standalone (non-made) place wears Harvest Fair's own layout.
   assert.deepEqual(Object.keys(LOOKS).filter((key) => LOOKS[key].harvestFair && !LOOKS[key].made).sort(), Object.keys(kept).sort())

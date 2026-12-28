@@ -293,6 +293,10 @@ if (_d20HairMask > 0.01) {
   #pragma unroll_loop_end
   #endif
 
+  // What a hair reflects has been through it, so it takes its colour. White, it greys the head wherever it turns away.
+  vec3 _hThrough = mix(vec3(1.0), min(_hAlb * 2.6, vec3(1.0)), uHairStrands * _d20HairMask);
+  reflectedLight.indirectSpecular *= _hThrough;
+  reflectedLight.directSpecular *= _hThrough;
   reflectedLight.directSpecular += _hSpec * uHairAnisotropy * _d20HairMask;
   reflectedLight.indirectDiffuse += _hRim * uHairRimTransmission * 0.16 * _d20HairMask;
 }`
@@ -336,7 +340,7 @@ export function applyFigureHair(root: THREE.Object3D, opts: HairShaderOptions = 
     hasHair = true
     const mats = Array.isArray(o.material) ? o.material : [o.material]
     for (const mat of mats) {
-      if (!(mat instanceof THREE.MeshStandardMaterial) || patched.has(mat)) continue
+      if (!(mat instanceof THREE.MeshStandardMaterial) || patched.has(mat) || mat.userData.hairShaded) continue
       patched.add(mat)
       const prevCompile = mat.onBeforeCompile
       const prevKey = mat.customProgramCacheKey?.bind(mat)

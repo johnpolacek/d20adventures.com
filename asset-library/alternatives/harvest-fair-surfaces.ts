@@ -515,6 +515,8 @@ const field: Edit[] = [
 `],
   [NORMAL, "normal = normalize((viewMatrix * vec4(fairN.x, fairN.z, fairN.y, 0.0)).xyz);"],
 ]
+// The same earth without its close reading, as it was until December 27.
+const smoothField = field.map(([at, code]): Edit => [at, code.replace("float close1 = 1.0 - smoothstep(7.0, 18.0, fairFar);", "float close1 = 0.0;")])
 // The Mordava in low sun: short chop that lies down with distance, wind lanes across it, and the sun's own path laid in
 // glints from the west. It stands on the stage's water, whose swell and mirror it keeps.
 const river = (way: string, gold = 1): Edit => [GLOW, /* glsl */ `#include <emissivemap_fragment>
@@ -897,6 +899,7 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   carve: { edits: castle("vec3(.490, .400, .295)", 6, 0.8) },
   earth: { edits: field },
   field: { edits: field },
+  smoothField: { edits: smoothField },
   fairPlaster: { edits: plaster, tone: 1 },
   fairTimber: { edits: wood([1.9, 0.75], 1.75, 0.5), tone: 1 },
   door: { edits: wood([0.5, 0.36], 1.25, 0.25, GATE_BOARD), tone: 1 },

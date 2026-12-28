@@ -195,11 +195,26 @@ const shared: Look = {
     matt: true,
   },
 }
+// One iron lamp on the beam over the crate. The dawn comes in cold at the door.
+const cabin = (door: { at: [number, number, number]; intensity: number }) => interiorLighting({
+  fixtures: [{ kind: "overhead", at: [5.2, 2.3, -1.3], target: [5.2, 0, -1.25], color: "#ffd9a8", intensity: 52, distance: 7, angle: 80 }],
+  lights: [{ at: [5.2, 2.05, -1.3], color: WARM, intensity: 5.5, distance: 5.5 }, { ...door, color: "#ffcf9a", distance: 5 }, { at: [5.2, 1.75, -3.1], color: "#ffe0bd", intensity: 7, distance: 3.4 },
+    // Whoever watches the cabin from the thicket, in the blue of the mist.
+    { at: [-1.4, 2.4, -4.9], color: "#8fc4dc", intensity: 9, distance: 5 }],
+  bounce: 0.6,
+})
+// The cabin until December 27: paler, flatter planks, and a lamp that hung at the height of a face.
+export const BERTH_BEFORE: Partial<Look> = {
+  willowBerth: { ...MATERIALS, berthPanel: hewn("#a37e5c", { roughness: 0.66 }) },
+  roomLights: [cabin({ at: [5.2, 1.9, 2.4], intensity: 7 })],
+}
 const lantern = { at: [2.44, 1.55, 4.86] as [number, number, number], color: WARM, intensity: 15, distance: 11 }
 
 export const BERTH_LOOKS: Record<string, Look> = {
   "realm-of-myr/mordava-river-pier": {
     ...shared,
+    // Her own camera stands an arm's length from her.
+    close: ["lyra"],
     // The river's blue edge is for whoever stands in the mist. In the lamplit cabin it drew a line round Lyra, Reinhard and Silas.
     rim: { lyra: 0.22, "npcs-1749163978757": 0.22, "npcs-1749181492795": 0.3 },
     atmosphere: { ...shared.atmosphere, lights: [
@@ -210,14 +225,7 @@ export const BERTH_LOOKS: Record<string, Look> = {
       { at: [0.9, 2.5, -2], color: WARM, intensity: 22, distance: 9.5 },
       { at: [9.6, 2.2, -0.5], color: WARM, intensity: 9, distance: 7 },
     ] as never },
-    // One iron lamp on the beam over the crate. The dawn comes in cold at the door.
-    roomLights: [interiorLighting({
-      fixtures: [{ kind: "overhead", at: [5.2, 2.3, -1.3], target: [5.2, 0, -1.25], color: "#ffd9a8", intensity: 52, distance: 7, angle: 80 }],
-      lights: [{ at: [5.2, 2.05, -1.3], color: WARM, intensity: 5.5, distance: 5.5 }, { at: [5.2, 2.6, 2], color: "#ffcf9a", intensity: 5.5, distance: 5 }, { at: [5.2, 1.75, -3.1], color: "#ffe0bd", intensity: 7, distance: 3.4 },
-        // Whoever watches the cabin from the thicket, in the blue of the mist.
-        { at: [-1.4, 2.4, -4.9], color: "#8fc4dc", intensity: 9, distance: 5 }],
-      bounce: 0.6,
-    })],
+    roomLights: [cabin({ at: [5.2, 2.6, 2], intensity: 5.5 })],
   },
   "realm-of-myr/mordava-river-pier-empty": { ...shared, atmosphere: { ...shared.atmosphere, lights: [lantern] as never } },
 }

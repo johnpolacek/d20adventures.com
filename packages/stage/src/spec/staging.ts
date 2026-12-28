@@ -64,6 +64,7 @@ const castMember = z
         hide: z.array(z.string().max(80)).max(40).optional(),
         pace: num(0.1, 4).optional(),
         ownLight: z.boolean().optional(),
+        plain: z.boolean().optional(),
         turn: num(0, 90).optional(),
       })
       .strict()

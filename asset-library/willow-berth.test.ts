@@ -54,8 +54,8 @@ test("the game plays the willow berth, and the pier before it is kept to compare
     assert.deepEqual([choice.id, choice.label, choice.currentLabel, choice.previousId], ["opus-5.5", "Opus 5.5", "Opus 5.6", "opus-5.6"])
     assert.equal((await choice.load()).look, PIERS[key])
     assert.equal(PIERS[key].buildId, choice.id)
-    assert.equal(EARLIER_LOOKS[key][0].look, PIERS[key])
-    assert.ok(EARLIER_LOOKS[key].every((e) => !e.look.willowBerth && e.look.trees !== LOOKS[key].trees))
+    assert.equal(EARLIER_LOOKS[key].find((e) => e.made === "2026-12-22")?.look, PIERS[key])
+    assert.ok(EARLIER_LOOKS[key].filter((e) => e.made <= "2026-12-22").every((e) => !e.look.willowBerth && e.look.trees !== LOOKS[key].trees))
     assert.deepEqual([undefined, "opus-5.6", "opus-5.5"].map((asked) => libraryLook(key, asked)), ["current", "current", "opus-5.5"])
     for (const spec of Object.values(LOOKS[key].willowBerth!)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
   }

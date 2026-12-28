@@ -376,7 +376,7 @@ export async function playedSet(setSpec: unknown, look: Look) {
   editLook(set, look)
   if (look.harvestFair) {
     set.materials = { ...set.materials, ...structuredClone(look.harvestFair.materials) }
-    if (look.harvestFair.gates) await (await import("./alternatives/gates-fair")).dressGates(set)
+    if (look.harvestFair.gates) await (await import("./alternatives/gates-fair")).dressGates(set, look.harvestFair.ownTable)
     else if (!look.harvestFair.alone) (await import("./alternatives/harvest-fair")).dressFair(set)
   }
   if (look.willowBerth) {
@@ -497,11 +497,12 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
           env,
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),
+          ...(look.plainFigures ? { plain: true } : {}),
         }
         return
       }
       const character = figureOf(c.id)
-      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detailOf(c.id)}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detailOf(c.id)}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(look.plainFigures ? { plain: true } : {}), ...(await motionOf(character)) }
     })
   )
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.

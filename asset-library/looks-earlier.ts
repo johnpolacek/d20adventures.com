@@ -7,6 +7,7 @@
 
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
+import { BERTH_BEFORE } from "./alternatives/willow-berth"
 import { harvestSquare } from "./alternatives/harvest-square"
 import { DRAGONBONE_ROOM, GATE_AND_SQUARE, KORDAVOS_EARLIER, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
@@ -1067,9 +1068,32 @@ const NOTES_KORDAVOS_OPUS: Record<string, string> = {
   "realm-of-myr/catacombs-hall": "A great blue cave of folded rock, as Opus 5.6 built it",
 }
 
+// The places the three heroes are best known in, before each was brought toward its painted target. Its figures stand
+// without their finish too.
+const PIER = "realm-of-myr/mordava-river-pier"
+const BEFORE_DEC_28: Record<string, Look> = {
+  [GATES]: {
+    ...LOOKS[GATES], plainFigures: true, close: undefined, ground: undefined, atmosphere: LOOKS[SQUARE].atmosphere,
+    harvestFair: {
+      ...LOOKS[GATES].harvestFair!, ownTable: true,
+      // Without the desk's own materials: with the set's cloths too they are more than a set may hold.
+      materials: Object.fromEntries(Object.entries(LOOKS[GATES].harvestFair!.materials).filter(([name]) => !name.startsWith("cell"))),
+      as: { ...LOOKS[GATES].harvestFair!.as, ground: "smoothField" },
+    },
+  },
+  [PIER]: { ...LOOKS[PIER], ...BERTH_BEFORE, plainFigures: true, close: undefined, rim: undefined },
+  [WOODS]: { ...LOOKS[WOODS], plainFigures: true, rim: { owlbear: 0.32 } },
+}
+const NOTES_DEC_28: Record<string, string> = {
+  [GATES]: "A lower sun with shadows, a hewn barrier and the captain's desk, gritty earth, and Garlan's armor, cloth and hair",
+  [PIER]: "Warmer, deeper cut planks in the cabin, no blue line round the cast, and Lyra's coat and loose hair",
+  [WOODS]: "Less blue edge light on Thalbern, and his leather, cloth and hair",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-27", BEFORE_DEC_28, NOTES_DEC_28],
   ["2026-12-27", KORDAVOS_EARLIER, NOTES_KORDAVOS_OPUS],
   ["2026-12-26", BEFORE_GROUND, NOTES_GROUND],
   ["2026-12-26", TEMPLES, NOTES_DEC_26],

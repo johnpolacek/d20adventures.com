@@ -95,6 +95,8 @@ export interface Look {
   rim?: Record<string, number>
   // Cast the camera stands close to, who keep their full detail on High and Ultra however many stand with them.
   close?: string[]
+  // Figures without the finish on their cloth, metal, leather and hair (finish.ts), as an earlier look had them.
+  plainFigures?: boolean
   // A colour a cast member's figure is multiplied by, to darken a pale model for the place.
   tint?: Record<string, string>
   // Cast members this view adds to the scene, as a staging writes them.
@@ -1039,7 +1041,8 @@ const PREVIOUS_LOOKS: Record<string, Look> = {
       figenv: "0.2",
       figrim: "a4c3ef,0.46",
     },
-    rim: { owlbear: 0.32 },
+    // The moon's edge light lay over all of Thalbern's dark leather and hair as a blue wash.
+    rim: { owlbear: 0.32, thalbern: 0.4 },
     shots: {
       // From the trail, low, looking up the great oak against the moon, with the clearing beyond the fallen log.
       arrival: { iso: "9,-17.6,20.2,62", isoat: "0.5,0,7" },

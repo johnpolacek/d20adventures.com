@@ -441,7 +441,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         r.scene.add(root)
         r.figure = root
         // Its cloth, metal and hair, as the game finishes them. The hair waits for useHairShading.
-        root.userData.hair = applyFinish(root, `/asset-library/characters/${figure.id}`, figure.height)?.hair
+        root.userData.finish = applyFinish(root, `/asset-library/characters/${figure.id}`, figure.height)
         const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face) : undefined
         if (face) {
           root.updateMatrixWorld(true)
@@ -811,7 +811,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
   }, [])
 
   const tone = useToneMapping(room, params.tone)
-  const hair = useHairShading(room, figureRev, params.hair)
+  const hair = useHairShading(room, figureRev, params.hair ?? params.finish)
   // The address keeps what is shown, so a view can be opened again.
   useEffect(() => {
     config.write({
@@ -821,7 +821,8 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       clip: clip === (clips[0] ?? "") ? undefined : clip,
       compare: comparing && params.compare === "1" ? "1" : undefined,
       tone: tone.aces ? "aces" : undefined,
-      hair: hair.before ? "before" : undefined,
+      hair: hair.before && !hair.finished ? "before" : undefined,
+      finish: hair.before && hair.finished ? "before" : undefined,
       posture: cue.posture,
       gesture: cue.gesture,
       expression: expression ?? undefined,
@@ -829,7 +830,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       turn: turning ? "1" : undefined,
       at: held === null ? undefined : String(held),
     })
-  }, [address.id, address.v, lod, figure.lods.length, clip, clips, cue, turning, held, config.write, comparing, params.compare, tone.aces, hair.before, expression, params.view])
+  }, [address.id, address.v, lod, figure.lods.length, clip, clips, cue, turning, held, config.write, comparing, params.compare, tone.aces, hair.before, hair.finished, expression, params.view])
 
   const level = figure.lods[lod]
   const hasPoses = !!room.current?.body
@@ -1415,7 +1416,8 @@ function PlaceView({ place, params }: { place: Place; params: Fields }) {
     })
   }, [env, canCut, cut, painting, paintDay, staging, selected, config.write, compareShadows, beforeShadows, beforeVfx, beforePost, beforeAA, fixedDpr, brush, shownLook, beforeMaterials, optimized, tier, at, asked])
   // Switch without putting the controls back over the shot.
-  const other = trial?.id ?? build?.id
+  const dated = earlier.find((e) => e.made === comparison)
+  const other = dated?.made ?? trial?.id ?? build?.id
   useEffect(() => {
     if (painting) return
     const compare = (e: KeyboardEvent) => {
@@ -1498,7 +1500,7 @@ function PlaceView({ place, params }: { place: Place; params: Fields }) {
           <div className="flex flex-wrap items-center gap-1">
             <span className="w-12 opacity-60">Look</span>
             {[...earlier].reverse().map((e) => (
-              <button key={e.made} type="button" className={pill(lookOn === e.made)} onClick={() => setLookOn(e.made)}>
+              <button key={e.made} type="button" className={pill(lookOn === e.made)} onClick={() => compareWith(e.made)}>
                 Before {day(e.made)}
               </button>
             ))}
@@ -1516,7 +1518,7 @@ function PlaceView({ place, params }: { place: Place; params: Fields }) {
               </Button>
             ))}
             <span className="w-full text-4xs opacity-70">
-              {shownLook?.note ?? (build ? `Press B to switch between ${trial ? "ez-tree" : build.currentLabel} and ${trial?.label ?? build.label} at this camera angle.` : earlier[0].note)}
+              {shownLook ? `${shownLook.note}. Press B to switch.` : dated ? `Press B to switch to Before ${day(dated.made)} at this camera angle.` : build ? `Press B to switch between ${trial ? "ez-tree" : build.currentLabel} and ${trial?.label ?? build.label} at this camera angle.` : earlier[0].note}
             </span>
           </div>
         )}

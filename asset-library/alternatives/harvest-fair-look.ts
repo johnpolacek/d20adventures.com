@@ -127,6 +127,8 @@ export interface FairFinish {
   as?: Record<string, string>
   // The set is the Gates, with the square behind its doors (gates-fair.ts).
   gates?: boolean
+  // The set's own table, ledger, fence and pots at the checkpoint, as they stood until December 27.
+  ownTable?: boolean
   // The finish and the sky alone, for a set that dresses itself.
   alone?: boolean
   // Lay the set's depth down before lighting it (packages/stage/src/render/depth-first.ts). Pays in a crowded street or hall.

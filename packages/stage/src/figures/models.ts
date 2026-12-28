@@ -28,7 +28,8 @@ import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
-import { createFinishUniforms, type FinishUniforms, finishKey, finishOf, metresPerUnit, patchFinish, sizeFinish } from "./finish"
+import { createFinishUniforms, type FinishUniforms, finishKey, finishOf, growHair, metresPerUnit, patchFinish, sizeFinish } from "./finish"
+import { patchStrands } from "./strands"
 import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
@@ -74,6 +75,8 @@ export interface FigureSpec {
   rim?: { color: string; strength: number }
   // A colour its own is multiplied by: a pale model darkened to sit in a night, as the card it replaces was painted.
   tint?: string
+  // Left without its finish (finish.ts), to compare.
+  plain?: boolean
   // The moves it makes in a fight, by the clip each plays: a blow struck close, a shot from afar, getting out of the
   // way, thrown back by a critical hit, stumbling after a fumble, and the moves every weapon and spell shares (uses.ts:
   // a thrust, a two-handed blow, a staff's blow, a throw, a spell cast at someone or over a place). One it has none
@@ -205,6 +208,8 @@ interface Model {
   skins: ReturnType<typeof bindDistanceSkin>
   // What casts for the pieces, which do not cast themselves (shadow-body.ts).
   shadows: THREE.SkinnedMesh[]
+  // Its loose hair (strands.ts).
+  strands: THREE.Mesh[]
   // What it was modelled holding, left out while something else is in that hand, and the weapon now in its hands.
   modelled: Modelled | null
   wielding?: Weapon | null
@@ -255,11 +260,12 @@ interface Model {
 // A figure the asset library made, rigged by rig.py or with fingers under Mixamo's names (hold.ts), is not graded: its
 // dark leather would take the grade's umber and read orange. It is shown as the library shows it, under the set's
 // light and haze.
-function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false, finish: FinishUniforms = createFinishUniforms(undefined)): Mat {
+function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false, finish: FinishUniforms = createFinishUniforms(undefined), strands = false): Mat {
   const m = src.clone()
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
     conditions.patch(s)
     patchFinish(s, finish, hair)
+    if (strands) patchStrands(s)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
     s.fragmentShader = s.fragmentShader
@@ -269,7 +275,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
         "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
       )
   }
-  const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair)}`
+  const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair)}${strands ? "-strands" : ""}`
   if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
   return stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
     edge(s)
@@ -603,7 +609,7 @@ export class Models {
     const meshes: THREE.Mesh[] = []
     const conditions = new FigureConditions(cast, this.plumes)
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
-    const finish = finishOf(spec.model)
+    const finish = spec.plain ? undefined : finishOf(spec.model)
     const finishing = createFinishUniforms(finish)
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
@@ -643,7 +649,18 @@ export class Models {
       meshes.push(o)
     })
     for (const src of disposed) src.dispose()
-    sizeFinish(finishing, finish, metresPerUnit(meshes, cast.height))
+    const metres = metresPerUnit(meshes, cast.height)
+    sizeFinish(finishing, finish, metres)
+    // Grown from the material the hair already has, so its colour and light are the same. Far off, the skin goes without.
+    const strands = growHair(skins ? skins.near : meshes, finish, metres, (plain) => {
+      const made = figureMaterial(plain as Mat, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, true, { hair: finishing.hair }, true)
+      materials.set(made.uuid, made)
+      return made
+    })
+    for (const s of strands) {
+      triangles += (s.geometry.index?.count ?? 0) / 3
+      if (skins) skins.near.push(s as THREE.SkinnedMesh)
+    }
     // Measured as posed, skinning and all: a bind pose with the arms out is not how tall the figure stands.
     // Without what is in its hands: a staff stands taller than its bearer, and a sword put away in a hand that holds
     // a staff points over its head.
@@ -713,6 +730,7 @@ export class Models {
       seatAdditive,
       skins,
       shadows,
+      strands,
       modelled: own,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
@@ -1393,7 +1411,7 @@ export class Models {
         if (mesh instanceof THREE.SkinnedMesh) mesh.skeleton.dispose()
         mesh.geometry.dispose()
       }
-      for (const s of m.shadows) s.geometry.dispose()
+      for (const s of [...m.shadows, ...m.strands]) s.geometry.dispose()
       for (const mat of m.materials) disposeMaterial(mat, seen)
     }
     this.items.clear()
