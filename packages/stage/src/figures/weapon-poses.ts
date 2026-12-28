@@ -105,6 +105,16 @@ export function strideOf(rig: Rig) {
   return MathUtils.clamp(ahead / (0.8 * l.length() || 1), -1, 1)
 }
 
+// How deeply the knees are bent, 0 standing to 1 crouched/sneaking, read off the legs so arm carriage lifts clear of
+// bent knees and tucks the free hand naturally during a sneak without extra state from the mixer.
+export function crouchOf(rig: Rig) {
+  const l = rig.limbs.get("legL"), r = rig.limbs.get("legR")
+  if (!l || !r) return 0
+  const ext = (leg: Chain) => at(leg.upper).distanceTo(at(leg.end)) / Math.max(leg.length(), 1e-4)
+  const ratio = 0.5 * (ext(l) + ext(r))
+  return smooth(0.9 - ratio, 0.04, 0.18)
+}
+
 // Where a hand carries what is in it as its bearer walks, and which way that runs: low and clear of the legs. They are
 // measured as poseWeapon's are for both hands, and from its own shoulder for one, so an arm goes with the chest as it
 // turns in a run and its elbow is easy. Each was picked over a whole walk and run of the game's own figures, for how far the weapon keeps
@@ -129,6 +139,18 @@ export const CARRIED = {
 // The wrist behind a shield, before the breastbone, and the hand left free beside a bow, easy by the hip.
 export const SHIELD: { point: Vec3; elbow: Vec3; roll?: number } = { point: [-0.05, -0.25, 0.37], elbow: [0.46, -0.5, -0.23], roll: 0 }
 export const FREE: { point: Vec3; elbow: Vec3; roll?: number } = { point: [-0.11, -0.5, 0.05], elbow: [-0.5, -0.25, -0.6], roll: 0 }
+// While crouched/sneaking, lift the bow clear of the bent knee and tuck the free hand ready near the belt/ribs.
+export const BOW_CROUCH: { point: Vec3; axis: Vec3; elbow: Vec3; roll: number } = {
+  point: [0.19, -0.25, 0.24],
+  axis: [-0.22, 0.62, 0.75],
+  elbow: [0.44, -0.22, -0.45],
+  roll: -20,
+}
+export const FREE_CROUCH: { point: Vec3; elbow: Vec3; roll: number } = {
+  point: [-0.15, -0.24, 0.24],
+  elbow: [-0.46, -0.16, -0.48],
+  roll: 0,
+}
 
 // A hand gives a little with the stride, the right one ahead with the left foot as an arm swings, and the point nods
 // against it.
@@ -165,7 +187,12 @@ export function poseCarry(rig: Rig, socket: Object3D, support: Object3D | undefi
   const r = rig.limbs.get("armR"), l = rig.limbs.get("armL")
   if (!r || !l || weight <= 0) return false
   const both = bothHands(id, shield) && !!support
+  const crouch = crouchOf(rig)
   const { point, axis, elbow, roll } = carryOf(carriage(id, both), strideOf(rig))
+  if (crouch > 0) {
+    point.y += 0.15 * crouch
+    point.z += 0.08 * crouch
+  }
   eased(both ? [r, l] : [r], weight, () => {
     const body = shoulders(rig, r, l, both ? undefined : r)
     hold(r, l, socket, support ?? socket, body.center.clone().add(body.local(point)), axis.applyQuaternion(body.forward), body, 1, both ? gapOf(id) : undefined, WEAPONS[id] !== "sling", elbow, roll)
@@ -186,17 +213,31 @@ export function poseShield(rig: Rig, weight: number) {
 }
 
 // A bow carried through a stride: low in the left hand and tilted ahead, its lower end out behind the leg, and the right
-// hand easy by the hip.
+// hand easy by the hip (or tucked higher and ready while crouched/sneaking so neither hand hangs down to the knees).
 export function poseBow(rig: Rig, socket: Object3D, weight: number) {
   const r = rig.limbs.get("armR"), l = rig.limbs.get("armL")
   if (!r || !l || weight <= 0) return
   const sway = strideOf(rig)
+  const crouch = crouchOf(rig)
   eased([l, r], weight, () => {
     const { center, forward, local } = shoulders(rig, r, l, l)
     const { point, axis, elbow, roll } = carryOf("bow", sway)
-    take(l, socket, center.clone().add(local(point)), axis.applyQuaternion(forward), center.clone().add(local(elbow)), 1, true, roll)
+    let useRoll = roll
+    if (crouch > 0) {
+      point.lerp(v(...BOW_CROUCH.point).add(v(0, 0.008 * Math.abs(sway), -0.025 * sway)), crouch)
+      axis.lerp(v(...BOW_CROUCH.axis).normalize(), crouch).normalize()
+      elbow.lerp(v(...BOW_CROUCH.elbow), crouch)
+      useRoll = MathUtils.lerp(roll ?? 0, BOW_CROUCH.roll, crouch)
+    }
+    take(l, socket, center.clone().add(local(point)), axis.applyQuaternion(forward), center.clone().add(local(elbow)), 1, true, useRoll)
     const free = at(r.upper)
-    r.reach(free.clone().add(local(v(...FREE.point).add(v(0, 0, 0.09 * sway)))), free.add(local(v(...FREE.elbow))), 1, undefined, r.range.fold, FREE.roll)
+    const freePt = v(...FREE.point).add(v(0, 0, 0.09 * sway))
+    const freeElb = v(...FREE.elbow)
+    if (crouch > 0) {
+      freePt.lerp(v(...FREE_CROUCH.point).add(v(0, 0, 0.03 * sway)), crouch)
+      freeElb.lerp(v(...FREE_CROUCH.elbow), crouch)
+    }
+    r.reach(free.clone().add(local(freePt)), free.add(local(freeElb)), 1, undefined, r.range.fold, FREE.roll)
   })
 }
 

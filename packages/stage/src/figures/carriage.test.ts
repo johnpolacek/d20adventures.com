@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
 import { wield } from "./hold"
+import { rigFor } from "./ik"
 import { Models } from "./models"
+import { crouchOf, poseBow } from "./weapon-poses"
 
 // How a readied weapon is carried through a stride (weapon-poses.ts, hold.ts), as models.ts plays it.
 
@@ -326,4 +328,27 @@ test("standing still is untouched, and with motion off the carriage is whole at 
   bare.walk(0)
   for (const one of [s, bare]) one.tick(1, false)
   assert.ok(apart(s, bare) < 1e-6)
+})
+
+test("crouching with a bow lifts the bow hand and tucks the free right hand well above the knees", () => {
+  const s = shown({ weapons: ["longbow"] }, "bow")
+  s.tick(60)
+  s.walk()
+  s.tick(30)
+  const uprightRight = at(s.bone("RightHand")).y - at(s.bone("RightArm")).y
+  const uprightLeft = at(s.bone("LeftHand")).y - at(s.bone("LeftArm")).y
+  // Bend both knees deeply as Crouch_Fwd_Loop does, then re-pose through poseBow.
+  const rig = rigFor(s.root)
+  for (const side of ["Left", "Right"]) {
+    s.bone(`${side}UpLeg`).quaternion.setFromEuler(new THREE.Euler(-1.1, 0, 0))
+    s.bone(`${side}Leg`).quaternion.setFromEuler(new THREE.Euler(1.6, 0, 0))
+  }
+  s.root.updateMatrixWorld(true)
+  assert.ok(crouchOf(rig) > 0.8, `expected deep crouch, got ${crouchOf(rig)}`)
+  poseBow(rig, s.weapon("bow"), 1)
+  s.root.updateMatrixWorld(true)
+  const crouchRight = at(s.bone("RightHand")).y - at(s.bone("RightArm")).y
+  const crouchLeft = at(s.bone("LeftHand")).y - at(s.bone("LeftArm")).y
+  assert.ok(crouchRight > uprightRight + 0.12, `right hand should tuck higher when crouched (${crouchRight} vs ${uprightRight})`)
+  assert.ok(crouchLeft > uprightLeft + 0.1, `left bow hand should lift when crouched (${crouchLeft} vs ${uprightLeft})`)
 })
