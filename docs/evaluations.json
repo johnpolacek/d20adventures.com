@@ -12808,7 +12808,7 @@
       "firstEvaluated": "2026-12-27",
       "lastEvaluated": "2026-12-27",
       "summary": "Experimental Vercel Labs toolchain (`zero` CLI + MCP server) for AI agents to author raw x86-64, AArch64, and WebAssembly machine code bytes directly in `.hex` files, backed by dual-decoder static verification, Linux `guest-exec` sandboxing, fuzzing, and optional Z3/Bitwuzla proofs.",
-      "verdict": "Rejected for D20 Adventures: our stack is TypeScript/Next.js/Convex/Three.js WebGL2/Tauri with no hot-loop CPU/SIMD kernel bottleneck that would justify hand-authored `.hex` machine code or raw `.wasm` bytes. Native `guest-exec` sandboxing is Linux-only (macOS falls back to an AArch64/WASM interpreter), raw hex is unmaintainable compared to TypeScript or Tauri Rust, and its 3D/WASM demos (`ocean-wasm`, `app-ocean-3d-v1`) are hex-authored WebGPU/WASM showcases rather than reusable WebGL2 libraries.",
+      "verdict": "Rejected for D20 Adventures (including v0.19.0's `zero --experimental=prove`): our stack is TypeScript/Next.js/Convex/Three.js WebGL2/Tauri with no custom `.wasm` compute modules, Linux ELF64 binaries, or CPU/SIMD hot-loop kernels that would justify hand-authored `.hex` machine code or Z3/Bitwuzla SMT binary proofs. `zero prove` only verifies `.hex`, Linux ELF64 symbols (`--elf`), and `.wasm` functions (`--wasm`) against custom `zerolang-spec-v1` JSON specs (not TypeScript); native `guest-exec` sandboxing is Linux-only (macOS falls back to an AArch64/WASM interpreter); and its 3D/WASM demos (`ocean-wasm`, `app-ocean-3d-v1`) are hex-authored showcases rather than reusable WebGL2 libraries.",
       "adoptedParts": [],
       "whereUsed": [],
       "tags": [
