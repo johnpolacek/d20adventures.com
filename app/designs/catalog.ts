@@ -43,6 +43,7 @@ export const EXPLORATIONS: Exploration[] = [
     unit: "Layouts",
     problem:
       "The page led with one demo and its video, and put the combat demo in a panel below, over nine sections and 550 words. Three layouts that set the two demos side by side, move the video down and cut the copy to about a hundred words or less.",
+    shipped: "A, Two Doors, built on /demo the same day. The Midnight Summons page keeps the longer layout.",
     overview: "index.html",
     pages: [
       { file: "a-two-doors.html", name: "Two Doors", note: "The first screen splits into a cold forest and a hot forge, each a way in.", thumb: "thumbs/a.jpg" },

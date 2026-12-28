@@ -442,7 +442,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         r.figure = root
         // Its cloth, metal and hair, as the game finishes them. The hair waits for useHairShading.
         root.userData.finish = applyFinish(root, `/asset-library/characters/${figure.id}`, figure.height)
-        const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face, root.userData.finish?.eyes) : undefined
+        const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face) : undefined
         if (face) {
           root.updateMatrixWorld(true)
           face.prepare(root)

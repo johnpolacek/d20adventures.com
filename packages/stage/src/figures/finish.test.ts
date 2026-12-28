@@ -38,8 +38,20 @@ test("strands keep their width whatever units the figure was modelled in", () =>
   assert.equal(uniforms.hair.uHairStrandFreq.value, 5)
 })
 
-test("Lyra alone tries whiter eyes, and Thalbern is left as he was painted", () => {
-  assert.equal(createFinishUniforms(finishOf("/asset-library/characters/lyra-scholar")).eyes?.value, 1)
-  assert.equal(createFinishUniforms(finishOf("/asset-library/characters/garlan-hi3d")).eyes, undefined)
-  assert.equal(finishOf("/asset-library/characters/thalbern-hand-sculpt/lod0.glb"), undefined)
+test("every main character's eyes are whitened, on the material they are painted on, and nothing else is changed", () => {
+  const main = ["branka-hi3d", "milos-hi3d", "reinhard-jerkin", "silas", "aelar", "elf-fighter", "borina", "dmitri-kaftan", "elaraen", "sister-mira", "garlan-hi3d", "lyra-scholar", "poppen-hi3d-bright", "thalbern-hand-sculpt", "wollandora-hi3d-polish"]
+  for (const id of main) {
+    const finish = finishOf(`/asset-library/characters/${id}/lod1.glb`)
+    const u = createFinishUniforms(finish)
+    const on = id === "thalbern-hand-sculpt" ? "eye" : "face-card"
+    assert.match(finishKey(u, false, on), /^-eyes/, id)
+    assert.doesNotMatch(finishKey(u, false, "pbr_material"), /eyes/, id)
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.standard
+    const s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader, fragmentShader }
+    patchFinish(s, u, true, on)
+    assert.match(s.fragmentShader, /paintedAt = vMapUv;[^]*uEyeLids\[i\]/, id)
+    for (const [cx, cy, ax] of finish?.eyes?.eyes ?? []) assert.ok(cy > 0 && cy < 1 && cx - Math.abs(ax) > 0 && cx + Math.abs(ax) < (finish?.eyes?.aspect ?? 0), id)
+  }
+  // John liked Thalbern better without cloth, leather and hair of a finish.
+  assert.deepEqual(Object.keys(finishOf("/asset-library/characters/thalbern-hand-sculpt/lod0.glb") ?? {}), ["eyes"])
 })

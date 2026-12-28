@@ -1,0 +1,116 @@
+/* The first screen of /demo: two pictures that meet at a brass seam, a cold forest and a hot forge, each a way in.
+   On a phone they stack. Chosen from lab/demo-page-designs, option A. */
+.demo-doors {
+  /* The site's header is fixed over the page, so the pictures start below it. */
+  position: relative;
+  display: grid;
+  padding-top: 3.1rem;
+}
+.demo-door {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 17rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 0 1.1rem 1.25rem;
+  text-align: center;
+}
+/* The picture ends above the words and fades out behind them. */
+.demo-door-picture {
+  position: absolute;
+  inset: 0 0 30%;
+  z-index: -1;
+  mask-image: linear-gradient(#000 58%, transparent);
+}
+.demo-door-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    scale 0.9s var(--ease-snap),
+    filter 0.4s ease;
+}
+.demo-seam {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .demo-doors {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    height: clamp(38rem, 100svh, 58rem);
+    padding-top: 3.6rem;
+  }
+  /* A spent day has no way in, so a row under both doors says what to do instead. */
+  .demo-doors[data-spent] {
+    grid-template-rows: minmax(22rem, 1fr) auto;
+    height: auto;
+    min-height: clamp(38rem, 100svh, 58rem);
+  }
+  .demo-doors-head {
+    position: absolute;
+    inset: 3.6rem 0 auto;
+    z-index: 2;
+    background: linear-gradient(rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.45) 55%, transparent);
+    pointer-events: none;
+  }
+  .demo-door {
+    min-height: 0;
+    padding: 0 2rem 2.4rem;
+  }
+  .demo-doors[data-spent] .demo-door {
+    padding-bottom: 1rem;
+  }
+  .demo-door-picture {
+    bottom: 23%;
+  }
+  .demo-door[data-demo="combat"] .demo-door-picture img {
+    object-position: 62% 50%;
+  }
+  /* Held to the doors' own row, so it stops above a spent day's notice. */
+  .demo-seam {
+    position: absolute;
+    grid-row: 1 / 2;
+    inset: 0 auto 0 50%;
+    z-index: 3;
+    display: block;
+    width: 1px;
+    background: linear-gradient(transparent 14%, var(--color-brass) 32%, var(--color-brass) 78%, transparent);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .demo-seam::after {
+    content: "";
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    width: 15px;
+    height: 15px;
+    translate: -50% -50%;
+    rotate: 45deg;
+    border: 1px solid var(--color-brass-pale);
+    background: var(--color-umber);
+    box-shadow: 0 0 0 4px #000;
+  }
+}
+
+/* Point at one door and the other goes dim. */
+@media (min-width: 48rem) and (hover: hover) {
+  .demo-doors:not([data-spent]):has(.demo-door:hover) .demo-door:not(:hover) .demo-door-picture img {
+    filter: brightness(0.55) saturate(0.7);
+  }
+  .demo-doors:not([data-spent]) .demo-door:hover .demo-door-picture img {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-door-picture img {
+    transition: none;
+  }
+  .demo-doors .demo-door:hover .demo-door-picture img {
+    scale: none;
+  }
+}

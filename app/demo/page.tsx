@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import DemoLanding from "@/components/views/demo-landing"
-import { adventureLanding } from "@/lib/adventure-landing"
+import DemoDoors from "@/components/views/demo-doors"
 import { budgetOpen } from "@/lib/gm-server/budget"
 import { shareImage } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
@@ -35,18 +34,13 @@ export default async function DemoPage() {
     activeSponsor(),
   ])
   const plan = adventures.find((a) => a.id === demo.planId && !a.draft)
-  const landing = adventureLanding(SETTING, demo.planId)
-  if (!plan || !landing) notFound()
+  if (!plan) notFound()
   const video = getLocalWikiAdventureDefinition(SETTING, demo.planId)?.video
 
-  return (
-    <DemoLanding
-      plan={plan}
-      settingId={SETTING}
-      landing={landing}
-      video={video}
-      spent={!open}
-      sponsor={sponsor ?? null}
-    />
-  )
+  // With one premade hero there is nothing to choose, so Play carries that hero past the page that asks.
+  const hero = plan.premadePlayerCharacters?.length === 1 ? plan.premadePlayerCharacters[0] : null
+  const select = `/settings/${SETTING}/${plan.id}/character-select`
+  const storyHref = hero ? `${select}?hero=${encodeURIComponent(hero.id)}` : select
+
+  return <DemoDoors title={plan.title} storyHref={storyHref} video={video} spent={!open} sponsor={sponsor ?? null} />
 }

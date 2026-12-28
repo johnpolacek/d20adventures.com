@@ -3,7 +3,7 @@
 import { Button } from "@d20/ui/button"
 import { useClerk, useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { createContext, type ReactNode, useContext, useRef } from "react"
+import { type ComponentProps, createContext, type ReactNode, useContext, useRef } from "react"
 import { startSignIn } from "@/components/nav/sign-in"
 import { GameplayVideo, YOUTUBE_ORIGIN } from "@/components/views/gameplay-video"
 
@@ -52,28 +52,29 @@ export function WatchGameplay({ className }: { className?: string }) {
 }
 
 /**
- * Play. A signed-out visitor is signed in where they stand and comes back to `href`, which carries the adventure's one
- * hero, so the game starts with no page between. Before the page wakes, or signed in, it is a plain link there.
+ * A link into a demo. A signed-out visitor is signed in where they stand and comes back to `href`, which carries the
+ * adventure's one hero, so the game starts with no page between. Before the page wakes, or signed in, it is a plain link.
  */
-export function PlayDemo({ href, className }: { href: string; className?: string }) {
+export function PlayLink({ href, onClick, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const { isLoaded, isSignedIn } = useUser()
   const clerk = useClerk()
   return (
-    <Button
-      variant="epic"
-      size="lg"
-      className={className}
-      render={
-        <Link
-          href={href}
-          onClick={(event) => {
-            if (!isLoaded || isSignedIn) return
-            event.preventDefault()
-            startSignIn(clerk, href)
-          }}
-        />
-      }
-    >
+    <Link
+      {...props}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!isLoaded || isSignedIn) return
+        event.preventDefault()
+        startSignIn(clerk, href)
+      }}
+    />
+  )
+}
+
+export function PlayDemo({ href, className }: { href: string; className?: string }) {
+  return (
+    <Button variant="epic" size="lg" className={className} render={<PlayLink href={href} />}>
       Play
     </Button>
   )

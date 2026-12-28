@@ -264,7 +264,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
   const m = src.clone()
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
     conditions.patch(s)
-    patchFinish(s, finish, hair)
+    patchFinish(s, finish, hair, src.name)
     if (strands) patchStrands(s)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
@@ -275,7 +275,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
         "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
       )
   }
-  const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair)}${strands ? "-strands" : ""}`
+  const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair, src.name)}${strands ? "-strands" : ""}`
   if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
   return stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
     edge(s)
@@ -503,7 +503,7 @@ export class Models {
     const humanoid = cast.voice === undefined && rig.complete && given.moves?.melee !== "Claw"
     const finish = given.plain ? undefined : finishOf(given.model)
     const finishing = createFinishUniforms(finish)
-    const face = given.face ? new Face(root, cast.id, given.face, finishing.eyes) : undefined
+    const face = given.face ? new Face(root, cast.id, given.face) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.

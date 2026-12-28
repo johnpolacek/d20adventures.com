@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createEyeUniforms, type EyeUniforms, type PaintedEyes, paintedEyes, patchEyeWhites } from "./eye-whites"
 import { createHairUniforms, type HairUniforms, patchHairShader } from "./hair"
 import { type Growth, growStrands, patchStrands, strandMaterial } from "./strands"
 import { createWeaveUniforms, patchWeave, sizeWeave, type Weave, type WeaveUniforms } from "./weave"
@@ -12,9 +13,8 @@ export interface FigureFinish {
   hair?: Strands
   // Loose hairs grown over the sculpted ones (strands.ts).
   growth?: Growth
-  // How far the painted whites of its eyes are brought from skin colour to white, 0 to 1. The face needs its landmarks
-  // (face.ts), so it does not show on the hero pedestal, which has none.
-  eyes?: number
+  // Where its eyes are painted, to make their whites white (eye-whites.ts).
+  eyes?: PaintedEyes
 }
 
 // Metal cut by its own painting. A generated figure has no relief map, so its mail, rivets and engraving are flat paint.
@@ -51,14 +51,21 @@ const FINISHES: Record<string, FigureFinish> = {
     weave: { color: "#2b2942", thread: 4, strength: 1 },
     hair: { width: 2, strength: 0.8 },
     growth: { color: "#483425", laid: 2600, loose: 260, length: 0.17, width: 0.0007, lift: 0.009, hang: 0.022 },
-    eyes: 1,
   },
 }
+
+const found = new Map<string, FigureFinish | undefined>()
 
 /** The finish of the figure a model file belongs to, by the folder it is in. */
 export function finishOf(path: string): FigureFinish | undefined {
   const name = /\/asset-library\/characters\/([a-z0-9-]+)(?:\/|$)/.exec(path)?.[1]
-  return name && Object.hasOwn(FINISHES, name) ? FINISHES[name] : undefined
+  if (!name) return undefined
+  if (!found.has(name)) {
+    const eyes = paintedEyes(name)
+    const finish = Object.hasOwn(FINISHES, name) ? FINISHES[name] : undefined
+    found.set(name, eyes ? { ...finish, eyes } : finish)
+  }
+  return found.get(name)
 }
 
 type Shader = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
@@ -68,8 +75,9 @@ export interface FinishUniforms {
   metal?: { uMetalRelief: { value: number }; uMetalContrast: { value: number } }
   leather?: { uLeatherHue: { value: THREE.Vector3 }; uLeatherRelief: { value: number }; uLeatherContrast: { value: number } }
   hair: HairUniforms
-  // Drawn by the face (face.ts), which knows where the eyes are.
-  eyes?: { value: number }
+  eyes?: EyeUniforms
+  // The material they are painted on.
+  eyesOn?: string
 }
 
 export function createFinishUniforms(finish: FigureFinish | undefined): FinishUniforms {
@@ -77,7 +85,7 @@ export function createFinishUniforms(finish: FigureFinish | undefined): FinishUn
     ...(finish?.weave ? { weave: createWeaveUniforms(finish.weave) } : {}),
     ...(finish?.metal ? { metal: { uMetalRelief: { value: finish.metal.relief }, uMetalContrast: { value: finish.metal.contrast } } } : {}),
     ...(finish?.leather ? { leather: createLeather(finish.leather) } : {}),
-    ...(finish?.eyes ? { eyes: { value: finish.eyes } } : {}),
+    ...(finish?.eyes ? { eyes: createEyeUniforms(finish.eyes), eyesOn: finish.eyes.material ?? "face-card" } : {}),
     // Strands break the shine up, so it is narrower and the hollows between locks are deeper.
     hair: createHairUniforms(finish?.hair ? { strands: finish.hair.strength, specSharpness: 90, cavityAO: 0.9, fiberDetail: 1 } : {}),
   }
@@ -112,10 +120,11 @@ export function growHair(meshes: THREE.Mesh[], finish: FigureFinish | undefined,
   })
 }
 
-/** Shaders differ by what is patched in, so each needs its own key. */
-export const finishKey = (u: FinishUniforms, hair: boolean) => `${hair ? "-hair" : ""}${u.weave ? "-weave" : ""}${u.metal ? "-metal" : ""}${u.leather ? "-leather" : ""}`
+/** Shaders differ by what is patched in, so each needs its own key. `material` is the name of the one it is for. */
+export const finishKey = (u: FinishUniforms, hair: boolean, material?: string) => `${u.eyes && material === u.eyesOn ? "-eyes" : ""}${hair ? "-hair" : ""}${u.weave ? "-weave" : ""}${u.metal ? "-metal" : ""}${u.leather ? "-leather" : ""}`
 
-export function patchFinish(s: Shader, u: FinishUniforms, hair: boolean) {
+export function patchFinish(s: Shader, u: FinishUniforms, hair: boolean, material?: string) {
+  if (u.eyes && material === u.eyesOn) patchEyeWhites(s, u.eyes)
   if (hair) patchHairShader(s, u.hair)
   if (u.weave) patchWeave(s, u.weave)
   if (u.metal) patchCut(s, METAL, u.metal)
@@ -189,9 +198,9 @@ export function applyFinish(root: THREE.Object3D, path: string, height: number):
       const key = mat.customProgramCacheKey.bind(mat)
       mat.onBeforeCompile = (s, r) => {
         compile.call(mat, s, r)
-        patchFinish(s, uniforms, false)
+        patchFinish(s, uniforms, false, mat.name)
       }
-      mat.customProgramCacheKey = () => `${key()}|finish${finishKey(uniforms, false)}`
+      mat.customProgramCacheKey = () => `${key()}|finish${finishKey(uniforms, false, mat.name)}`
       mat.needsUpdate = true
     }
   })
@@ -207,7 +216,7 @@ export function applyFinish(root: THREE.Object3D, path: string, height: number):
     mat.customProgramCacheKey = () => "strands"
     return mat
   })
-  const parts = [uniforms.weave?.uWeaveStrength, uniforms.metal?.uMetalRelief, uniforms.metal?.uMetalContrast, uniforms.leather?.uLeatherRelief, uniforms.leather?.uLeatherContrast, uniforms.hair.uHairEnable, uniforms.eyes].filter((u) => !!u)
+  const parts = [uniforms.weave?.uWeaveStrength, uniforms.metal?.uMetalRelief, uniforms.metal?.uMetalContrast, uniforms.leather?.uLeatherRelief, uniforms.leather?.uLeatherContrast, uniforms.hair.uHairEnable, uniforms.eyes?.uEyeWhites].filter((u) => !!u)
   const full = parts.map((u) => u.value)
   return {
     ...uniforms,
