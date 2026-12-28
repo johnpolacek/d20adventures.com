@@ -162,10 +162,49 @@ export function CombatCalloutChip({ item, compact = false }: { item: Pick<Combat
   )
 }
 
+export interface CalloutAvoidRect {
+  left: number
+  right: number
+  bottom: number
+}
+
+/**
+ * Keeps a floating callout (anchored at its bottom-center via `translate(-50%, -100%)`)
+ * clear of the top viewport edge and the TurnOrder strip (including the active hero's name)
+ * whenever it overlaps that band horizontally.
+ */
+export function clampCalloutY({
+  x,
+  y,
+  chipHeight,
+  chipHalfWidth,
+  avoid,
+  margin = 12,
+  gap = 10,
+}: {
+  x: number
+  y: number
+  chipHeight: number
+  chipHalfWidth: number
+  avoid: CalloutAvoidRect | null
+  margin?: number
+  gap?: number
+}): number {
+  let minY = margin + chipHeight
+  if (avoid && avoid.bottom > 0) {
+    const pad = chipHalfWidth + 12
+    if (x >= avoid.left - pad && x <= avoid.right + pad) {
+      minY = Math.max(minY, avoid.bottom + gap + chipHeight)
+    }
+  }
+  return Math.max(y, minY)
+}
+
 /**
  * Projects active floating combat callouts above their affected figures on the 3D stage.
  * Animates composite-only transform + opacity per frame, stacks simultaneous callouts per figure,
- * honours prefers-reduced-motion, and invokes `onExpire(id)` when each callout finishes.
+ * keeps callouts clear of the top TurnOrder / active hero name strip, honours prefers-reduced-motion,
+ * and invokes `onExpire(id)` when each callout finishes.
  */
 export function CombatCallouts({
   items,
@@ -178,7 +217,10 @@ export function CombatCallouts({
   onExpire: (id: string) => void
   compact?: boolean
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const avoidRef = useRef<CalloutAvoidRect | null>(null)
   const nodes = useRef(new Map<string, HTMLDivElement>())
+  const sizes = useRef(new Map<string, { w: number; h: number }>())
   const itemsRef = useRef(items)
   itemsRef.current = items
   const anchorRef = useRef(anchor)
@@ -187,6 +229,40 @@ export function CombatCallouts({
   expireRef.current = onExpire
   const expired = useRef(new Set<string>())
   const activeKey = items.map((item) => item.id).join("|")
+
+  // Measure the top TurnOrder strip (portraits + active hero name + conditions) outside the rAF loop
+  // so callouts never overlap it and never trigger per-frame layout reads.
+  useEffect(() => {
+    if (!activeKey || typeof document === "undefined") {
+      avoidRef.current = null
+      return
+    }
+    const measure = () => {
+      const root = containerRef.current
+      const turns = document.querySelector<HTMLElement>('[data-tour="turns"]')
+      if (root && turns) {
+        const cr = root.getBoundingClientRect()
+        const tr = turns.getBoundingClientRect()
+        avoidRef.current = tr.height > 0 ? { left: tr.left - cr.left, right: tr.right - cr.left, bottom: tr.bottom - cr.top } : null
+      } else {
+        avoidRef.current = null
+      }
+      for (const [id, el] of nodes.current) {
+        const w = el.offsetWidth
+        const h = el.offsetHeight
+        if (w > 0 && h > 0) sizes.current.set(id, { w, h })
+      }
+    }
+    measure()
+    const turns = document.querySelector<HTMLElement>('[data-tour="turns"]')
+    const observer = typeof ResizeObserver !== "undefined" && turns ? new ResizeObserver(measure) : null
+    if (observer && turns) observer.observe(turns)
+    window.addEventListener("resize", measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener("resize", measure)
+    }
+  }, [activeKey, compact])
 
   useEffect(() => {
     if (!activeKey) return
@@ -197,7 +273,12 @@ export function CombatCallouts({
       const list = itemsRef.current
       // Group active callouts per target so concurrent damage + condition badges stack cleanly with zero overlap.
       const stackByTarget = new Map<string, number>()
+      const prevYByTarget = new Map<string, number>()
       let anyPending = false
+      const avoid = avoidRef.current
+      const stepPx = compact ? 22 : 28
+      const fallbackH = compact ? 26 : 36
+      const fallbackHalfW = compact ? 48 : 64
 
       for (let i = 0; i < list.length; i++) {
         const item = list[i]
@@ -245,8 +326,17 @@ export function CombatCallouts({
           }
         }
 
-        // Stack subsequent callouts slightly lower (condition badges sit crisply beneath the primary number).
-        const baseY = p.y - (compact ? 14 : 20) + slot * (compact ? 22 : 28) - risePx
+        const measured = sizes.current.get(item.id)
+        const chipHeight = measured?.h ?? fallbackH
+        const chipHalfWidth = measured ? measured.w / 2 : fallbackHalfW
+        // Stack subsequent callouts slightly lower (condition badges sit crisply beneath the primary number),
+        // and clamp below the top TurnOrder / active hero name strip without collapsing stacked items.
+        const rawY = p.y - (compact ? 14 : 20) + slot * stepPx - risePx
+        let baseY = clampCalloutY({ x: p.x, y: rawY, chipHeight, chipHalfWidth, avoid })
+        const prevY = prevYByTarget.get(item.targetId)
+        if (prevY !== undefined) baseY = Math.max(baseY, prevY + Math.max(stepPx, chipHeight + 4))
+        prevYByTarget.set(item.targetId, baseY)
+
         el.style.opacity = opacity.toFixed(3)
         el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${baseY.toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`
       }
@@ -262,12 +352,13 @@ export function CombatCallouts({
   useEffect(() => {
     const live = new Set(items.map((item) => item.id))
     for (const id of expired.current) if (!live.has(id)) expired.current.delete(id)
+    for (const id of sizes.current.keys()) if (!live.has(id)) sizes.current.delete(id)
   }, [items])
 
   if (!items.length) return null
 
   return (
-    <div aria-live="polite" aria-atomic="false" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+    <div ref={containerRef} aria-live="polite" aria-atomic="false" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       {items.map((item) => (
         <div
           key={item.id}

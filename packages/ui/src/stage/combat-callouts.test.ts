@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { calloutToneForCondition, calloutToneForDamage } from "./combat-callouts"
+import { calloutToneForCondition, calloutToneForDamage, clampCalloutY } from "./combat-callouts"
 
 test("calloutToneForDamage maps SRD damage types and elements cleanly", () => {
   assert.equal(calloutToneForDamage("fire"), "fire")
@@ -22,4 +22,19 @@ test("calloutToneForCondition maps combat conditions to fitting badge tones", ()
   assert.equal(calloutToneForCondition("blessed"), "heal")
   assert.equal(calloutToneForCondition("frightened"), "radiant")
   assert.equal(calloutToneForCondition("prone"), "condition")
+})
+
+test("clampCalloutY pushes callouts below the TurnOrder strip when overlapping horizontally", () => {
+  const avoid = { left: 420, right: 980, bottom: 152 }
+  // Centered figure projecting near the active hero name is pushed cleanly below `bottom + gap + chipHeight`.
+  assert.equal(clampCalloutY({ x: 700, y: 120, chipHeight: 34, chipHalfWidth: 50, avoid }), 152 + 10 + 34)
+  // Edge overlap within chip half-width + padding still clears the strip.
+  assert.equal(clampCalloutY({ x: 370, y: 100, chipHeight: 34, chipHalfWidth: 50, avoid }), 152 + 10 + 34)
+  // A callout already safely below the strip keeps its natural anchor.
+  assert.equal(clampCalloutY({ x: 700, y: 260, chipHeight: 34, chipHalfWidth: 50, avoid }), 260)
+  // A callout well outside the strip horizontally only respects the top viewport margin.
+  assert.equal(clampCalloutY({ x: 180, y: 90, chipHeight: 34, chipHalfWidth: 50, avoid }), 90)
+  assert.equal(clampCalloutY({ x: 180, y: 20, chipHeight: 34, chipHalfWidth: 50, avoid }), 12 + 34)
+  // Without a TurnOrder strip, only the top viewport margin applies.
+  assert.equal(clampCalloutY({ x: 700, y: 10, chipHeight: 30, chipHalfWidth: 50, avoid: null }), 12 + 30)
 })
