@@ -379,7 +379,7 @@ export class HeroPedestal {
     for (let i = 0; i < face.count; i++) face.setXY(i, face.getX(i) * 2.6, face.getY(i) * 2.6)
     solid(top, stone, this.table)
     solid(carvedRing(T - 0.155, T - 0.045, 22).translate(0, 0.002, 0), carving, this.table).castShadow = false
-    for (const r of [T - 0.04, T - 0.16, 0.5]) hoop(r, 0.001, 0.0035, this.table)
+    for (const r of [T - 0.04, T - 0.16]) hoop(r, 0.001, 0.0035, this.table)
     // The soft dark under the hero, which the key's one shadow leaves out.
     const under = new THREE.Mesh(
       new THREE.CircleGeometry(0.4, 48).rotateX(-Math.PI / 2).translate(0, 0.007, 0),
