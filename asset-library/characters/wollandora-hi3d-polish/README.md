@@ -30,6 +30,8 @@ node --import tsx build.mjs
 node --import tsx verify.mjs
 ```
 
+The holes in her painted eyes were closed after the build, by `asset-library/pipeline/eye-holes.ts`. Run it again on a new build.
+
 `stance.mjs` adds Combat Idle to the exports on disk and changes nothing else in them. Run it after a build, or alone. The originals have since been given hair and new levels, so `build.mjs` stops at its hash check until it is given the ones it was made from. To make the stance again, run it on exports that lack the clip.
 
 ```sh

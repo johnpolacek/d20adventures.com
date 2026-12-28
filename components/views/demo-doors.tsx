@@ -9,6 +9,7 @@ import { SponsorBanner } from "@/components/sponsors/sponsor-banner"
 import { PlayLink } from "@/components/views/demo-gameplay"
 import { VideoPoster } from "@/components/views/video-poster"
 import { COMBAT_DEMO_LEVEL, COMBAT_DEMO_TITLE } from "@/lib/combat-demo"
+import { COMBAT_DEMO_START_HREF } from "@/lib/combat-demo-start"
 import { IMAGE_HOST } from "@/lib/config"
 import "./demo-doors.css"
 
@@ -42,8 +43,6 @@ type Door = {
 
 function DoorPanel({ door, spent, i }: { door: Door; spent?: boolean; i: number }) {
   const picture = <Image {...door.picture} alt={door.alt} priority />
-  // The story starts from here, so it signs a visitor in on the way. The battle has a page of its own that does.
-  const Way = door.demo === "story" ? PlayLink : Link
   return (
     <article className="demo-door" data-demo={door.demo}>
       <div className="demo-door-picture">
@@ -51,9 +50,9 @@ function DoorPanel({ door, spent, i }: { door: Door; spent?: boolean; i: number 
         {spent ? (
           picture
         ) : (
-          <Way href={door.href} tabIndex={-1} aria-hidden className="block size-full">
+          <PlayLink href={door.href} tabIndex={-1} aria-hidden className="block size-full">
             {picture}
-          </Way>
+          </PlayLink>
         )}
       </div>
       <div className="enter-rise flex flex-col items-center" style={step(i)}>
@@ -63,7 +62,7 @@ function DoorPanel({ door, spent, i }: { door: Door; spent?: boolean; i: number 
         </Heading>
         <p className="mt-1.5 font-serif text-base text-balance text-white/90 max-md:hidden">{door.line}</p>
         {!spent && (
-          <Button variant="epic" className="mt-3.5 max-md:border-[3px] max-md:px-6 max-md:py-2 max-md:text-sm md:mt-6" render={<Way href={door.href} />}>
+          <Button variant="epic" className="mt-3.5 max-md:border-[3px] max-md:px-6 max-md:py-2 max-md:text-sm md:mt-6" render={<PlayLink href={door.href} />}>
             {door.play}
           </Button>
         )}
@@ -102,7 +101,7 @@ export default function DemoDoors({
     },
     {
       demo: "combat",
-      href: "/play/combat",
+      href: COMBAT_DEMO_START_HREF,
       facts: `Four Heroes · Level ${COMBAT_DEMO_LEVEL}`,
       title: COMBAT_DEMO_TITLE,
       line: "Command the whole party. Roll initiative now.",

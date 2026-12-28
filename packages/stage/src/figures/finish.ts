@@ -42,13 +42,13 @@ export interface Strands {
 const NAVY = "#282e40"
 const FINISHES: Record<string, FigureFinish> = {
   "garlan-hi3d": {
-    weave: { color: NAVY, thread: 4, strength: 0.8 },
+    weave: { color: NAVY, thread: 1.5, strength: 0.8 },
     metal: { relief: 0.35, contrast: 0.6 },
     hair: { width: 2, strength: 0.35 },
     growth: { color: "#573e2b", laid: 1700, loose: 160, length: 0.09, width: 0.0007, lift: 0.007, hang: 0.003 },
   },
   "lyra-scholar": {
-    weave: { color: "#2b2942", thread: 4, strength: 1 },
+    weave: { color: "#2b2942", thread: 1.5, strength: 1 },
     hair: { width: 2, strength: 0.8 },
     growth: { color: "#483425", laid: 2600, loose: 260, length: 0.17, width: 0.0007, lift: 0.009, hang: 0.022 },
   },

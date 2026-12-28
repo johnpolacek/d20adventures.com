@@ -66,6 +66,8 @@ import { digest, modes, references, type HeroMode } from "./hero-hands"
 import { closeWeb, newHandRepair } from "./webbing"
 import { cloak } from "./cloak"
 import { checkDetail, inspectDetail } from "./detail"
+import { paintedEyes } from "../../packages/stage/src/figures/eye-whites"
+import { placeEyes } from "./eye-holes"
 import { facing } from "./facing"
 import { type BuildNotes, checkBuilder, versionFields } from "./figure-build"
 import { measureGaits } from "./gait"
@@ -2640,6 +2642,16 @@ export async function thin(most?: number, folder = dir, prepared?: Document, { r
   const source = inspectDetail(full)
   const face = await card(full)
   if (face && relax) await lidless(relax, full)
+  // The corners of the eyes, which the painting did not reach. An eye not measured yet is left (eye-holes.ts).
+  const eyes = face ? paintedEyes(id) : undefined
+  if (eyes && !eyes.material)
+    placeEyes(
+      full
+        .getRoot()
+        .listMeshes()
+        .flatMap((m) => m.listPrimitives()),
+      eyes
+    )
   // A figure with no face painted on still has the generator's textures as PNG, 13 MB of an owlbear's 18: they are
   // packed as a painted figure's are, at their own size.
   // Hi3D's are 8192 across, a third of a gigabyte each on a graphics card: no figure keeps one wider than 4096.

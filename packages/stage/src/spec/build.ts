@@ -45,7 +45,7 @@ const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials", "cutawayR
 // A roof lies out over the walls of its room by about this much.
 const EAVES = 0.4
 // Open-frame builders the eye sees through (a barred cage is meant to show the beast inside it, not read as a solid wall).
-const SEE_THROUGH_BUILDERS = new Set(["cage"])
+const SEE_THROUGH_BUILDERS = new Set(["cage", "bkCage"])
 
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the

@@ -85,14 +85,14 @@
   "lods": [
     {
       "file": "lod0.glb",
-      "triangles": 143834,
-      "megabytes": 3.63,
+      "triangles": 146276,
+      "megabytes": 3.8,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
-      "triangles": 26540,
-      "megabytes": 1.02,
+      "triangles": 27794,
+      "megabytes": 1.08,
       "texture": 1024
     },
     {

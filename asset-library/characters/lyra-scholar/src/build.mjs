@@ -50,6 +50,8 @@ for (const lod of [0, 1]) {
         channel.getSampler().setOutput(attribute("VEC3", own))
       }
   }
+  // The cuffs' lining, on the body's own picture. A copy, as the hands' material starts from the body's.
+  mat.getBaseColorTexture().setMimeType("image/webp").setImage(new Uint8Array(fs.readFileSync(`${dir}new-body-color.webp`)))
   const texture = (name) => doc.createTexture(name).setMimeType("image/webp").setImage(new Uint8Array(fs.readFileSync(`${dir}new-${name}.webp`)))
   const finish = mat.clone().setName("hand-card").setBaseColorTexture(texture("hand-color")).setNormalTexture(texture("hand-normal")).setMetallicRoughnessTexture(texture("hand-mr"))
   const hand = doc.createPrimitive().setMaterial(finish).setIndices(attribute("SCALAR", load("index", Uint16Array)))
@@ -64,6 +66,8 @@ for (const lod of [0, 1]) {
   ])
     hand.setAttribute(key, attribute(type, load(key, Type), normalized))
   mesh.addPrimitive(hand)
+  const places = body.getAttribute("POSITION")
+  for (const [i, ...to] of JSON.parse(fs.readFileSync(dir + "new-tucked.json"))) places.setElement(i, to)
   const wide = body.getIndices().getArray().constructor
   body.getIndices().setArray(wide.from(load("kept", Uint32Array)))
   const file = `lod${lod}.glb`

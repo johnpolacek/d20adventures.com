@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { hewnPole, turned, woodMaps } from "./figures/staff-wood"
+import { grained, hewnPole, turned, woodMaps } from "./figures/staff-wood"
 
 test("a hewn pole fits the hand that holds it, closes at its seam and keeps its full width under the brass", () => {
   const [radius, length] = [0.0155, 1.57]
@@ -38,4 +38,16 @@ test("a turned profile keeps its ends and never reaches past the one it was give
   assert.ok(eased.length > profile.length)
   assert.ok(eased[0].equals(profile[0]) && eased.at(-1)?.equals(profile[3]))
   assert.ok(Math.max(...eased.map((p) => p.x)) <= 1.3 * 0.0155 + 1e-9)
+})
+
+test("the grain runs along a bent stem, at one scale whatever its length, and two stems do not match", () => {
+  const stem = (length: number, offset = 0) => {
+    const line = new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, length, 0))
+    return grained(new THREE.TubeGeometry(line, 8, 0.01, 6), length, offset).attributes.uv
+  }
+  const along = (uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => uv.getY(uv.count - 1) - uv.getY(0)
+  const [short, long, other] = [stem(0.5), stem(1), stem(1, 1)]
+  assert.ok(Math.abs(along(long) - along(short) * 2) < 1e-5)
+  assert.ok(Math.abs(long.getX(6) - long.getX(0)) > 0.99)
+  assert.notEqual(long.getY(0), other.getY(0))
 })

@@ -11,7 +11,7 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { type Palm, relaxHands } from "./clips"
-import { hewnPole, turned, woodMaps } from "./staff-wood"
+import { grained, hewnPole, turned, woodMaps } from "./staff-wood"
 
 const Y = new THREE.Vector3(0, 1, 0)
 const RADIUS = 0.019
@@ -105,7 +105,8 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
       [0.004, 0.25, 0],
     ])
       points.push(new THREE.Vector3(top.x * 0.3 + side * x, shaft + y, z))
-    return slim(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, "centripetal"), 300, TUBE, 8, false))
+    const curve = new THREE.CatmullRomCurve3(points, false, "centripetal")
+    return slim(grained(new THREE.TubeGeometry(curve, 300, TUBE, 16, false), curve.getLength(), phase))
   }
   // Worn thin where the hand has held it: drawn in toward its middle line there, to the width a hand closes on.
   const slim = <T extends THREE.BufferGeometry>(made: T) => {
@@ -121,38 +122,8 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
     }
     return made
   }
-  // Bark: long streaks down the length, as light and as dents.
-  const bark = (light: boolean) => {
-    const cv = document.createElement("canvas")
-    cv.width = 512
-    cv.height = 64
-    const g = cv.getContext("2d") as CanvasRenderingContext2D
-    g.fillStyle = light ? "#3b3028" : "#808080"
-    g.fillRect(0, 0, 512, 64)
-    let seed = 7
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647
-      return seed / 2147483647
-    }
-    for (let i = 0; i < 260; i++) {
-      const tone = 24 + rand() * 58
-      const shade = light ? [tone, tone * 0.84, tone * 0.72] : Array(3).fill(60 + rand() * 140)
-      g.strokeStyle = `rgba(${shade.map(Math.round).join(",")},${0.35 + rand() * 0.4})`
-      g.lineWidth = 0.6 + rand() * 2.2
-      const y = rand() * 64
-      const x = rand() * 512
-      g.beginPath()
-      g.moveTo(x, y)
-      g.bezierCurveTo(x + 30, y + rand() * 5 - 2.5, x + 70, y + rand() * 5 - 2.5, x + 60 + rand() * 120, y + rand() * 4 - 2)
-      g.stroke()
-    }
-    const map = new THREE.CanvasTexture(cv)
-    map.wrapS = map.wrapT = THREE.RepeatWrapping
-    map.repeat.set(7, 1)
-    if (light) map.colorSpace = THREE.SRGBColorSpace
-    return map
-  }
-  const wood = new THREE.MeshStandardMaterial({ map: bark(true), bumpMap: bark(false), bumpScale: 1.6, roughness: 0.9, metalness: 0 })
+  // The same grained wood as the scholar's staff, weathered grey.
+  const wood = new THREE.MeshStandardMaterial({ ...woodMaps(), color: "#a39c98", roughness: 1, metalness: 0 })
   group.add(new THREE.Mesh(stem(0, 1), wood), new THREE.Mesh(stem(Math.PI, -1), wood))
   staffFocus(group, shaft + 0.13)
   const knot = new THREE.Mesh(new THREE.SphereGeometry(TUBE * 1.35, 12, 8), wood)
@@ -167,7 +138,7 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
       new THREE.Vector3(0.012 * Math.sin(t * 5.2) + (wide ? wide * 1.06 : RADIUS * 1.75) * Math.cos(a), t * shaft, 0.01 * Math.sin(t * 3.4 + 1) + (wide ? wide * 1.06 : RADIUS * 1.75) * Math.sin(a))
     )
   }
-  group.add(new THREE.Mesh(slim(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vine), 220, 0.0036, 5, false)), new THREE.MeshStandardMaterial({ color: "#2f3a22", roughness: 0.9 })))
+  group.add(new THREE.Mesh(slim(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vine), 220, 0.0036, 8, false)), new THREE.MeshStandardMaterial({ color: "#2f3a22", roughness: 0.9 })))
   return group
 }
 

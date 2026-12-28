@@ -1,8 +1,8 @@
 import * as THREE from "three"
 
 // Threads on a figure's cloth. A generated figure's texture has a few pixels to the centimetre, so a coat painted on it
-// is smooth as paint up close. This lays a plain weave over the parts painted near one colour: thread by thread, over
-// and under, each a little lighter or darker than the next. It is laid on the figure as it was modelled, so it moves
+// is smooth as paint up close. This lays a wool twill over the parts painted near one colour: fine threads whose floats
+// step along by one from row to row, so they read as slanting ribs, with threads here and there spun thicker. It is laid on the figure as it was modelled, so it moves
 // with the cloth, and it goes once its threads are finer than the pixels.
 export interface Weave {
   // The cloth's colour as painted. Only its hue is matched, so folds painted dark in it are cloth too.
@@ -45,7 +45,12 @@ varying vec3 vWeaveN;
 uniform vec3 uWeaveHue;
 uniform float uWeaveThreads;
 uniform float uWeaveStrength;
-float weaveHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`
+float weaveHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+// How light one thread is along its length, 0 to 1: it is spun thicker here and thinner there.
+float weaveSlub(float thread, float along) {
+  float a = along / 14.0 + weaveHash(thread) * 50.0, i = floor(a), f = fract(a);
+  return mix(weaveHash(thread * 7.0 + i), weaveHash(thread * 7.0 + i + 1.0), f * f * (3.0 - 2.0 * f));
+}`
     )
     // After the figure's own relief is in the normal, and before anything is lit by it.
     .replace(
@@ -59,12 +64,20 @@ float weaveHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`
   float wNear = wCloth * (1.0 - smoothstep(0.35, 0.8, wPixel));
   vec2 wCell = floor(wAt);
   vec2 wIn = wAt - wCell - 0.5;
-  float wOver = mod(wCell.x + wCell.y, 2.0);
-  // Round across a thread, and dipping under the next along it.
-  vec2 wSlope = wIn * mix(vec2(0.7, 1.7), vec2(1.7, 0.7), wOver);
-  float wHigh = 1.0 - dot(wIn, wSlope);
-  float wTone = weaveHash(mix(wCell.y + 311.0, wCell.x, wOver)) - 0.5;
-  diffuseColor.rgb *= 1.0 + wNear * ((wHigh - 0.76) * 0.4 + wTone * 0.34);
+  // Over two and under two, one thread further along each row.
+  float wStep = mod(wCell.x + wCell.y, 4.0);
+  float wOver = step(wStep, 1.5);
+  // Round across a thread, and dipping under at the ends of the two it lies over.
+  float wLie = (mix(wStep - 2.0, wStep, wOver) - 0.5) * 0.5;
+  vec2 wSlope = mix(vec2(wIn.x * 0.25 + wLie, wIn.y * 1.7), vec2(wIn.x * 1.7, wIn.y * 0.25 + wLie), wOver);
+  float wHigh = 1.0 - 1.7 * mix(wIn.y * wIn.y, wIn.x * wIn.x, wOver) - wLie * wLie;
+  float wTone = mix(weaveSlub(wCell.y + 311.0, wAt.x), weaveSlub(wCell.x, wAt.y), wOver) - 0.5;
+  // Threads finer than the pixels still leave the cloth uneven: the slubs of several together, crossed.
+  vec2 wFar = wAt / 5.0;
+  vec2 wF = fract(wFar), wC = floor(wFar);
+  float wMottle = mix(weaveSlub(wC.x + 57.0, wFar.y), weaveSlub(wC.x + 58.0, wFar.y), wF.x) + mix(weaveSlub(wC.y + 901.0, wFar.x), weaveSlub(wC.y + 902.0, wFar.x), wF.y) - 1.0;
+  float wBroad = wCloth * (1.0 - smoothstep(1.8, 4.0, wPixel));
+  diffuseColor.rgb *= 1.0 + wNear * ((wHigh - 0.8) * 0.5 + wTone * 0.3) + wBroad * wMottle * 0.16;
   // The slope taken from the threads' own directions on screen (as three's bump maps do), which hold still under it.
   vec3 wX = dFdx(vViewPosition), wY = dFdy(vViewPosition);
   vec2 wU = dFdx(wAt), wV = dFdy(wAt);

@@ -15,6 +15,8 @@ export interface PaintedEyes {
   aspect: number
   // How light its whites are as painted.
   tone: number
+  // How much of the shine is taken off a pale iris, which it washes out, 0 to 1.
+  matte?: number
   eyes: [Eye, Eye]
 }
 
@@ -25,7 +27,7 @@ const PAINTED: Record<string, PaintedEyes> = {
     [0.319, 0.4018, 0.0601, 0.007, -0.4732, 0.1465, 0.2263, -0.1895, -0.1534, -0.1437, 0.419],
     [0.5939, 0.4017, -0.0605, 0.0077, -0.4815, 0.1136, 0.2197, -0.1898, -0.1619, -0.1356, 0.4161],
   ] },
-  "milos-hi3d": { aspect: 0.8031, tone: 0.1748, eyes: [
+  "milos-hi3d": { aspect: 0.8031, tone: 0.1748, matte: 1, eyes: [
     [0.2826, 0.3774, 0.0529, 0.0034, -0.5221, 0.137, 0.2013, -0.1686, -0.2021, -0.1728, 0.4479],
     [0.5173, 0.3765, -0.0505, 0.0037, -0.508, 0.0971, 0.1752, -0.1631, -0.1865, -0.1692, 0.4599],
   ] },
@@ -57,7 +59,7 @@ const PAINTED: Record<string, PaintedEyes> = {
     [0.3231, 0.4208, 0.0647, 0.0058, -0.4035, 0.0371, 0.2186, -0.1529, -0.1359, -0.1302, 0.4297],
     [0.5975, 0.4178, -0.0654, 0.0069, -0.413, 0.0348, 0.2158, -0.164, -0.1689, -0.1233, 0.4286],
   ] },
-  "sister-mira": { aspect: 0.9013, tone: 0.1515, eyes: [
+  "sister-mira": { aspect: 0.9013, tone: 0.1515, matte: 0.7, eyes: [
     [0.3209, 0.3926, 0.0608, 0.009, -0.4555, 0.1185, 0.2315, -0.192, -0.1072, -0.1615, 0.4154],
     [0.5883, 0.3905, -0.0617, 0.0098, -0.4482, 0.0843, 0.2199, -0.1944, -0.1557, -0.1443, 0.4117],
   ] },
@@ -89,15 +91,17 @@ export const paintedEyes = (name: string): PaintedEyes | undefined => (Object.ha
 export interface EyeUniforms {
   // How far the whites are brought to white, 0 to 1.
   uEyeWhites: { value: number }
+  uEyeMatte: { value: number }
   uEyePaint: { value: THREE.Vector2 }
   uEyeAxis: { value: THREE.Vector4[] }
   uEyeLids: { value: THREE.Vector4[] }
   uEyeIris: { value: THREE.Vector3[] }
 }
 
-export function createEyeUniforms({ aspect, tone, eyes }: PaintedEyes): EyeUniforms {
+export function createEyeUniforms({ aspect, tone, matte = 0, eyes }: PaintedEyes): EyeUniforms {
   return {
     uEyeWhites: { value: 1 },
+    uEyeMatte: { value: matte },
     uEyePaint: { value: new THREE.Vector2(aspect, tone) },
     uEyeAxis: { value: eyes.map((e) => new THREE.Vector4(e[0], e[1], e[2], e[3])) },
     uEyeLids: { value: eyes.map((e) => new THREE.Vector4(e[4], e[5], e[6], e[7])) },
@@ -117,11 +121,13 @@ export function patchEyeWhites(s: { uniforms: Record<string, THREE.IUniform>; fr
       /* glsl */ `#include <common>
 #define EYE_WHITES
 uniform float uEyeWhites;
+uniform float uEyeMatte;
 uniform vec2 uEyePaint;
 uniform vec4 uEyeAxis[2];
 uniform vec4 uEyeLids[2];
 uniform vec3 uEyeIris[2];
-vec2 paintedAt;`
+vec2 paintedAt;
+float eyeIris = 0.0;`
     )
     .replace("#include <map_fragment>", "#ifdef USE_MAP\npaintedAt = vMapUv;\n#endif\n#include <map_fragment>")
     .replace(
@@ -141,12 +147,17 @@ if (uEyeWhites > 0.0) {
     float eUpper = eOpen * (uEyeLids[i].x + uEyeLids[i].y * e.x);
     float eLower = eOpen * (uEyeLids[i].z + uEyeLids[i].w * e.x);
     float eWhite = step(abs(e.x), 1.0) * smoothstep(-0.05, 0.05, e.y - eUpper - 0.02) * smoothstep(-0.05, 0.05, eLower - e.y);
+    eyeIris += eWhite * (1.0 - smoothstep(uEyeIris[i].z * 0.95, uEyeIris[i].z * 1.12, distance(e, uEyeIris[i].xy)));
     eWhite *= smoothstep(uEyeIris[i].z * 0.95, uEyeIris[i].z * 1.12, distance(e, uEyeIris[i].xy)) * (1.0 - smoothstep(0.6, 0.88, e.x));
     // Less light under the upper lid, which shades them.
     float eLift = 1.5 + 0.5 * smoothstep(0.1, 0.5, (e.y - eUpper) / max(eLower - eUpper, 0.001));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 1.0, 0.99) * min(eTone * eLift, 0.52), eWhite * ePaint);
   }
+  // An iris is far darker than skin, so the shine every surface has is as light as its own colour.
+  eyeIris *= uEyeMatte * uEyeWhites;
+  diffuseColor.rgb *= 1.0 - 0.6 * eyeIris;
 }
 #endif`
     )
+    .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColorBlended *= 1.0 - eyeIris;\nmaterial.specularF90 *= 1.0 - eyeIris;")
 }

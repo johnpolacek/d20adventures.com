@@ -124,6 +124,13 @@ export function hewnPole(radius: number, length: number) {
   return pole
 }
 
+/** Turns a tube's picture so the grain runs along it. `offset` keeps two stems side by side from matching. */
+export function grained<T extends THREE.BufferGeometry>(tube: T, length: number, offset = 0) {
+  const { uv } = tube.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) + offset * 0.13, (uv.getX(i) * length) / GRAIN + offset * 0.21)
+  return tube
+}
+
 /** A lathe's profile with each corner eased, so its flats stay flat and its edges catch a thin line of light. */
 export function turned(profile: THREE.Vector2[]) {
   return profile.flatMap((p, i) => {

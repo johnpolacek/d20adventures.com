@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { api } from "@/convex/_generated/api"
 import { combatDemoParty, COMBAT_DEMO_TITLE } from "@/lib/combat-demo"
+import { COMBAT_DEMO_START_HREF } from "@/lib/combat-demo-start"
 import { convex } from "@/lib/convex/server"
 import { assertBudget } from "@/lib/gm-server/budget"
 import { updateJsonOnS3 } from "@/lib/s3-utils"
@@ -21,7 +22,7 @@ import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 export async function startCombatDemo() {
   const { userId } = await auth()
   if (!userId) {
-    redirect(`/sign-in?redirect_url=${encodeURIComponent("/play/combat")}`)
+    redirect(`/sign-in?redirect_url=${encodeURIComponent(COMBAT_DEMO_START_HREF)}`)
   }
 
   await assertBudget()
