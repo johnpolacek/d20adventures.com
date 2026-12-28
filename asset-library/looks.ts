@@ -93,8 +93,8 @@ export interface Look {
   crowdLibrary?: string
   // How much of the rim light (`figrim`) each cast member takes, 1 if not named.
   rim?: Record<string, number>
-  // Threads on a cast member's cloth, for one the camera stands close to (packages/stage/src/figures/weave.ts).
-  weave?: Record<string, { color: string; thread: number; strength: number }>
+  // Cast the camera stands close to, who keep their full detail on High and Ultra however many stand with them.
+  close?: string[]
   // A colour a cast member's figure is multiplied by, to darken a pale model for the place.
   tint?: Record<string, string>
   // Cast members this view adds to the scene, as a staging writes them.

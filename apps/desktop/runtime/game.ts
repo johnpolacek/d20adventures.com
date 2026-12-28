@@ -486,7 +486,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             ...(startHotspots.length ? { hotspots: startHotspots } : {}),
             ...introTurn(
               applyIntroVariants(withArrivals(encounter.sections.intro ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
-              { cast: characters, places: scenePlaces(encounter.id) }
+              { cast: characters, places: scenePlaces(encounter.id), staged: floor?.cast }
             ),
             characters,
             order: 1,

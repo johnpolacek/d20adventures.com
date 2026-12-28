@@ -22,13 +22,13 @@ import { shadowBodies } from "./shadow-body"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
-import { createHairUniforms, meshHasHairAttributes, patchHairShader } from "./hair"
+import { meshHasHairAttributes } from "./hair"
 import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, type Wielded, wield } from "./hold"
 import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
 import { holdProps } from "./props"
-import { createWeaveUniforms, patchWeave, sizeWeave, type Weave, type WeaveUniforms } from "./weave"
+import { createFinishUniforms, type FinishUniforms, finishKey, finishOf, metresPerUnit, patchFinish, sizeFinish } from "./finish"
 import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
@@ -72,8 +72,6 @@ export interface FigureSpec {
   // A light along its edges, brightest on what faces up: in a dark wood the figure stands out of it by its outline,
   // as under a moon, wherever it stands.
   rim?: { color: string; strength: number }
-  // Threads on the cloth painted near one colour (weave.ts), for a coat the camera stands close to.
-  weave?: Weave
   // A colour its own is multiplied by: a pale model darkened to sit in a night, as the card it replaces was painted.
   tint?: string
   // The moves it makes in a fight, by the clip each plays: a blow struck close, a shot from afar, getting out of the
@@ -257,13 +255,11 @@ interface Model {
 // A figure the asset library made, rigged by rig.py or with fingers under Mixamo's names (hold.ts), is not graded: its
 // dark leather would take the grade's umber and read orange. It is shown as the library shows it, under the set's
 // light and haze.
-function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false, weave?: WeaveUniforms): Mat {
+function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureConditions, ownLight: boolean, grade = true, rim?: THREE.Color, hair = false, finish: FinishUniforms = createFinishUniforms(undefined)): Mat {
   const m = src.clone()
-  const hairUniforms = hair ? createHairUniforms() : null
   const edge = (s: Parameters<NonNullable<Parameters<typeof stageMaterial>[3]>>[0]) => {
     conditions.patch(s)
-    if (hairUniforms) patchHairShader(s, hairUniforms)
-    if (weave) patchWeave(s, weave)
+    patchFinish(s, finish, hair)
     if (!rim) return
     s.uniforms.uRim = { value: rim }
     s.fragmentShader = s.fragmentShader
@@ -273,7 +269,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
         "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
       )
   }
-  const lit = `${rim ? "-rim" : ""}${hair ? "-hair" : ""}${weave ? "-weave" : ""}`
+  const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair)}`
   if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
   return stageMaterial(m, shared, `${ownLight ? "figure-own" : "figure"}${lit}`, (s) => {
     edge(s)
@@ -607,7 +603,8 @@ export class Models {
     const meshes: THREE.Mesh[] = []
     const conditions = new FigureConditions(cast, this.plumes)
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
-    const weave = spec.weave ? createWeaveUniforms(spec.weave) : undefined
+    const finish = finishOf(spec.model)
+    const finishing = createFinishUniforms(finish)
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
     const materials = new Map<string, Mat>()
@@ -626,7 +623,7 @@ export class Models {
       const hair = meshHasHairAttributes(o)
       const key = `${src.uuid}|${hair ? 1 : 0}`
       if (!materials.has(key)) {
-        const made = figureMaterial(src, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, hair, weave)
+        const made = figureMaterial(src, this.shared, conditions, !!spec.ownLight, !rigged && !hands, rim, hair, finishing)
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {
@@ -646,14 +643,7 @@ export class Models {
       meshes.push(o)
     })
     for (const src of disposed) src.dispose()
-    if (weave && spec.weave) {
-      // The body is the tallest thing modelled, whichever way up its own space is.
-      const tall = Math.max(...meshes.map((mesh) => {
-        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-        return Math.max(...(mesh.geometry.boundingBox as THREE.Box3).getSize(new THREE.Vector3()).toArray())
-      }))
-      sizeWeave(weave, spec.weave, cast.height / Math.max(tall, 1e-3))
-    }
+    sizeFinish(finishing, finish, metresPerUnit(meshes, cast.height))
     // Measured as posed, skinning and all: a bind pose with the arms out is not how tall the figure stands.
     // Without what is in its hands: a staff stands taller than its bearer, and a sword put away in a hand that holds
     // a staff points over its head.

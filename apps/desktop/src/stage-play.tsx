@@ -1678,6 +1678,7 @@ export function StagePlay(props: {
     }
     const moments = storyMoments(paragraphs, {
       castOf,
+      staged: (id) => stage.cast.find((c) => c.id === id)?.id,
       big: (id) => {
         const c = stage.cast.find((m) => m.id === id)
         return !!c && (c.height >= 2.3 || c.voice !== undefined)

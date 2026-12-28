@@ -202,8 +202,6 @@ export const BERTH_LOOKS: Record<string, Look> = {
     ...shared,
     // The river's blue edge is for whoever stands in the mist. In the lamplit cabin it drew a line round Lyra, Reinhard and Silas.
     rim: { lyra: 0.22, "npcs-1749163978757": 0.22, "npcs-1749181492795": 0.3 },
-    // The cabin camera stands an arm’s length from her coat, whose texture is smooth that close.
-    weave: { lyra: { color: "#2b2942", thread: 4, strength: 1 } },
     atmosphere: { ...shared.atmosphere, lights: [
       lantern,
       // The cabin, seen from outside. It hangs well below its lantern: inside it, the casing burned white and flashed.

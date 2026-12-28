@@ -7,7 +7,9 @@
 import * as THREE from "three"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { figureClips, isRigged } from "./figures/clips"
+import { applyFinish } from "./figures/finish"
 import { loadModel } from "./figures/gltf"
+import { applyFigureHair } from "./figures/hair"
 import { carry, fingered } from "./figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "./figures/idle"
 import { holdProps } from "./figures/props"
@@ -285,6 +287,8 @@ export class HeroPedestal {
       const material = o.material as THREE.MeshStandardMaterial
       if (material.map) material.map.anisotropy = 8
     })
+    const finish = applyFinish(root, hero.folder, hero.height)
+    if (finish) applyFigureHair(root, {}, finish.hair)
     const clips = own ? figureClips(root, tall) : model.animations
     const idle = clips.find((clip) => clip.name === "Idle") ?? clips.find((clip) => isIdleClip(clip.name))
     let mixer: THREE.AnimationMixer | null = null

@@ -198,6 +198,8 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
     params: { ...square.params, isobox: was[GATES].params.isobox, isohide: was[GATES].params.isohide, isolamps: was[GATES].params.isolamps },
     figures: was[GATES].figures,
     cast: was[GATES].cast,
+    // The sergeant's own camera stands an arm's length from him.
+    close: ["garlan"],
     join: was[GATES].join,
     empty: was[GATES].empty,
     people: was[GATES].people,
@@ -225,7 +227,18 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
         { kind: "straw", density: 20, edge: 0.1, size: 1.5, colors: ["#c8a55c", "#b08d48", "#d8bb78"] },
       ],
     },
-    atmosphere: square.atmosphere,
+    // Outside the wall nothing shades the party, so the sun stands lower than in the square and is stronger against less
+    // light from the sky. Its shadows are drawn over the checkpoint and the near camp alone, or they are too coarse to
+    // show a fence rail or a pair of scales.
+    atmosphere: {
+      ...square.atmosphere,
+      sun: {
+        direction: [-0.55, 0.7, 0.32], color: "#ffdfb8", intensity: 8, target: [0, 0, 10],
+        shadow: { left: -60, right: 60, top: 60, bottom: -60, near: 10, far: 620 },
+      },
+      hemisphere: { sky: "#c8c6c4", ground: "#7a573c", intensity: 0.48 },
+      environment: 0.13,
+    },
     open: was[GATES].open,
     shots: was[GATES].shots,
   }

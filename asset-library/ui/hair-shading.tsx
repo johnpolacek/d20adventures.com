@@ -18,7 +18,7 @@ export function useHairShading(room: RefObject<{ figure: THREE.Object3D | null }
     }
     let ctrl = controllers.current.get(figure)
     if (!ctrl) {
-      ctrl = applyFigureHair(figure, { enabled: !before })
+      ctrl = applyFigureHair(figure, { enabled: !before }, figure.userData.hair)
       controllers.current.set(figure, ctrl)
     } else {
       ctrl.setEnabled(!before)

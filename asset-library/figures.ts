@@ -2,6 +2,7 @@
 // member, and a patch of shade under each crowd member. The asset library's scenes and the stage lab both use them.
 
 import type { Stage } from "@d20/stage"
+import { applyFinish } from "@d20/stage/figures/finish"
 import { loadModel } from "@d20/stage/figures/gltf"
 import { applyFigureHair } from "@d20/stage/figures/hair"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
@@ -67,7 +68,7 @@ export async function addFigure(
       mat.normalScale.setScalar(0.7)
     }
   })
-  applyFigureHair(root)
+  applyFigureHair(root, {}, applyFinish(root, url, s.cast.height)?.hair)
   root.name = "lab:figure"
   stage.scene.add(root)
   // The standee's own update shows it again every frame, so its group is pinned hidden.

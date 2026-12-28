@@ -471,7 +471,8 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // A few figures stand at their full detail on high/ultra tiers. On balanced/mobile tiers (or crowds > 3), use lod1
   // (20k tris, 1024px textures instead of 4096px): ~16x less GPU/IOSurface memory per figure and ~5x faster decode.
   const lowTier = opts?.tier === "balanced" || opts?.tier === "mobile"
-  const detail = !lowTier && cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3 ? "lod0" : "lod1"
+  const few = cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3
+  const detailOf = (id: string) => (!lowTier && (few || look.close?.includes(id)) ? "lod0" : "lod1")
   // Only outdoor ensembles can fill a wide shot with tiny background skins.
   const far = lowTier && !set.rooms?.length && cast.length > 3
   const packaged = new Set([...Object.values(shipped), ...Object.values(look.figures ?? {})].map((f) => figureFolder(f)))
@@ -484,25 +485,23 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       // A figure's own share of the rim light: a beast's fur turns every way and catches it all over.
       const edge = rim && { ...rim, strength: rim.strength * (look.rim?.[c.id] ?? 1) }
       const tint = look.tint?.[c.id]
-      const weave = look.weave?.[c.id]
       const preset = presetOf(c)
       if (preset) {
         const folder = folderFromModel(preset.model)
         c.figure = {
           ...(await motionOfFolder(folder)),
           ...preset,
-          model: `${folder}/${detail}.glb`,
+          model: `${folder}/${detailOf(c.id)}.glb`,
           // Only the adventure's own figures ship one. A player's own hero has no lod2.
           ...(far && packaged.has(folder) ? { farModel: `${folder}/lod2.glb` } : {}),
           env,
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),
-          ...(weave ? { weave } : {}),
         }
         return
       }
       const character = figureOf(c.id)
-      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(weave ? { weave } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detailOf(c.id)}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
     })
   )
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.

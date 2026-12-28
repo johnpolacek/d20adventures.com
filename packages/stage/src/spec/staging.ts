@@ -35,7 +35,7 @@ const castMember = z
     // A rigged, animated glTF figure shown in place of the card while the stage's `figures` flag is on: its clips by
     // name, the nodes left out (a pack's spare weapons and shields), and how fast the idle plays. `ownLight` and
     // `turn` are for a figure built from the character's paintings, `walk` plays while they walk, and `env` is how
-    // much of a lit room it reflects, `rim` a light along its edges, `weave` threads on its cloth (figures/models.ts says what they do). A figure rigged by the asset library needs
+    // much of a lit room it reflects, `rim` a light along its edges (figures/models.ts says what they do). A figure rigged by the asset library needs
     // no clip names: it plays the written ones. One with clips of its own says when each move `lands`, in seconds.
     // `flame` is where a torch they carry burns (held-flames.ts).
     figure: z
@@ -58,10 +58,6 @@ const castMember = z
         env: num(0, 2).optional(),
         rim: z
           .object({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb"), strength: num(0, 4) })
-          .strict()
-          .optional(),
-        weave: z
-          .object({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb"), thread: num(1, 20), strength: num(0, 1) })
           .strict()
           .optional(),
         tint: z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb").optional(),

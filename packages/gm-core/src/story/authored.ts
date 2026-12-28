@@ -17,7 +17,7 @@ import { nameOf, type StoryNames } from "./render"
 // not in it, as when a party does not include them. cleanStory then checks the ids against the scene, as it does the
 // GM's. An NPC is introduced by the camera, which closes in and circles them, the first time they act or speak, with
 // nothing to write. `introduces` is for someone a paragraph presents who does neither in it, such as Reinhard in Lyra's
-// thoughts. Give each person a paragraph of their own.
+// thoughts, or a figure the set stages with no turn of their own. Give each person a paragraph of their own.
 const LABELS = /^\{([^}]*)\}\s*/
 const KEYS: Record<string, keyof AuthoredOutput[number]> = {
   actor: "who",

@@ -70,7 +70,7 @@ export async function startWikiAdventure(
     ...(hotspots.length ? { hotspots } : {}),
     ...introTurn(
       applyIntroVariants(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
-      { cast: characters, places: floor?.places }
+      { cast: characters, places: floor?.places, staged: floor?.cast }
     ),
     characters,
     order: 1,

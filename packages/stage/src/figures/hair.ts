@@ -35,6 +35,8 @@ export interface HairShaderOptions {
   fiberFreq?: number
   /** Minimum base PBR roughness on hair so isotropic GGX yields to Kajiya-Kay (default 0.90). */
   roughFloor?: number
+  /** Fine strands drawn out along the flow, in place of the coarse fibers (0..1, default 0: none). Set `uHairStrandFreq` too. */
+  strands?: number
 }
 
 export interface HairUniforms {
@@ -47,6 +49,9 @@ export interface HairUniforms {
   uHairFiberDetail: { value: number }
   uHairFiberFreq: { value: number }
   uHairRoughFloor: { value: number }
+  uHairStrands: { value: number }
+  /** Strands to a unit of the model. */
+  uHairStrandFreq: { value: number }
 }
 
 export function createHairUniforms(opts: HairShaderOptions = {}): HairUniforms {
@@ -60,6 +65,8 @@ export function createHairUniforms(opts: HairShaderOptions = {}): HairUniforms {
     uHairFiberDetail: { value: opts.fiberDetail ?? 0.72 },
     uHairFiberFreq: { value: opts.fiberFreq ?? 265 },
     uHairRoughFloor: { value: opts.roughFloor ?? 0.9 },
+    uHairStrands: { value: opts.strands ?? 0 },
+    uHairStrandFreq: { value: 600 },
   }
 }
 
@@ -118,6 +125,8 @@ uniform float uHairCavityAO;
 uniform float uHairFiberDetail;
 uniform float uHairFiberFreq;
 uniform float uHairRoughFloor;
+uniform float uHairStrands;
+uniform float uHairStrandFreq;
 varying vec3 vHairTangentView;
 varying vec3 vHairProxyView;
 varying vec2 vHairMaskCav;
@@ -158,6 +167,8 @@ void d20AccumulateHairLight(
   float s1 = d20KajiyaKay(tPrimary, V, L, max(8.0, specSharpness));
   float s2 = d20KajiyaKay(tSecondary, V, L, max(10.0, specSharpness * 0.42));
   vec3 c1 = mix(vec3(1.0, 0.97, 0.92), hairAlb * 1.4 + vec3(0.14), 0.35);
+  // Drawn as strands, the shine is the hair's own colour made bright. White, it lies on the head as a grey patch.
+  c1 = mix(c1, hairAlb * 3.4 + vec3(0.03), uHairStrands * 0.85);
   vec3 c2 = hairAlb * 2.2 + vec3(0.05, 0.03, 0.02);
   hairSpec += LC * (c1 * s1 * specGain + c2 * s2 * (specGain * 1.25)) * wrap * aoCav;
 
@@ -179,12 +190,27 @@ if (_d20HairMask > 0.01) {
   float _hN1 = d20HairNoise(_hP);
   float _hN2 = d20HairNoise(_hP * 2.15 + vec3(5.3, 1.7, 9.1));
   _d20HairFiber = _hN1 * 0.62 + _hN2 * 0.38;
+  // Strands: noise smeared along the hair's own flow, so it draws out into lines that follow every lock. They go once
+  // they are finer than the pixels.
+  float _hStrand = 0.0;
+  if (uHairStrands > 0.0) {
+    vec3 _hQ = vHairObjPos * uHairStrandFreq;
+    float _hPixel = max(length(dFdx(_hQ)), length(dFdy(_hQ)));
+    float _hNear = uHairStrands * (1.0 - smoothstep(0.5, 1.4, _hPixel));
+    if (_hNear > 0.0) {
+      float _hSum = 0.0;
+      for (int i = -5; i <= 5; i++) _hSum += d20HairNoise(_hQ + _hTObj * (float(i) * 1.2));
+      _hStrand = clamp((_hSum / 11.0 - 0.5) * 9.0, -1.0, 1.0) * _hNear;
+      _d20HairFiber = mix(_d20HairFiber, 0.5 + _hStrand * 0.5, _hNear);
+    }
+  }
   _d20HairShift = (_d20HairFiber - 0.5) * 0.40 * uHairFiberDetail;
 
   float _hCav = vHairMaskCav.y;
   vec3 _hCavTint = mix(vec3(1.0), pow(max(diffuseColor.rgb, vec3(0.02)), vec3(0.32)) * (1.0 - uHairCavityAO * 0.56), _hCav * _d20HairMask);
   diffuseColor.rgb *= _hCavTint;
   diffuseColor.rgb *= mix(1.0, 0.89 + _d20HairFiber * 0.22, _d20HairMask * uHairFiberDetail * 0.72);
+  diffuseColor.rgb *= 1.0 + _hStrand * 0.6 * _d20HairMask;
 }`
 
 const HAIR_FRAG_ROUGHNESS = `#include <roughnessmap_fragment>
@@ -297,9 +323,11 @@ export interface FigureHairController {
 /**
  * Attaches flow-aligned Kajiya-Kay hair shading to every MeshStandardMaterial under `root` whose mesh
  * carries `_hair_tangent` and `_hair_proxy` vertex attributes. Preserves any existing `onBeforeCompile`.
+ * `given` is the hair a figure's finish already has (finish.ts).
  */
-export function applyFigureHair(root: THREE.Object3D, opts: HairShaderOptions = {}): FigureHairController {
-  const uniforms = createHairUniforms(opts)
+export function applyFigureHair(root: THREE.Object3D, opts: HairShaderOptions = {}, given?: HairUniforms): FigureHairController {
+  const uniforms = given ?? createHairUniforms(opts)
+  if (given && opts.enabled !== undefined) given.uHairEnable.value = opts.enabled ? 1 : 0
   const patched = new Set<THREE.Material>()
   let hasHair = false
 

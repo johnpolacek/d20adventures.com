@@ -531,7 +531,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextScene = isTransition ? await sceneFor(ports, { encounterId: nextEncounter.id, characters: opening }) : scene
       const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
       const introText = applyIntroVariants(nextEncounter.sections.intro ?? "", nextVariants?.intro)
-      const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), nextScene, { step: "intro" }) : []
+      const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), { ...nextScene, staged: floor?.cast.filter((c) => !deadIntroIds.has(c.id)) }, { step: "intro" }) : []
       const intro = rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact

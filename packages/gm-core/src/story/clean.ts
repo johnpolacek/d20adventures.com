@@ -21,6 +21,9 @@ export interface StoryPlace {
 export interface StoryScene {
   cast: readonly StoryCast[]
   places?: readonly StoryPlace[]
+  // Everyone the set stages, for an authored intro. It may introduce a figure who stands there with no turn of their own,
+  // such as the spearman at the stern in The Shipment. They cannot act or speak.
+  staged?: readonly { id: string; name?: string }[]
 }
 
 const QUOTE = /["“”]([^"“”]+)["“”]/g
@@ -56,6 +59,13 @@ export function findCharacter(scene: StoryScene, value: string | undefined): Sto
     scene.cast.find((c) => lower(c.name) === v) ??
     scene.cast.find((c) => lower(c.name).split(/\s+/)[0] === v.split(/\s+/)[0] && v.split(/\s+/)[0].length > 2)
   )
+}
+
+// A staged figure by id or full name.
+function findStaged(scene: StoryScene, value: string | undefined) {
+  if (!value?.trim()) return undefined
+  const v = lower(value)
+  return scene.staged?.find((c) => lower(c.id) === v || (c.name && lower(c.name) === v))
 }
 
 export function findPlace(scene: StoryScene, value: string | undefined): StoryPlace | undefined {
@@ -135,7 +145,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
     const to = findCharacter(scene, out.to)
     if (out.who?.trim() && !who) drop(`unknown who "${out.who.trim()}"`)
     if (out.to?.trim() && !to) drop(`unknown to "${out.to.trim()}"`)
-    const introduces = findCharacter(scene, out.introduces)?.id
+    const introduces = (findCharacter(scene, out.introduces) ?? findStaged(scene, out.introduces))?.id
     if (out.introduces?.trim() && !introduces) drop(`unknown introduces "${out.introduces.trim()}"`)
     const alsoTo: string[] = []
     for (const raw of out.alsoTo ?? []) {

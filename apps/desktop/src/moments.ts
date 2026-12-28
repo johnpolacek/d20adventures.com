@@ -9,6 +9,8 @@ import type { Moment, Outcome, Tone } from "@d20/stage/director"
 export interface MomentContext {
   // The cast member who plays a character, by the character's id.
   castOf: (id: string | undefined) => string | undefined
+  // A figure the set stages who has no turn, by cast id: an intro may still introduce them.
+  staged?: (id: string) => string | undefined
   // How tall a cast member is, and whether they are a beast: someone to be looked up at.
   big: (castId: string) => boolean
   // The cast members who fall in this paragraph, dead: the game took them out.
@@ -116,7 +118,8 @@ export function storyMoments(paragraphs: readonly { beats: StoryBeat[] }[], ctx:
       const read = ctx.read?.(i) ?? true
       // Whoever the author presents, else, out of a fight, an NPC who acts or speaks for the first time.
       const fresh = fighting ? undefined : beats.map(actorOf).find((id) => id && !acted.has(id) && ctx.newcomer?.(id))
-      const newcomer = ctx.castOf(presents && "introduces" in presents ? presents.introduces : fresh)
+      const presented = presents && "introduces" in presents ? presents.introduces : undefined
+      const newcomer = presented ? (ctx.castOf(presented) ?? ctx.staged?.(presented)) : ctx.castOf(fresh)
       if (read && newcomer && !introduced.has(newcomer)) {
         introduced.add(newcomer)
         return { kind: "introduction", who: newcomer }
