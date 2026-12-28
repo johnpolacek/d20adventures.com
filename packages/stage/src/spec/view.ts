@@ -84,6 +84,11 @@ function pullIntoRoom(target: Position, pos: Position, box: readonly number[], p
     pulled: 1 - t,
   }
 }
+// A view of one person from nearer than this, in metres, is of their face. It may tip this many degrees for free, and
+// swing as far as their profile.
+const CLOSE = 2.2
+const STEEP = 12
+const PROFILE = 90
 const SWINGS = [0, 30, -30, 60, -60, 90, -90, 135, -135, 180]
 // A view this good is taken without looking further.
 const FINE = 0.2
@@ -130,6 +135,14 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     for (let y = startY; y >= Math.max(min[1], cap - 1.25); y -= 0.125) if (roomAt(sight, p[0], y, p[2])) return [p[0], y, p[2]]
     return [p[0], startY, p[2]]
   }
+  // A rise clears someone in the way from afar, but near a face it looks down on the top of their head: Branka's
+  // close-ups in the Dragonbone Inn, with Bram stood where the lens would go. So a view of a face pays for each degree
+  // it is steeper than was asked, and for each it goes round behind them.
+  const near = !!c && !c.body && Math.hypot(first.position[0] - first.target[0], first.position[2] - first.target[2]) < CLOSE
+  const pitch = (p: Position) => (Math.atan2(p[1] - first.target[1], Math.hypot(p[0] - first.target[0], p[2] - first.target[2])) * 180) / Math.PI
+  const round = (p: Position) => (c ? Math.abs(((((Math.atan2(p[0] - c.x, p[2] - c.z) - c.ry) * 180) / Math.PI + 900) % 360) - 180) : 0)
+  const faceless = (p: Position) =>
+    near ? Math.max(0, Math.abs(pitch(p) - pitch(first.position)) - STEEP) * 0.3 + Math.max(0, round(p) - Math.max(PROFILE, round(first.position))) * 0.2 : 0
   // How badly people spoil a view of someone: anyone in the sight line (a shorter person in front is looked over), or
   // close enough beside the lens to fill the frame. Cast count for much more than the crowd, which the renderer fades.
   const crowding = (x: number, y: number, z: number) => {
@@ -142,13 +155,15 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
       const len2 = dx * dx + dz * dz
       const spoils = (m: { x: number; z: number }, height: number) => {
         const t = ((m.x - x) * dx + (m.z - z) * dz) / len2
-        if (t <= 0 || t >= 1) return false
+        if (t <= 0 || t >= 1) return 0
         const off = Math.hypot(x + dx * t - m.x, z + dz * t - m.z)
-        return (off < 0.4 && y + (look - y) * t < height) || (off < 1.1 && Math.hypot(m.x - x, m.z - z) < 1.8)
+        // Right in front of a face, someone spoils the whole picture.
+        if (off < 0.4 && y + (look - y) * t < height) return near ? 3 : 1
+        return off < 1.1 && Math.hypot(m.x - x, m.z - z) < 1.8 ? 1 : 0
       }
       // Those a shot frames together stand as its author grouped them: one in front of another is the picture.
-      for (const m of cast) if (m !== f && present(m) && !(own.has(m.id) && own.has(f.id)) && spoils(m, (m.y ?? 0) + m.height)) score += 3
-      for (const p of ask.crowd ?? []) if (Math.hypot(p.x - x, p.y + 1.1 - y, p.z - z) >= 1.1 && spoils(p, (p.kind === "child" ? 1.2 : 1.7) * p.s)) score += 0.2
+      for (const m of cast) if (m !== f && present(m) && !(own.has(m.id) && own.has(f.id))) score += 3 * spoils(m, (m.y ?? 0) + m.height)
+      for (const p of ask.crowd ?? []) if (Math.hypot(p.x - x, p.y + 1.1 - y, p.z - z) >= 1.1) score += 0.2 * spoils(p, (p.kind === "child" ? 1.2 : 1.7) * p.s)
     }
     return score / figures.length
   }
@@ -220,7 +235,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     if (asIsReal === undefined || asIsReal < FINE) return { shot: { ...first, position: asIs }, moved: false, cost: asIsReal ?? plain }
   }
   const target: Position = [tx, ty, tz]
-  type Candidate = { position: Position; moved: boolean; score: number; move: number; lift: number; swing: number }
+  type Candidate = { position: Position; moved: boolean; score: number; move: number; tipped: number; lift: number; swing: number }
   let views: Candidate[] = []
   // The least any view has cost so far. With nothing to say what is really drawn, only the best view is used, and one
   // whose move alone costs more than that cannot be it, so what it hides is not worked out.
@@ -235,12 +250,13 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
           const clamped = room && pass ? pullIntoRoom(target, raw, room) : { position: raw, pulled: 0 }
           const position = settle(raw[1], fit(clamped.position), ceiling)
           if (room && pass && !inRoom(position, room)) continue
-          const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90)
+          const tipped = faceless(position)
+          const move = drawn + raised + clamped.pulled * 0.4 + (Math.abs(swing) >= 135 ? 2.5 : Math.abs(swing) / 90) + tipped
           if (!ask.truth && move > least) continue
           const view = cost(position)
           if (view === undefined) continue
           least = Math.min(least, view + move)
-          views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move, lift, swing })
+          views.push({ position, moved: move > 0 || clamped.pulled > 0, score: view + move, move, tipped, lift, swing })
         }
     if (views.length) break
   }
@@ -253,6 +269,8 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     let found: { cand: Candidate; score: number; real: number } | undefined
     const tested = new Set<Candidate>()
     const testedAngles = new Set<string>()
+    // Two rises that end at the same ceiling or floor are one view.
+    const again = (v: Candidate) => [...tested].some((t) => samePos(t.position, v.position))
     let probes = 0
     const probe = (v: Candidate) => {
       tested.add(v)
@@ -269,6 +287,7 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     let done = false
     for (const v of views) {
       if (probes >= TRIES) break
+      if (again(v)) continue
       const res = probe(v)
       if (res !== "next") {
         done = true
@@ -277,15 +296,17 @@ export function clearView(ask: ViewAsk): { shot: ResolvedShot; moved: boolean; c
     }
     // When foliage or modelled trees still hide the subject across the first TRIES (the sight grid treats leaves as
     // see-through, so `views` is ordered purely by `move`), explore distinct (lift, swing) angles before giving up.
+    // A rise is then as good a way out as any: looking down on a face beats not seeing it.
     if (!done && found && found.real >= FINE) {
-      for (const v of views) {
+      const plainly = [...views].sort((p, q) => p.score - p.tipped - (q.score - q.tipped))
+      for (const v of plainly) {
         if (probes >= MAX_TRUTH_TRIES) break
-        if (tested.has(v) || testedAngles.has(`${v.lift}:${v.swing}`)) continue
+        if (again(v) || testedAngles.has(`${v.lift}:${v.swing}`)) continue
         const res = probe(v)
         if (res !== "next") break
       }
     }
     if (found) best = { ...found.cand, score: found.score }
   }
-  return { shot: { ...first, position: best.position }, moved: best.moved, cost: best.score }
+  return { shot: { ...first, position: best.position }, moved: best.moved, cost: best.score - best.tipped }
 }
