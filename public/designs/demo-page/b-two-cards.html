@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Two Cards · /demo · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  main { background: url("/images/app/backgrounds/black-paper.png") 0 0 / 260px; }
+  .wrap { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
+  .head { padding: 46px 0 32px; text-align: center; }
+  .head h1 { font-size: clamp(1.9rem, 3.8vw, 3rem); }
+  .head .line { margin-top: 8px; font-size: 1.1rem; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .card { position: relative; display: flex; flex-direction: column; padding: 10px; border: 1px solid color-mix(in srgb, var(--brass) 32%, transparent); border-radius: 3px; background: #0a0908; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(243, 214, 166, 0.16); transition: border-color 0.2s; }
+  .card::after { content: ""; position: absolute; inset: 0; background: var(--frame-tl) left top, var(--frame-tr) right top, var(--frame-bl) left bottom, var(--frame-br) right bottom; background-repeat: no-repeat; background-size: 24px 24px; pointer-events: none; }
+  .card .pic { overflow: hidden; aspect-ratio: 16 / 8.6; }
+  .card .pic img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.9s var(--snap); }
+  .card.story .pic img { object-position: 50% 45%; }
+  .card.combat .pic img { object-position: 50% 78%; }
+  .card .body { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 20px; flex: 1; padding: 18px 16px; }
+  .card .words { min-width: 0; }
+  .card h2 { margin-top: 5px; font-size: 1.3rem; }
+  .card .epic { padding-inline: 34px; }
+  @media (hover: hover) { .card:hover { border-color: color-mix(in srgb, var(--brass) 75%, transparent); } .card:hover .pic img { scale: 1.03; } }
+  .sponsor { padding: 26px 0 0; }
+  .watch { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 84px 0 76px; }
+  .watch h2 { font-size: 1.7rem; }
+  .watch > div { position: relative; }
+  .said { margin-top: 24px; }
+  .said li { padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--brass) 28%, transparent); }
+  .said q { font-style: italic; quotes: "\201C" "\201D"; }
+  .said p { margin-top: 5px; font-family: var(--font-mono); font-size: 0.7222rem; color: var(--muted); }
+  .said .hit { color: #b7d38a; }
+  .said .miss { color: #e39a7c; }
+  .more { padding: 28px 0 60px; }
+  @media (max-width: 800px) {
+    .wrap { width: calc(100% - 32px); }
+    .head { padding: 24px 0 18px; }
+    .head h1 { font-size: 1.55rem; }
+    .head .line { font-size: 0.8889rem; }
+    .cards { grid-template-columns: 1fr; gap: 16px; }
+    .card { padding: 8px; }
+    .card .pic { aspect-ratio: 16 / 7.2; }
+    .card .body { padding: 12px 10px 10px; gap: 4px 12px; }
+    .card h2 { font-size: 1.05rem; }
+    .card .meta { font-size: 0.5556rem; letter-spacing: 0.1em; white-space: nowrap; }
+    .card .epic { padding-inline: 24px; }
+    .watch { grid-template-columns: 1fr; gap: 28px; padding: 48px 0 40px; }
+    .watch h2 { font-size: 1.35rem; }
+    .said { margin-top: 14px; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><img src="/images/d20.jpg" alt="">D20 Adventures</a>
+  <a href="#">About</a><a href="#">Updates</a><a href="#">GitHub</a><a class="signin" href="#">Sign In</a>
+</header>
+<main>
+  <div class="wrap">
+    <div class="head">
+      <h1 class="title">Play Free in Your Browser</h1>
+      <p class="line">An AI Game Master, real 5E rules and a 3D stage.</p>
+    </div>
+    <section class="cards">
+      <article class="card story">
+        <div class="pic"><img src="art/story.webp" alt="Thalbern creeping along a dark forest trail" width="1680" height="945"></div>
+        <div class="body">
+          <div class="words">
+            <p class="meta">Story · Solo · 15 Minutes</p>
+            <h2 class="title">The Midnight Summons</h2>
+          </div>
+          <a class="epic" href="https://d20adventures.com/settings/realm-of-myr/the-midnight-summons" aria-label="Play The Midnight Summons">Play</a>
+        </div>
+      </article>
+      <article class="card combat">
+        <div class="pic"><img src="art/combat.webp" alt="Four heroes facing foes on a stone platform over molten rock" width="1440" height="900"></div>
+        <div class="body">
+          <div class="words">
+            <p class="meta">Combat · Four Heroes · Level 3</p>
+            <h2 class="title">Trial of the Iron Forge-Span</h2>
+          </div>
+          <a class="epic" href="https://d20adventures.com/play/combat" aria-label="Play Trial of the Iron Forge-Span">Play</a>
+        </div>
+      </article>
+    </section>
+    <p class="sponsor">Free play today is sponsored by <a href="https://x.com/johnpolacek">John Polacek</a>. <a href="https://d20adventures.com/sponsors">Sponsor the Demo</a></p>
+    <section class="watch">
+      <button class="video" type="button" aria-label="Watch the gameplay video"><img src="art/video.webp" alt="The game: Thalbern draws his longbow on the owlbear and rolls a natural 20" width="1680" height="945"><span class="go"></span></button>
+      <div>
+        <h2 class="title">Say Anything</h2>
+        <ul class="said">
+          <li><q>I slip into the ferns and hide.</q><p class="miss">Stealth · 9 vs DC 15 · Failure</p></li>
+          <li><q>I shoot the owlbear with my longbow.</q><p class="hit">Longbow · 20 · Hit for 4 Damage</p></li>
+          <li><q>What could be so urgent that it needs the stones at midnight?</q><p>No Roll · Just Talk</p></li>
+        </ul>
+      </div>
+    </section>
+    <div class="rule"></div>
+    <div class="more"><a href="https://d20adventures.com/vr">Try It in VR</a><a href="https://d20adventures.com/hosting">Host Your Own Game</a></div>
+  </div>
+</main>
+<footer class="foot"><span>© 2026 D20 Adventures. All rights reserved.</span><span><a>Assets</a><a>UI</a><a>Sponsors</a><a>Terms</a><a>Privacy</a><a>Designs</a><a>Contact</a></span></footer>
+<div class="mocknote"><span><b>B · Two Cards</b> is a mock-up.</span><a href="a-two-doors.html">A · Two Doors</a><a href="c-one-stage.html">C · One Stage</a><a href="index.html">Overview</a></div>
+<script src="mock.js"></script>
+</body>
+</html>

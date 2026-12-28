@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "demo-page",
+    title: "/demo, Two Demos Side by Side",
+    date: "2026-12-28",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "The page led with one demo and its video, and put the combat demo in a panel below, over nine sections and 550 words. Three layouts that set the two demos side by side, move the video down and cut the copy to about a hundred words or less.",
+    overview: "index.html",
+    pages: [
+      { file: "a-two-doors.html", name: "Two Doors", note: "The first screen splits into a cold forest and a hot forge, each a way in.", thumb: "thumbs/a.jpg" },
+      { file: "b-two-cards.html", name: "Two Cards", note: "A headline over two framed cards, then the video beside three things a player typed.", thumb: "thumbs/b.jpg" },
+      { file: "c-one-stage.html", name: "One Stage", note: "One picture fills the screen, and two plates at its foot change the scene.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "ui-header",
     title: "/ui Hero Header & Agent Prompt",
     date: "2026-12-28",

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Two Doors · /demo · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .doors { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: max(620px, calc(100svh - var(--header))); max-height: 980px; }
+  .head { position: absolute; z-index: 2; inset: 0 0 auto; padding: 38px 24px 90px; background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45) 55%, transparent); text-align: center; pointer-events: none; }
+  .head h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); color: #fff; }
+  .head p { margin-top: 8px; }
+  .door { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden; padding: 0 40px 44px; text-align: center; }
+  .door .pic { position: absolute; inset: 0 0 23%; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); }
+  .door .pic img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.9s var(--snap), filter 0.4s; }
+  .door.combat .pic img { object-position: 62% 50%; }
+  .door > :not(.pic) { position: relative; }
+  .door h2 { margin-top: 8px; font-size: clamp(1.35rem, 2.3vw, 1.95rem); }
+  .door .line { margin-top: 8px; }
+  .door .epic { margin-top: 22px; }
+  .seam { position: absolute; z-index: 3; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(transparent 14%, var(--brass) 32%, var(--brass) 78%, transparent); opacity: 0.7; pointer-events: none; }
+  .seam::after { content: ""; position: absolute; top: 55%; left: 50%; width: 15px; height: 15px; translate: -50% -50%; rotate: 45deg; border: 1px solid var(--brass-pale); background: var(--umber); box-shadow: 0 0 0 4px #000; }
+  @media (hover: hover) {
+    .doors:has(.door:hover) .door:not(:hover) .pic img { filter: brightness(0.55) saturate(0.7); }
+    .door:hover .pic img { scale: 1.03; }
+  }
+  .watch { width: min(1080px, calc(100% - 48px)); margin: 0 auto; padding: 72px 0 64px; }
+  .watch h2 { margin-bottom: 24px; font-size: 1.7rem; text-align: center; }
+  .end { display: grid; gap: 26px; width: min(1080px, calc(100% - 48px)); margin: 0 auto; padding-bottom: 60px; }
+  @media (max-width: 800px) {
+    .doors { grid-template-columns: 1fr; height: auto; max-height: none; }
+    .head { position: static; padding: 20px 20px 14px; background: none; }
+    .head h1 { font-size: 1.45rem; }
+    .head .line { font-size: 0.8889rem; }
+    .door { padding: 0 20px 22px; min-height: 306px; }
+    .door .pic { bottom: 30%; }
+    .door.story .pic img { object-position: 50% 40%; }
+    .door .line { display: none; }
+    .door .epic { margin-top: 14px; }
+    .seam { display: none; }
+    .watch { width: calc(100% - 32px); padding: 40px 0; }
+    .watch h2 { margin-bottom: 16px; font-size: 1.35rem; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="#"><img src="/images/d20.jpg" alt="">D20 Adventures</a>
+  <a href="#">About</a><a href="#">Updates</a><a href="#">GitHub</a><a class="signin" href="#">Sign In</a>
+</header>
+<main>
+  <section class="doors">
+    <div class="head">
+      <h1 class="title">Play Free in Your Browser</h1>
+      <p class="line">An AI Game Master, real 5E rules and a 3D stage.</p>
+    </div>
+    <article class="door story">
+      <div class="pic"><img src="art/story.webp" alt="Thalbern creeping along a dark forest trail" width="1680" height="945"></div>
+      <p class="meta">Solo · About 15 Minutes</p>
+      <h2 class="title">The Midnight Summons</h2>
+      <p class="line">An old friend calls you to the standing stones.</p>
+      <a class="epic" href="https://d20adventures.com/settings/realm-of-myr/the-midnight-summons">Play the Story</a>
+    </article>
+    <span class="seam"></span>
+    <article class="door combat">
+      <div class="pic"><img src="art/combat.webp" alt="Four heroes facing foes on a stone platform over molten rock" width="1440" height="900"></div>
+      <p class="meta">Four Heroes · Level 3</p>
+      <h2 class="title">Trial of the Iron Forge-Span</h2>
+      <p class="line">Command the whole party. Roll initiative now.</p>
+      <a class="epic" href="https://d20adventures.com/play/combat">Play the Battle</a>
+    </article>
+  </section>
+  <section class="watch">
+    <h2 class="title">Watch It Played</h2>
+    <button class="video" type="button" aria-label="Watch the gameplay video"><img src="art/video.webp" alt="The game: Thalbern draws his longbow on the owlbear and rolls a natural 20" width="1680" height="945"><span class="go"></span></button>
+  </section>
+  <section class="end">
+    <div class="rule"></div>
+    <div class="more"><a href="https://d20adventures.com/vr">Try It in VR</a><a href="https://d20adventures.com/hosting">Host Your Own Game</a></div>
+    <p class="sponsor">Free play today is sponsored by <a href="https://x.com/johnpolacek">John Polacek</a>. <a href="https://d20adventures.com/sponsors">Sponsor the Demo</a></p>
+  </section>
+</main>
+<footer class="foot"><span>© 2026 D20 Adventures. All rights reserved.</span><span><a>Assets</a><a>UI</a><a>Sponsors</a><a>Terms</a><a>Privacy</a><a>Designs</a><a>Contact</a></span></footer>
+<div class="mocknote"><span><b>A · Two Doors</b> is a mock-up.</span><a href="b-two-cards.html">B · Two Cards</a><a href="c-one-stage.html">C · One Stage</a><a href="index.html">Overview</a></div>
+<script src="mock.js"></script>
+</body>
+</html>

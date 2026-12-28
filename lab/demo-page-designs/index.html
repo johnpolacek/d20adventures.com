@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/demo, Two Demos Side by Side · Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family: "D20 Display"; src: url("d20-display.woff2") format("woff2"); }
+  :root { --soft: #d9d9de; --muted: #b3b3b8; --accent: #fcd34d; --line: color-mix(in srgb, var(--accent) 22%, transparent); }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: #000; color: #fff; font-family: "Rethink Sans", system-ui, sans-serif; line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  h1, h2 { margin: 0 0 12px; font-family: "D20 Display", Georgia, serif; font-weight: 400; line-height: 1.15; }
+  h1 { font-size: 2.2rem; }
+  h2 { font-size: 1.5rem; color: var(--accent); }
+  p { max-width: 62ch; margin: 0 0 12px; font-family: "Literata", Georgia, serif; color: var(--soft); }
+  a { color: var(--accent); text-underline-offset: 4px; }
+  table { width: min(760px, 100%); margin: 28px 0 0; border-collapse: collapse; font-size: 0.8889rem; }
+  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); text-align: left; }
+  td + td, th + th { text-align: right; font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 600; }
+  section { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .shots { display: grid; grid-template-columns: minmax(0, 3.4fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 20px; }
+  .shots img, .wide { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  .wide { margin-top: 24px; }
+  .now { width: min(420px, 100%); }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Two Demos, Side by Side</h1>
+  <p>Three layouts for /demo. Each puts the story and the combat demo next to each other on the first screen, moves the gameplay video below them, and cuts the rest.</p>
+  <table>
+    <tr><th>Page</th><th>Words</th><th>Buttons and Links</th><th>Height at 1440</th></tr>
+    <tr><td><a href="#now">Today</a></td><td>550</td><td>15</td><td>4166</td></tr>
+    <tr><td><a href="a-two-doors.html">A · Two Doors</a></td><td>78</td><td>7</td><td>1978</td></tr>
+    <tr><td><a href="b-two-cards.html">B · Two Cards</a></td><td>107</td><td>7</td><td>1504</td></tr>
+    <tr><td><a href="c-one-stage.html">C · One Stage</a></td><td>62</td><td>7</td><td>1613</td></tr>
+  </table>
+
+  <section id="a">
+    <h2>A · Two Doors</h2>
+    <p>The first screen splits into a cold forest and a hot forge. Point at one and the other dims. The video sits alone below. <a href="a-two-doors.html">Open A</a></p>
+    <div class="shots"><a href="a-two-doors.html"><img src="a-desktop.jpg" alt="A on a desktop"></a><img src="a-mobile.jpg" alt="A on a phone"></div>
+  </section>
+  <section id="b">
+    <h2>B · Two Cards</h2>
+    <p>A headline over two framed cards of equal size. The video sits beside three things a player typed, kept from today’s page. <a href="b-two-cards.html">Open B</a></p>
+    <div class="shots"><a href="b-two-cards.html"><img src="b-desktop.jpg" alt="B on a desktop"></a><img src="b-mobile.jpg" alt="B on a phone"></div>
+  </section>
+  <section id="c">
+    <h2>C · One Stage</h2>
+    <p>One picture fills the screen, with two plates across its foot. Point at a plate and the scene changes. On a phone the plates become cards. <a href="c-one-stage.html">Open C</a></p>
+    <div class="shots"><a href="c-one-stage.html"><img src="c-desktop.jpg" alt="C on a desktop"></a><img src="c-mobile.jpg" alt="C on a phone"></div>
+    <img class="wide" src="c-combat.jpg" alt="C with the combat demo chosen">
+  </section>
+  <section id="now">
+    <h2>Today</h2>
+    <p>Nine sections. The Midnight Summons page has the same layout and can keep the story, the hero and the three moments.</p>
+    <img class="wide now" src="now-desktop.jpg" alt="The page today">
+  </section>
+</main>
+</body>
+</html>

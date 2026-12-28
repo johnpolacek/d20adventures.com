@@ -1798,8 +1798,7 @@ function Tiles({ list }: { list: Tile[] }) {
   )
 }
 
-const STARTER_PROMPT =
-  "Use github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, app/ui/showcase.tsx) as a starter kit. Set up a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a live /ui catalog (Game, Ledger, Shared, Icons), and restyle the tokens for my game."
+const STARTER_PROMPT = "Follow https://d20adventures.com/ui/starter.md to build a custom UI system and live /ui catalog for my game."
 
 // The page's hero and tab bar are the exact same boxes in every tab, set in explicit pixel sizes rather than either
 // look's tokens, so switching between Game, Ledger, Shared, and Icons has zero layout shift. Only the tab ink changes.
@@ -1843,7 +1842,7 @@ function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => 
         <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-[24px] px-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-[36px]">
           <div>
             <h1
-              className="m-0 font-display font-bold text-accent-300"
+              className="m-0 font-display font-normal text-accent-300"
               style={{ margin: 0, color: "#fcd34d", fontSize: "clamp(48px, 6vw, 76px)", lineHeight: "1.02", textShadow: "0 4px 28px rgba(0,0,0,0.95)" }}
             >
               D20 UI
@@ -1861,7 +1860,17 @@ function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => 
             style={{ boxShadow: "0 16px 40px rgba(0,0,0,0.7), inset 0 1px 0 rgba(252,211,77,0.14)" }}
           >
             <div className="mb-[8px] flex items-center justify-between gap-3">
-              <span className="font-mono text-[11px] leading-[16px] uppercase tracking-[0.16em] text-accent-300">Agent Starter Prompt</span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[11px] leading-[16px] uppercase tracking-[0.16em] text-accent-300">Agent Starter Prompt</span>
+                <a
+                  href="/ui/starter.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-[11px] leading-[16px] text-white/55 underline decoration-white/25 underline-offset-4 transition-colors hover:text-accent-300 hover:decoration-accent-300"
+                >
+                  starter.md
+                </a>
+              </div>
               <Button
                 type="button"
                 variant="outline"

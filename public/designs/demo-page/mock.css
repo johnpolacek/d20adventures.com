@@ -1,0 +1,84 @@
+/* Shared by the three layouts of /demo. Tokens are the Stage's, from components/theme.css. */
+@font-face { font-family: "D20 Display"; src: url("d20-display.woff2") format("woff2"); font-display: block; }
+:root {
+  --accent: #fcd34d;
+  --accent-200: #fde68a;
+  --brass: #e3b67c;
+  --brass-pale: #f3d6a6;
+  --umber: #1c1410;
+  --action-50: #eff6ff;
+  --soft: #e4e4e7;
+  --muted: #a1a1aa;
+  --font-display: "D20 Display", "Cinzel Decorative", Georgia, serif;
+  --font-serif: "Literata", Georgia, serif;
+  --font-sans: "Rethink Sans", system-ui, sans-serif;
+  --font-mono: "Syne Mono", ui-monospace, monospace;
+  --snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --header: 66px;
+  --frame-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M8.5 4.5H15M4.5 8.5V15' opacity='.75'/%3E%3Cpath d='M15 4.5H24M4.5 15V24' opacity='.3'/%3E%3Cpath d='M4.5 1.8 7.2 4.5 4.5 7.2 1.8 4.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M15.5 4.5H9M19.5 8.5V15' opacity='.75'/%3E%3Cpath d='M9 4.5H0M19.5 15V24' opacity='.3'/%3E%3Cpath d='M19.5 1.8 22.2 4.5 19.5 7.2 16.8 4.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M8.5 19.5H15M4.5 15.5V9' opacity='.75'/%3E%3Cpath d='M15 19.5H24M4.5 9V0' opacity='.3'/%3E%3Cpath d='M4.5 16.8 7.2 19.5 4.5 22.2 1.8 19.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+  --frame-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3b67c'%3E%3Cpath d='M15.5 19.5H9M19.5 15.5V9' opacity='.75'/%3E%3Cpath d='M9 19.5H0M19.5 9V0' opacity='.3'/%3E%3Cpath d='M19.5 16.8 22.2 19.5 19.5 22.2 16.8 19.5Z' fill='%231c1410'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body { margin: 0; background: #000; color: #fff; font-family: var(--font-serif); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, p, ul, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+:focus-visible { outline: 2px solid #8f88cf; outline-offset: 4px; }
+
+/* The site's header, redrawn. */
+.site { position: relative; z-index: 5; display: flex; align-items: center; gap: 40px; height: var(--header); padding: 0 46px 6px 36px; border-bottom: 8px solid rgba(80, 40, 0, 0.32); background: linear-gradient(90deg, #fbe8cf, #f8d9b9 45%, #fbe0c4) , #f8dcbc; font-family: var(--font-display); color: #96291c; }
+.site .logo { display: flex; align-items: center; gap: 10px; margin-right: auto; color: #274a9c; font-size: 1.15rem; text-decoration: none; white-space: nowrap; -webkit-text-stroke: 0.04em currentColor; }
+.site .logo img { width: 36px; height: 36px; mix-blend-mode: multiply; }
+.site a:not(.logo) { font-size: 0.86rem; text-decoration: none; letter-spacing: 0.04em; -webkit-text-stroke: 0.05em currentColor; }
+.site .signin { padding: 5px 20px; border: 4px solid #2b6fe8; border-radius: 6px 3px 7px 3px; background: #1d3a7a; color: #eff6ff; font-size: 0.82rem; letter-spacing: 0.06em; }
+
+/* Type. */
+.meta { font-family: var(--font-sans); font-size: 0.6667rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-200); }
+.title { font-family: var(--font-display); font-weight: 400; line-height: 1.12; color: var(--accent); -webkit-text-stroke: 0.025em currentColor; paint-order: stroke; text-shadow: 0 2px 4px #000, 0 0 24px rgba(0, 0, 0, 0.7); text-wrap: balance; }
+.line { font-size: 1rem; line-height: 1.5; color: rgba(255, 255, 255, 0.88); text-wrap: balance; }
+
+/* The epic button: the one call of a demo. */
+.epic { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 40px 2px; border: 4px solid rgba(0, 0, 0, 0.66); border-radius: 999px; background: #2358e6 url("/images/app/backgrounds/buried.png"); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -4px 0 rgba(0, 0, 0, 0.4), inset 0 0 14px rgba(0, 0, 0, 0.35), 0 0 0 2px #17357e, 0 6px 20px rgba(0, 0, 0, 0.6); color: var(--action-50); font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.16em; text-decoration: none; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000; -webkit-text-stroke: 0.03em currentColor; white-space: nowrap; transition: scale 0.2s var(--snap), filter 0.2s var(--snap); }
+.epic:active { scale: 0.97; }
+@media (hover: hover) { .epic:hover { scale: 1.05; filter: brightness(1.12); } }
+
+/* The video. A picture of the game stands in for the player until it is pressed, so no YouTube chrome loads with the page. */
+.video { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent); border-radius: 3px; background: #000; box-shadow: 0 0 0 6px rgba(28, 20, 16, 0.75), 0 30px 80px rgba(0, 0, 0, 0.8); aspect-ratio: 16 / 9; color: inherit; cursor: pointer; }
+.video img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.6s var(--snap), filter 0.3s; filter: brightness(0.86); }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video .go { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 88px; height: 88px; border: 2px solid var(--brass-pale); border-radius: 50%; background: rgba(0, 0, 0, 0.72); box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.35), 0 10px 40px #000; transition: scale 0.2s var(--snap), background 0.2s; }
+.video .go::before { content: ""; margin-left: 6px; border-left: 24px solid var(--accent-200); border-block: 15px solid transparent; }
+@media (hover: hover) { .video:hover img { filter: brightness(1); } .video:hover .go { scale: 1.08; background: #000; } }
+
+/* What is left after the video: a few plain links, no panels. */
+.more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 44px; font-family: var(--font-sans); font-size: 0.8333rem; }
+.more a, .sponsor a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent-200) 45%, transparent); text-underline-offset: 5px; transition: color 0.15s; }
+.more a:hover, .sponsor a:hover { color: var(--accent-200); }
+.sponsor { font-family: var(--font-sans); font-size: 0.7222rem; color: #8b8b94; text-align: center; }
+.sponsor a { color: var(--muted); white-space: nowrap; }
+.rule { height: 1px; background: linear-gradient(90deg, transparent, var(--brass) 30%, var(--brass) 70%, transparent); opacity: 0.45; }
+
+/* The site's footer, redrawn, and the note that this is a mock-up. */
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 26px 46px; border-top: 1px solid #27272a; font-size: 0.7778rem; color: var(--soft); }
+.foot span:last-child { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.mocknote { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; padding: 14px 20px; background: #15110d; font-family: var(--font-sans); font-size: 0.7222rem; color: #b9a77f; }
+.mocknote b { color: var(--accent); font-weight: 600; }
+
+@media (max-width: 800px) {
+  :root { --header: 54px; }
+  .site { padding: 0 14px 4px; gap: 12px; border-bottom-width: 6px; }
+  .site a:not(.logo):not(.signin) { display: none; }
+  .site .logo { font-size: 0.95rem; }
+  .site .logo img { width: 28px; height: 28px; }
+  .site .signin { padding: 2px 12px; border-width: 3px; font-size: 0.7rem; }
+  .epic { min-height: 50px; padding: 0 30px 2px; font-size: 0.9rem; }
+  .video .go { width: 64px; height: 64px; }
+  .video .go::before { border-left-width: 18px; border-block-width: 11px; }
+  .more { gap: 12px 30px; }
+  .foot { padding: 22px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
