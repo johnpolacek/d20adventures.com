@@ -43,6 +43,8 @@ void main(){
 
 // About this many taps at the widest blur, whatever the size of the frame.
 const TAPS = 20
+// How wide the blur runs behind a speaker's close-up, as a share of the usual (the owner, 2026-12-27).
+const PORTRAIT = 3
 
 export class FocusPass extends Pass {
   private quad: FullScreenQuad
@@ -57,6 +59,8 @@ export class FocusPass extends Pass {
   reach = 0.004
   // A place's own share of that width (the `dofReach` flag).
   private share = 1
+  // How far into a speaker's close-up the blur is, 0..1.
+  private portrait = 0
   private height = 0
   // How quickly the blur grows away from the focus, at a 35° lens. A narrower lens blurs more, as a long lens does.
   amount = 1.2
@@ -94,6 +98,17 @@ export class FocusPass extends Pass {
     this.focus = dt > 0 ? this.focus + (this.target - this.focus) * (1 - Math.exp(-dt * 8)) : this.target
   }
 
+  // The blur for this frame: `share` is the place's own (0 for none), and a close-up of a speaker eases to PORTRAIT and
+  // back in about a third of a second. `dt` 0 snaps.
+  frame(share: number, portrait: boolean, dt: number) {
+    const to = portrait ? 1 : 0
+    this.portrait = dt > 0 ? this.portrait + (to - this.portrait) * (1 - Math.exp(-dt * 8)) : to
+    if (Math.abs(to - this.portrait) < 0.01) this.portrait = to
+    this.enabled = share > 0 || this.portrait > 0
+    const now = THREE.MathUtils.lerp(share, Math.max(share, PORTRAIT), this.portrait)
+    if (now !== this.share) this.setShare(now)
+  }
+
   setSize(w: number, h: number) {
     this.mat.uniforms.texel.value.set(1 / w, 1 / h)
     this.height = h
@@ -109,8 +124,9 @@ export class FocusPass extends Pass {
     const u = this.mat.uniforms
     const max = Math.max(1, this.height * this.reach * this.share)
     u.maxBlur.value = max
-    // The spiral's radius grows so r² gains 2·step a tap: about TAPS taps to reach the widest blur.
-    u.step.value = Math.max(0.5, (max * max) / (2 * TAPS))
+    // The spiral's radius grows so r² gains 2·step a tap: about TAPS taps to reach the widest blur. A wider blur takes
+    // up to twice as many, or its rings stand apart and every edge shows double.
+    u.step.value = Math.max(0.5, (max * max) / (2 * TAPS * THREE.MathUtils.clamp(this.share, 1, 2)))
   }
 
   private strengthNow() {

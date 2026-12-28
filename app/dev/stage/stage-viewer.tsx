@@ -170,7 +170,7 @@ function playTake(stage: Stage, t: (typeof TAKES)[number], from: string, to: str
       sees: (lens, height, spots) => stage.sees(lens, height, spots),
     })
   if (!take) return
-  stage.shot(take.shot, { instant: take.cut, follow: take.follow, duration: take.duration, ease: take.ease, move: take.move, impact: take.impact, light: take.light, take: take.label, planted: take.planted })
+  stage.shot(take.shot, { instant: take.cut, follow: take.follow, duration: take.duration, ease: take.ease, move: take.move, impact: take.impact, light: take.light, take: take.label, planted: take.planted, portrait: take.portrait })
   if (moment.kind === "entrance") setTimeout(() => void stage.moveCast(moment.who, [moment.home[0], moment.home[1]], { speed: moment.speed }), 1400)
   void stage.shotSettled().then(() => {
     if (t.play === "reach") stage.handTo(a, b)

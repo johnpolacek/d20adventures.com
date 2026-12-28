@@ -1673,8 +1673,9 @@ const PREVIOUS_LOOKS: Record<string, Look> = {
       isolight: "1.69",
       isohaze: "0.06",
       isofill: "0",
+      // A faint warm edge, enough to read a dark coat by. A cool one was blue glare on hair and leather (the owner, 2026-12-27).
       figenv: "2",
-      figrim: "9fb4e0,0.35",
+      figrim: "ffc890,0.12",
     },
     // The room probe supplies the bounce.
     atmosphere: {

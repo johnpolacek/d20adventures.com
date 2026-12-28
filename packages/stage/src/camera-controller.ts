@@ -63,6 +63,8 @@ export class CameraController {
   planted = false
   activeFov: number | null = null
   take: string | null = null
+  // The view is a close-up of a speaker (director.ts). A player who takes the camera ends it.
+  portrait = false
 
   private settleWaiters: (() => void)[] = []
 

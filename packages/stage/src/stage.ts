@@ -1081,6 +1081,7 @@ export class Stage {
     c.zoomSpeed = 0.8
     c.addEventListener("start", () => {
       this.orbiting = true
+      this.cam.portrait = false
       this.combatCamera.clear()
       this.cam.onOrbitStart()
       c.minPolarAngle = 0
@@ -1404,7 +1405,8 @@ export class Stage {
       light,
       take,
       planted = false,
-    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; light?: Limelight; take?: string; planted?: boolean } = {}
+      portrait = false,
+    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; light?: Limelight; take?: string; planted?: boolean; portrait?: boolean } = {}
   ) {
     let s: ResolvedShot | undefined
     const authored = typeof which === "string" ? this.staging?.shots[which] : which
@@ -1426,6 +1428,7 @@ export class Stage {
     this.cam.asked = { which, follow, duration, ease, move, take, planted }
     this.lensTakenAt = this.castPlaces()
     this.cam.take = take ?? null
+    this.cam.portrait = portrait
     // On a painted set the last take's push is a tighter lens: the new view glides from it, rather than pop wide.
     const pushed = this.pushZoom()
     if (pushed !== 1) {
@@ -1519,7 +1522,7 @@ export class Stage {
     if (!inside && !behind) return
     this.lensRetook = now
     const { which, follow, duration, ease, move, take, planted } = this.cam.asked
-    this.shot(which, { follow, duration, ease, move, take, planted })
+    this.shot(which, { follow, duration, ease, move, take, planted, portrait: this.cam.portrait })
   }
   private castPlaces() {
     return this.cast.map((m) => `${m.x.toFixed(1)},${m.z.toFixed(1)},${m.ry.toFixed(1)},${this.isOnStage(m.id)},${!!m.body},${(m.back ?? 0).toFixed(0)}`).join(";")
@@ -2565,7 +2568,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (this.cam.followed.size || this.cam.tripod || this.curtain.cutting || this.cam.driving || !this.cam.asked || !this.controls) return
     if (!this.hides(tr ? tr.to.pos : this.camera.position, tr ? tr.to.target : this.controls.target)) return
     const { which, follow, duration, ease, move, take, planted } = this.cam.asked
-    this.shot(which, { follow, duration, ease, move, take, planted })
+    this.shot(which, { follow, duration, ease, move, take, planted, portrait: this.cam.portrait })
   }
   // Share of standing height a figure currently holds: kneeling replaces crouch in models.ts and keeps the torso upright.
   private stanceScale(id: string) {
@@ -2811,8 +2814,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     p.paint.strength = this.painted?.on ? 0 : Math.min(1, f.brush)
     p.paint.brush = Math.max(0.35, f.brush)
     this.syncBloom()
-    p.focus.enabled = f.dof ?? t.dof
-    p.focus.setShare(f.dofReach ?? 1)
+    this.focusShare = (f.dof ?? t.dof) ? (f.dofReach ?? 1) : 0
+    p.focus.frame(this.focusShare, this.softens, 0)
     this.syncAA()
     const contacts = this.tier !== "mobile" && f.contactShadows !== false && this.sun.visible
     p.setAO(f.ao ?? t.ao, contacts ? this.sun : null)
@@ -2898,8 +2901,15 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   // Depth of field focuses on what the camera was asked to look at: a shot's subject, or the point the player orbits.
   // Measured along the lens, as the depth buffer is, and eased so a cut racks focus.
+  private focusShare = 0
+  // A close-up of someone speaking blurs what is behind them, even where the tier or the look leaves the blur off.
+  // Mobile goes without, and a painted set has no depth behind its people to blur by.
+  private get softens() {
+    return this.cam.portrait && this.tier !== "mobile" && !this.painted?.on
+  }
   private aimFocus(dt: number) {
     const f = this.pipeline.focus
+    f.frame(this.focusShare, this.softens, this.motion ? dt : 0)
     if (!f.enabled) return
     const at = this.cam.tripod?.want.target ?? this.controls?.target
     if (!at) return

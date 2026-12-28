@@ -1611,6 +1611,7 @@ export class StageChoreographer {
         impact: take?.impact,
         light: take?.light,
         take: take?.label,
+        portrait: take?.portrait,
         planted,
       })
       this.cameraPhase = { phase: "paragraph", turnId: current.turnId, paragraph: current.paragraph, sig }

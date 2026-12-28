@@ -86,6 +86,8 @@ export interface Take {
   label: string
   // The camera holds its ground while those in the shot walk, rather than follow them: a prowl grows in the frame.
   planted?: boolean
+  // A close-up of someone speaking: the place behind them blurs well away, on every tier but mobile (stage.ts, aimFocus).
+  portrait?: boolean
 }
 export interface Plan {
   moment: Moment
@@ -460,6 +462,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       const listener = get(m.listener)
       if (m.tone === "hushed")
         return take(on(speaker, "extreme", s), "hushed close-up", {
+          portrait: true,
           ...(plan.cut ? { cut: true } : {}),
           duration: 2400,
           ease: "drift",
@@ -467,6 +470,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
         })
       if (m.tone === "loud")
         return take(big(speaker) ? low(speaker, s, 1.3) : on(speaker, "close", s, 18, 36), "shout", {
+          portrait: true,
           cut: true,
           move: { push: 0.08, seconds: 1.2 },
           impact: { shake: 0.35, punch: 0.25, on: "now", delay: 0.15 },
@@ -474,6 +478,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       if (m.tone === "tense")
         // A slow push into a close-up, from a touch below the eyes, and a tilt that grows as the line goes on.
         return take({ ...on(speaker, "close", s, 16), height: speaker.height * 0.78 }, "tense close-up", {
+          portrait: true,
           ...(plan.cut ? { cut: true } : {}),
           duration: 2600,
           ease: "drift",
@@ -482,7 +487,7 @@ export function compose(plan: Plan, ctx: ComposeContext): Take | null {
       // A quiet exchange: over the listener's shoulder onto the speaker, cutting to the reverse as the other answers.
       const reverse = listener && overShoulder(listener, speaker, s * (listener.id < speaker.id ? 1 : -1), ctx)
       if (reverse) return take(reverse, "over the shoulder", { duration: 1400, move: { push: 0.04, seconds: 6 } })
-      return take(on(speaker, v % 2 ? "close" : "medium", s), "speaker", { duration: 1600, move: { push: 0.05, seconds: 6 } })
+      return take(on(speaker, v % 2 ? "close" : "medium", s), "speaker", { portrait: v % 2 === 1, duration: 1600, move: { push: 0.05, seconds: 6 } })
     }
     case "windup": {
       const actor = get(m.actor)
