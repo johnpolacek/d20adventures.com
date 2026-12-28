@@ -53,12 +53,13 @@ const TAU = Math.PI * 2
 // The way a hero faces when they come into the light: a little off square, so the shoulders have depth.
 const REST = -0.24
 // The ground, below the table the hero stands on at 0.
-const GROUND = -0.46
-const TABLE = 0.92
+const GROUND = -0.1
+// The table is one slim disc, just wider than a stance, so the eye stays on the hero.
+const TABLE = 0.54
 // How fast the table swings as one hero goes and the next comes, in radians a second, and how firmly it comes to rest.
 const SWING = 2.6
 const SETTLE = 4.4
-const EMBERS = 32
+const EMBERS = 20
 
 // The candle stand's wicks, as the asset library built it (candleStand in builders/library.ts: five candles at 1.7 m).
 const WICKS = Array.from({ length: 5 }, (_, i) => {
@@ -145,8 +146,6 @@ export class HeroPedestal {
   private embers: { points: THREE.Points; from: THREE.Vector3[]; seeds: number[] } | null = null
   // The candle stands, left and right. They draw in behind the hero where the page's panels would cover them.
   private readonly stands = [new THREE.Group(), new THREE.Group()]
-  // The candles set down at the pedestal's foot, left and right.
-  private readonly clusters = [new THREE.Group(), new THREE.Group()]
   // The candles' light where it pools on the ground.
   private pool: THREE.MeshBasicMaterial | null = null
   // How far the candles flare as a new hero comes into the light.
@@ -364,42 +363,26 @@ export class HeroPedestal {
       return g
     }
     const T = TABLE
-    // Two steps, then the drum. A lathe smooths over its corners, so each face of a bevel is turned by itself.
-    const faces = (profile: [number, number][]) => {
-      let along = 0
-      for (let i = 1; i < profile.length; i++) {
-        const [from, to] = [new THREE.Vector2(...profile[i - 1]), new THREE.Vector2(...profile[i])]
-        solid(turned(from, to, along), stone)
-        along += from.distanceTo(to) * 0.75
-      }
+    // A lathe smooths over its corners, so each face of a bevel is turned by itself.
+    const profile = [[T + 0.035, GROUND], [T + 0.035, GROUND + 0.018], [T + 0.012, GROUND + 0.034], [T, -0.03], [T + 0.014, -0.018], [T + 0.014, -0.008], [T, 0]].map(([x, y]) => new THREE.Vector2(x, y))
+    let along = 0
+    for (let i = 1; i < profile.length; i++) {
+      solid(turned(profile[i - 1], profile[i], along), stone)
+      along += profile[i - 1].distanceTo(profile[i]) * 0.75
     }
-    faces([[T + 0.4, GROUND], [T + 0.4, GROUND + 0.035], [T + 0.375, GROUND + 0.06], [T + 0.31, GROUND + 0.06]])
-    faces([[T + 0.31, GROUND + 0.06], [T + 0.31, GROUND + 0.115], [T + 0.285, GROUND + 0.14], [T + 0.02, GROUND + 0.14]])
-    faces([[T + 0.07, GROUND + 0.14], [T + 0.07, GROUND + 0.16], [T + 0.03, GROUND + 0.185], [T, GROUND + 0.19], [T, -0.05], [T + 0.035, -0.035], [T + 0.035, -0.012], [T + 0.02, 0]])
-    const band = new THREE.CylinderGeometry(T + 0.006, T + 0.006, 0.21, 128, 1, true)
-    const around = band.attributes.uv
-    for (let i = 0; i < around.count; i++) around.setX(i, around.getX(i) * 18)
-    solid(band.translate(0, -0.16, 0), carving)
     const hoop = (r: number, y: number, thick: number, parent?: THREE.Object3D) => solid(new THREE.TorusGeometry(r, thick, 10, 128).rotateX(Math.PI / 2).translate(0, y, 0), brass, parent)
-    hoop(T + 0.03, -0.004, 0.011)
-    hoop(T + 0.31, GROUND + 0.062, 0.008)
-    hoop(T + 0.07, GROUND + 0.142, 0.007)
-    // Brass let into the step round a band of the carving, and beads above and below the drum's own.
-    solid(carvedRing(T + 0.12, T + 0.235, 22).translate(0, GROUND + 0.1415, 0), carving).castShadow = false
-    for (const r of [T + 0.115, T + 0.24]) hoop(r, GROUND + 0.141, 0.005)
-    for (const y of [-0.054, -0.266]) hoop(T + 0.006, y, 0.006)
+    hoop(T + 0.01, -0.006, 0.008)
 
     // The table turns with whoever stands on it.
-    const top = new THREE.CircleGeometry(T + 0.02, 96).rotateX(-Math.PI / 2)
+    const top = new THREE.CircleGeometry(T, 96).rotateX(-Math.PI / 2)
     const face = top.attributes.uv
     for (let i = 0; i < face.count; i++) face.setXY(i, face.getX(i) * 1.4, face.getY(i) * 1.4)
     solid(top, stone, this.table)
-    solid(carvedRing(T - 0.25, T - 0.04, 16).translate(0, 0.002, 0), carving, this.table).castShadow = false
-    solid(carvedRing(0.3, 0.46, 8).translate(0, 0.002, 0), carving, this.table).castShadow = false
-    for (const r of [T - 0.03, T - 0.26, 0.47, 0.29]) hoop(r, 0.001, 0.005, this.table)
+    solid(carvedRing(T - 0.115, T - 0.035, 14).translate(0, 0.002, 0), carving, this.table).castShadow = false
+    for (const r of [T - 0.03, T - 0.12]) hoop(r, 0.001, 0.0035, this.table)
     // The soft dark under the hero, which the key's one shadow leaves out.
     const under = new THREE.Mesh(
-      new THREE.CircleGeometry(0.44, 48).rotateX(-Math.PI / 2).translate(0, 0.007, 0),
+      new THREE.CircleGeometry(0.4, 48).rotateX(-Math.PI / 2).translate(0, 0.007, 0),
       new THREE.MeshBasicMaterial({ map: radial([[0, "rgba(0,0,0,.62)"], [0.45, "rgba(0,0,0,.34)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false })
     )
     this.table.add(under)
@@ -423,19 +406,19 @@ export class HeroPedestal {
     ground.renderOrder = -1
     this.scene.add(ground)
 
-    // Candlelight pooled on the paving round the foot, and thrown back up at the carving.
+    // Candlelight pooled on the paving round the foot, and thrown back up at the stone.
     this.pool = new THREE.MeshBasicMaterial({
       map: radial([[0, "#ff9a4a"], [0.4, "#c2682a"], [0.62, "#4a230c"], [0.82, "#140903"], [1, "#000"]]),
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(2.7, 64).rotateX(-Math.PI / 2).translate(0, GROUND + 0.004, 0), this.pool)
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 64).rotateX(-Math.PI / 2).translate(0, GROUND + 0.004, 0), this.pool)
     this.scene.add(pool)
-    const bounce = new THREE.PointLight("#ff9448", 1.1, 3.4, 2)
+    const bounce = new THREE.PointLight("#ff9448", 0.7, 3, 2)
     bounce.position.set(0, GROUND + 0.42, 1.9)
     this.scene.add(bounce)
-    this.glows.push([bounce, 1.1])
+    this.glows.push([bounce, 0.7])
   }
 
   private buildCandles() {
@@ -444,7 +427,6 @@ export class HeroPedestal {
     const halo = radial([[0, "rgba(255,255,255,.9)"], [0.3, "rgba(255,255,255,.2)"], [0.65, "rgba(255,255,255,.04)"], [1, "rgba(255,255,255,0)"]])
     const fire = new THREE.SpriteMaterial({ map: flame, color: "#ffd9a0", blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
     const glow = new THREE.SpriteMaterial({ map: halo, color: "#ff9a44", opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
-    const wax = new THREE.MeshStandardMaterial({ color: "#e9d9b8", roughness: 0.6, emissive: "#8a4a18", emissiveIntensity: 0.4 })
     const burn = (at: THREE.Vector3, tall: number, spread: number, parent: THREE.Object3D = this.scene) => {
       const sprite = new THREE.Sprite(fire)
       sprite.center.set(0.5, 0.08)
@@ -480,20 +462,6 @@ export class HeroPedestal {
         for (const [i, stand] of this.stands.entries()) stand.add(i ? scene.clone(true) : scene)
       })
       .catch(() => undefined)
-
-    // Candles set down in two clusters at the pedestal's foot.
-    for (const [i, cluster] of this.clusters.entries()) {
-      const side = i ? 1 : -1
-      this.scene.add(cluster)
-      for (const [x, z, h] of [[0, 0, 0.2], [0.09, 0.07, 0.12], [-0.05, 0.1, 0.08]]) {
-        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, h, 16).translate(0, h / 2, 0), wax)
-        candle.position.set(side * x, 0, z)
-        candle.castShadow = true
-        cluster.add(candle)
-        burn(candle.position.clone().add(new THREE.Vector3(0, h + 0.005, 0)), 0.085, h > 0.15 ? 0.6 : 0, cluster)
-      }
-      lamp(new THREE.Vector3(0, 0.36, 0.12), 1.3, 2.4, cluster)
-    }
   }
 
   private buildMotes() {
@@ -517,10 +485,7 @@ export class HeroPedestal {
     const points = new THREE.Points(g, new THREE.PointsMaterial({ map, size: 0.085, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }))
     points.frustumCulled = false
     this.scene.add(points)
-    // Two in three come off the stands, and the rest off the candles at the pedestal's foot.
-    const from = Array.from({ length: EMBERS }, (_, i) =>
-      i % 3 ? WICKS[i % WICKS.length].clone() : new THREE.Vector3(rand(-0.06, 0.1), 0.2, rand(0, 0.12))
-    )
+    const from = Array.from({ length: EMBERS }, (_, i) => WICKS[i % WICKS.length])
     this.embers = { points, from, seeds: from.map(() => rand(0, 1)) }
   }
 
@@ -531,7 +496,7 @@ export class HeroPedestal {
     for (const [i, start] of from.entries()) {
       const seed = seeds[i]
       const life = (this.time / (4.5 + seed * 4) + seed * 7.3) % 1
-      const foot = (i % 3 ? this.stands : this.clusters)[i % 2].position
+      const foot = this.stands[i % 2].position
       const sway = Math.sin(this.time * (0.7 + seed) + seed * 40) * 0.12 * life
       // They lean toward the hero, on the draught between the candles.
       const x = start.x + foot.x
@@ -594,18 +559,17 @@ export class HeroPedestal {
     const height = this.host.clientHeight || 1
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
-    // The hero fills half the height, with room over the head for the page's title and under the pedestal for its rail.
-    // A narrow page stands further off, so its panels leave the pedestal its edges.
+    // The hero fills over half the height, with room over the head for the page's title and under the pedestal for its
+    // rail. A narrow page stands further off, so its panels leave the hero their room.
     const off = Math.max(1, Math.min(1.25, 1.6 / this.camera.aspect))
-    const target = new THREE.Vector3(0, 0.74, 0)
-    this.camera.position.set(0, 0.74 + 1.2 * off, 8.6 * off)
+    const target = new THREE.Vector3(0, 0.84, 0)
+    this.camera.position.set(0, 0.84 + 0.95 * off, 7.3 * off)
     this.camera.lookAt(target)
     this.camera.updateProjectionMatrix()
     const wide = THREE.MathUtils.smoothstep(this.camera.aspect, 1.3, 1.65)
     const across = (near: number, far: number) => THREE.MathUtils.lerp(near, far, wide)
     for (const [i, side] of [-1, 1].entries()) {
-      this.stands[i].position.set(side * across(0.98, 1.4), GROUND, across(-1.25, -0.72))
-      this.clusters[i].position.set(side * across(1.08, 1.38), GROUND, across(0.94, 0.42))
+      this.stands[i].position.set(side * across(1.08, 1.5), GROUND, across(-2.8, -2.6))
     }
   }
 
