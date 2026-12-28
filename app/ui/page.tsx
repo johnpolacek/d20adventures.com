@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
-import { Showcase } from "./showcase"
-// Ledger, the look of the pages that are read, shown in its own box on the Ledger tile.
-import "@d20/ui/ledger/ledger.css"
+import { redirect } from "next/navigation"
+import { Starter } from "./starter"
 
 export const metadata: Metadata = {
-  title: "UI | D20 Adventures",
-  robots: { index: false, follow: false },
+  title: "Game UI Design System | D20 Adventures",
+  description:
+    "Open-source starter architecture for building a game HUD, parchment docs, and shared UI SDK primitives in one React package, with copy-paste agent prompts.",
 }
 
 export default async function UIPage({ searchParams }: { searchParams: Promise<{ look?: string }> }) {
   const { look } = await searchParams
-  const initialLook = look === "ledger" || look === "shared" ? look : "game"
-  return <Showcase initialLook={initialLook} />
+  if (look === "ledger" || look === "shared" || look === "game") {
+    redirect(look === "game" ? "/ui/d20" : `/ui/d20?look=${look}`)
+  }
+  return <Starter />
 }

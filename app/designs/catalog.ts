@@ -36,6 +36,22 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "ui-landing",
+    title: "/ui Open-Source Starter Page",
+    date: "2026-12-27",
+    count: 3,
+    unit: "Layouts",
+    problem:
+      "Moving the live component catalog to /ui/d20 opens /ui as an open-source starter architecture page for other game builders, with minimal copy-paste agent prompts and room for theme variations.",
+    shipped: "B, The Stage Handbook, built with our Game UI components on /ui.",
+    overview: "index.html",
+    pages: [
+      { file: "a-atelier.html", name: "The Atelier", note: "Warm Ledger parchment matching /assets and /designs, with a tabbed Prompt Workbench and 3-surface strip.", thumb: "thumbs/a.jpg" },
+      { file: "b-stage-handbook.html", name: "The Stage Handbook", note: "Dark Game surface with a live Game / Ledger / Shared switcher in the hero and a 2×2 prompt playbook.", thumb: "thumbs/b.jpg" },
+      { file: "c-workbench.html", name: "The Starter Desk", note: "LedgerDesk docs layout with sticky left nav, Light/Dark toggle, stacked prompts, and a key-files table.", thumb: "thumbs/c.jpg" },
+    ],
+  },
+  {
     slug: "home-die",
     title: "Home Die",
     date: "2026-12-24",

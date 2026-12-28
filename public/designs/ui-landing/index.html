@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/ui Open Source Starter Page — Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-family: var(--font-serif); font-size: 1.02rem; color: var(--soft); max-width: 68ch; }
+  section { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 4px; }
+  figcaption { margin-top: 8px; font-size: 0.76rem; color: var(--muted); }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+  .card { background: var(--panel); border: 1px solid #ffffff20; border-radius: 4px; padding: 16px; }
+  .card h3 { font-family: var(--font-display); margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+  .card p { font-size: 0.82rem; color: var(--soft); margin: 0 0 10px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · Site · 27 December 2026</div>
+  <h1>/ui Open-Source Starter Page</h1>
+  <p class="lede">Moving the interactive component catalog to <code>/ui/d20</code> opens <code>/ui</code> as a public starter-architecture page for other game builders, with minimal copy-paste agent prompts and room for theme variations. Here are three takes.</p>
+  <p class="lede">Open <a href="a-atelier.html">A · The Atelier</a>, <a href="b-stage-handbook.html">B · The Stage Handbook</a>, or <a href="c-workbench.html">C · The Starter Desk</a>.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>A · The Atelier</h3>
+      <p>Warm Ledger parchment matching /assets and /designs, tabbed Prompt Workbench right below the fold, visual 3-surface strip, and variation slots.</p>
+      <a href="a-atelier.html">Open interactive take →</a>
+    </div>
+    <div class="card">
+      <h3>B · The Stage Handbook</h3>
+      <p>Dark theatrical Game surface with a live Game / Ledger / Shared switcher in the hero and all four agent prompts visible at once in a 2×2 playbook.</p>
+      <a href="b-stage-handbook.html">Open interactive take →</a>
+    </div>
+    <div class="card">
+      <h3>C · The Starter Desk</h3>
+      <p>LedgerDesk docs layout with sticky left navigation, live Light/Dark Ledger toggle, stacked prompts, and a reference table of key files to copy.</p>
+      <a href="c-workbench.html">Open interactive take →</a>
+    </div>
+  </div>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>The Atelier — Ledger Parchment + Tabbed Prompt Workbench</h2>
+    <p class="lede">Feels like a companion to <code>/assets</code> and <code>/designs</code>. Best if you want the page to read like an open-source craft guide first, with the dark 3D HUD peeking through as a preview card.</p>
+    <figure><img src="a-desktop.jpg" alt="Alternative A: The Atelier"><figcaption><a href="a-atelier.html">Open a-atelier.html</a> — desktop 1440px.</figcaption></figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>The Stage Handbook — Dark Game Surface + Hero Surface Switcher</h2>
+    <p class="lede">Shows the Game / Ledger / Shared surface switch right in the hero before scrolling, and puts all four prompts side by side in a 2×2 grid so nothing is hidden behind tabs.</p>
+    <figure><img src="b-desktop.jpg" alt="Alternative B: The Stage Handbook"><figcaption><a href="b-stage-handbook.html">Open b-stage-handbook.html</a> — desktop 1440px.</figcaption></figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>The Starter Desk — Sticky Sidebar Docs + Light/Dark Toggle</h2>
+    <p class="lede">Built on the LedgerDesk pattern (like Admin and the Asset Library). Reads like developer starter docs with a direct file-copy table and a live Light/Dark Ledger switch.</p>
+    <figure><img src="c-desktop.jpg" alt="Alternative C: The Starter Desk"><figcaption><a href="c-workbench.html">Open c-workbench.html</a> — desktop 1440px.</figcaption></figure>
+  </section>
+</main>
+</body>
+</html>

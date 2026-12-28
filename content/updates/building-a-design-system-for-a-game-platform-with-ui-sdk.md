@@ -17,7 +17,7 @@ A game needs a lot more UI than a health bar. On [D20Adventures.com](https://d20
 
 Keeping all of that together gets messy fast. Left alone, the website and admin tools drift into generic white SaaS cards that look like a different product than the game. Worse, the Next.js site and the Tauri desktop app end up copying components back and forth until nothing matches.
 
-So we put all three looks into one plain React package (`@d20/ui`), built it on [UI SDK](https://ui-sdk.dev/docs) from Vercel Labs, and wired up a live catalog at [/ui](https://d20adventures.com/ui).
+So we put all three looks into one plain React package (`@d20/ui`), built it on [UI SDK](https://ui-sdk.dev/docs) from Vercel Labs, wired up a live catalog at [/ui/d20](https://d20adventures.com/ui/d20), and put the open-source starter architecture and copy-paste agent prompts at [/ui](https://d20adventures.com/ui).
 
 ### UI SDK Foundation
 
@@ -33,17 +33,17 @@ We also baked a few game-HUD rules right into the wrappers. A button never chang
 
 ### Live Catalog
 
-Testing HUD changes by booting into a 3D fight every time gets old fast. So [/ui](https://d20adventures.com/ui) ([showcase.tsx](https://github.com/johnpolacek/d20adventures.com/blob/main/app/ui/showcase.tsx)) renders the real components in the browser, split into three tabs: **Game**, **Ledger** and **Shared**.
+Testing HUD changes by booting into a 3D fight every time gets old fast. So [/ui/d20](https://d20adventures.com/ui/d20) ([showcase.tsx](https://github.com/johnpolacek/d20adventures.com/blob/main/app/ui/showcase.tsx)) renders the real components in the browser, split into three tabs: **Game**, **Ledger** and **Shared**.
 
 The **Game** tab isn’t just buttons and inputs. It runs real HUD widgets with live engine math so we can click through states in seconds: the Examine card with live hit odds and wound words, the Tactics Lens, Action Dock, Quest Journal and Lore Book, Party bar, Hero Select and Stage Moments. Every overlay shares one brass-and-black frame kit (`panel`, `dock`, `seal` and upright `Portrait`), and buttons follow a clear rank (`epic`, `ring`, `caps` for big calls, `primary`, `outline`, `ghost` for panels, plus `ai` and `plain`).
 
 <img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-11-2026/examine-creature-ui.webp" alt="Interactive Examine tile on /ui showing The Barrow King with live hit odds, wound state, defenses, and conditions" width="1440" height="900" />
 
-Switch to [**Ledger**](/ui?look=ledger) and the whole `/ui` page itself flips to parchment, header and all. It shows Reading pages (`LedgerPage`) in light parchment and dark walnut side by side, working Desks (`LedgerDesk` for Admin and the Asset Library), and the Quest Board dress we use on [D20 Bench](https://d20bench.com) with riveted plaques, crimson ribbons, wax seals and SVG charts.
+Switch to [**Ledger**](/ui/d20?look=ledger) and the whole catalog flips to parchment, header and all. It shows Reading pages (`LedgerPage`) in light parchment and dark walnut side by side, working Desks (`LedgerDesk` for Admin and the Asset Library), and the Quest Board dress we use on [D20 Bench](https://d20bench.com) with riveted plaques, crimson ribbons, wax seals and SVG charts.
 
 <img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-02-2026/ui-ledger-quest-board.webp" alt="Ledger Quest Board tab on /ui showing parchment plaques, crimson ribbons, wax seals, and ink line marks" width="1440" height="960" />
 
-The [**Shared**](/ui?look=shared) tab holds the popups, faces and our icon set. Instead of dropping raw Lucide icons into a fantasy game, `pnpm icons:draw` redraws 95 Lucide shapes with Ledger’s pen into `pen-icons.tsx`. Every icon sits on `/ui` tagged by where it’s used (`Site`, `App`, `Shared`, `Dev`), and `pnpm icons:check` fails CI if any page draws an icon that isn’t listed there.
+The [**Shared**](/ui/d20?look=shared) tab holds the popups, faces and our icon set. Instead of dropping raw Lucide icons into a fantasy game, `pnpm icons:draw` redraws 95 Lucide shapes with Ledger’s pen into `pen-icons.tsx`. Every icon sits on `/ui/d20` tagged by where it’s used (`Site`, `App`, `Shared`, `Dev`), and `pnpm icons:check` fails CI if any page draws an icon that isn’t listed there.
 
 <img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-03-2026/ui-hand-drawn-icons.webp" alt="D20 / UI Shared tab showing the Game, Ledger, and Shared tabs above the hand-drawn pen icon set with Site, App, and Shared usage badges" width="1440" height="896" />
 
@@ -63,4 +63,4 @@ Third, the change cascades into the website, [D20 Bench](https://d20bench.com), 
 
 We’re still figuring parts of this out. UI SDK is in beta, so upgrades can shift APIs, and keeping `/ui` honest only works if we actually add a tile every time we build a new component.
 
-Poke around the live catalog at [d20adventures.com/ui](https://d20adventures.com/ui), browse the sketches on [/designs](https://d20adventures.com/designs), or read the code [on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/ui). All of it runs live at [D20Adventures.com](https://d20adventures.com).
+Grab the starter prompts at [d20adventures.com/ui](https://d20adventures.com/ui), poke around the live catalog at [/ui/d20](https://d20adventures.com/ui/d20), browse the sketches on [/designs](https://d20adventures.com/designs), or read the code [on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/ui). All of it runs live at [D20Adventures.com](https://d20adventures.com).

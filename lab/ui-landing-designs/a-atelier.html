@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · The Atelier — /ui Open Source Landing · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fff7eb;
+    --raised: #f8eee0;
+    --ink: #4a2800;
+    --strong: #2f1000;
+    --muted: #7a5c3d;
+    --line: rgba(74, 40, 0, 0.16);
+    --cobalt: #2b4a7e;
+    --brass: #b7832c;
+    --crimson: #7a1f1c;
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    line-height: 1.55;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 247, 235, 0.92);
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+  }
+  .brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--cobalt);
+    text-decoration: none;
+    font-size: 0.95rem;
+  }
+  .nav-links { display: flex; gap: 22px; align-items: center; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--strong); }
+  main { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.1;
+    color: var(--strong);
+    margin: 10px 0 16px;
+    font-weight: 600;
+    max-width: 18ch;
+  }
+  .lede {
+    font-size: 1.05rem;
+    color: var(--ink);
+    max-width: 60ch;
+    margin: 0 0 28px;
+  }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--cobalt); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-outline { border-color: var(--line); color: var(--strong); background: var(--raised); }
+  .btn-outline:hover { border-color: var(--brass); }
+
+  section { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); }
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    color: var(--strong);
+    margin: 6px 0 10px;
+    font-weight: 600;
+  }
+  .sub { font-size: 0.92rem; color: var(--muted); max-width: 62ch; margin: 0 0 24px; }
+
+  /* Prompt Workbench */
+  .workbench {
+    background: var(--raised);
+    border: 1px solid rgba(183, 131, 44, 0.35);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    background: rgba(74, 40, 0, 0.03);
+  }
+  .tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 12px 18px;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] {
+    color: var(--strong);
+    border-bottom-color: var(--cobalt);
+    background: var(--paper);
+  }
+  .tab-num {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--brass);
+    margin-right: 6px;
+  }
+  .prompt-body { padding: 24px; }
+  .prompt-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--strong);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--cobalt); color: var(--cobalt); }
+  pre.prompt {
+    margin: 0;
+    padding: 18px 20px;
+    background: #1a1510;
+    color: #f3e8d2;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  /* Three Surfaces */
+  .surfaces {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .surface-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--raised);
+  }
+  .surface-preview {
+    height: 150px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .prev-game {
+    background: radial-gradient(circle at 80% 20%, rgba(112, 103, 183, 0.25), transparent 60%), #090807;
+    color: #fff;
+    border-bottom: 1px solid rgba(252, 211, 77, 0.35);
+  }
+  .prev-game .mini-frame {
+    border: 1px solid rgba(252, 211, 77, 0.45);
+    padding: 10px 12px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.7);
+  }
+  .prev-game .mini-title { font-family: var(--font-display); font-size: 0.82rem; color: #fcd34d; }
+  .prev-game .mini-sub { font-family: var(--font-sans); font-size: 0.68rem; color: rgba(255,255,255,0.65); }
+  .prev-ledger {
+    background: #fff7eb;
+    color: #2f1000;
+    border-bottom: 1px solid var(--line);
+  }
+  .prev-ledger .mini-plaque {
+    border: 1px solid rgba(183, 131, 44, 0.55);
+    padding: 10px 12px;
+    background: #f8eee0;
+  }
+  .prev-ledger .mini-ribbon {
+    display: inline-block;
+    background: var(--crimson);
+    color: #fff7eb;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+  }
+  .prev-shared {
+    background: linear-gradient(135deg, #141210 50%, #f8eee0 50%);
+    align-items: center;
+    justify-content: center;
+  }
+  .prev-shared .mini-pill {
+    background: #0b0a09;
+    color: #fcd34d;
+    border: 1px solid rgba(252, 211, 77, 0.4);
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+  .surface-info { padding: 18px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .surface-info h3 { font-family: var(--font-display); margin: 0; font-size: 1rem; color: var(--strong); }
+  .surface-info p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .surface-info a {
+    margin-top: auto;
+    padding-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--cobalt);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+  }
+
+  /* Catalogs & Variations */
+  .catalogs { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 18px; }
+  .cat-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 20px;
+    background: var(--raised);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cat-card.live { border-color: var(--cobalt); background: var(--paper); }
+  .badge {
+    display: inline-block;
+    width: fit-content;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: rgba(43, 74, 126, 0.12);
+    color: var(--cobalt);
+  }
+  .badge.soon { background: rgba(74, 40, 0, 0.08); color: var(--muted); }
+  .cat-card h3 { font-family: var(--font-display); margin: 2px 0 0; font-size: 1.05rem; color: var(--strong); }
+  .cat-card p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+  /* Guardrails */
+  .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .rule {
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--raised);
+  }
+  .rule h3 { font-family: var(--font-sans); font-size: 0.9rem; font-weight: 600; margin: 0 0 6px; color: var(--strong); }
+  .rule p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  code { font-family: var(--font-mono); font-size: 0.78em; background: rgba(74, 40, 0, 0.08); padding: 1px 5px; border-radius: 3px; }
+
+  @media (max-width: 860px) {
+    .surfaces, .catalogs, .rules { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="brand" href="#">D20 ADVENTURES</a>
+    <nav class="nav-links">
+      <a href="#">Assets</a>
+      <a class="active" href="#">UI</a>
+      <a href="#">Designs</a>
+      <a href="#">Updates</a>
+      <a href="#">Github</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="eyebrow">Open-Source Starter Architecture · UI SDK + React + Tailwind</div>
+  <h1>A Design System Pattern for Games</h1>
+  <p class="lede">Games need more than a health bar. D20 Adventures runs a 3D stage HUD, warm parchment docs and tools, and shared popups from one plain-React package built on Vercel’s UI SDK. Fork the pattern, drop a prompt into your agent, and restyle it for your own world.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="#">Open /ui/d20 Catalog</a>
+    <a class="btn btn-outline" href="#">Browse packages/ui on Github</a>
+  </div>
+
+  <section>
+    <div class="eyebrow">01 · Start with a Prompt</div>
+    <h2>Copy-and-Adapt with Your Coding Agent</h2>
+    <p class="sub">No npm package to fight. Point your agent at our repo to scaffold the package, restyle it for your game, or add new HUD widgets.</p>
+    <div class="workbench">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="start"><span class="tab-num">01</span>Get Started</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="restyle"><span class="tab-num">02</span>Restyle for Your Game</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="widget"><span class="tab-num">03</span>Add a HUD Widget</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="explore"><span class="tab-num">04</span>Explore Layouts</button>
+      </div>
+      <div class="prompt-body">
+        <div class="prompt-meta">
+          <span id="prompt-desc">Scaffolds packages/ui on @ui-sdk/react, @layer ui-sdk, the import boundary check, and a live /ui catalog.</span>
+          <button class="copy-btn" id="copy-btn" type="button">Copy Prompt</button>
+        </div>
+        <pre class="prompt" id="prompt-text">Copy the UI architecture from github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, and app/ui/showcase.tsx). Create a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a check-imports boundary script, and a live /ui catalog split into Game, Ledger, and Shared tabs.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">02 · Three Surfaces, One Package</div>
+    <h2>Game HUD, Reading Pages, and Shared Primitives</h2>
+    <p class="sub">Keeping these separate stops your docs and admin tools from turning into generic white SaaS cards, while keeping one primitive layer underneath.</p>
+    <div class="surfaces">
+      <div class="surface-card">
+        <div class="surface-preview prev-game">
+          <div class="mini-frame">
+            <div class="mini-title">THE BARROW KING · AC 14</div>
+            <div class="mini-sub">60% hit · Longbow · 48 ft</div>
+          </div>
+          <div class="mini-sub">Dark stage · Brass hairlines · Zero-shift HUD</div>
+        </div>
+        <div class="surface-info">
+          <h3>Game</h3>
+          <p>3D stage overlays, combat HUD, Examine card, Tactics Lens, Action Dock, and desktop app screens.</p>
+          <a href="#">Inspect Game tab on /ui/d20 →</a>
+        </div>
+      </div>
+      <div class="surface-card">
+        <div class="surface-preview prev-ledger">
+          <div class="mini-plaque">
+            <span class="mini-ribbon">QUEST BOARD</span>
+            <div style="font-size:0.78rem;color:#4a2800;">Warm parchment &amp; walnut for reading, desks, and benchmarks.</div>
+          </div>
+        </div>
+        <div class="surface-info">
+          <h3>Ledger</h3>
+          <p>Updates, docs, Admin, Asset Library, and D20 Bench in light parchment and dark walnut ink.</p>
+          <a href="#">Inspect Ledger tab on /ui/d20 →</a>
+        </div>
+      </div>
+      <div class="surface-card">
+        <div class="surface-preview prev-shared">
+          <div class="mini-pill">Top-Layer Popups · 95 Pen Icons</div>
+        </div>
+        <div class="surface-info">
+          <h3>Shared</h3>
+          <p>22 @ui-sdk/react wrappers, browser top-layer dialogs and tooltips, and script-drawn pen icons.</p>
+          <a href="#">Inspect Shared tab on /ui/d20 →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">03 · Live Catalogs</div>
+    <h2>One Architecture, Any World</h2>
+    <p class="sub">Start by exploring D20 Adventures’ live catalog. We plan to spin up more theme variations here to test the prompts ourselves.</p>
+    <div class="catalogs">
+      <div class="cat-card live">
+        <span class="badge">Live · /ui/d20</span>
+        <h3>D20 Adventures</h3>
+        <p>Tabletop fantasy craft: dark brass stage HUD, warm parchment Ledger, Quest Board, and hand-inked icons.</p>
+      </div>
+      <div class="cat-card">
+        <span class="badge soon">Prompt Test · Planned</span>
+        <h3>Starship Bridge</h3>
+        <p>Same UI SDK package and catalog, restyled with the Restyle prompt for a crisp sci-fi telemetry HUD.</p>
+      </div>
+      <div class="cat-card">
+        <span class="badge soon">Prompt Test · Planned</span>
+        <h3>Cozy Tavern</h3>
+        <p>Same primitives and three-surface split, restyled for a bright hand-painted indie RPG.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">04 · Built for Real Game Projects</div>
+    <h2>Small Details That Save Hours</h2>
+    <div class="rules">
+      <div class="rule">
+        <h3>Top-layer popups over Three.js</h3>
+        <p>UI SDK renders dialogs, tooltips, and menus in the browser top layer with no portals and zero z-index fights over a WebGL canvas. Keep popups outside clickable cards since clicks still bubble.</p>
+      </div>
+      <div class="rule">
+        <h3>Zero-shift HUD buttons</h3>
+        <p>Buttons take <code>loading</code> and a short <code>loadingLabel</code> centered in the resting label’s space so action bars never jitter mid-turn.</p>
+      </div>
+      <div class="rule">
+        <h3>24-line import guard</h3>
+        <p><code>check-imports.mjs</code> fails both web and Tauri builds if <code>packages/ui</code> imports Next, Clerk, Convex, or <code>@/</code>.</p>
+      </div>
+      <div class="rule">
+        <h3>Explore → Catalog → Everywhere</h3>
+        <p>Lay 3 plain HTML takes side by side on <code>/designs</code>, promote the winner into <code>/ui/d20</code>, and let it cascade to web, desktop, and WebXR VR.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const PROMPTS = {
+  start: {
+    desc: "Scaffolds packages/ui on @ui-sdk/react, @layer ui-sdk, the import boundary check, and a live /ui catalog.",
+    text: "Copy the UI architecture from github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, and app/ui/showcase.tsx). Create a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a check-imports boundary script, and a live /ui catalog split into Game, Ledger, and Shared tabs."
+  },
+  restyle: {
+    desc: "Swaps the visual tokens, fonts, and HUD frame for your game’s genre while keeping all UI SDK primitives intact.",
+    text: "Restyle packages/ui and DESIGN.md for a [sci-fi / cozy / noir] game. Replace the color tokens, fonts, and stage chrome frame in packages/ui/src/stage/hud.tsx, keep all @ui-sdk/react wrappers and top-layer popups intact, and update /ui so every tile reflects the new theme."
+  },
+  widget: {
+    desc: "Adds a new game HUD panel using your frame kit and puts a live interactive tile on /ui for fast iteration.",
+    text: "Build a [Inventory / Dialogue / Minimap] HUD widget in packages/ui/src/stage/ using our frame kit and @ui-sdk/react wrappers (no raw HTML inputs or hand-built popups, loadingLabel on async actions). Add an interactive tile for it on /ui with sample game state so we can test it outside the 3D scene."
+  },
+  explore: {
+    desc: "Generates 3 side-by-side HTML layout sketches before touching any React code, matching our /designs workflow.",
+    text: "Before editing any React components, create 3 distinct standalone HTML layout takes for [screen name] in lab/[slug]-designs/ using our DESIGN.md tokens, plus an index.html comparing them side by side so I can pick one by eye."
+  }
+};
+const tabs = document.querySelectorAll(".tab");
+const desc = document.getElementById("prompt-desc");
+const text = document.getElementById("prompt-text");
+const copyBtn = document.getElementById("copy-btn");
+tabs.forEach(t => t.addEventListener("click", () => {
+  tabs.forEach(x => x.setAttribute("aria-selected", "false"));
+  t.setAttribute("aria-selected", "true");
+  const p = PROMPTS[t.dataset.tab];
+  desc.textContent = p.desc;
+  text.textContent = p.text;
+  copyBtn.textContent = "Copy Prompt";
+}));
+copyBtn.addEventListener("click", () => {
+  navigator.clipboard?.writeText(text.textContent);
+  copyBtn.textContent = "Copied";
+  setTimeout(() => copyBtn.textContent = "Copy Prompt", 1400);
+});
+</script>
+</body>
+</html>

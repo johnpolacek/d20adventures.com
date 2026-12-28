@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · The Starter Desk — /ui Open Source Landing · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fff7eb;
+    --raised: #f8eee0;
+    --ink: #4a2800;
+    --strong: #2f1000;
+    --muted: #7a5c3d;
+    --line: rgba(74, 40, 0, 0.16);
+    --accent: #2b4a7e;
+    --brass: #b7832c;
+    --code-bg: #1c1611;
+    --code-fg: #f3e8d2;
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  html[data-theme="dark"] {
+    --paper: #15110d;
+    --raised: #1f1a14;
+    --ink: #e3d6be;
+    --strong: #f7eedc;
+    --muted: #a9987c;
+    --line: rgba(227, 214, 190, 0.14);
+    --accent: #fcd34d;
+    --brass: #d4a853;
+    --code-bg: #0c0a08;
+    --code-fg: #f3e8d2;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-serif); line-height: 1.55; }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-sans);
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 10;
+  }
+  .brand { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+  .theme-toggle {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+    color: var(--strong);
+    cursor: pointer;
+  }
+
+  /* Desk Layout */
+  .desk {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 28px 96px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+  aside { position: sticky; top: 82px; font-family: var(--font-sans); }
+  .side-label { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); margin-bottom: 10px; }
+  aside nav { display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px; }
+  aside a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+  }
+  aside a:hover, aside a.active { color: var(--strong); background: var(--raised); border-left-color: var(--accent); }
+
+  .eyebrow { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); }
+  h1 { font-family: var(--font-display); font-size: 2.3rem; line-height: 1.12; color: var(--strong); margin: 8px 0 14px; font-weight: 600; }
+  h2 { font-family: var(--font-display); font-size: 1.35rem; color: var(--strong); margin: 0 0 10px; font-weight: 600; }
+  p { margin: 0 0 14px; max-width: 64ch; }
+  section { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
+
+  .prompt-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+  .prompt-item {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--raised);
+    padding: 16px 18px;
+  }
+  .prompt-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-family: var(--font-sans); }
+  .prompt-top strong { font-size: 0.88rem; color: var(--strong); }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--strong);
+    cursor: pointer;
+  }
+  pre {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  .catalog-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+  .cat {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 18px;
+    background: var(--raised);
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+  .cat:hover { border-color: var(--accent); }
+  .cat h3 { font-family: var(--font-display); font-size: 1rem; margin: 4px 0 6px; color: var(--strong); }
+  .cat p { font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-family: var(--font-sans); font-size: 0.82rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); }
+  code { font-family: var(--font-mono); font-size: 0.82em; }
+
+  @media (max-width: 860px) {
+    .desk { grid-template-columns: 1fr; gap: 28px; }
+    aside { position: static; }
+    .catalog-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#">D20 ADVENTURES / UI</a>
+  <button class="theme-toggle" id="theme-toggle" type="button">Switch to Dark Ledger</button>
+</header>
+<div class="desk">
+  <aside>
+    <div class="side-label">Starter Kit</div>
+    <nav>
+      <a class="active" href="#overview">Overview</a>
+      <a href="#prompts">Agent Prompts</a>
+      <a href="#catalogs">Live Catalogs</a>
+      <a href="#files">Files to Copy</a>
+    </nav>
+    <div class="side-label">Catalogs</div>
+    <nav>
+      <a href="#">/ui/d20 (Live)</a>
+      <a href="#">/designs (Sketches)</a>
+      <a href="#">Github Repo</a>
+    </nav>
+  </aside>
+  <main>
+    <div id="overview">
+      <div class="eyebrow">Open-Source Starter · UI SDK + Tailwind v4</div>
+      <h1>Build a Game Design System</h1>
+      <p>D20 Adventures runs three UI surfaces from one plain-React package on Vercel’s UI SDK: a dark 3D stage HUD (<strong>Game</strong>), parchment docs and admin desks (<strong>Ledger</strong>), and top-layer popups with hand-drawn icons (<strong>Shared</strong>).</p>
+      <p>Everything is open source and meant to be copied and adapted to your own game’s look.</p>
+    </div>
+
+    <section id="prompts">
+      <div class="eyebrow">Copy &amp; Paste</div>
+      <h2>Agent Prompts</h2>
+      <div class="prompt-stack">
+        <div class="prompt-item">
+          <div class="prompt-top">
+            <strong>1. Get Started — scaffold packages/ui + /ui catalog</strong>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre>Copy the UI architecture from github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, and app/ui/showcase.tsx). Create a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a check-imports boundary script, and a live /ui catalog split into Game, Ledger, and Shared tabs.</pre>
+        </div>
+        <div class="prompt-item">
+          <div class="prompt-top">
+            <strong>2. Restyle — adapt the tokens and frame to your game</strong>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre>Restyle packages/ui and DESIGN.md for a [sci-fi / cozy / noir] game. Replace the color tokens, fonts, and stage chrome frame in packages/ui/src/stage/hud.tsx, keep all @ui-sdk/react wrappers and top-layer popups intact, and update /ui so every tile reflects the new theme.</pre>
+        </div>
+        <div class="prompt-item">
+          <div class="prompt-top">
+            <strong>3. Add a HUD Widget — build + showcase outside the 3D scene</strong>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre>Build a [Inventory / Dialogue / Minimap] HUD widget in packages/ui/src/stage/ using our frame kit and @ui-sdk/react wrappers (no raw HTML inputs or hand-built popups, loadingLabel on async actions). Add an interactive tile for it on /ui with sample game state so we can test it outside the 3D scene.</pre>
+        </div>
+        <div class="prompt-item">
+          <div class="prompt-top">
+            <strong>4. Explore — 3 plain HTML takes before writing React</strong>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre>Before editing any React components, create 3 distinct standalone HTML layout takes for [screen name] in lab/[slug]-designs/ using our DESIGN.md tokens, plus an index.html comparing them side by side so I can pick one by eye.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalogs">
+      <div class="eyebrow">Live Examples</div>
+      <h2>Catalogs</h2>
+      <div class="catalog-strip">
+        <a class="cat" href="#">
+          <div class="eyebrow">Live · /ui/d20</div>
+          <h3>D20 Adventures</h3>
+          <p>Dark brass stage HUD, parchment Ledger, Quest Board, and 95 pen-drawn icons.</p>
+        </a>
+        <div class="cat">
+          <div class="eyebrow" style="color:var(--muted);">Coming Soon</div>
+          <h3>Prompt Variations</h3>
+          <p>Extra genre themes spun up from Prompt #2 to test and refine the starter kit.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="files">
+      <div class="eyebrow">Reference</div>
+      <h2>Key Files to Copy</h2>
+      <table>
+        <thead><tr><th>File</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>DESIGN.md</code></td><td>Surface rules, typography scale, color roles, and anti-patterns your agent reads first.</td></tr>
+          <tr><td><code>packages/ui/AGENTS.md</code></td><td>UI SDK conventions: <code>@layer ui-sdk</code>, <code>render={&lt;a /&gt;}</code>, top-layer popups, zero-shift buttons.</td></tr>
+          <tr><td><code>packages/ui/scripts/check-imports.mjs</code></td><td>24-line guard failing builds if the UI package imports Next, Clerk, Convex, or <code>@/</code>.</td></tr>
+          <tr><td><code>scripts/icons-draw.ts</code></td><td>Redraws Lucide icons with a custom pen stroke and checks <code>/ui</code> coverage in CI.</td></tr>
+          <tr><td><code>app/ui/showcase.tsx</code></td><td>The live 3-tab catalog (Game, Ledger, Shared) for testing HUD widgets outside 3D play.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+<script>
+const toggle = document.getElementById("theme-toggle");
+toggle.addEventListener("click", () => {
+  const html = document.documentElement;
+  const dark = html.dataset.theme === "dark";
+  html.dataset.theme = dark ? "light" : "dark";
+  toggle.textContent = dark ? "Switch to Dark Ledger" : "Switch to Light Ledger";
+});
+document.querySelectorAll(".copy-btn").forEach(btn => btn.addEventListener("click", () => {
+  const pre = btn.closest(".prompt-item").querySelector("pre").textContent;
+  navigator.clipboard?.writeText(pre);
+  btn.textContent = "Copied";
+  setTimeout(() => btn.textContent = "Copy", 1400);
+}));
+</script>
+</body>
+</html>

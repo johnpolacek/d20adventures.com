@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · The Stage Handbook — /ui Open Source Landing · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050506;
+    --panel: #0d0c0a;
+    --fg: #ffffff;
+    --soft: #d9d6cf;
+    --muted: #9e9a92;
+    --accent: #fcd34d;
+    --primary: #7067b7;
+    --action: #2b4a7e;
+    --brass: rgba(212, 168, 83, 0.34);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(112, 103, 183, 0.14), transparent 70%), var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  header {
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(5, 5, 6, 0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-decoration: none; font-size: 0.92rem; }
+  .nav-links { display: flex; gap: 22px; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .nav-links a.active, .nav-links a:hover { color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 52px 24px 96px; }
+
+  .eyebrow { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.1; margin: 10px 0 14px; font-weight: 600; }
+  h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 6px 0 10px; font-weight: 600; color: #fff; }
+  .lede { font-family: var(--font-serif); color: var(--soft); font-size: 1rem; margin: 0 0 22px; max-width: 52ch; }
+
+  /* Split Hero */
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; align-items: start; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 2px solid transparent;
+  }
+  .btn-epic { background: var(--action); color: #fff; border-color: rgba(255,255,255,0.2); }
+  .btn-ring { border-color: rgba(252, 211, 77, 0.45); color: var(--accent); background: rgba(0,0,0,0.4); }
+
+  /* Hero live surface switcher */
+  .stage-box {
+    border: 1px solid var(--brass);
+    border-radius: 4px;
+    background: var(--panel);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .stage-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.02);
+  }
+  .look-pills { display: flex; gap: 6px; }
+  .look-pill {
+    appearance: none;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .look-pill[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .stage-canvas { padding: 26px; min-height: 250px; transition: background 0.2s, color 0.2s; }
+  .stage-canvas.look-game { background: #090807; color: #fff; }
+  .stage-canvas.look-ledger { background: #fff7eb; color: #2f1000; }
+  .stage-canvas.look-shared { background: #121114; color: #fff; }
+  .demo-card { border: 1px solid rgba(252, 211, 77, 0.35); border-radius: 3px; padding: 16px; background: rgba(0,0,0,0.55); }
+  .look-ledger .demo-card { border-color: rgba(183, 131, 44, 0.5); background: #f8eee0; color: #4a2800; }
+  .demo-card h3 { font-family: var(--font-display); margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+  .look-ledger .demo-card h3 { color: #2f1000; }
+  .demo-card p { margin: 0; font-size: 0.82rem; color: var(--soft); }
+  .look-ledger .demo-card p { color: #6e4e2e; }
+
+  /* 2x2 Prompt Playbook */
+  section { margin-top: 68px; padding-top: 32px; border-top: 1px solid rgba(252, 211, 77, 0.16); }
+  .prompt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 20px; }
+  .p-card {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 4px;
+    background: var(--panel);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .p-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .p-title { font-family: var(--font-display); font-size: 0.96rem; color: var(--accent); margin: 0; }
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.04);
+    color: #fff;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .p-code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: var(--soft);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 3px;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+    flex: 1;
+  }
+
+  /* Catalogs + Architecture */
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; }
+  .box {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 4px;
+    padding: 20px;
+    background: var(--panel);
+  }
+  .box.featured { border-color: var(--brass); }
+  .box h3 { font-family: var(--font-display); font-size: 1rem; margin: 8px 0 6px; color: #fff; }
+  .box p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+  .box a { display: inline-block; margin-top: 12px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .hero, .prompt-grid, .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="brand" href="#">D20 / UI</a>
+    <nav class="nav-links">
+      <a class="active" href="#">Starter</a>
+      <a href="#">/ui/d20</a>
+      <a href="#">/designs</a>
+      <a href="#">Github</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Open-Source Game UI Architecture · Built on UI SDK</div>
+      <h1>One UI System for Your Game, Docs, and Tools</h1>
+      <p class="lede">Copy our plain-React package pattern built on Vercel’s UI SDK. Run a dark 3D stage HUD, parchment docs and desks, and top-layer popups from one codebase — and test every widget live outside the 3D scene.</p>
+      <div class="cta-row">
+        <a class="btn btn-epic" href="#">Open /ui/d20</a>
+        <a class="btn btn-ring" href="#">Read packages/ui</a>
+      </div>
+    </div>
+    <div class="stage-box">
+      <div class="stage-bar">
+        <span class="eyebrow" style="color:var(--muted);">Live Surface Preview</span>
+        <div class="look-pills">
+          <button class="look-pill" aria-pressed="true" data-look="game">Game</button>
+          <button class="look-pill" aria-pressed="false" data-look="ledger">Ledger</button>
+          <button class="look-pill" aria-pressed="false" data-look="shared">Shared</button>
+        </div>
+      </div>
+      <div class="stage-canvas look-game" id="stage-canvas">
+        <div class="demo-card">
+          <h3 id="demo-title">Stage Chrome &amp; Combat HUD</h3>
+          <p id="demo-body">Dark brass-framed panels, upright portraits, live hit-odds Examine cards, Tactics Lens, and zero-shift loading buttons built on @ui-sdk/react.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="eyebrow">Agent Prompt Playbook</div>
+    <h2>Four Minimal Prompts to Copy and Paste</h2>
+    <div class="prompt-grid">
+      <div class="p-card">
+        <div class="p-head">
+          <h3 class="p-title">01 · Get Started</h3>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <pre class="p-code">Copy the UI architecture from github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, and app/ui/showcase.tsx). Create a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a check-imports boundary script, and a live /ui catalog split into Game, Ledger, and Shared tabs.</pre>
+      </div>
+      <div class="p-card">
+        <div class="p-head">
+          <h3 class="p-title">02 · Restyle for Your Game</h3>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <pre class="p-code">Restyle packages/ui and DESIGN.md for a [sci-fi / cozy / noir] game. Replace the color tokens, fonts, and stage chrome frame in packages/ui/src/stage/hud.tsx, keep all @ui-sdk/react wrappers and top-layer popups intact, and update /ui so every tile reflects the new theme.</pre>
+      </div>
+      <div class="p-card">
+        <div class="p-head">
+          <h3 class="p-title">03 · Add a HUD Widget</h3>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <pre class="p-code">Build a [Inventory / Dialogue / Minimap] HUD widget in packages/ui/src/stage/ using our frame kit and @ui-sdk/react wrappers (no raw HTML inputs or hand-built popups, loadingLabel on async actions). Add an interactive tile for it on /ui with sample game state so we can test it outside the 3D scene.</pre>
+      </div>
+      <div class="p-card">
+        <div class="p-head">
+          <h3 class="p-title">04 · Explore Layouts First</h3>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <pre class="p-code">Before editing any React components, create 3 distinct standalone HTML layout takes for [screen name] in lab/[slug]-designs/ using our DESIGN.md tokens, plus an index.html comparing them side by side so I can pick one by eye.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Live Catalogs &amp; Variations</div>
+    <h2>See the Pattern Running</h2>
+    <div class="three-col">
+      <div class="box featured">
+        <span class="eyebrow">Live · /ui/d20</span>
+        <h3>D20 Adventures</h3>
+        <p>The full production catalog: Game HUD widgets with live 5E engine math, Ledger parchment pages, and 95 pen-drawn icons.</p>
+        <a href="#">Open /ui/d20 →</a>
+      </div>
+      <div class="box">
+        <span class="eyebrow" style="color:var(--muted);">Variation · Planned</span>
+        <h3>Prompt Test: Sci-Fi</h3>
+        <p>A test variation spun up with Prompt 02 to prove the same UI SDK package adapts cleanly to a totally different genre.</p>
+      </div>
+      <div class="box">
+        <span class="eyebrow" style="color:var(--muted);">Workflow · /designs</span>
+        <h3>Design Explorations</h3>
+        <p>Every screen starts as 3 plain HTML takes side by side before landing in the catalog and cascading to web, desktop, and VR.</p>
+        <a href="#">Open /designs →</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const LOOKS = {
+  game: {
+    cls: "look-game",
+    title: "Stage Chrome & Combat HUD",
+    body: "Dark brass-framed panels, upright portraits, live hit-odds Examine cards, Tactics Lens, and zero-shift loading buttons built on @ui-sdk/react."
+  },
+  ledger: {
+    cls: "look-ledger",
+    title: "Ledger & Quest Board",
+    body: "Warm parchment and dark walnut ink for Updates, docs, Admin, Asset Library, and D20 Bench — so non-game pages never drift into generic SaaS cards."
+  },
+  shared: {
+    cls: "look-shared",
+    title: "Top-Layer Popups & Pen Icons",
+    body: "Browser top-layer dialogs, tooltips, and menus over Three.js with zero z-index fights, plus 95 Lucide icons redrawn with a pen script and checked in CI."
+  }
+};
+const canvas = document.getElementById("stage-canvas");
+const title = document.getElementById("demo-title");
+const body = document.getElementById("demo-body");
+document.querySelectorAll(".look-pill").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".look-pill").forEach(b => b.setAttribute("aria-pressed", "false"));
+  btn.setAttribute("aria-pressed", "true");
+  const l = LOOKS[btn.dataset.look];
+  canvas.className = "stage-canvas " + l.cls;
+  title.textContent = l.title;
+  body.textContent = l.body;
+}));
+document.querySelectorAll(".copy-btn").forEach(btn => btn.addEventListener("click", () => {
+  const code = btn.closest(".p-card").querySelector(".p-code").textContent;
+  navigator.clipboard?.writeText(code);
+  btn.textContent = "Copied";
+  setTimeout(() => btn.textContent = "Copy", 1400);
+}));
+</script>
+</body>
+</html>

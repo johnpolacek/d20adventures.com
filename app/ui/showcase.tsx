@@ -1790,6 +1790,16 @@ function Tiles({ list }: { list: Tile[] }) {
 function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => void; ledger: boolean }) {
   return (
     <div className="pt-24">
+      <a
+        href="/ui"
+        className={cn(
+          "mb-3 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-label transition-colors",
+          ledger ? "text-[var(--up-muted)] hover:text-[var(--up-strong)]" : "text-white/55 hover:text-accent-300"
+        )}
+      >
+        <PenArrowLeft className="size-3.5" aria-hidden="true" />
+        UI Starter Kit
+      </a>
       <h1 className={cn("m-0 font-display text-[36px] leading-[44px]", ledger ? "font-normal text-[var(--up-strong)]" : "font-bold text-accent-300")} style={{ margin: 0, fontSize: 36, lineHeight: "44px" }}>
         D20 / UI
       </h1>
