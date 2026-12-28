@@ -103,11 +103,18 @@ const fragment = /* glsl */ `
       float spec=pow(max(0.,dot(N,normalize(L+eye))),29.);
       float sky=smoothstep(.42,.78,film.y+bump.x*.8-bump.y*.38);
       float pool=bell(q-vec2(-1.,20.3),.35)+bell(q-vec2(-.12,27.6),.48);
-      color+=vec3(.13,.21,.36)*wet*(spec+.07+.32*sky)*(.09+spots*.76+pool*1.25)*(.06+sky);
+      color+=vec3(.16,.25,.42)*wet*(spec+.08+.34*sky)*(.09+spots*.76+pool*1.25)*(.06+sky);
       color+=vec3(.011,.017,.021)*(1.-verge)*(.33+.7*soil.r);
+      vec2 moonDir=normalize(L.xz);
+      vec2 moonSide=vec2(-moonDir.y,moonDir.x);
       for(int i=0;i<3;i++){
         vec3 a=actors[i];vec2 diff=(p.xz-a.xy)/a.z;
-        color*=1.-.69*bell(diff,4.5)-.3*bell(diff,1.27);
+        // Soft ground ambient occlusion spanning the stance, plus a directional moonlit cast shadow along -L.xz.
+        float ao=.36*bell(diff,1.45)+.22*bell(diff,3.6);
+        float along=dot(diff,-moonDir);
+        float across=dot(diff,moonSide);
+        float castS=.38*exp(-across*across*3.4)*smoothstep(-.35,.18,along)*exp(-pow(max(0.,along-.28),2.)*1.05);
+        color*=max(.24,1.-ao-castS);
       }
     #endif
     #ifdef WOOD
@@ -198,8 +205,8 @@ const fragment = /* glsl */ `
       }
     #endif
     float above=smoothstep(6.,23.,cameraPosition.y);
-    float depth=max(0.,dist-6.)*(1.-.86*above);
-    float fog=1.-exp(-depth*depth*.00074);
+    float depth=max(0.,dist-5.)*(1.-.86*above);
+    float fog=1.-exp(-depth*depth*.00084);
     #ifdef EARTH
       fog*=.65+.35*smoothstep(24.,46.,dist);
     #endif

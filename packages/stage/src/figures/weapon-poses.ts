@@ -139,16 +139,17 @@ export const CARRIED = {
 // The wrist behind a shield, before the breastbone, and the hand left free beside a bow, easy by the hip.
 export const SHIELD: { point: Vec3; elbow: Vec3; roll?: number } = { point: [-0.05, -0.25, 0.37], elbow: [0.46, -0.5, -0.23], roll: 0 }
 export const FREE: { point: Vec3; elbow: Vec3; roll?: number } = { point: [-0.11, -0.5, 0.05], elbow: [-0.5, -0.25, -0.6], roll: 0 }
-// While crouched/sneaking, lift the bow clear of the bent knee and tuck the free hand ready near the belt/ribs.
+// While crouched/sneaking, keep the bow clear of the bent knee and angled outward away from the face,
+// and tuck the free hand ready near the belt/ribs.
 export const BOW_CROUCH: { point: Vec3; axis: Vec3; elbow: Vec3; roll: number } = {
-  point: [0.19, -0.25, 0.24],
-  axis: [-0.22, 0.62, 0.75],
-  elbow: [0.44, -0.22, -0.45],
-  roll: -20,
+  point: [0.25, -0.27, 0.2],
+  axis: [0.22, 0.44, 0.87],
+  elbow: [0.52, -0.22, -0.42],
+  roll: -25,
 }
 export const FREE_CROUCH: { point: Vec3; elbow: Vec3; roll: number } = {
-  point: [-0.15, -0.24, 0.24],
-  elbow: [-0.46, -0.16, -0.48],
+  point: [-0.17, -0.27, 0.21],
+  elbow: [-0.48, -0.18, -0.44],
   roll: 0,
 }
 
