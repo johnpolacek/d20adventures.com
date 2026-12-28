@@ -4,6 +4,11 @@
     "party": ["thalbern", "lyra", "poppen"],
     "story": "The heroes came through the gates of Kordavos together, walked the Harvest Festival and followed a trail of missing cargo to Warehouse 14 on the docks. They were searching it when something roared outside."
   },
+  "dragonbone-inn": {
+    "encounter": "the-dragonbone-inn",
+    "party": ["branka", "lyra", "poppen"],
+    "story": "The heroes came through the South Gate of Kordavos and walked the Harvest Festival square before turning in for the evening at the Dragonbone Inn."
+  },
   "temple-skirmish": {
     "encounter": "temple-skirmish",
     "party": ["branka", "lyra", "thalbern", "poppen"],
