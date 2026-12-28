@@ -329,3 +329,17 @@ test("an NPC's spell falls on a hero by the same rules, and a slot above the spe
   const ball = castSpell({ characters: [mage, owlbear], casterId: "mage", spell: spell("fireball"), targets: ["owlbear"], level: 4, d20: falls(3), roll: () => 2 })
   assert.deepEqual([ball.harm[0].dice.length, ball.harm[0].amount, ball.saves[0].dc], [9, 18, 14])
 })
+
+test("a passed save against a no-damage control spell like Hold Person explicitly states resistance and leaves no condition", () => {
+  const cultist: Character = { id: "cultist", name: "Covenant Cultist", type: "npc", statBlock: "cultist-fanatic", hitPoints: 44 }
+  // Cultist Fanatic save DC is 12; Branka has +1 Wisdom save, so natural 11 -> 12 succeeds.
+  const passed = castSpell({ characters: [cultist, branka], casterId: "cultist", spell: spell("hold-person"), targets: ["branka"], d20: falls(11) })
+  assert.equal(passed.saves[0].success, true)
+  assert.equal(find(passed.characters, "branka").conditions?.length ?? 0, 0)
+  assert.ok(passed.facts.some((f) => f.includes("SUCCEEDS on the saving throw") && f.includes("resists the spell (not Paralyzed, no effect)")), passed.facts.join("\n"))
+  // Failing on natural 8 -> 9 applies Paralyzed as expected.
+  const failed = castSpell({ characters: [cultist, branka], casterId: "cultist", spell: spell("hold-person"), targets: ["branka"], d20: falls(8) })
+  assert.equal(failed.saves[0].success, false)
+  assert.ok(failed.facts.some((f) => f.includes("Paralyzed")), failed.facts.join("\n"))
+  assert.ok(find(failed.characters, "branka").conditions?.some((c) => c.id === "paralyzed"))
+})

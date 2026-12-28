@@ -1411,7 +1411,15 @@ export function castSpell<T extends Castee>(args: {
       if (rolled && (!success || half) && !(success && evaded)) {
         const dealt = hurt(id, rolled, (taken) => settled(taken).amount)
         facts.push(`${verdict} and takes ${dealt?.amount ?? 0} ${dealt?.type ?? ""} damage${evaded ? `, halved by ${evaded}` : ""}. ${standing(find(id) as T, dealt?.fate)}`.replace("  ", " "))
-      } else facts.push(`${verdict}${rolled ? ` and takes no damage${evaded ? ` (${evaded})` : ""}` : ""}.`)
+      } else {
+        const resisted =
+          success && !rolled && !rule?.passedSave
+            ? against.length
+              ? ` and resists the spell (not ${against.map(conditionName).join(" or ")}, no effect)`
+              : " and resists the spell (no effect)"
+            : ""
+        facts.push(`${verdict}${rolled ? ` and takes no damage${evaded ? ` (${evaded})` : ""}` : resisted}.`)
+      }
       if (!success) for (const link of spell.conditions ?? []) if (now(link) && link.trigger === "failed-save" && link.save === index) give(id, link.condition)
       // What the save does beyond the data, by the spell's own rules (Heat Metal's drop).
       if (success) rule?.passedSave?.(context, target)

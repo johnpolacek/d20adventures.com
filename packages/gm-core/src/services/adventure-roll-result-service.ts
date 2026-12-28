@@ -139,7 +139,7 @@ ${
   args.spell
     ? `${args.characterName} ${args.spell.verb ?? "casts"} ${args.spell.name}.${
         args.spell.facts.length
-          ? `\nThe game has already rolled ${args.spell.verb ? "it" : "this spell"}:\n${args.spell.facts.map((line) => `- ${line}`).join("\n")}\nTell it exactly as stated: each hit, miss and save, and how each one stands after it. Add no other harm, healing or condition and undo none of it. Give no number.`
+          ? `\nThe game has already rolled ${args.spell.verb ? "it" : "this spell"}:\n${args.spell.facts.map((line) => `- ${line}`).join("\n")}\nTell it exactly as stated: each hit, miss and save, and how each one stands after it. Add no other harm, healing or condition and undo none of it. When a target succeeds on a saving throw against a spell with no effect on a pass, never describe the spell taking hold, binding, paralyzing, or clamping down on them even briefly in an earlier beat; tell the cast and its failure to take hold together. Give no number.`
           : ""
       }${
         args.spell.text
