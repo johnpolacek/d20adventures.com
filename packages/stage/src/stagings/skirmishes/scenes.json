@@ -16,20 +16,20 @@
     "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
     "spare": [[ -0.9, -9.2 ], [ 0.9, -9.2 ]]
   },
-  "sunken-ring-skirmish": {
-    "set": "realm-of-myr/sunken-ring",
-    "staging": "sunken-ring-skirmish",
-    "location": "The Sunken Ring",
-    "where": "An ancient sunken stone fighting ring open to the twilight sky, ringed by tiered stone steps, six iron fire-braziers and a barred iron gate to the north. Four weathered granite pillars stand inside the ring, wide enough to take cover behind, around a bronze-trimmed stone medallion in the center. The heroes hold the southern half of the ring. Two ancient undead march forward from the north, a hooded assassin slips along the northeastern pillar, and two robed cultists stand back before the iron gate.",
+  "forge-span-skirmish": {
+    "set": "realm-of-myr/iron-forge-span",
+    "staging": "forge-span-skirmish",
+    "location": "The Iron Forge-Span",
+    "where": "An octagonal dwarven basalt fighting platform and arched stone bridge suspended over a glowing subterranean molten foundry chasm. Four iron-bound basalt pillars and two heavy forged steel anvils give cover around a central tarnished bronze runic ring, lit by six iron braziers and warm forge-glow rising from below. The heroes hold the southern half of the deck. Two armored undead march across the center ring, a hooded assassin flanks by the northeastern pillar, and two robed casters hold the bridgehead.",
     "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
-    "spare": [[ 0, 6.2 ], [ -2.2, 6.4 ]],
+    "spare": [[ 0, 5.6 ], [ -2.0, 5.8 ]],
     "score": "owlbear"
   },
-  "sunken-ring-held": {
-    "set": "realm-of-myr/sunken-ring",
-    "staging": "sunken-ring-held",
-    "location": "The Sunken Ring",
-    "where": "The same sunken fighting ring, quiet now under the moon. Embers drift from the six iron braziers across the worn flagstones, and the heroes stand together at the center medallion.",
+  "forge-span-held": {
+    "set": "realm-of-myr/iron-forge-span",
+    "staging": "forge-span-held",
+    "location": "The Iron Forge-Span",
+    "where": "The same octagonal basalt fighting platform, quiet now above the glowing foundry chasm. Embers drift past the six iron braziers as the heroes stand on the bronze runic ring.",
     "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
     "spare": [[ -1.6, 2.2 ], [ 1.6, 2.2 ]]
   }

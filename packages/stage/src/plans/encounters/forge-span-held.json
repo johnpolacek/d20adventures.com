@@ -1,8 +1,8 @@
 {
-  "encounterId": "sunken-ring-held",
-  "set": "realm-of-myr/sunken-ring",
-  "location": "The Sunken Ring",
-  "where": "The same sunken fighting ring, quiet now under the moon. Embers drift from the six iron braziers across the worn flagstones, and the heroes stand together at the center medallion.",
+  "encounterId": "forge-span-held",
+  "set": "realm-of-myr/iron-forge-span",
+  "location": "The Iron Forge-Span",
+  "where": "The same octagonal basalt fighting platform, quiet now above the glowing foundry chasm. Embers drift past the six iron braziers as the heroes stand on the bronze runic ring.",
   "cast": [
     { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.2, "z": 0.6 },
     { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.2, "z": 0.9 },

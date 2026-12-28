@@ -1,8 +1,8 @@
 {
   "format": "d20.stage.staging",
   "version": 1,
-  "id": "skirmishes/sunken-ring-held",
-  "set": "realm-of-myr/sunken-ring",
+  "id": "skirmishes/forge-span-held",
+  "set": "realm-of-myr/iron-forge-span",
   "cast": [
     {
       "id": "branka-stoneveil",
@@ -59,10 +59,10 @@
   ],
   "shots": {
     "held": {
-      "position": [0.4, 2.8, 7.6],
-      "target": [0, 1.1, 0],
-      "fov": 54,
-      "label": "The ring is yours"
+      "position": [-4.5, 3.8, 7.2],
+      "target": [0, 1.0, 0],
+      "fov": 52,
+      "label": "The span is yours"
     }
   },
   "shot": "held"

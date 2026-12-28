@@ -18,6 +18,7 @@ import { decal } from "./decals"
 import { BERTH } from "./berth"
 import { DOCKSIDE } from "./dockside"
 import { ELDERWOOD } from "./elderwood"
+import { FORGESPAN } from "./forgespan"
 import { BLACKTHORN } from "./blackthorn"
 import { BLACKTHORN_HOUSE } from "./blackthorn-house"
 import { BLACKTHORN_STUDY } from "./blackthorn-study"
@@ -118,6 +119,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...CELL,
   ...DEN,
   ...TEMPLE,
+  ...FORGESPAN,
   ...MARKET, ...AUCTION,
   ...WYRM,
   ...SERPENT,

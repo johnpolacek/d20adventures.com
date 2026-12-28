@@ -1,0 +1,19 @@
+{
+  "encounterId": "forge-span-skirmish",
+  "set": "realm-of-myr/iron-forge-span",
+  "location": "The Iron Forge-Span",
+  "where": "An octagonal dwarven basalt fighting platform and arched stone bridge suspended over a glowing subterranean molten foundry chasm. Four iron-bound basalt pillars and two heavy forged steel anvils give cover around a central tarnished bronze runic ring, lit by six iron braziers and warm forge-glow rising from below. The heroes hold the southern half of the deck. Two armored undead march across the center ring, a hooded assassin flanks by the northeastern pillar, and two robed casters hold the bridgehead.",
+  "cast": [
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.4, "z": 3.8 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.5, "z": 4.9 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 2.8, "z": 3.9 },
+    { "id": "thalbern", "name": "Thalbern", "x": -2.9, "z": 4.8 },
+    { "id": "covenant-assassin", "name": "Covenant Assassin", "x": 4.9, "z": -1.2 },
+    { "id": "covenant-cultist", "name": "Covenant Cultist", "x": -2.1, "z": -6.2 },
+    { "id": "covenant-cultist-2", "name": "Covenant Zealot", "x": 2.1, "z": -6.2 },
+    { "id": "ancient-undead", "name": "Ancient Undead", "x": -1.1, "z": -3.2 },
+    { "id": "ancient-undead-2", "name": "Ancient Undead Archer", "x": 1.2, "z": -3.3 }
+  ],
+  "party": [{ "id": "branka-stoneveil", "x": -1.4, "z": 3.8 }, { "id": "1749159962941", "x": 1.5, "z": 4.9 }, { "id": "1749307435667", "x": 2.8, "z": 3.9 }, { "id": "thalbern", "x": -2.9, "z": 4.8 }],
+  "spare": [{ "x": 0, "z": 5.6 }, { "x": -2, "z": 5.8 }]
+}
