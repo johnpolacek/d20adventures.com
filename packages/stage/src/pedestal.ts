@@ -54,8 +54,8 @@ const TAU = Math.PI * 2
 const REST = -0.24
 // The ground, below the table the hero stands on at 0.
 const GROUND = -0.1
-// The table is one slim disc, just wider than a stance, so the eye stays on the hero.
-const TABLE = 0.54
+// The table is one slim disc, broad and low, so the eye stays on the hero.
+const TABLE = 1.05
 // How fast the table swings as one hero goes and the next comes, in radians a second, and how firmly it comes to rest.
 const SWING = 2.6
 const SETTLE = 4.4
@@ -359,7 +359,7 @@ export class HeroPedestal {
     const turned = (from: THREE.Vector2, to: THREE.Vector2, along: number) => {
       const g = new THREE.LatheGeometry([from, to], 128)
       const uv = g.attributes.uv
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, along + uv.getY(i) * from.distanceTo(to) * 0.75)
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 9, along + uv.getY(i) * from.distanceTo(to) * 0.75)
       return g
     }
     const T = TABLE
@@ -376,10 +376,10 @@ export class HeroPedestal {
     // The table turns with whoever stands on it.
     const top = new THREE.CircleGeometry(T, 96).rotateX(-Math.PI / 2)
     const face = top.attributes.uv
-    for (let i = 0; i < face.count; i++) face.setXY(i, face.getX(i) * 1.4, face.getY(i) * 1.4)
+    for (let i = 0; i < face.count; i++) face.setXY(i, face.getX(i) * 2.6, face.getY(i) * 2.6)
     solid(top, stone, this.table)
-    solid(carvedRing(T - 0.115, T - 0.035, 14).translate(0, 0.002, 0), carving, this.table).castShadow = false
-    for (const r of [T - 0.03, T - 0.12]) hoop(r, 0.001, 0.0035, this.table)
+    solid(carvedRing(T - 0.155, T - 0.045, 22).translate(0, 0.002, 0), carving, this.table).castShadow = false
+    for (const r of [T - 0.04, T - 0.16, 0.5]) hoop(r, 0.001, 0.0035, this.table)
     // The soft dark under the hero, which the key's one shadow leaves out.
     const under = new THREE.Mesh(
       new THREE.CircleGeometry(0.4, 48).rotateX(-Math.PI / 2).translate(0, 0.007, 0),
@@ -413,7 +413,7 @@ export class HeroPedestal {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 64).rotateX(-Math.PI / 2).translate(0, GROUND + 0.004, 0), this.pool)
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64).rotateX(-Math.PI / 2).translate(0, GROUND + 0.004, 0), this.pool)
     this.scene.add(pool)
     const bounce = new THREE.PointLight("#ff9448", 0.7, 3, 2)
     bounce.position.set(0, GROUND + 0.42, 1.9)
@@ -562,8 +562,8 @@ export class HeroPedestal {
     // The hero fills over half the height, with room over the head for the page's title and under the pedestal for its
     // rail. A narrow page stands further off, so its panels leave the hero their room.
     const off = Math.max(1, Math.min(1.25, 1.6 / this.camera.aspect))
-    const target = new THREE.Vector3(0, 0.84, 0)
-    this.camera.position.set(0, 0.84 + 0.95 * off, 7.3 * off)
+    const target = new THREE.Vector3(0, 0.79, 0)
+    this.camera.position.set(0, 0.79 + 0.65 * off, 7.3 * off)
     this.camera.lookAt(target)
     this.camera.updateProjectionMatrix()
     const wide = THREE.MathUtils.smoothstep(this.camera.aspect, 1.3, 1.65)
