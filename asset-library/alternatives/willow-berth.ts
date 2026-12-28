@@ -25,7 +25,7 @@ const MATERIALS: Record<string, MaterialSpec> = {
   berthDeck: hewn("#8b8375", { roughness: 0.42, clearcoat: 0.22, clearcoatRoughness: 0.35 }),
   berthDeckside: hewn("#7b6a58"),
   berthFloor: hewn("#9a7f63", { roughness: 0.6, footstep: "wood" }),
-  berthPanel: hewn("#a37e5c", { roughness: 0.66 }),
+  berthPanel: hewn("#b0875f", { roughness: 0.6, relief: 2.2 }),
   berthPlank: hewn("#94897a", { roughness: 0.68, relief: 1.7 }),
   berthPile: hewn("#77705f", { roughness: 0.6, relief: 1.8 }),
   berthMoss: { type: "image", map: `${T}berth-moss.webp`, normal: `${T}berth-moss-normal.webp`, relief: 1.5, size: [0.9, 0.9], tint: "#9aa584", roughness: 0.95, shade: true },
@@ -202,6 +202,8 @@ export const BERTH_LOOKS: Record<string, Look> = {
     ...shared,
     // The river's blue edge is for whoever stands in the mist. In the lamplit cabin it drew a line round Lyra, Reinhard and Silas.
     rim: { lyra: 0.22, "npcs-1749163978757": 0.22, "npcs-1749181492795": 0.3 },
+    // The cabin camera stands an arm’s length from her coat, whose texture is smooth that close.
+    weave: { lyra: { color: "#2b2942", thread: 4, strength: 1 } },
     atmosphere: { ...shared.atmosphere, lights: [
       lantern,
       // The cabin, seen from outside. It hangs well below its lantern: inside it, the casing burned white and flashed.

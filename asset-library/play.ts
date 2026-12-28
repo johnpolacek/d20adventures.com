@@ -484,6 +484,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       // A figure's own share of the rim light: a beast's fur turns every way and catches it all over.
       const edge = rim && { ...rim, strength: rim.strength * (look.rim?.[c.id] ?? 1) }
       const tint = look.tint?.[c.id]
+      const weave = look.weave?.[c.id]
       const preset = presetOf(c)
       if (preset) {
         const folder = folderFromModel(preset.model)
@@ -496,11 +497,12 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
           env,
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),
+          ...(weave ? { weave } : {}),
         }
         return
       }
       const character = figureOf(c.id)
-      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detail}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(weave ? { weave } : {}), ...(await motionOf(character)) }
     })
   )
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.
