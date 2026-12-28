@@ -11010,15 +11010,16 @@
       "cost": "Covered by Google AI Pro/Ultra monthly API credits or per-image billing (GEMINI_IMAGE_API_KEY)",
       "status": "adopted",
       "firstEvaluated": "2026-12-05",
-      "lastEvaluated": "2026-12-19",
+      "lastEvaluated": "2026-12-27",
       "summary": "Google's image generation and editing model invoked via the `gemini-api` CLI (`v0.7.0+`).",
-      "verdict": "Adopted on Dec 9, 2026 as the default painter in D20 Adventures' asset pipeline (replacing Codex, with --painter=codex kept as fallback) on a separate GEMINI_IMAGE_API_KEY so image batches never charge the site GM key. Migrated on Dec 17 to gemini-api v0.7.0 image subcommand.",
+      "verdict": "Adopted on Dec 9, 2026 as the default painter in D20 Adventures' asset pipeline (replacing Codex, with --painter=codex kept as fallback) on a separate GEMINI_IMAGE_API_KEY so image batches never charge the site GM key. Migrated on Dec 17 to gemini-api v0.7.0 image subcommand. On Dec 27 a public art-overhaul prompt shared on X was tried against our target prompt on three hero frames and won on light and materials. It is now the Dream Loop target prompt, with locks on time of day, scenery and faces.",
       "adoptedParts": [
         "Default asset painter ('nano' / gemini-nano-banana-3) in lab/stage-art/gen.ts",
         "Isolated GEMINI_IMAGE_API_KEY billing boundary across pipeline and 7 standalone image scripts",
         "Migrated to gemini-api image --output-format json on v0.7.0",
         "character card, A-pose sheet, and close-up face painting",
-        "Dream Loop environment target painting"
+        "Dream Loop environment target painting",
+        "Public art-overhaul prompt from X, with our own locks, as the target prompt"
       ],
       "whereUsed": [
         "lab/stage-art/gen.ts",

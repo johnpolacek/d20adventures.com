@@ -76,12 +76,14 @@ node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier
 Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. Run paid commands only after approval.
 
 ```sh
-node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --cli --as="$NAME-target-$SHOT" "--place=<what the shot shows>" "--detail=<its materials and its light>"
+node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --cli --as="$NAME-target-$SHOT" "--time=<the hour, the main light and its color>" "--place=<what the shot shows>" "--detail=<its materials>"
 node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-$SHOT"
 ```
 
 - Paint from the actual gameplay frame with the figures present, keeping the staging, scale and lens. Use original concept art, textures and atmospheric assets where helpful.
 - `--detail` names real materials and the light, as `GATE.detail` in `repaint.ts` does. Never ask for flat or simple art. Name what the set has: the barge's wooden shutters came back as canvas when the wording said awnings.
+- `--time` holds the hour, such as “Deep night. The main light is cold blue moonlight, and the shadows stay blue.” Without it a night forest came back as day. At night, allow one pool of light by name if the hero needs it, such as “One pool of moonlight may fall on the path beside him.”
+- Check the target against the frame for new trees, roots or buildings, and for a changed face, hair or armor color. Paint again if any changed.
 - Paint one target at a time if two at once are refused with a 429.
 - Drift is how well the painter kept the plate's edges. Chance is 75% within 8 px, and GPT Image 2 scored 98%. Paint again when a target falls well short, or adds, moves or drops anything.
 - The target lands in `public/stage-lab/` and in the Desktop folder. Send it to the owner, then start. Stop and ask only if it reads as a different place or style than the adventure's art.

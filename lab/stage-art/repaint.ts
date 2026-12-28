@@ -44,14 +44,37 @@ DETAIL Shot on a 24 mm lens, deep focus, fine film grain. A photograph, not a pa
 Everything else stays exactly as it is: the composition, the framing, the light's direction and colour, and every tree, rock, building and object in the same place, at the same size, with the same outline, so the result lines up with the original pixel for pixel. Do not add people or animals. No text. A photograph, not a painting, not a 3D render.`,
   },
   // What the build should reach, for the dream loop (.agents/skills/stage-dream-loop). A film still asks for more than the
-  // engine draws, so this one asks for the game's own frame.
+  // engine draws, so this one asks for the game's own frame. The wording is a public prompt for Nano Banana 3, with three
+  // locks of ours: without them it turned a night forest to day, planted trees outside a door and changed a face.
   target: {
     art: false,
-    prompt: `The image is an unfinished render from a 3D game: PLACE. Show the same frame as the finished game draws it in real time: a screenshot captured from a current high-end game engine, with finished models, textures and lighting.
+    prompt: `This is a screenshot from my game. Show me the exact same frame after a top-tier art and lighting overhaul.
 
-${KEEP}
+First study the screenshot: its art style, its mood, where the light comes from, and the five things that make it look weakest. Look for flat light, plain or repeating surfaces, objects without texture or contact shadows, stiff plants, hair or cloth, effects that look like simple shapes, and backgrounds that compete with the characters. Then rebuild the frame and fix exactly those things. The difference must be obvious at first glance. A filter, more contrast or a light retouch is not enough.
 
-DETAIL A real-time game screenshot, not a film still, not a photograph, not a painting, not concept art. No depth-of-field blur, no film grain, no lens flare.`,
+KEEP EXACTLY THE SAME
+- Camera position, angle, framing and crop.
+- Every character: place, size, pose, face, hair style, costume, equipment and main colors.
+- The layout of the world: buildings, trees, props, paths and light sources.
+- The interface, if there is one: every icon, bar, number and word. If there is none, do not add one.
+- The art style. Stylized stays stylized, pixel art stays pixel art with the same pixel size, realistic stays realistic.
+- Time of day and exposure: TIME The frame keeps the screenshot's overall darkness and the hue of its light. Better light means better shaped light, not more of it.
+- What is seen through doors, windows and gaps, and in the distance: the same things in the same places. Dark or empty areas stay dark or empty. Never fill them with new trees, buildings, hills, plants or roots.
+- Each character's face, age, expression, hair color, and the color of their armor and cloth.
+- Do not add or remove characters, buildings or important objects. No new text, logo or border.
+
+IMPROVE
+- Light: one clear main light that fits the scene, soft fill, real contact shadows, a fine rim of light on the characters. Lamps, fires and glowing things light what is near them.
+- Focus: the player and the most important target stand out at first glance.
+- Materials: metal, cloth, skin, wood, stone and water each look clearly different, with believable wear and fine detail.
+- Ground: real depth and variation, natural transitions, no visible tiling.
+- Plants, hair and cloth: natural shapes with fine, irregular edges.
+- Air and distance: soft layers of depth, the background calmer than the foreground.
+- Effects: thin, precise and lit like part of the scene. They never hide the action.
+- Color: a controlled palette that strengthens the mood the scene already has.
+
+RESULT
+One sharp frame that looks like the same game running in real time with a much better art team. Not a painting, not a photograph, not a poster.`,
   },
 } as const
 
@@ -60,7 +83,7 @@ const FILL = `Parts of this image are already finished at full detail, from an e
 
 const CLEAR = `Every flag, banner, pennant, string of bunting, awning and canopy has been taken down in this picture. Do not put any back: no cloth hangs or flies anywhere in the result. Where one used to be, finish what stood behind it: the bare wall, the pole or frame that held it, the stall beneath it, or open sky.`
 
-// What the photoreal and target prompts say of the place and of its materials and light, unless --place= and --detail= say otherwise.
+// What the photoreal prompt says of the place and of its materials and light, unless --place= and --detail= say otherwise.
 const GATE = {
   place: "the great south gate of a medieval city on a festival morning, seen from the market road",
   detail:
@@ -68,6 +91,15 @@ const GATE = {
 }
 const worded = (prompt: string, flags: string[]) =>
   prompt.replace("PLACE", flags.find((f) => f.startsWith("--place="))?.slice(8) ?? GATE.place).replace("DETAIL", flags.find((f) => f.startsWith("--detail="))?.slice(9) ?? GATE.detail)
+
+// The target's words: --time= is needed, since a frame relit at the wrong hour is no target. --place= and --detail= are added when given.
+const targetWords = (prompt: string, flags: string[]) => {
+  const flag = (name: string) => flags.find((f) => f.startsWith(`--${name}=`))?.slice(name.length + 3).trim()
+  const [time, place, detail] = [flag("time"), flag("place"), flag("detail")]
+  if (!time) throw new Error('target needs --time="<the hour, the main light and its color>"')
+  const about = [place && `The screenshot shows ${place}.`, detail && `Its materials and light: ${detail}`].filter(Boolean).join(" ")
+  return [prompt.replace("TIME", () => time), about].filter(Boolean).join("\n\n")
+}
 
 // For a closer plate from the same point as an earlier painting: the plate shows that painting enlarged, so it is soft.
 const SHARPEN = `This image is an enlargement of a finished photograph of this place, so it is soft. Redraw it at full sharpness, as the same photograph taken with a longer lens: fine real detail in the stone, mortar, wood grain, cloth weave, metal and straw. Every object, edge, colour, shadow and the lighting stay exactly where they are.`
@@ -121,10 +153,11 @@ async function main() {
   const painterFlag = flags.find((f) => f.startsWith("--painter="))?.slice(10)
   if (painterFlag) process.env.ASSET_PAINTER = painterFlag
   const [plate, style = "painterly", size = "2880x1920"] = argv.filter((a) => !a.startsWith("--"))
-  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [size] [--cli] [--painter=nano|codex] [--fill] [--sharpen] [--clear] [--as=name]")
+  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [size] [--cli] [--painter=nano|codex] [--fill] [--sharpen] [--clear] [--as=name] [--time=, for target]")
   const s = STYLES[style as keyof typeof STYLES]
   const cli = flags.includes("--cli") || Boolean(painterFlag)
-  const prompt = `${worded(s.prompt, flags)}${flags.includes("--fill") ? `\n\n${FILL}` : ""}${flags.includes("--sharpen") ? `\n\n${SHARPEN}` : ""}${flags.includes("--clear") ? `\n\n${CLEAR}` : ""}`
+  const words = style === "target" ? targetWords(s.prompt, flags) : worded(s.prompt, flags)
+  const prompt = `${words}${flags.includes("--fill") ? `\n\n${FILL}` : ""}${flags.includes("--sharpen") ? `\n\n${SHARPEN}` : ""}${flags.includes("--clear") ? `\n\n${CLEAR}` : ""}`
   await dirs()
   const src = `${RAW}/captures/${plate}.png`
   const { width = 0, height = 0 } = await sharp(src).metadata()
