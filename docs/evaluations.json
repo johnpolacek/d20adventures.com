@@ -9,14 +9,14 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 310,
+    "totalEvaluatedItems": 311,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
       "parked": 37,
-      "rejected": 114,
+      "rejected": 115,
       "reference_only": 16
     },
     "byCategory": {
@@ -28,7 +28,7 @@
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
       "ai-image-generation": 8,
-      "ai-agents-dev-tooling": 26,
+      "ai-agents-dev-tooling": 27,
       "audio-voice-tts": 20,
       "ui-motion-design": 12,
       "game-engines-rpg-systems": 12,
@@ -12786,6 +12786,52 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "zerolang",
+      "name": "zerolang",
+      "aliases": [
+        "vercel-labs/zerolang",
+        "zero CLI"
+      ],
+      "category": "ai-agents-dev-tooling",
+      "kind": "tool",
+      "url": "https://github.com/vercel-labs/zerolang",
+      "repo": "vercel-labs/zerolang",
+      "license": "Apache-2.0",
+      "cost": "$0 OSS",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-27",
+      "lastEvaluated": "2026-12-27",
+      "summary": "Experimental Vercel Labs toolchain (`zero` CLI + MCP server) for AI agents to author raw x86-64, AArch64, and WebAssembly machine code bytes directly in `.hex` files, backed by dual-decoder static verification, Linux `guest-exec` sandboxing, fuzzing, and optional Z3/Bitwuzla proofs.",
+      "verdict": "Rejected for D20 Adventures: our stack is TypeScript/Next.js/Convex/Three.js WebGL2/Tauri with no hot-loop CPU/SIMD kernel bottleneck that would justify hand-authored `.hex` machine code or raw `.wasm` bytes. Native `guest-exec` sandboxing is Linux-only (macOS falls back to an AArch64/WASM interpreter), raw hex is unmaintainable compared to TypeScript or Tauri Rust, and its 3D/WASM demos (`ocean-wasm`, `app-ocean-3d-v1`) are hex-authored WebGPU/WASM showcases rather than reusable WebGL2 libraries.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "vercel-labs",
+        "machine-code",
+        "wasm",
+        "agent-toolchain",
+        "formal-verification",
+        "mcp"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-27",
+          "sessionId": "55840dc7-b2ac-4ec3-a907-3eef1b9f9925",
+          "title": "Evaluate vercel-labs/zerolang"
+        }
+      ],
+      "credit": {
+        "author": "Vercel Labs",
+        "handle": "@vercel",
+        "discoveredVia": null,
+        "attribution": "Vercel Labs (Apache-2.0)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
