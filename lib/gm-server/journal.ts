@@ -3,7 +3,7 @@ import { journalOf } from "@d20/gm-core/story/journal-book"
 import type { SplitPartyState } from "@d20/gm-core/story/split-party"
 import type { WorldState } from "@d20/gm-core/story/world-state"
 import { cityMapFor } from "@/lib/citymap"
-import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { isPlayableLocalWikiAdventure, loadPlayableWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import { serverStore } from "./store"
 
 /**
@@ -15,8 +15,8 @@ export async function adventureJournal(
   adventure: { _id: string; settingId: string; planId: string; worldState?: Partial<WorldState>; splitParty?: SplitPartyState },
   options?: { viewerHeroId?: string }
 ): Promise<JournalData | null> {
-  if (!isLocalWikiAdventure(adventure.settingId, adventure.planId)) return null
-  const [{ artifacts }, turns] = await Promise.all([loadWikiAdventureRuntime(adventure.settingId, adventure.planId), serverStore.getTurns({ adventureId: adventure._id })])
+  if (!isPlayableLocalWikiAdventure(adventure.settingId, adventure.planId)) return null
+  const [{ artifacts }, turns] = await Promise.all([loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId), serverStore.getTurns({ adventureId: adventure._id })])
   return journalOf(
     { artifacts, cityMap: cityMapFor(adventure.planId) },
     {

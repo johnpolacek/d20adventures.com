@@ -7,7 +7,7 @@ import { SitePlay } from "@/components/site/site-play"
 import type { Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { trackShareLinkVisit } from "@/lib/host/share-visits"
-import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { isCombatDemo, isPlayableLocalWikiAdventure, loadPlayableWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 export const dynamic = "force-dynamic"
 
@@ -60,13 +60,13 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
   if (!adventure.currentTurnId) redirect(`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`)
   let fallbackEncounter: string | undefined = adventure.currentEncounterId
   let nextAdventure: { href: string; title: string } | undefined
-  if (isLocalWikiAdventure(adventure.settingId, adventure.planId)) {
-    const runtime = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null)
+  if (isPlayableLocalWikiAdventure(adventure.settingId, adventure.planId)) {
+    const runtime = await loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null)
     fallbackEncounter ??= runtime?.artifacts.manifest.startEncounterId
     const nextId = runtime?.artifacts.manifest.nextAdventureId
     if (nextId) {
-      const nextRuntime = isLocalWikiAdventure(adventure.settingId, nextId)
-        ? await loadWikiAdventureRuntime(adventure.settingId, nextId).catch(() => null)
+      const nextRuntime = isPlayableLocalWikiAdventure(adventure.settingId, nextId)
+        ? await loadPlayableWikiAdventureRuntime(adventure.settingId, nextId).catch(() => null)
         : null
       const title =
         nextRuntime?.artifacts.manifest.title ??
@@ -77,10 +77,11 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
       nextAdventure = { href: `/settings/${adventure.settingId}/${nextId}`, title }
     }
   }
+  const combatDemo = isCombatDemo(adventure.settingId, adventure.planId)
   return (
     <SitePlay
       adventureId={adventure._id}
-      leaveHref={readOnly ? "/admin/adventures" : `/settings/${adventure.settingId}/${adventure.planId}`}
+      leaveHref={readOnly ? "/admin/adventures" : combatDemo ? "/play/combat" : `/settings/${adventure.settingId}/${adventure.planId}`}
       fallbackEncounter={fallbackEncounter}
       nextAdventure={readOnly ? undefined : nextAdventure}
       readOnly={readOnly}

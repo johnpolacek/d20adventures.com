@@ -74,12 +74,20 @@ export function findLocalWikiAdventureDefinition(
   return all.find((definition) => definition.planId === planId) ?? null
 }
 
+export const COMBAT_DEMO_SETTING_ID = "realm-of-myr"
+export const COMBAT_DEMO_PLAN_ID = "skirmishes"
+
+/** The standalone web combat demo (Last Stand in the Forgotten Temple), kept off public adventure catalogs and desktop builds. */
+export function isCombatDemo(settingId: string, planId: string) {
+  return settingId === COMBAT_DEMO_SETTING_ID && planId === COMBAT_DEMO_PLAN_ID
+}
+
 /**
- * Whether a new game of this adventure may run on the site's own GM, which the site pays for: only the demo.
+ * Whether a new game of this adventure may run on the site's own GM, which the site pays for: the solo demo and the combat demo.
  * Development runs them all.
  */
 export function playsOnSite(settingId: string, planId: string) {
-  return process.env.NODE_ENV === "development" || getLocalWikiAdventureDefinition(settingId, planId)?.demo === true
+  return process.env.NODE_ENV === "development" || isCombatDemo(settingId, planId) || getLocalWikiAdventureDefinition(settingId, planId)?.demo === true
 }
 
 /** The setting's demo adventure, if it has one. */
@@ -89,6 +97,11 @@ export function demoAdventure(settingId: string): LocalWikiAdventureDefinition |
 
 export function isLocalWikiAdventure(settingId: string, planId: string) {
   return getLocalWikiAdventureDefinition(settingId, planId) !== null
+}
+
+/** True for public local wiki adventures plus the web combat demo. */
+export function isPlayableLocalWikiAdventure(settingId: string, planId: string) {
+  return isLocalWikiAdventure(settingId, planId) || isCombatDemo(settingId, planId)
 }
 
 /** Registered wiki adventures for a setting, ordered by planId to match legacy S3 key ordering. */
@@ -122,6 +135,17 @@ export async function loadWikiAdventureRuntime(settingId: string, planId: string
     throw new Error(`No wiki adventure is registered for ${settingId}/${planId}`)
   }
   return compileLocalWikiAdventureRuntime(definition, await readWikiAdventureSourceFiles(definition))
+}
+
+/** Loads a public local wiki adventure or the repo-backed web combat demo. */
+export async function loadPlayableWikiAdventureRuntime(
+  settingId: string,
+  planId: string
+): Promise<{ definition: LocalWikiAdventureDefinition; artifacts: RuntimeArtifacts; contentRef: LocalWikiContentRef }> {
+  if (isCombatDemo(settingId, planId)) {
+    return loadLocalWikiAdventureRuntime(settingId, planId, { includeInternal: true })
+  }
+  return loadWikiAdventureRuntime(settingId, planId)
 }
 
 export type WikiSourceSelection = {

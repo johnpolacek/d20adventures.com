@@ -4,7 +4,7 @@ import { floorFromMetres } from "@d20/gm-core/sheet/placement"
 import { resolveFloorPlan } from "./floor-plan"
 import { cityMapFor } from "@/lib/citymap"
 import { readJsonFromS3 } from "@/lib/s3-utils"
-import { isLocalWikiAdventure, loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { isPlayableLocalWikiAdventure, loadPlayableWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import type { AdventurePlan } from "@/types/adventure-plan"
 
@@ -15,15 +15,15 @@ export const encounterFloor = async (encounterId: string) => {
 }
 
 export const serverContent: Content = {
-  isWikiAdventure: isLocalWikiAdventure,
-  loadWikiRuntime: loadWikiAdventureRuntime,
+  isWikiAdventure: isPlayableLocalWikiAdventure,
+  loadWikiRuntime: loadPlayableWikiAdventureRuntime,
   loadPlan: loadAdventurePlanForRuntime,
   loadLegacyPlan: (settingId, planId) => readJsonFromS3(`settings/${settingId}/${planId}.json`) as Promise<AdventurePlan | null>,
   floor: encounterFloor,
   // The engine's words for where everyone stands, with the scene's place in the city.
   async spatialContext(settingId, planId, encounterId, staging) {
     const cityMap = cityMapFor(planId)
-    if (!cityMap || !isLocalWikiAdventure(settingId, planId)) return staging
-    return withCityContext(staging, cityMap, (await loadWikiAdventureRuntime(settingId, planId)).artifacts.encounters, encounterId)
+    if (!cityMap || !isPlayableLocalWikiAdventure(settingId, planId)) return staging
+    return withCityContext(staging, cityMap, (await loadPlayableWikiAdventureRuntime(settingId, planId)).artifacts.encounters, encounterId)
   },
 }

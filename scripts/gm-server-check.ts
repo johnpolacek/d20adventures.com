@@ -184,7 +184,7 @@ async function main() {
       "@/lib/gm-server/content": { encounterFloor: async () => undefined },
       "@/lib/gm-server/core": {},
       "@/lib/gm-server/site-continue": {},
-      "@/lib/wiki-adventures/local-runtime": { loadWikiAdventureRuntime: async () => undefined },
+      "@/lib/wiki-adventures/local-runtime": { loadWikiAdventureRuntime: async () => undefined, loadPlayableWikiAdventureRuntime: async () => undefined },
     },
     delays
   )

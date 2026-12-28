@@ -17,7 +17,7 @@ import { createServerCore } from "@/lib/gm-server/core"
 import { playBilling } from "@/lib/gm-server/billing"
 import { createServerLlm } from "@/lib/gm-server/llm"
 import { runSiteContinue, trackServerLlmErrors } from "@/lib/gm-server/site-continue"
-import { loadWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
+import { loadPlayableWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 // Continue on the stage of a game the site's GM runs, as the desktop app's runtime does it (runtime/game.ts): the turns
 // that need no player, or the end of the round, never both. The stage keeps a round on screen until its last turns
@@ -54,7 +54,7 @@ export async function suggestSiteReplies(turnId: Id<"turns">, characterId: strin
   const actor = adventure.currentTurnId === turnId ? canActInTurn({ ...turn, characters }, characterId, adventure.spotlight) : undefined
   if (!actor || actor.hasReplied) throw new Error("It is another character's turn.")
   assertPlayerCharacterControl(userId, turn, characterId)
-  const { artifacts } = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId)
+  const { artifacts } = await loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId)
   const story = turn.story ?? []
   return suggestActions(
     createServerLlm(playBilling),
@@ -76,7 +76,7 @@ export async function askSiteGM(turnId: Id<"turns">, characterId: string, reques
   const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
   if (adventure.host) throw new Error("Ask the host’s GM.")
   assertPlayerCharacterControl(userId, turn, characterId)
-  const runtime = await loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => undefined)
+  const runtime = await loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => undefined)
   const enc = runtime?.artifacts.encounters[turn.encounterId]
   const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
   return askGM(

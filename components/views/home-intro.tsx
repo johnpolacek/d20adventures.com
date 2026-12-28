@@ -9,6 +9,7 @@ import { textShadow } from "@d20/ui/typography/styles"
 import { GameplayVideo } from "@/components/views/gameplay-video"
 import { partyLabel } from "@/components/views/adventure-preview"
 import { CopyBlock } from "@/components/copy-block"
+import { COMBAT_DEMO_HERO_IMAGE, COMBAT_DEMO_TITLE } from "@/lib/combat-demo"
 import { learnPrompt, REPO, soloPrompt } from "@/lib/host-prompt"
 import { picture } from "@/lib/images"
 import { getCachedSettingAdventures } from "@/lib/setting-cache"
@@ -153,6 +154,9 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
                         <IntroAdventure adventure={a} />
                       </li>
                     ))}
+                    <li>
+                      <CombatDemoCard />
+                    </li>
                   </ul>
                 </>
               )}
@@ -284,6 +288,9 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
           <Button variant="epic" render={<Link href={demoHref} />}>
             Play the Solo Demo
           </Button>
+          <Button variant="ring" render={<Link href="/play/combat" />}>
+            Try the Combat Demo
+          </Button>
           <Button variant="ring" render={<Link href="/playtest" />}>
             Host Your Own Game
           </Button>
@@ -296,6 +303,27 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
         </div>
       </section>
     </div>
+  )
+}
+
+/** Standalone browser combat skirmish: jump straight into rolled initiative running all four heroes. */
+function CombatDemoCard() {
+  return (
+    <Link href="/play/combat" className="group grid grid-cols-[7.2rem_minmax(0,1fr)] items-center gap-5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-4 focus-visible:ring-offset-black">
+      <span className="relative block aspect-square overflow-hidden rounded-lg border border-white/15 bg-black shadow-float transition-[border-color,scale] duration-200 ease-out group-hover:border-accent-300/70 group-active:scale-[0.98]">
+        <img src={COMBAT_DEMO_HERO_IMAGE} alt="" loading="lazy" className="size-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105" />
+      </span>
+      <span className="block">
+        <span className="mb-2 inline-block rounded bg-accent-500/90 px-2 py-1 font-mono text-3xs font-semibold text-black">Combat Demo</span>
+        <span className="block font-display text-lg leading-tight text-balance text-white transition-colors duration-150 group-hover:text-accent-200" style={textShadow}>
+          {COMBAT_DEMO_TITLE}
+        </span>
+        <span className="mt-1.5 block font-mono text-3xs tracking-label text-white/70 uppercase">4 Level 3 Heroes · You Run All 4</span>
+        <span className="mt-2 block font-serif text-sm leading-normal text-pretty text-white/80" style={textShadow}>
+          Jump straight into rolled initiative against the Covenant and the temple’s dead.
+        </span>
+      </span>
+    </Link>
   )
 }
 
