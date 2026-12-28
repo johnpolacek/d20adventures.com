@@ -23,6 +23,9 @@ export function surfaceOf(name: string, type: MaterialSpec["type"]): Surface | n
 type Tri = { ax: number; ay: number; az: number; bx: number; by: number; bz: number; cx: number; cy: number; cz: number; surface: Surface }
 // A triangle that covers more cells than this is kept in one list of its own: a set's whole ground is two of them.
 const WIDE = 64
+// The side of the squares that list is sorted into as it is asked for, in metres. A street of flagstones has over a
+// thousand, and every foot of the cast asks several times a frame.
+const BLOCK = 8
 // How far to each side of a point a foot reaches, in metres.
 const SPAN = 0.06
 const key = (ix: number, iz: number) => (ix + 4096) * 8192 + (iz + 4096)
@@ -34,6 +37,7 @@ const key = (ix: number, iz: number) => (ix + 4096) * 8192 + (iz + 4096)
 export class Floor {
   private cells = new Map<number, Tri[]>()
   private wide: Tri[] = []
+  private blocks = new Map<number, Tri[]>()
 
   constructor(meshes: readonly THREE.Mesh[], materials: Record<string, MaterialSpec>) {
     for (const mesh of meshes) {
@@ -113,6 +117,25 @@ export class Floor {
     return best
   }
 
+  // The wide triangles over the square a point is in, in the order they were built.
+  private wideAt(x: number, z: number) {
+    const ix = Math.floor(x / BLOCK)
+    const iz = Math.floor(z / BLOCK)
+    const k = key(ix, iz)
+    let near = this.blocks.get(k)
+    if (!near) {
+      const x0 = ix * BLOCK
+      const z0 = iz * BLOCK
+      near = this.wide.filter(
+        (t) =>
+          Math.max(t.ax, t.bx, t.cx) >= x0 && Math.min(t.ax, t.bx, t.cx) <= x0 + BLOCK &&
+          Math.max(t.az, t.bz, t.cz) >= z0 && Math.min(t.az, t.bz, t.cz) <= z0 + BLOCK
+      )
+      this.blocks.set(k, near)
+    }
+    return near
+  }
+
   sample(x: number, z: number, y: number, up = 0.26, down = 0.26) {
     let best: Tri | undefined
     let top = -Infinity
@@ -131,7 +154,7 @@ export class Floor {
       }
     }
     look(this.cells.get(key(Math.floor(x), Math.floor(z))))
-    look(this.wide)
+    look(this.wideAt(x, z))
     if (!best) return null
     const t: Tri = best
     const a = new THREE.Vector3(t.bx - t.ax, t.by - t.ay, t.bz - t.az)

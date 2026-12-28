@@ -9,7 +9,9 @@
 
 import type { AwareFloor, TargetFacts } from "@d20/gm-core/sheet/awareness"
 import type { SpellAimCreature, SpellAimDestination, SpellAimPreview } from "@d20/gm-core/sheet/floor-spell-aim"
-import { type GroundMark, type GroundPoint, type Stage, UNIT_RING_COLORS } from "@d20/stage"
+import type { Stage } from "@d20/stage"
+// Not from the whole stage, which would load it with the page instead of when a scene opens.
+import { type GroundMark, type GroundPoint, UNIT_RING_COLORS } from "@d20/stage/ground-marks"
 import type { Tactics } from "@d20/ui/adventure/use-tactics"
 import { PathReadout, TACTICS_TONE, TacticsRail, TacticsTag } from "@d20/ui/stage/tactics"
 import { cn } from "@d20/ui/utils"

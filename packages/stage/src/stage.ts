@@ -47,11 +47,12 @@ import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUni
 import { groundUniforms } from "./materials/ground"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
-import { DepthFirst } from "./render/depth-first"
+import { DepthFirst, inPlain } from "./render/depth-first"
 import { DynamicResolution } from "./render/dynamic-resolution"
 import { PlanarMirror } from "./render/mirror"
 import { Painted } from "./render/painted"
 import { Pipeline } from "./render/pipeline"
+import { sendTextures, texturesOf } from "./render/send-textures"
 import { textureMiB } from "./render/texture-memory"
 import { GpuTimer } from "./render/gpu-timer"
 import { skyMaterial, skyRenderOrder } from "./sky"
@@ -1172,6 +1173,10 @@ export class Stage {
     // `program.isReady()` error in its internal 10 ms setTimeout loop.
     await this.compileShaders(signal).catch(() => {})
     if (signal.aborted) return
+    // Left to the first frame, the textures go to the GPU all at once and hold the window for up to a second.
+    // One that cannot be sent is left to the frame that wants it, as before.
+    await sendTextures(this.renderer, texturesOf(this.scene, this.renderer), signal).catch(() => {})
+    if (signal.aborted) return
     const badPrograms = this.programErrors()
     if (badPrograms.length > 0) {
       const sample = badPrograms[0]
@@ -1191,7 +1196,7 @@ export class Stage {
 
   private compileShaders(signal: AbortSignal): Promise<void> {
     if (signal.aborted) return Promise.resolve()
-    const materials = this.renderer.compile(this.scene, this.camera)
+    const materials = this.forScene(() => this.renderer.compile(this.scene, this.camera))
     this.warmRoof()
     if (!materials || materials.size === 0) return Promise.resolve()
     const props = this.renderer.properties
@@ -1222,6 +1227,19 @@ export class Stage {
       if (parallel) check()
       else timer = setTimeout(check, 10)
     })
+  }
+
+  // A shader is made for the target bound as it compiles, whose colour space and tone mapping are part of it. Compiled
+  // for the screen, every one of the scene's was made again by the first frame, which held the window still.
+  private forScene<T>(compile: () => T): T {
+    if (this.o.vr) return compile()
+    const target = this.renderer.getRenderTarget()
+    this.renderer.setRenderTarget(this.pipeline.sceneTarget)
+    try {
+      return compile()
+    } finally {
+      this.renderer.setRenderTarget(target)
+    }
   }
 
   private syncShadowLights(shadowSize: number) {
@@ -1314,7 +1332,7 @@ export class Stage {
     if (this.lifecycle.state.kind === "disposed") return
     this.finalizeDressing()
     this.warmRoof()
-    await this.renderer.compileAsync(this.scene, this.camera).catch(() => {})
+    await this.forScene(() => this.renderer.compileAsync(this.scene, this.camera)).catch(() => {})
   }
 
   // ── Events ──
@@ -1602,6 +1620,7 @@ export class Stage {
   // where the set built its own, thicker in the shader than anything the set knows, and only what is drawn knows that.
   // A few milliseconds, so it is asked when a shot is taken and never each frame. Null where it cannot be had.
   private probe: { seen: THREE.WebGLRenderTarget; read: THREE.WebGLRenderTarget; pack: FullScreenQuad; camera: THREE.PerspectiveCamera; bytes: Uint8Array } | null = null
+  private readonly plain = new Map<THREE.Side, THREE.Material>()
   private drawn(lens: Lens, figures: readonly Seen[], edge = 0.94): ViewCost | null {
     const W = 160
     const H = 100
@@ -1641,6 +1660,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       for (const h of hide) h.visible = false
       r.shadowMap.autoUpdate = false
       this.roofCutaway?.showForBake(true)
+      // Before the first frame no shader or texture is on the GPU, and only depth is read here. So what is as solid as
+      // its triangles is drawn plain, and the window is not held while the whole set's are made for one small look.
+      const dressed = this.ready ? undefined : inPlain(this.scene, r, this.plain)
       try {
         r.setRenderTarget(seen)
         r.clear()
@@ -1650,6 +1672,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         pack.render(r)
         r.readRenderTargetPixels(read, 0, 0, W, H, bytes)
       } finally {
+        dressed?.()
         this.roofCutaway?.showForBake(false)
         r.setRenderTarget(target)
         r.shadowMap.autoUpdate = shadows
@@ -4128,6 +4151,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.effects.dispose()
     this.coinMesh?.geometry.dispose()
     this.materials.dispose()
+    for (const m of this.plain.values()) m.dispose()
     this.shared.fireBounce?.tFireBounce.value.dispose()
     this.shared.ground?.tGroundEdge.value.dispose()
     this.litter?.dispose()

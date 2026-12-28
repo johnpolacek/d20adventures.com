@@ -19,6 +19,11 @@ import { sharedVfxDepthUniforms } from "../spell-vfx"
 
 export type AAMode = "off" | "fxaa" | "smaa" | "msaa"
 export const VFX_DEPTH_LAYER = 30
+// Whether a soft card shows and no soft card above it draws it too.
+function drawnAlone(obj: THREE.Object3D) {
+  for (let up = obj.parent; up; up = up.parent) if (!up.visible || up.layers.isEnabled(VFX_DEPTH_LAYER)) return false
+  return true
+}
 
 const QUAD_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }"
 const VFX_DEPTH_COPY_FS = `uniform sampler2D tDepth; uniform float near, far; varying vec2 vUv;
@@ -310,6 +315,9 @@ export class Pipeline {
   private warmVfx = false
   private vfxActive: () => boolean = () => false
   private readonly vfxHidden: THREE.Object3D[] = []
+  // The soft cards are drawn after the set, unlit, from a scene of their own. Drawn again from the set's, whose lights
+  // this pass leaves out, they had three.js look up the shader of every lit surface anew each frame.
+  private readonly softScene = new THREE.Scene()
   private restoreShadow?: () => void
   // Set by the stage for a set that asks for it (stage.ts).
   depthFirst: DepthFirst | null = null
@@ -342,6 +350,7 @@ export class Pipeline {
         depthWrite: false,
       })
     )
+    this.softScene.matrixWorldAutoUpdate = false
     this.mask = new CharacterMask(pooled)
     this.paint = new PaintPass(beforeShadows, beforePost, post, pooled)
     this.gtao = new ScaledGTAO(scene, camera)
@@ -406,15 +415,20 @@ export class Pipeline {
         }
         const prevAutoClear = r.autoClear
         const prevMask = this.camera.layers.mask
-        const prevBg = this.scene.background
+        const { softScene } = this
+        softScene.fog = this.scene.fog
+        softScene.environment = this.scene.environment
+        softScene.environmentIntensity = this.scene.environmentIntensity
+        softScene.environmentRotation.copy(this.scene.environmentRotation)
+        // Not its children: they keep their own parents, and the set's pass has just placed them.
+        softScene.children = hidden.filter(drawnAlone)
         r.autoClear = false
-        this.scene.background = null
         this.camera.layers.set(VFX_DEPTH_LAYER)
         r.setRenderTarget(target)
-        r.render(this.scene, this.camera)
+        r.render(softScene, this.camera)
+        softScene.children = []
         for (const obj of hidden) obj.layers.disable(VFX_DEPTH_LAYER)
         this.camera.layers.mask = prevMask
-        this.scene.background = prevBg
         r.autoClear = prevAutoClear
         sharedVfxDepthUniforms().uVfxHasDepth.value = 0
         sharedVfxDepthUniforms().tVfxDepth.value = previousDepth

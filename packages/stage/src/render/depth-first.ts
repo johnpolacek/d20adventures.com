@@ -13,21 +13,45 @@ const still = new WeakMap<THREE.Material, boolean>()
 function staysPut(m: THREE.Material, renderer: THREE.WebGLRenderer) {
   const known = still.get(m)
   if (known !== undefined) return known
-  const lib = THREE.ShaderLib[CODE[m.type] as keyof typeof THREE.ShaderLib]
-  let ok = false
-  if (lib) {
-    // The patches run once on a copy of three's code, before its includes are filled in, so all that shows is theirs.
-    const s = { name: m.type, uniforms: THREE.UniformsUtils.clone(lib.uniforms), vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }
-    m.onBeforeCompile(s as unknown as THREE.WebGLProgramParametersWithUniforms, renderer)
-    ok = !MOVES.test(s.vertexShader) && !CUTS.test(s.fragmentShader)
-  }
+  const ok = asBuilt(m, renderer)
   still.set(m, ok)
   return ok
+}
+function asBuilt(m: THREE.Material, renderer: THREE.WebGLRenderer) {
+  const lib = THREE.ShaderLib[CODE[m.type] as keyof typeof THREE.ShaderLib]
+  if (!lib) return false
+  // The patches run once on a copy of three's code, before its includes are filled in, so all that shows is theirs.
+  const s = { name: m.type, uniforms: THREE.UniformsUtils.clone(lib.uniforms), vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader }
+  m.onBeforeCompile(s as unknown as THREE.WebGLProgramParametersWithUniforms, renderer)
+  return !MOVES.test(s.vertexShader) && !CUTS.test(s.fragmentShader)
 }
 
 const whole = (m: THREE.Material) =>
   m.visible && !m.transparent && m.depthWrite && m.depthTest && m.colorWrite && !m.polygonOffset && !(m.alphaTest > 0) && !m.alphaToCoverage && !m.alphaHash &&
   !m.clippingPlanes?.length && !(m as THREE.MeshStandardMaterial).displacementMap && !(m as THREE.MeshStandardMaterial).wireframe
+
+/**
+ * Gives every surface that is as solid as its triangles one of the `plain` finishes, for a drawing whose depth alone is
+ * read, and returns what gives them their own back. The set may not be dressed yet, and the dressing can change a
+ * finish, so nothing found here is kept. The finishes are the caller's to dispose of.
+ */
+export function inPlain(root: THREE.Object3D, renderer: THREE.WebGLRenderer, plain: Map<THREE.Side, THREE.Material>) {
+  const solid = new Map<THREE.Material, boolean>()
+  const was: [THREE.Mesh, THREE.Material][] = []
+  root.traverseVisible((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return
+    const m = mesh.material
+    if (!solid.has(m)) solid.set(m, whole(m) && asBuilt(m, renderer))
+    if (!solid.get(m)) return
+    if (!plain.has(m.side)) plain.set(m.side, new THREE.MeshBasicMaterial({ name: "plain", side: m.side, fog: false, toneMapped: false }))
+    was.push([mesh, m])
+    mesh.material = plain.get(m.side)!
+  })
+  return () => {
+    for (const [mesh, m] of was) mesh.material = m
+  }
+}
 
 // The broadest faces of the whole set, up to this many. A beam's side hides what is behind it, and its bevels hide nothing.
 const TRIANGLES = 35_000

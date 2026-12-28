@@ -31,13 +31,17 @@ type Ktx2Entry = {
   waiters: Set<(err: Error) => void>
   broken: Error | null
   patched: boolean
+  // How many textures the workers have given back.
+  answered: number
 }
 
 const transcoders = new WeakMap<THREE.WebGLRenderer, Ktx2Entry>()
 let meshoptState: Promise<MeshoptState> | null = null
 let ktx2Disabled = false
 let ktx2DisableReason: string | null = null
-const KTX2_TRANSCODE_TIMEOUT_MS = 2500
+// How long the workers may give nothing back before they count as stuck.
+const KTX2_TRANSCODE_TIMEOUT_MS = 5000
+const KTX2_CHECK_MS = 250
 
 const GPU_TEXTURE_EXTENSIONS = [
   "WEBGL_compressed_texture_astc",
@@ -264,17 +268,34 @@ function wrapKtx2Init(renderer: THREE.WebGLRenderer, entry: Ktx2Entry) {
           const guard = new Promise<never>((_, reject) => {
             rejectPending = reject
             entry.waiters.add(reject)
-            timer = setTimeout(() => {
+            // Counted in short steps, so a window that froze while a scene was built is not taken for a stuck worker,
+            // and from the last texture given back, since most of the wait is in the queue for two workers.
+            let waited = 0
+            let answered = entry.answered
+            const check = () => {
+              waited = entry.answered === answered ? waited + KTX2_CHECK_MS : 0
+              answered = entry.answered
+              if (waited < KTX2_TRANSCODE_TIMEOUT_MS) {
+                timer = setTimeout(check, KTX2_CHECK_MS)
+                return
+              }
               const err = new Error(`KTX2 transcoder timed out after ${KTX2_TRANSCODE_TIMEOUT_MS}ms`)
               failKtx2(renderer, err)
               reject(err)
-            }, KTX2_TRANSCODE_TIMEOUT_MS)
+            }
+            timer = setTimeout(check, KTX2_CHECK_MS)
           })
           return Promise.race([
-            basePostMessage(msg, transfer).catch((err) => {
-              if (done) return undefined as never
-              throw err
-            }),
+            basePostMessage(msg, transfer).then(
+              (reply) => {
+                entry.answered++
+                return reply
+              },
+              (err) => {
+                if (done) return undefined as never
+                throw err
+              }
+            ),
             guard,
           ]).finally(() => {
             done = true
@@ -338,7 +359,7 @@ export async function gltfLoader(renderer?: THREE.WebGLRenderer): Promise<GLTFLo
     let entry = transcoders.get(renderer)
     if (!entry) {
       const ktx = new KTX2Loader().setTranscoderPath(served("/stage/basis/")).setWorkerLimit(2).detectSupport(renderer)
-      entry = { loader: ktx, waiters: new Set(), broken: null, patched: false }
+      entry = { loader: ktx, waiters: new Set(), broken: null, patched: false, answered: 0 }
       wrapKtx2Init(renderer, entry)
       transcoders.set(renderer, entry)
     }

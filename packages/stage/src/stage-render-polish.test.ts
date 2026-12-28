@@ -334,14 +334,14 @@ test("Pipeline defers soft-depth VFX without feedback loops and shrinks vfxDepth
       activeTarget = t
     },
     clear() {},
-    render() {
+    render(drawn: THREE.Scene) {
       events.push({
         kind: "render",
         softVisible: softMesh.visible,
         lightVisible: light.visible,
         hasDepth: sharedVfxDepthUniforms().uVfxHasDepth.value,
         layerMask: cam.layers.mask,
-        bgNull: scene.background === null,
+        bgNull: drawn.background === null,
         target: activeTarget,
       })
     },
