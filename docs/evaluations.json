@@ -9,13 +9,13 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 309,
+    "totalEvaluatedItems": 310,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
-      "parked": 36,
+      "parked": 37,
       "rejected": 114,
       "reference_only": 16
     },
@@ -23,7 +23,7 @@
       "3d-generation": 21,
       "3d-rigging-motion": 44,
       "3d-mesh-retopo-uv": 23,
-      "3d-blender-authoring": 33,
+      "3d-blender-authoring": 34,
       "3d-rendering-vfx-stage": 32,
       "3d-trees-terrain-assets": 18,
       "ai-models-llms": 17,
@@ -5840,6 +5840,55 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "physika",
+      "name": "Physika",
+      "aliases": [
+        "voyager-so/physika",
+        "Voyager Physika"
+      ],
+      "category": "3d-blender-authoring",
+      "kind": "tool",
+      "url": "https://github.com/voyager-so/physika",
+      "repo": "voyager-so/physika",
+      "license": "MIT OR Apache-2.0 (engine/CLI/skill); GPL-3.0-or-later (Blender add-on)",
+      "cost": "Free (local)",
+      "status": "parked",
+      "firstEvaluated": "2026-12-27",
+      "lastEvaluated": "2026-12-27",
+      "summary": "Open-source offline physics engine and Blender 4.5+ add-on (v0.4.0) built on Jolt Physics for AI agents, covering rigid bodies, fracture/destruction, debris, smoke/fire/dust, liquids, cloth, soft bodies, and hair with macOS arm64/Metal support and JSON CLI reports.",
+      "verdict": "Parked. Technically clean—ships a ~9 MB native macOS arm64 wheel/addon with Metal support for Blender 5.3, dual MIT/Apache-2.0 engine + GPL-3.0 add-on licensing, and an agent-friendly Python CLI with structured JSON errors—but solves problems D20 Adventures does not currently have. D20's turn-based Three.js WebGL2 Stage does not run rigid-body physics (bullet3 rejected), handles character cloaks/secondary motion in TypeScript (asset-library/pipeline/cloak.ts, jiggle.ts) and set cloth in a vertex shader (packages/stage/src/materials/surfaces.ts), and builds static single-draw-call hero props via headless Blender Python/Baku (asset-library/props/prop_kit.py). Physika exports recorded bakes (rigid GLBs, Godot-targeted EXR VATs with no Three.js WebGL2 shader, or smoke flipbooks), notes M3/8 GB Macs are untested, is slower than native Blender cloth below ~4,000 verts on Mac, and warns of macOS Metal GPU hangs on smoke/fire bakes when other GPU apps are running. Worth revisiting only if D20 wants offline fractured rubble/draped-cloth static props or pre-rendered Blender Cycles destruction/smoke shots for promo trailers.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "blender-addon",
+        "physics",
+        "jolt",
+        "fracture",
+        "cloth-sim",
+        "vfx",
+        "metal",
+        "ai-agent-cli",
+        "vat"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-27",
+          "sessionId": "48275d5d-16b5-4a16-98eb-f2ba85296a3e",
+          "title": "Evaluate voyager-so/physika"
+        }
+      ],
+      "credit": {
+        "author": "Voyager (voyager-so)",
+        "handle": "@startvoyager",
+        "discoveredVia": null,
+        "attribution": "Physika by Voyager (MIT / Apache-2.0 engine & CLI, GPL-3.0-or-later Blender add-on; built on Jolt Physics)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
