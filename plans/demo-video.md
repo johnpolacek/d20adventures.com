@@ -53,7 +53,7 @@ Only the battle, shots 27 to 41, needed new play.
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 6 | 0:22.0 | 2.0 | Standoff, over Thalbern’s shoulder. | Card: “One Encounter / Three Choices. Fight.” |
+| 6 | 0:22.0 | 2.0 | Standoff, over Thalbern’s shoulder. | Card: “One Encounter / Unlimited Choices. Fight.” |
 | 7 | 0:24.0 | 4.1 | Close on the prompt as the move is typed. | “I shoot the owlbear with my longbow.” Keys, then Send. |
 | 8 | 0:28.1 | 4.4 | He draws. | “Thalbern draws his longbow and looses an arrow at the owlbear.” |
 | 9 | 0:32.5 | 5.1 | The bronze die, whole frame. 13 + 7 = 20 against AC 13. Hit. | The die. Card at the side: “Real 5E rules. d20 + attack bonus vs. Armor Class.” |
