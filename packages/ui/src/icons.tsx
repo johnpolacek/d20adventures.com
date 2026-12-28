@@ -20,3 +20,27 @@ export function D20Icon({ className = "h-[22px] w-[22px]" }: { className?: strin
     </svg>
   )
 }
+
+/** A faceted twenty-sided die badge with a rolled number centered on its front triangular face. */
+export function D20RollIcon({ value, className = "size-9" }: { value?: number | string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <polygon points="12,2.2 20.49,7.1 20.49,16.9 12,21.8 3.51,16.9 3.51,7.1" fill="currentColor" fillOpacity="0.1" />
+      <path data-d20="facets" d={D20_EDGES.flat.facets} stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.38" />
+      <path data-d20="rim" d={D20_EDGES.flat.rim} stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      {value !== undefined && (
+        <text
+          x="12"
+          y="13.6"
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize="6.6"
+          fontWeight="700"
+          fontFamily="var(--font-mono, ui-monospace, monospace)"
+        >
+          {value}
+        </text>
+      )}
+    </svg>
+  )
+}

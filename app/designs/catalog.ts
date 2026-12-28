@@ -36,6 +36,23 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "ui-header",
+    title: "/ui Hero Header & Agent Prompt",
+    date: "2026-12-28",
+    count: 4,
+    unit: "Treatments",
+    problem:
+      "Using the homepage's monolithic D20 painting (d20-hero.webp) for a much larger D20 UI header with the subhead 'Game UI Starter Kit for your AI Agents' and a minimal copy-paste prompt right above the catalog tabs.",
+    shipped: "D, Compact Split Strip, built on /ui with zero layout shift across all four tabs.",
+    overview: "index.html",
+    pages: [
+      { file: "a-monolith.html", name: "Centered Monolith", note: "Full-bleed D20 hero melting into black with huge centered gold title and floating brass prompt card.", thumb: "thumbs/a.jpg" },
+      { file: "b-split-stage.html", name: "Asymmetric Split", note: "Left-aligned title and prompt box with the monolithic D20 breathing unobstructed on the right.", thumb: "thumbs/b.jpg" },
+      { file: "c-framed-plate.html", name: "Framed Stage Plate + Dock", note: "Brass-framed theatrical banner inside the catalog width with the minimal prompt docked underneath.", thumb: "thumbs/c.jpg" },
+      { file: "d-compact-split.html", name: "Compact Split Strip", note: "Vertically compressed D20 strip with large title left, minimal prompt right, keeping catalog tiles high above the fold.", thumb: "thumbs/d.jpg" },
+    ],
+  },
+  {
     slug: "ui-landing",
     title: "/ui Open-Source Starter Page",
     date: "2026-12-27",

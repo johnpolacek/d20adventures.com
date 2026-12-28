@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Centered Monolith — /ui Header Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600;700&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #010104;
+    --panel: #0b0a09;
+    --accent: #fcd34d;
+    --brass: rgba(212, 168, 83, 0.42);
+    --font-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: #fff; font-family: var(--font-sans); }
+
+  .site-bar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    height: 56px;
+    background: linear-gradient(180deg, #f8eee0, #f2e4ce);
+    border-bottom: 1px solid rgba(74, 40, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    color: #4a2800;
+  }
+  .site-brand { font-family: "Cinzel", serif; font-weight: 700; letter-spacing: 0.08em; color: #2b4a7e; font-size: 0.92rem; }
+  .site-links { display: flex; gap: 22px; font-family: "Cinzel", serif; font-size: 0.72rem; letter-spacing: 0.1em; color: #5c3a16; }
+
+  .hero {
+    position: relative;
+    min-height: 580px;
+    padding: 120px 24px 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: url("d20-hero.webp") center 38% / cover no-repeat;
+    transform: scale(1.02);
+  }
+  .hero-veil {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 65% 55% at 50% 42%, rgba(1, 1, 4, 0.35), rgba(1, 1, 4, 0.72)),
+      linear-gradient(180deg, rgba(1, 1, 4, 0.35) 0%, rgba(1, 1, 4, 0.2) 45%, rgba(1, 1, 4, 0.85) 82%, #010104 100%);
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 2;
+    max-width: 820px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 7.5vw, 5.8rem);
+    line-height: 1.02;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    text-shadow: 0 4px 32px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  .subhead {
+    margin: 14px 0 0;
+    font-family: "Cinzel", serif;
+    font-size: clamp(1rem, 2vw, 1.32rem);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
+  }
+
+  .prompt-box {
+    margin-top: 34px;
+    width: 100%;
+    max-width: 720px;
+    text-align: left;
+    background: rgba(10, 10, 12, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--brass);
+    border-radius: 4px;
+    padding: 14px 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(252, 211, 77, 0.14);
+  }
+  .prompt-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .prompt-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .copy-btn {
+    appearance: none;
+    border: 1px solid rgba(252, 211, 77, 0.45);
+    background: rgba(43, 74, 126, 0.78);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: #2b4a7e; border-color: var(--accent); }
+  .prompt-text {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .catalog {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 0 24px 72px;
+  }
+  .tabs {
+    display: flex;
+    gap: 28px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .tab {
+    padding: 12px 0;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.55);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab.active { color: #fff; border-bottom-color: var(--accent); }
+  .note { margin: 14px 0 24px; font-size: 0.8rem; color: rgba(255, 255, 255, 0.55); }
+  .mock-tile {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.025);
+    border-radius: 6px;
+    padding: 20px;
+    height: 150px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+  }
+</style>
+</head>
+<body>
+<div class="site-bar">
+  <span class="site-brand">D20 ADVENTURES</span>
+  <div class="site-links"><span>ABOUT</span><span>UPDATES</span><span>GITHUB</span></div>
+</div>
+
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-veil"></div>
+  <div class="hero-inner">
+    <h1>D20 UI</h1>
+    <p class="subhead">Game UI Starter Kit for your AI Agents</p>
+    <div class="prompt-box">
+      <div class="prompt-top">
+        <span class="prompt-label">Agent Starter Prompt</span>
+        <button class="copy-btn" id="copy" type="button">Copy Prompt</button>
+      </div>
+      <p class="prompt-text" id="ptext">Use github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, app/ui/showcase.tsx) as a starter kit. Set up a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a live /ui catalog (Game, Ledger, Shared, Icons), and restyle the tokens for my game.</p>
+    </div>
+  </div>
+</header>
+
+<main class="catalog">
+  <div class="tabs">
+    <span class="tab active">Game</span>
+    <span class="tab">Ledger</span>
+    <span class="tab">Shared</span>
+    <span class="tab">Icons</span>
+  </div>
+  <p class="note">The dark stage: play, the desktop app, and every screen that is played.</p>
+  <div class="mock-tile">01 Typography · Component tiles continue directly below</div>
+</main>
+<script>
+document.getElementById("copy").addEventListener("click", (e) => {
+  navigator.clipboard?.writeText(document.getElementById("ptext").textContent);
+  e.target.textContent = "Copied";
+  setTimeout(() => e.target.textContent = "Copy Prompt", 1400);
+});
+</script>
+</body>
+</html>

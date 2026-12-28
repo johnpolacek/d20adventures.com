@@ -21,7 +21,7 @@ export default function HomeCta({ demoHref }: { demoHref: string }) {
         <Leaving />
       </Button>
       <Button variant="ring" size="sm" className={`${quiet} lg:order-first`} render={<Link href={demoHref} />}>
-        Solo Demo
+        Browser Demo
       </Button>
       <Button variant="ring" size="sm" className={quiet} render={<a href="#gameplay" />}>
         Watch Gameplay

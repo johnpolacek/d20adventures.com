@@ -14,7 +14,7 @@ export type LandingMoment = {
   /** What a player typed. */
   said: string
   /** The roll it took, with the die's face apart from the sum. Left out when the moment is only talk. */
-  roll?: { die: number; text: string }
+  roll?: { die: number; label: string; detail: string; outcome: "success" | "failure" }
   /** What the Game Master told back. */
   answer: string
 }
@@ -41,7 +41,7 @@ const LANDINGS: Record<string, AdventureLanding> = {
         image: `${ART}/realm-of-myr/the-midnight-summons/broken-silence-2.png`,
         alt: "Thalbern on a dark forest trail",
         said: "I slip into the ferns and hide.",
-        roll: { die: 2, text: "Hide (Stealth) 9 · DC 15 · Failure" },
+        roll: { die: 2, label: "Hide (Stealth)", detail: "9 vs DC 15 · Failure", outcome: "failure" },
         answer: "The ferns here are thin and dry. A stalk snaps under Thalbern's weight, and the heavy footsteps in the dark fall silent.",
       },
       {
@@ -49,7 +49,7 @@ const LANDINGS: Record<string, AdventureLanding> = {
         image: `${ART}/realm-of-myr/the-midnight-summons/owlbear-confrontation.png`,
         alt: "An Owlbear looming in the mist",
         said: "I shoot the owlbear with my longbow.",
-        roll: { die: 13, text: "Longbow 20 · Hit for 4" },
+        roll: { die: 13, label: "Longbow Attack", detail: "20 · Hit for 4 damage", outcome: "success" },
         answer: "The arrow sinks deep into the owlbear’s shoulder. It shrieks, more furious than hurt, and fixes its round yellow eyes on Thalbern.",
       },
       {

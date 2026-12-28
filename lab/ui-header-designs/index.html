@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/ui Hero Header Treatments — Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;500;600&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #0b0a09;
+    --fg: #fff;
+    --soft: #d9d9de;
+    --muted: #b3b3b8;
+    --accent: #fcd34d;
+    --line: color-mix(in srgb, var(--accent) 22%, transparent);
+    --font-display: "Cinzel", Georgia, serif;
+    --font-serif: "Literata", Georgia, serif;
+    --font-sans: "Rethink Sans", system-ui, sans-serif;
+    --font-mono: "Syne Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.6111rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 2.2rem; line-height: 1.12; margin: 10px 0 14px; }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.45rem; margin: 0 0 8px; }
+  .lede { font-family: var(--font-serif); font-size: 1.02rem; color: var(--soft); max-width: 68ch; margin: 0 0 12px; }
+  section { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 4px; }
+  figcaption { margin-top: 8px; font-size: 0.76rem; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Design Exploration · /ui · 28 December 2026</div>
+  <h1>/ui Hero Header with D20 Monolith &amp; Minimal Agent Prompt</h1>
+  <p class="lede">Three treatments using the homepage’s monolithic D20 painting (<code>d20-hero.webp</code>), a much larger <code>D20 UI</code> display title, the subhead <em>Game UI Starter Kit for your AI Agents</em>, and a minimal copy-paste prompt sitting right above the four catalog tabs.</p>
+  <p class="lede">Open <a href="a-monolith.html">A · Centered Monolith</a>, <a href="b-split-stage.html">B · Asymmetric Split</a>, <a href="c-framed-plate.html">C · Framed Stage Plate + Dock</a>, or <a href="d-compact-split.html">D · Compact Split Strip</a>.</p>
+
+  <section>
+    <div class="eyebrow">Alternative A</div>
+    <h2>Centered Monolith — Full-Bleed Hero with Floating Prompt Card</h2>
+    <p class="lede">Full-bleed painting melting into black like the homepage, huge centered gold <code>D20 UI</code> over the die, and a translucent brass-framed prompt card floating over the mist.</p>
+    <figure><img src="a-desktop.jpg" alt="Alternative A: Centered Monolith"><figcaption><a href="a-monolith.html">Open a-monolith.html</a></figcaption></figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative B</div>
+    <h2>Asymmetric Split — Left Title &amp; Prompt, Unobstructed D20 on Right</h2>
+    <p class="lede">Shifts the D20 monolith to the right so the painting breathes cleanly beside left-aligned typography and a compact brass-accented prompt box.</p>
+    <figure><img src="b-desktop.jpg" alt="Alternative B: Asymmetric Split"><figcaption><a href="b-split-stage.html">Open b-split-stage.html</a></figcaption></figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative C</div>
+    <h2>Framed Stage Plate + Docked Prompt Bar</h2>
+    <p class="lede">Brass-framed theatrical banner inside the catalog’s container width, with the minimal prompt docked directly underneath like our Stage ActionDock. Also works cleanly when switching to the parchment Ledger tab.</p>
+    <figure><img src="c-desktop.jpg" alt="Alternative C: Framed Stage Plate + Dock"><figcaption><a href="c-framed-plate.html">Open c-framed-plate.html</a></figcaption></figure>
+  </section>
+
+  <section>
+    <div class="eyebrow">Alternative D</div>
+    <h2>Compact Split Strip — Title Left, Prompt Right</h2>
+    <p class="lede">Vertically compressed strip cropping the top and bottom of <code>d20-hero.webp</code>, with huge <code>D20 UI</code> and subhead on the left and the minimal prompt box on the right so the tabs and first tiles sit high above the fold.</p>
+    <figure><img src="d-desktop.jpg" alt="Alternative D: Compact Split Strip"><figcaption><a href="d-compact-split.html">Open d-compact-split.html</a></figcaption></figure>
+  </section>
+</main>
+</body>
+</html>

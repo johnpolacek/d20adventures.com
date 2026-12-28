@@ -286,7 +286,7 @@ export default async function HomeIntro({ demoHref }: { demoHref: string }) {
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-6">
           <Button variant="epic" render={<Link href={demoHref} />}>
-            Play the Solo Demo
+            Play the Browser Demo
           </Button>
           <Button variant="ring" render={<Link href="/play/combat" />}>
             Try the Combat Demo

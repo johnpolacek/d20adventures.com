@@ -1,6 +1,7 @@
 import { Button } from "@d20/ui/button"
+import { D20RollIcon } from "@d20/ui/icons"
 import Image from "@d20/ui/native-image"
-import { Camera, Dices, Eye, ScrollText } from "@d20/ui/pen-icons"
+import { Camera, Dices, Eye, MessageSquare, ScrollText } from "@d20/ui/pen-icons"
 import { Heading } from "@d20/ui/typography/heading"
 import { textShadowSpreadLight } from "@d20/ui/typography/styles"
 import Link from "next/link"
@@ -10,6 +11,7 @@ import { CopyBlock } from "@/components/copy-block"
 import { SponsorBanner } from "@/components/sponsors/sponsor-banner"
 import { GameFrame, GameplayProvider, PlayDemo, WatchGameplay } from "@/components/views/demo-gameplay"
 import type { AdventureLanding } from "@/lib/adventure-landing"
+import { COMBAT_DEMO_HERO_IMAGE, COMBAT_DEMO_LEVEL, COMBAT_DEMO_TITLE } from "@/lib/combat-demo"
 import { hostPrompt } from "@/lib/host-prompt"
 import { picture } from "@/lib/images"
 import { cn } from "@/lib/utils"
@@ -88,8 +90,11 @@ export default function DemoLanding({
                 </div>
               </div>
             ) : (
-              <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-4 max-sm:flex-col max-sm:items-stretch", !video && "justify-center")}>
-                <PlayDemo href={play} className="px-12" />
+              <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 max-sm:flex-col max-sm:items-stretch", !video && "justify-center")}>
+                <PlayDemo href={play} className="px-10" />
+                <Button variant="ring" size="lg" render={<Link href="/play/combat" />}>
+                  Try Combat Demo
+                </Button>
                 {video && <WatchGameplay />}
               </div>
             )}
@@ -118,37 +123,104 @@ export default function DemoLanding({
         {spent && <div className="pb-10" />}
       </section>
 
+      <section aria-labelledby="combat-demo-heading" className={cn(section, "pt-14 sm:pt-20")}>
+        <div className={cn(panel, "grid items-center gap-x-10 gap-y-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
+          <div>
+            <p className={label}>Combat Demo · Level {COMBAT_DEMO_LEVEL} Party · Full Control</p>
+            <Heading variant="h2" id="combat-demo-heading" className="mt-2">
+              {COMBAT_DEMO_TITLE}
+            </Heading>
+            <p className="mt-3 font-serif text-base leading-relaxed text-white/85">
+              Want to jump straight into a 5E fight with no story setup? Command all four level {COMBAT_DEMO_LEVEL} heroes (Branka, Lyra, Thalbern and Poppen) on a standalone 3D dwarven foundry platform suspended over a molten chasm — rolled initiative from turn one.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 font-sans text-xs text-white/75">
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 rotate-45 bg-accent-300" />
+                You run all 4 heroes
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 rotate-45 bg-accent-300" />
+                5 foes &amp; pillar cover
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 rotate-45 bg-accent-300" />
+                Zero campaign spoilers
+              </li>
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              {!spent ? (
+                <Button variant="epic" render={<Link href="/play/combat" />}>
+                  Play Combat Demo
+                </Button>
+              ) : (
+                <Button variant="ring" render={<Link href="/play/combat" />}>
+                  View Combat Demo
+                </Button>
+              )}
+              <Link href="/play/combat" className={`font-mono text-xs ${link}`}>
+                d20adventures.com/play/combat
+              </Link>
+            </div>
+          </div>
+          <Link href="/play/combat" className="group block overflow-hidden rounded-hud border border-accent-200/25 bg-black">
+            <img
+              src={COMBAT_DEMO_HERO_IMAGE}
+              alt="The Iron Forge-Span 3D combat arena showing four heroes facing foes on an octagonal basalt platform over a glowing molten chasm"
+              width={1440}
+              height={900}
+              loading="lazy"
+              className="aspect-video w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
+          </Link>
+        </div>
+      </section>
+
       <section aria-labelledby="moments-heading" className={cn(section, "pt-14 sm:pt-20")}>
         <p className={label}>You Type · The Dice Roll · The Game Master Answers</p>
         <Heading variant="h2" id="moments-heading" className="mt-2">
           Three Moments From the Demo
         </Heading>
-        <ul className="mt-6 grid gap-5 md:grid-cols-3">
+        <ul className="mt-6 grid gap-6 md:grid-cols-3">
           {landing.moments.map((moment) => (
-            <li key={moment.title} className={cn(panel, "flex flex-col overflow-hidden")}>
-              <div className="relative aspect-video">
+            <li key={moment.title} className={cn(panel, "flex flex-col overflow-hidden bg-gradient-to-b from-zinc-950/95 to-black")}>
+              <div className="relative aspect-[16/10] overflow-hidden">
                 <Image {...picture(moment.image, "(min-width: 768px) 340px, 100vw")} alt={moment.alt} fill loading="lazy" className="object-cover" />
-              </div>
-              <div className="grid gap-3 p-4 sm:p-5">
-                <Heading variant="h4" as="h3">
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
+                <Heading variant="h4" as="h3" className="absolute inset-x-5 bottom-3 text-accent-200" style={textShadowSpreadLight}>
                   {moment.title}
                 </Heading>
-                <Line who="You">
-                  <span className="text-white italic">“{moment.said}”</span>
-                </Line>
+              </div>
+              <div className="flex flex-1 flex-col gap-4 p-5 pt-3">
+                <p className="border-l-2 border-accent-200/45 pl-3 font-serif text-base leading-snug text-white italic">
+                  “{moment.said}”
+                </p>
                 {moment.roll ? (
-                  <p className="flex items-center gap-3 rounded-hud border border-roll-success/40 px-3 py-2 font-mono text-xs text-roll-success">
-                    <span aria-hidden className="flex size-7 shrink-0 rotate-45 items-center justify-center border border-current">
-                      <span className="-rotate-45">{moment.roll.die}</span>
-                    </span>
-                    {moment.roll.text}
-                  </p>
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 rounded-hud border px-3 py-2.5",
+                      moment.roll.outcome === "failure"
+                        ? "border-red-400/30 bg-red-950/25 text-red-300"
+                        : "border-roll-success/35 bg-roll-success/10 text-roll-success"
+                    )}
+                  >
+                    <D20RollIcon value={moment.roll.die} className="size-10 shrink-0" />
+                    <div className="min-w-0 font-mono leading-tight">
+                      <p className="text-2xs font-semibold tracking-label uppercase">{moment.roll.label}</p>
+                      <p className="mt-0.5 text-xs opacity-90">{moment.roll.detail}</p>
+                    </div>
+                  </div>
                 ) : (
-                  <p className="rounded-hud border border-white/15 px-3 py-2 font-mono text-xs text-white/60">No Roll · Just Talk</p>
+                  <div className="flex items-center gap-3 rounded-hud border border-white/10 bg-white/[0.03] px-3 py-2.5 text-white/70">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.04]">
+                      <MessageSquare className="size-4" />
+                    </span>
+                    <div className="min-w-0 font-mono leading-tight">
+                      <p className="text-2xs font-semibold tracking-label uppercase">Roleplay</p>
+                      <p className="mt-0.5 text-xs text-white/55">No roll · just talk</p>
+                    </div>
+                  </div>
                 )}
-                <Line who="GM">
-                  <span className="text-white/85">{moment.answer}</span>
-                </Line>
+                <p className="font-serif text-sm leading-relaxed text-white/80 sm:text-base">{moment.answer}</p>
               </div>
             </li>
           ))}
@@ -261,20 +333,16 @@ export default function DemoLanding({
         <div className={hairline} />
         {!spent && (
           <>
-            <PlayDemo href={play} className="mt-8 px-14" />
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <PlayDemo href={play} className="px-12" />
+              <Button variant="ring" size="lg" render={<Link href="/play/combat" />}>
+                Play Combat Demo
+              </Button>
+            </div>
             <p className="font-sans text-sm text-white/60">Free in your browser. Sign in to start.</p>
           </>
         )}
       </section>
     </GameplayProvider>
-  )
-}
-
-function Line({ who, children }: { who: string; children: ReactNode }) {
-  return (
-    <p className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-2 font-serif text-base leading-relaxed">
-      <span className="pt-1.5 font-sans text-3xs font-semibold tracking-label text-white/45 uppercase">{who}</span>
-      {children}
-    </p>
   )
 }

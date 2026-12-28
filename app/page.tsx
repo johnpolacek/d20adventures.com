@@ -20,7 +20,7 @@ export default function HomePage() {
   // Become a Playtester leads to a page painted with the realm, so it is fetched now and is there when that page opens.
   preload(served(REALM_ART), { as: "image", fetchPriority: "low" })
   const demo = demoAdventure(SETTING)
-  const demoHref = demo ? `/settings/${SETTING}/${demo.planId}` : "/playtest"
+  const demoHref = demo ? "/demo" : "/playtest"
   return (
     <>
       <RedirectHandler />

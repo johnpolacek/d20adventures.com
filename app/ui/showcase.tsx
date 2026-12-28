@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react"
 import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { Alert, AlertDescription, AlertTitle } from "@d20/ui/alert"
 import {
   AlertDialog,
@@ -157,14 +158,13 @@ import { LedgerDivider, LedgerPips, LedgerPlaque, LedgerSeal, LedgerSplit, Ledge
 import { LedgerLeaderboard } from "@d20/ui/ledger/leaderboard"
 import { BookMark, CoinMark, DieMark, GitHubMark, HourglassMark, ScalesMark, ShieldMark, SwordsMark, WandMark } from "@d20/ui/ledger/marks"
 import { MoonInk, SunInk } from "@d20/ui/ledger/ink"
-import { D20Icon, LockIcon } from "@d20/ui/icons"
+import { D20Icon, D20RollIcon, LockIcon } from "@d20/ui/icons"
 import { LedgerTabs } from "@d20/ui/ledger/tabs"
 import { LedgerTradeChart } from "@d20/ui/ledger/trade-chart"
 import { cn } from "@/lib/utils"
 import { JournalDemo } from "./journal-demo"
 import { PartyDemo } from "./party-demo"
 import { headerImage } from "@/lib/images"
-import { LedgerShell } from "@/components/layout/ledger-page"
 
 // The type the site sets: four families, the heading scale and the shadows that lift text off art.
 const families = [
@@ -1344,6 +1344,7 @@ const drawnIcons: { name: string; note: string; where: Where[]; icon: ReactNode 
   { name: "GitHubMark", note: "GitHub’s own", where: ["Bench"], icon: <GitHubMark size={24} /> },
   { name: "LockIcon", note: "Locked adventure", where: ["App"], icon: <LockIcon className="" /> },
   { name: "D20Icon", note: "Stage Home emblem", where: ["Shared"], icon: <D20Icon className="h-6 w-6" /> },
+  { name: "D20RollIcon", note: "Numbered d20 roll badge", where: ["Site"], icon: <D20RollIcon value={20} className="size-7" /> },
   { name: "ChevronDoubleLeft", note: "Heroicons", where: ["Site"], icon: <ChevronDoubleLeftIcon /> },
 ]
 
@@ -1757,11 +1758,21 @@ function useLook(initial: Look): [Look, (look: Look) => void] {
     if (given === "ledger" || given === "shared" || given === "icons") setLook(given)
   }, [])
   const choose = (next: Look) => {
-    setLook(next)
-    const url = new URL(window.location.href)
-    if (next === "game") url.searchParams.delete("look")
-    else url.searchParams.set("look", next)
-    window.history.replaceState(null, "", url)
+    const apply = () => {
+      setLook(next)
+      const url = new URL(window.location.href)
+      if (next === "game") url.searchParams.delete("look")
+      else url.searchParams.set("look", next)
+      window.history.replaceState(null, "", url)
+    }
+    const crossingTheme = (look === "ledger") !== (next === "ledger")
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const startTransition = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition
+    if (crossingTheme && !reduceMotion && typeof startTransition === "function") {
+      startTransition.call(document, () => flushSync(apply))
+    } else {
+      apply()
+    }
   }
   return [look, choose]
 }
@@ -1787,39 +1798,112 @@ function Tiles({ list }: { list: Tile[] }) {
   )
 }
 
-// The page's head is the same box in every tab, set in sizes of its own rather than either look's, so the title and
-// tabs hold still as the look changes under them. Only the ink changes.
+const STARTER_PROMPT =
+  "Use github.com/johnpolacek/d20adventures.com (packages/ui, DESIGN.md, app/ui/showcase.tsx) as a starter kit. Set up a plain-React packages/ui on @ui-sdk/react with @layer ui-sdk, a live /ui catalog (Game, Ledger, Shared, Icons), and restyle the tokens for my game."
+
+// The page's hero and tab bar are the exact same boxes in every tab, set in explicit pixel sizes rather than either
+// look's tokens, so switching between Game, Ledger, Shared, and Icons has zero layout shift. Only the tab ink changes.
 function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => void; ledger: boolean }) {
+  const [copied, setCopied] = useState(false)
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(STARTER_PROMPT)
+      setCopied(true)
+      toast.success("Prompt copied")
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      toast.error("Could not copy to clipboard")
+    }
+  }
+
   return (
-    <header className="pt-24">
-      <h1
-        className={cn("m-0 font-display text-[36px] leading-[44px]", ledger ? "font-normal text-[var(--up-strong)]" : "font-bold text-accent-300")}
-        style={{ margin: 0, fontSize: 36, lineHeight: "44px" }}
-      >
-        D20 UI
-      </h1>
-      <p className={cn("mt-1.5 font-sans text-base leading-6 font-medium", ledger ? "text-[var(--up-strong)]" : "text-white/85")}>
-        Game UI Starter Kit for your AI Agents
-      </p>
-      <div role="tablist" aria-label="Look" className={cn("mt-6 flex gap-6 border-b", ledger ? "border-[var(--up-line)]" : "border-white/10")}>
-        {LOOKS.map((l) => (
-          <button
-            key={l.look}
-            type="button"
-            role="tab"
-            aria-selected={look === l.look}
-            onClick={() => setLook(l.look)}
-            className={cn(
-              "-mb-px border-b-2 border-transparent py-2.5 font-sans text-sm leading-5 font-medium transition-colors",
-              ledger ? "text-[var(--up-muted)] hover:text-[var(--up-strong)] aria-selected:border-[var(--up-accent)] aria-selected:text-[var(--up-strong)]" : "text-white/55 hover:text-white aria-selected:border-accent aria-selected:text-white"
-            )}
+    <>
+      <header className="relative overflow-hidden bg-[#010104] pt-[96px] pb-[40px] text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-cover bg-[center_46%] bg-no-repeat brightness-[1.22] saturate-[1.12]"
+          style={{ backgroundImage: `url(${served("/images/app/backgrounds/d20-hero.webp")})` }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(1,1,4,0.56) 0%, rgba(1,1,4,0.12) 44%, rgba(1,1,4,0.34) 100%), linear-gradient(180deg, rgba(1,1,4,0.22) 0%, rgba(1,1,4,0.04) 50%, rgba(1,1,4,0.48) 100%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[44px]"
+          style={{
+            background: "linear-gradient(180deg, transparent 0%, rgba(1,1,4,0.65) 62%, #010104 100%)",
+          }}
+        />
+        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-[24px] px-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-[36px]">
+          <div>
+            <h1
+              className="m-0 font-display font-bold text-accent-300"
+              style={{ margin: 0, color: "#fcd34d", fontSize: "clamp(48px, 6vw, 76px)", lineHeight: "1.02", textShadow: "0 4px 28px rgba(0,0,0,0.95)" }}
+            >
+              D20 UI
+            </h1>
+            <p
+              className="m-0 mt-[10px] font-display font-medium tracking-[0.06em] text-white/90"
+              style={{ margin: "10px 0 0", fontSize: "clamp(16px, 1.5vw, 20px)", lineHeight: "26px", textShadow: "0 2px 14px rgba(0,0,0,0.9)" }}
+            >
+              Game UI Starter Kit for your AI Agents
+            </p>
+          </div>
+
+          <div
+            className="rounded-[4px] border border-brass/45 bg-[#0b0a09]/85 p-[14px_16px] backdrop-blur-md"
+            style={{ boxShadow: "0 16px 40px rgba(0,0,0,0.7), inset 0 1px 0 rgba(252,211,77,0.14)" }}
           >
-            {l.name}
-          </button>
-        ))}
+            <div className="mb-[8px] flex items-center justify-between gap-3">
+              <span className="font-mono text-[11px] leading-[16px] uppercase tracking-[0.16em] text-accent-300">Agent Starter Prompt</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={copyPrompt}
+                className="min-w-[116px] border-brass/50 bg-action-900/80 font-mono text-[11px] uppercase tracking-[0.1em] text-white hover:border-accent-300"
+              >
+                {copied ? <PenCheck className="size-3.5 text-emerald-300" aria-hidden="true" /> : <PenCopy className="size-3.5" aria-hidden="true" />}
+                {copied ? "Copied" : "Copy Prompt"}
+              </Button>
+            </div>
+            <p className="m-0 font-mono text-[12px] leading-[19px] text-white/90" style={{ margin: 0, fontSize: 12, lineHeight: "19px" }}>
+              {STARTER_PROMPT}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl px-4">
+        <div role="tablist" aria-label="Look" className={cn("mt-[16px] flex gap-[24px] border-b", ledger ? "border-[var(--up-line)]" : "border-white/10")}>
+          {LOOKS.map((l) => (
+            <button
+              key={l.look}
+              type="button"
+              role="tab"
+              aria-selected={look === l.look}
+              onClick={() => setLook(l.look)}
+              style={{ fontSize: 14, lineHeight: "20px", padding: "10px 0" }}
+              className={cn(
+                "-mb-px border-b-2 border-transparent font-sans font-medium transition-colors",
+                ledger ? "text-[var(--up-muted)] hover:text-[var(--up-strong)] aria-selected:border-[var(--up-accent)] aria-selected:text-[var(--up-strong)]" : "text-white/55 hover:text-white aria-selected:border-accent aria-selected:text-white"
+              )}
+            >
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <p className={cn("m-0 mt-[12px] font-sans", ledger ? "text-[var(--up-muted)]" : "text-white/55")} style={{ margin: "12px 0 0", fontSize: 14, lineHeight: "22px" }}>
+          {LOOKS.find((l) => l.look === look)?.note}
+        </p>
       </div>
-      <p className={cn("mt-3 font-sans text-sm leading-6", ledger ? "text-[var(--up-muted)]" : "text-white/55")}>{LOOKS.find((l) => l.look === look)?.note}</p>
-    </header>
+    </>
   )
 }
 
@@ -1830,28 +1914,7 @@ function Head({ look, setLook, ledger }: { look: Look; setLook: (look: Look) => 
  */
 export function Showcase({ initialLook = "game" }: { initialLook?: Look }) {
   const [look, setLook] = useLook(initialLook)
-
-  if (look === "ledger") {
-    return (
-      <LedgerShell className="!pt-0">
-        <div className="mx-auto max-w-6xl px-4 pb-12">
-          <Head look={look} setLook={setLook} ledger />
-          <p className="up-label !mt-8" id="reading">
-            01 Reading
-          </p>
-          <LedgerDemo />
-          <p className="up-label !mt-16" id="desk">
-            02 Desk
-          </p>
-          <DeskSample />
-          <p className="up-label !mt-16" id="board">
-            03 Board
-          </p>
-          <BoardSample />
-        </div>
-      </LedgerShell>
-    )
-  }
+  const ledger = look === "ledger"
 
   const list =
     look === "icons"
@@ -1861,9 +1924,28 @@ export function Showcase({ initialLook = "game" }: { initialLook?: Look }) {
         : tiles.filter((tile) => !SHARED.has(tile.name) && !ICONS.has(tile.name))
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-12">
-      <Head look={look} setLook={setLook} ledger={false} />
-      <Tiles list={list} />
+    <div className={ledger ? "updates-page !pt-0" : undefined}>
+      <Head look={look} setLook={setLook} ledger={ledger} />
+      <div className="mx-auto max-w-6xl px-4 pb-12">
+        {ledger ? (
+          <>
+            <p className="up-label !mt-8" id="reading">
+              01 Reading
+            </p>
+            <LedgerDemo />
+            <p className="up-label !mt-16" id="desk">
+              02 Desk
+            </p>
+            <DeskSample />
+            <p className="up-label !mt-16" id="board">
+              03 Board
+            </p>
+            <BoardSample />
+          </>
+        ) : (
+          <Tiles list={list} />
+        )}
+      </div>
     </div>
   )
 }
