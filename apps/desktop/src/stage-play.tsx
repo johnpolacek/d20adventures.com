@@ -104,6 +104,7 @@ import { traceLine } from "./dev-trace"
 import { characterInfo } from "./character-info"
 import { describeStageError, isStageErrorBlocking, shouldShowDialoguePlate, shouldShowStoryBackdrop } from "./stage-error"
 import type { FigureArt } from "./figures"
+import { leavesAt } from "./leaving"
 import { metIn, openingParagraph, storyMoments } from "./moments"
 import {
   heldRollOf,
@@ -1350,8 +1351,8 @@ export function StagePlay(props: {
     if (quarrel && !watchHere) for (const id of clanWatch) out.set(id, "absent")
     return out
   }, [stage, save, turn, shown, speechScene, mansion, sceneId, cellar, staffHere, quarrel, watchHere, hall, risen])
-  // Someone who goes while the turn is being told leaves at the paragraph that came with the news: the first new one
-  // that names them. Anyone already gone when the turn was opened is simply not there.
+  // Someone who goes while the turn is being told leaves at the paragraph that came with the news. Anyone already gone
+  // when the turn was opened is simply not there.
   const [leftAt, setLeftAt] = useState<Record<string, number>>({})
   const leaving = useRef<{ turn?: string; paragraphs: number; out: Set<string> }>({ paragraphs: 0, out: new Set() })
   // The turn, and the scene it is told on: the end of the last round on the old one, then its own.
@@ -1367,15 +1368,13 @@ export function StagePlay(props: {
     setLeftAt((was) => {
       if (sameTurn && !fresh.length) return was
       const next = sameTurn ? { ...was } : {}
-      // The first new paragraph with a beat by them or aimed at them.
-      const involves = (id: string) => (b: StoryBeat) => (b.kind === "action" ? [b.actor, b.target] : b.kind === "line" ? [b.speaker, b.to] : []).some((who) => castOf(who) === id)
       for (const id of fresh) {
-        const named = paragraphs.findIndex((p, i) => i >= old.paragraphs && p.beats.some(involves(id)))
-        next[id] = named >= 0 ? named : Math.min(old.paragraphs, Math.max(0, text.length - 1))
+        const at = leavesAt(paragraphs, old.paragraphs, (who) => castOf(who) === id)
+        next[id] = at >= 0 ? at : Math.min(old.paragraphs, Math.max(0, text.length - 1))
       }
       for (const id of closingOut) {
-        const named = paragraphs.findIndex((p, i) => i < closing && p.beats.some(involves(id)))
-        if (named >= 0) next[id] = named
+        const at = leavesAt(paragraphs.slice(0, closing), 0, (who) => castOf(who) === id)
+        if (at >= 0) next[id] = at
       }
       return next
     })
@@ -2535,7 +2534,7 @@ export function StagePlay(props: {
   // The action card only switches between heroes with seats.
   const party = members.filter((c) => c.type === "pc")
   // A hero the player plays down to a quarter of their hit points, or down, reddens the picture's edges.
-  const danger = (turn?.characters ?? []).some((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && !isDead(c) && (isDown(c) || (c.healthPercent ?? 100) <= 25))
+  const danger = toldCharacters.some((c) => c.type === "pc" && c.controlledBy !== "ai" && props.controls(c) && !isDead(c) && (isDown(c) || (c.healthPercent ?? 100) <= 25))
   // Heroes the AI plays take their turns like NPCs, through Continue.
   const aiActor = actor?.type === "pc" && actor.controlledBy === "ai"
   const cardActor = aiActor || !actor || past || !props.controls(actor) ? null : (party.find((c) => c.id === actor.id) ?? null)

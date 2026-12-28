@@ -1,7 +1,7 @@
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { loadAdventurePlanFromStorage } from "@/lib/adventure-plan-storage"
 import type { AdventurePlan } from "@/types/adventure-plan"
-import { getLocalWikiAdventuresForSetting, isLocalWikiAdventure, loadLocalWikiAdventureRuntime, loadWikiAdventureRuntime } from "./local-runtime"
+import { getLocalWikiAdventuresForSetting, isPlayableLocalWikiAdventure, loadLocalWikiAdventureRuntime, loadPlayableWikiAdventureRuntime } from "./local-runtime"
 
 /**
  * Adapts compiled wiki runtime artifacts into the legacy `AdventurePlan` shape the public
@@ -17,9 +17,9 @@ export function loadLocalWikiAdventurePlanView(settingId: string, planId: string
   return buildAdventurePlanViewFromArtifacts(loadLocalWikiAdventureRuntime(settingId, planId).artifacts)
 }
 
-/** S3-aware (published source preferred, repo-local fallback) — matches the create/start paths. */
+/** S3-aware (published source preferred, repo-local fallback) — matches the create/start paths, the combat demo's too. */
 export async function loadWikiAdventurePlanView(settingId: string, planId: string): Promise<AdventurePlan> {
-  const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
+  const { artifacts } = await loadPlayableWikiAdventureRuntime(settingId, planId)
   return buildAdventurePlanViewFromArtifacts(artifacts)
 }
 
@@ -43,7 +43,7 @@ export async function loadWikiAdventurePlanViewsForSetting(settingId: string): P
  * stubbed or absent legacy plan can never 500 the play flow.
  */
 export async function loadAdventurePlanForRuntime(settingId: string, planId: string): Promise<AdventurePlan> {
-  if (isLocalWikiAdventure(settingId, planId)) {
+  if (isPlayableLocalWikiAdventure(settingId, planId)) {
     return loadWikiAdventurePlanView(settingId, planId)
   }
   return loadAdventurePlanFromStorage(settingId, planId)

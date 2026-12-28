@@ -12,6 +12,7 @@ Standing plan for video trailers, short clips, community posts, and promotional 
 
 1. **Big Vision Reveal Trailer** ([vision-trailer.md](./vision-trailer.md)) — 85s 16:9 flagship master + 30s 9:16 vertical cut covering *Last Stand in the Forgotten Temple*, Tactics Lens, live 5E combat & d20, WebXR VR Tabletop → Life Size, Owlbear no-dialogue-trees contrast, *Realm of Myr*, *Gates & City of Kordavos*, multiplayer hosting, Asset Library, and plain-markdown adventures.
 2. **The Midnight Summons — Solo Demo Trailer** ([midnight-summons-video.md](./midnight-summons-video.md)) — Focused 2-minute playthrough trailer for the free browser solo demo (*Fight / Sneak / Talk* against the Owlbear).
+3. **Demo Gameplay Video** ([demo-video.md](./demo-video.md)) — Its replacement, about 2 minutes, with both browser demos on the current look. Shot list ready, waiting on the figure work.
 
 ---
 

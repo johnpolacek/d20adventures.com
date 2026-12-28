@@ -4,6 +4,8 @@ Published December 22, 2026. [Can You Bribe an Owlbear With Rations?](https://yo
 
 The [gameplay post](../content/updates/gameplay-12-22-2026.md) supplies the homepage video. The demo page and sitemap use the same YouTube ID from [the gameplay video settings](../lib/gameplay-video.ts).
 
+Its replacement, with both browser demos on the current look, is planned in [demo-video.md](demo-video.md).
+
 ## Original plan
 
 **Working title**

@@ -8,6 +8,8 @@ import { askGM } from "../packages/gm-core/src/services/ask-gm"
 import { composeSystemPrompt } from "../lib/ai/style"
 import { runSiteContinue, trackServerLlmErrors } from "../lib/gm-server/site-continue"
 import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
+import { COMBAT_DEMO_PLAN_ID, COMBAT_DEMO_SETTING_ID } from "../lib/wiki-adventures/local-runtime"
+import { loadAdventurePlanForRuntime } from "../lib/wiki-adventures/plan-view"
 
 // Execute the actual server adapters with only transport/auth/time stubbed.
 // No Clerk session, model API, or live token ledger is touched by these checks.
@@ -449,7 +451,12 @@ async function main() {
     assert.equal(npcCalls, 1)
   }
 
-  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget, sponsors, decider and site-continue passed.")
+  // Every attack reads the adventure's plan. The combat demo is off the public lists, so it was looked for in storage and
+  // each blow was refused.
+  const battle = await loadAdventurePlanForRuntime(COMBAT_DEMO_SETTING_ID, COMBAT_DEMO_PLAN_ID)
+  assert.ok(JSON.stringify(battle.sections).includes("forge-span-skirmish"), "the combat demo's own plan loads for a hero's turn")
+
+  console.log("GM server: style, sanitation, successful charges, retry delays, cleaned JSON, non-retried billing errors, the daily budget, sponsors, decider, site-continue and the combat demo's plan passed.")
 }
 main().catch((error) => {
   console.error(error)
