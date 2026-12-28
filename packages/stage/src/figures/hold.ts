@@ -48,6 +48,10 @@ const CORDS = 0.3
 const DRAG = 1.6
 const FALL = new THREE.Vector3(0, -9.8, 0)
 const FINGER = 0.009
+// Half of how thick a staff is where a hand has it (props.ts GRIP).
+const POLE = 0.0155
+// How much further the last joint of a finger bends than lies flat along a pole, so its pad is pressed on it, in degrees.
+const PAD = 18
 
 const plain = (name: string) => name.replace(/^mixamorig:?/i, "")
 function skeleton(root: THREE.Object3D) {
@@ -200,6 +204,84 @@ function grip(h: Hand, turns: Map<string, [number, number, number]>) {
     const degrees = j.thumb ? THUMB[j.step - 1] : (turns.get(j.finger)?.[j.step - 1] ?? GRIP[j.step - 1])
     j.bone.quaternion.copy(j.rest).multiply(turn.setFromAxisAngle(j.about, THREE.MathUtils.degToRad(degrees)))
   }
+}
+
+// Half of how thick a thumb is, and how far its tip is past its last joint, in metres.
+const [THUMB_ROUND, THUMB_TIP] = [0.0095, 0.024]
+
+// How a thumb goes round a pole held across the palm: down the far side from the fingers, its pad laid on the front of
+// the pole beside the first finger's tip. Found by trying: each joint is turned a little either way for as long as that
+// brings the thumb nearer to lying on the pole. Turns from rest, joint by joint, in each joint's own space.
+function thumbRound(h: Hand, seat: THREE.Vector3, thick: number) {
+  const chain = h.joints.filter((j) => j.thumb)
+  const base = chain[0]?.bone.parent
+  if (chain.length < 3 || !base) return new Map<THREE.Object3D, THREE.Quaternion>()
+  const index = h.fingers.get("Index")?.knuckle ?? h.knuckle
+  const from = { at: base.getWorldPosition(new THREE.Vector3()), turn: base.getWorldQuaternion(new THREE.Quaternion()), scale: base.getWorldScale(new THREE.Vector3()).x }
+  const own = chain.map(({ bone, about }) => {
+    // Its own length, the line it closes about, and the line square to both, by which the root of a thumb also swings.
+    const next = chain[chain.findIndex((j) => j.bone === bone) + 1]?.bone.position.clone().normalize() ?? bone.position.clone().normalize()
+    return { along: next, about, aside: new THREE.Vector3().crossVectors(next, about).normalize() }
+  })
+  // The root closes, swings and rolls. The two joints after it only close.
+  const limits = [[-20, 60], [-45, 45], [-35, 35], [0, 55], [0, 65]]
+  const turns = (v: number[]) => {
+    const about = (axis: THREE.Vector3, degrees: number) => new THREE.Quaternion().setFromAxisAngle(axis, THREE.MathUtils.degToRad(degrees))
+    return [about(own[0].aside, v[1]).multiply(about(own[0].about, v[0])).multiply(about(own[0].along, v[2])), about(own[1].about, v[3]), about(own[2].about, v[4])]
+  }
+  const cost = (v: number[]) => {
+    const at = from.at.clone()
+    const turn = from.turn.clone()
+    const joints: THREE.Vector3[] = []
+    turns(v).forEach((q, i) => {
+      at.addScaledVector(chain[i].bone.position.clone().applyQuaternion(turn), from.scale)
+      joints.push(at.clone())
+      turn.multiply(chain[i].rest).multiply(q)
+    })
+    const tip = at.clone().addScaledVector(own[2].along.clone().applyQuaternion(turn), THUMB_TIP)
+    const off = (p: THREE.Vector3) => {
+      const d = p.clone().sub(seat)
+      return { up: d.dot(h.across), round: Math.hypot(d.dot(h.along), d.dot(h.palm)), angle: Math.atan2(-d.dot(h.along), d.dot(h.palm)) }
+    }
+    const clear = thick + THUMB_ROUND
+    let sum = 0
+    for (const [p, share] of [[joints[2], 1], [joints[2].clone().lerp(tip, 0.5), 1.5], [tip, 2]] as const) sum += share * ((off(p).round - clear) * 1000) ** 2
+    // Bone may not lie in the pole anywhere, though the root need not touch it.
+    sum += 3 * Math.max(0, (clear - off(joints[1].clone().lerp(joints[2], 0.5)).round) * 1000) ** 2
+    const end = off(tip)
+    sum += 0.35 * ((end.up - index.clone().sub(seat).dot(h.across) - 0.018) * 1000) ** 2
+    sum += 60 * (end.angle - 0.1) ** 2
+    return sum + v.reduce((n, a, i) => n + (i === 2 ? 0.004 : 0.002) * a * a, 0)
+  }
+  const v = [20, 0, 0, 20, 20]
+  let best = cost(v)
+  for (let step = 16; step > 0.4; step /= 2) {
+    for (let better = true, tries = 0; better && tries < 40; tries++) {
+      better = false
+      for (let i = 0; i < v.length; i++) {
+        for (const way of [step, -step]) {
+          const was = v[i]
+          v[i] = Math.max(limits[i][0], Math.min(limits[i][1], was + way))
+          const now = cost(v)
+          if (now < best - 1e-6) [best, better] = [now, true]
+          else v[i] = was
+        }
+      }
+    }
+  }
+  return new Map(turns(v).map((q, i) => [chain[i].bone, q]))
+}
+
+// A hand laid round a pole, fingers one way and thumb the other, by a share of the way there from rest.
+function clasp(h: Hand, seat: THREE.Vector3, thick: number) {
+  const fingers = round(h, seat, thick)
+  const thumb = thumbRound(h, seat, thick)
+  const closed = h.joints.map((j) => {
+    const bend = (j.thumb ? THUMB : (fingers.get(j.finger) ?? GRIP))[j.step - 1] + (!j.thumb && j.step === 3 ? PAD : 0)
+    const turn = thumb.get(j.bone) ?? new THREE.Quaternion().setFromAxisAngle(j.about, THREE.MathUtils.degToRad(bend))
+    return j.rest.clone().multiply(turn)
+  })
+  return (share: number) => h.joints.forEach((j, i) => j.bone.quaternion.copy(j.rest).slerp(closed[i], share))
 }
 
 // What a hand keeps ready as its bearer walks: a weapon, or the clip whose weapon it is, when the sheet names none.
@@ -737,7 +819,9 @@ export function carry(root: THREE.Object3D, ground: number) {
   const [fingers, thumbward] = runs ? [h.along.clone().addScaledVector(runs, -h.along.dot(runs)).normalize(), runs] : [h.along, h.across]
   const [alongHand, acrossHand] = [fingers.clone().applyQuaternion(own.clone().invert()).applyQuaternion(atRest), thumbward.clone().applyQuaternion(own.clone().invert()).applyQuaternion(atRest)]
   const modelled = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(alongHand, acrossHand, alongHand.clone().cross(acrossHand)))
-  const seat = wrist.worldToLocal(way ? root.localToWorld(way.at.clone()) : h.knuckle.clone().addScaledVector(h.along, -0.012).addScaledVector(h.palm, 0.03))
+  const seated = way ? root.localToWorld(way.at.clone()) : h.knuckle.clone().addScaledVector(h.along, -0.012).addScaledVector(h.palm, 0.03)
+  const hold = way ? null : clasp(h, seated, POLE)
+  const seat = wrist.worldToLocal(seated.clone())
   const alongFore = wrist.position.clone().normalize()
   const upperRest = upper.quaternion.clone()
   const prop = staff(held.length, way ? -1 : local(upper).y + reach.y - ground, way ? way.wide * 0.97 : 0, held.what)
@@ -821,7 +905,8 @@ export function carry(root: THREE.Object3D, ground: number) {
     }
     half?.quaternion.copy(upperRest).slerp(upper.quaternion, 0.5)
     rolled?.quaternion.slerp(flat, weight)
-    close(h, GRIP, way ? 0 : weight)
+    if (hold) hold(weight)
+    else close(h, GRIP, 0)
     upper.parent?.updateWorldMatrix(false, true)
     follow(weight, stride, carried)
   }
@@ -858,7 +943,7 @@ export function carry(root: THREE.Object3D, ground: number) {
         if (!(m instanceof THREE.Mesh)) return
         const made = m.material as THREE.MeshStandardMaterial
         m.geometry.dispose()
-        for (const x of [made.map, made.bumpMap]) x?.dispose()
+        for (const x of [made.map, made.bumpMap, made.normalMap, made.roughnessMap]) x?.dispose()
         made.dispose()
       })
     },

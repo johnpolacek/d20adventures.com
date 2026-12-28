@@ -45,7 +45,8 @@ export class Face {
   private head: THREE.Vector3
   private lids: THREE.Object3D[]
 
-  constructor(root: THREE.Object3D, id: string, readonly fit: FaceFit) {
+  // `whites` is how far painted eye whites are brought from skin colour to white (finish.ts).
+  constructor(root: THREE.Object3D, id: string, readonly fit: FaceFit, private whites?: { value: number }) {
     this.seed = hashSeed(id)
     this.head = (root.getObjectByName("Head") ?? root.getObjectByName("mixamorigHead") ?? root).getWorldPosition(new THREE.Vector3())
     this.lids = ["LidLower", "LidForward", "LidRecede"].flatMap(name => root.getObjectByName(name) ?? [])
@@ -188,7 +189,8 @@ export class Face {
     const eye = mat.name === "eye"
     const painted = !this.lids.length
     const morphed = mesh === this.card
-    mat.customProgramCacheKey = () => key + "/face/" + eye + "/" + painted + "/" + morphed
+    const whites = painted && !eye ? this.whites : undefined
+    mat.customProgramCacheKey = () => key + "/face/" + eye + "/" + painted + "/" + morphed + (whites ? "/whites" : "")
     mat.onBeforeCompile = (s, renderer) => {
       old(s, renderer)
       const [cx, y, sep, w, h] = this.fit.eyes
@@ -197,6 +199,7 @@ export class Face {
         lip: { value: new THREE.Vector3(...this.fit.mouth) },
         eyes: { value: new THREE.Vector4(cx, y, sep / 2, w) }, eyeHeight: { value: h },
       })
+      if (whites) s.uniforms.eyeWhites = whites
       const common = `
         varying vec2 vFace;
         uniform vec4 facePose, eyes;
@@ -230,7 +233,7 @@ export class Face {
           vFace += (morphMM * (transformed - position)).xy;
         `)
       }
-      s.fragmentShader = common + s.fragmentShader.replace("#include <map_fragment>", `
+      s.fragmentShader = common + (whites ? "uniform float eyeWhites;\n" : "") + s.fragmentShader.replace("#include <map_fragment>", `
         #include <map_fragment>
         #ifdef USE_MAP
         vec2 ep = eyeOffset(vFace);
@@ -252,6 +255,15 @@ export class Face {
           ` : ""}
           diffuseColor.rgb = textureGrad(map, vMapUv + uvPerMM * shift, dx, dy).rgb * diffuse;
           ${painted ? "diffuseColor.rgb *= 1.0 - lid * 0.52 * (1.0-smoothstep(0.0,0.22,abs(unitEye.y-edge)));" : ""}
+          ${whites ? `
+          // The whites are the light paint between the lids with the least red in it: skin is redder, lash and iris darker.
+          // They are lifted and made neutral, less under the upper lid, which shades them.
+          float almond = 1.0 - smoothstep(0.95, 1.3, length(unitEye * vec2(0.92, unitEye.y > 0.0 ? 1.15 : 0.98)));
+          float redless = smoothstep(0.38, 0.54, diffuseColor.b / max(diffuseColor.r, 0.001));
+          float tone = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+          float white = almond * redless * smoothstep(0.09, 0.2, tone) * (1.0 - cover) * eyeWhites;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 1.0, 0.99) * min(tone * mix(2.0, 1.5, smoothstep(0.1, 0.8, unitEye.y)), 0.52), white);
+          ` : ""}
           ` : ""}
         }
         ${eye ? "" : `

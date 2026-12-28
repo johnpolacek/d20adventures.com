@@ -6,8 +6,8 @@ import { LOOKS } from "./looks"
 import { earlierLook } from "./looks-earlier"
 import { playedSet } from "./play"
 
-test("the heroes' three places still build as they stood on December 27, with plain figures", async () => {
-  for (const place of ["kordavos-south-gate", "mordava-river-pier", "valkarr-forest-trail"]) {
+test("the Gates and the pier still build as they stood on December 27, with plain figures", async () => {
+  for (const place of ["kordavos-south-gate", "mordava-river-pier"]) {
     const key = `realm-of-myr/${place}`
     const before = earlierLook(key, "2026-12-27")
     assert.ok(before?.plainFigures, key)

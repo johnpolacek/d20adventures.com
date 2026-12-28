@@ -37,3 +37,9 @@ test("strands keep their width whatever units the figure was modelled in", () =>
   sizeFinish(uniforms, finish, 0.01)
   assert.equal(uniforms.hair.uHairStrandFreq.value, 5)
 })
+
+test("Lyra alone tries whiter eyes, and Thalbern is left as he was painted", () => {
+  assert.equal(createFinishUniforms(finishOf("/asset-library/characters/lyra-scholar")).eyes?.value, 1)
+  assert.equal(createFinishUniforms(finishOf("/asset-library/characters/garlan-hi3d")).eyes, undefined)
+  assert.equal(finishOf("/asset-library/characters/thalbern-hand-sculpt/lod0.glb"), undefined)
+})

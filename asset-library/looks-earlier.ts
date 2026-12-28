@@ -1082,12 +1082,10 @@ const BEFORE_DEC_28: Record<string, Look> = {
     },
   },
   [PIER]: { ...LOOKS[PIER], ...BERTH_BEFORE, plainFigures: true, close: undefined, rim: undefined },
-  [WOODS]: { ...LOOKS[WOODS], plainFigures: true, rim: { owlbear: 0.32 } },
 }
 const NOTES_DEC_28: Record<string, string> = {
   [GATES]: "A lower sun with shadows, a hewn barrier and the captain's desk, gritty earth, and Garlan's armor, cloth and hair",
   [PIER]: "Warmer, deeper cut planks in the cabin, no blue line round the cast, and Lyra's coat and loose hair",
-  [WOODS]: "Less blue edge light on Thalbern, and his leather, cloth and hair",
 }
 
 // Newest first, by set.

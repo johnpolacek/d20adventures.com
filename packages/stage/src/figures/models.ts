@@ -501,7 +501,9 @@ export class Models {
     // Measured on the figure as it was modelled, before anything poses it.
     const rig = rigFor(root)
     const humanoid = cast.voice === undefined && rig.complete && given.moves?.melee !== "Claw"
-    const face = given.face ? new Face(root, cast.id, given.face) : undefined
+    const finish = given.plain ? undefined : finishOf(given.model)
+    const finishing = createFinishUniforms(finish)
+    const face = given.face ? new Face(root, cast.id, given.face, finishing.eyes) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
@@ -609,8 +611,6 @@ export class Models {
     const meshes: THREE.Mesh[] = []
     const conditions = new FigureConditions(cast, this.plumes)
     const rim = spec.rim ? new THREE.Color(spec.rim.color).multiplyScalar(spec.rim.strength) : undefined
-    const finish = spec.plain ? undefined : finishOf(spec.model)
-    const finishing = createFinishUniforms(finish)
     const skins = distant ? bindDistanceSkin(root, distant) : null
     if (distant && !skins) this.disposeScene(distant)
     const materials = new Map<string, Mat>()

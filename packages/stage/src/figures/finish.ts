@@ -12,6 +12,9 @@ export interface FigureFinish {
   hair?: Strands
   // Loose hairs grown over the sculpted ones (strands.ts).
   growth?: Growth
+  // How far the painted whites of its eyes are brought from skin colour to white, 0 to 1. The face needs its landmarks
+  // (face.ts), so it does not show on the hero pedestal, which has none.
+  eyes?: number
 }
 
 // Metal cut by its own painting. A generated figure has no relief map, so its mail, rivets and engraving are flat paint.
@@ -44,17 +47,11 @@ const FINISHES: Record<string, FigureFinish> = {
     hair: { width: 2, strength: 0.35 },
     growth: { color: "#573e2b", laid: 1700, loose: 160, length: 0.09, width: 0.0007, lift: 0.007, hang: 0.003 },
   },
-  "thalbern-hand-sculpt": {
-    weave: { color: "#4f5340", thread: 4, strength: 1 },
-    metal: { relief: 0.35, contrast: 0.6 },
-    leather: { color: "#54392d", relief: 0.5, contrast: 1 },
-    hair: { width: 2, strength: 0.8 },
-    growth: { color: "#201e1f", laid: 2600, loose: 220, length: 0.12, width: 0.0007, lift: 0.01, hang: 0.004 },
-  },
   "lyra-scholar": {
     weave: { color: "#2b2942", thread: 4, strength: 1 },
     hair: { width: 2, strength: 0.8 },
     growth: { color: "#483425", laid: 2600, loose: 260, length: 0.17, width: 0.0007, lift: 0.009, hang: 0.022 },
+    eyes: 1,
   },
 }
 
@@ -71,6 +68,8 @@ export interface FinishUniforms {
   metal?: { uMetalRelief: { value: number }; uMetalContrast: { value: number } }
   leather?: { uLeatherHue: { value: THREE.Vector3 }; uLeatherRelief: { value: number }; uLeatherContrast: { value: number } }
   hair: HairUniforms
+  // Drawn by the face (face.ts), which knows where the eyes are.
+  eyes?: { value: number }
 }
 
 export function createFinishUniforms(finish: FigureFinish | undefined): FinishUniforms {
@@ -78,6 +77,7 @@ export function createFinishUniforms(finish: FigureFinish | undefined): FinishUn
     ...(finish?.weave ? { weave: createWeaveUniforms(finish.weave) } : {}),
     ...(finish?.metal ? { metal: { uMetalRelief: { value: finish.metal.relief }, uMetalContrast: { value: finish.metal.contrast } } } : {}),
     ...(finish?.leather ? { leather: createLeather(finish.leather) } : {}),
+    ...(finish?.eyes ? { eyes: { value: finish.eyes } } : {}),
     // Strands break the shine up, so it is narrower and the hollows between locks are deeper.
     hair: createHairUniforms(finish?.hair ? { strands: finish.hair.strength, specSharpness: 90, cavityAO: 0.9, fiberDetail: 1 } : {}),
   }
@@ -207,7 +207,7 @@ export function applyFinish(root: THREE.Object3D, path: string, height: number):
     mat.customProgramCacheKey = () => "strands"
     return mat
   })
-  const parts = [uniforms.weave?.uWeaveStrength, uniforms.metal?.uMetalRelief, uniforms.metal?.uMetalContrast, uniforms.leather?.uLeatherRelief, uniforms.leather?.uLeatherContrast, uniforms.hair.uHairEnable].filter((u) => !!u)
+  const parts = [uniforms.weave?.uWeaveStrength, uniforms.metal?.uMetalRelief, uniforms.metal?.uMetalContrast, uniforms.leather?.uLeatherRelief, uniforms.leather?.uLeatherContrast, uniforms.hair.uHairEnable, uniforms.eyes].filter((u) => !!u)
   const full = parts.map((u) => u.value)
   return {
     ...uniforms,

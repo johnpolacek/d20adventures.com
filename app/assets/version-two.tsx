@@ -458,7 +458,7 @@ export function VersionTwo() {
         </div>
         <p className="pl-note">A crowd far off is flat pictures, since a phone cannot draw hundreds of models. In Kordavos as many as the nearest 60 are 3D. Seen from a few steps off, each is a single piece, with their clothes, hands and mug sharing one picture, so a busy square stays quick to draw. Each flat one is a picture of a figure who can stand there in 3D too, so nobody changes as you walk up.</p>
         <p className="pl-note">We made Thalbern both ways and compared them. The paid one, with his hands sculpted again, stayed in the game.</p>
-        <p className="pl-note">Some of the people you stand close to get one more step, which costs nothing. As they are drawn, a small program adds threads to their cloth, edges to their armor and worn leather, and thousands of loose hairs combed along the sculpted ones. Garlan, Lyra and Thalbern have it so far.</p>
+        <p className="pl-note">Some of the people you stand close to get one more step, which costs nothing. As they are drawn, a small program adds threads to their cloth, edges to their armor, and thousands of loose hairs combed along the sculpted ones. Garlan and Lyra have it so far.</p>
       </div>
 
       <div className="pl-col">

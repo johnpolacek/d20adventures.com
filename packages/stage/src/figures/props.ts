@@ -11,6 +11,7 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { type Palm, relaxHands } from "./clips"
+import { hewnPole, turned, woodMaps } from "./staff-wood"
 
 const Y = new THREE.Vector3(0, 1, 0)
 const RADIUS = 0.019
@@ -19,28 +20,23 @@ const GRIP = 0.0155
 
 // Lyra's little brass armillary. The two circles cross at an angle so the
 // ornament still has a silhouette when the camera sees it from the side.
-function scholarStaff(group: THREE.Group, wood: THREE.MeshStandardMaterial, length: number, radius: number) {
+function scholarStaff(group: THREE.Group, length: number, radius: number) {
   const orbit = 0.059
   const center = length - orbit - 0.006
   const neck = center - orbit
   staffFocus(group, center)
-  const pole = new THREE.CylinderGeometry(radius, radius, neck, 16, 1, true).translate(0, neck / 2, 0)
-  const uv = pole.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
-  wood.color.setRGB(2.2, 1.65, 1.2)
-  wood.bumpScale = 0.3
-  group.add(new THREE.Mesh(pole, wood))
+  group.add(new THREE.Mesh(hewnPole(radius, neck), new THREE.MeshStandardMaterial({ ...woodMaps(), roughness: 1, metalness: 0 })))
 
   const brass: THREE.BufferGeometry[] = [
-    new THREE.TorusGeometry(orbit, 0.0055, 8, 40).translate(0, center, 0),
-    new THREE.TorusGeometry(0.055, 0.003, 6, 36).rotateX(1.24).rotateZ(0.45).translate(0, center, 0),
-    new THREE.CylinderGeometry(0.002, 0.002, orbit * 2, 6).translate(0, center, 0),
-    new THREE.CylinderGeometry(0.005, 0.015, 0.011, 10).translate(0, center + 0.028, 0),
-    new THREE.CylinderGeometry(0.015, 0.005, 0.011, 10).translate(0, center - 0.028, 0),
+    new THREE.TorusGeometry(orbit, 0.0055, 14, 96).translate(0, center, 0),
+    new THREE.TorusGeometry(0.055, 0.003, 10, 84).rotateX(1.24).rotateZ(0.45).translate(0, center, 0),
+    new THREE.CylinderGeometry(0.002, 0.002, orbit * 2, 12).translate(0, center, 0),
+    new THREE.CylinderGeometry(0.005, 0.015, 0.011, 28).translate(0, center + 0.028, 0),
+    new THREE.CylinderGeometry(0.015, 0.005, 0.011, 28).translate(0, center - 0.028, 0),
   ]
   // Turned collars, with a narrow lip to catch light at either edge.
   function collar(y: number, profile: [number, number][]) {
-    brass.push(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(radius * r, y + h)), 16))
+    brass.push(new THREE.LatheGeometry(turned(profile.map(([r, h]) => new THREE.Vector2(radius * r, y + h))), 40))
   }
   collar(neck, [[0.98, -0.06], [1.34, -0.057], [1.34, -0.05], [1.12, -0.046],
     [1.12, -0.03], [1.57, -0.014], [1.65, -0.006], [1.58, 0], [0, 0.007]])
@@ -84,6 +80,10 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
   const TUBE = wide ? wide * 0.6 : RADIUS
   const group = new THREE.Group()
   group.name = "prop:staff"
+  if (what === "quarterstaff") {
+    scholarStaff(group, length, wide || GRIP)
+    return group
+  }
   const eye = 0.26
   const shaft = length - eye
   const TURNS = 3.5
@@ -153,10 +153,6 @@ export function staff(length: number, held = -1, wide = 0, what: "staff" | "quar
     return map
   }
   const wood = new THREE.MeshStandardMaterial({ map: bark(true), bumpMap: bark(false), bumpScale: 1.6, roughness: 0.9, metalness: 0 })
-  if (what === "quarterstaff") {
-    scholarStaff(group, wood, length, wide || GRIP)
-    return group
-  }
   group.add(new THREE.Mesh(stem(0, 1), wood), new THREE.Mesh(stem(Math.PI, -1), wood))
   staffFocus(group, shaft + 0.13)
   const knot = new THREE.Mesh(new THREE.SphereGeometry(TUBE * 1.35, 12, 8), wood)
@@ -391,7 +387,7 @@ export function holdProps(root: THREE.Object3D, ground = 0) {
         if (!(m instanceof THREE.Mesh)) return
         const made = m.material as THREE.MeshStandardMaterial
         m.geometry.dispose()
-        for (const x of [made.map, made.bumpMap]) x?.dispose()
+        for (const x of [made.map, made.bumpMap, made.normalMap, made.roughnessMap]) x?.dispose()
         made.dispose()
       })
     },
