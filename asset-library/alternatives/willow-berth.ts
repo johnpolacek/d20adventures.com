@@ -200,6 +200,8 @@ const lantern = { at: [2.44, 1.55, 4.86] as [number, number, number], color: WAR
 export const BERTH_LOOKS: Record<string, Look> = {
   "realm-of-myr/mordava-river-pier": {
     ...shared,
+    // The river's blue edge is for whoever stands in the mist. In the lamplit cabin it drew a line round Lyra, Reinhard and Silas.
+    rim: { lyra: 0.22, "npcs-1749163978757": 0.22, "npcs-1749181492795": 0.3 },
     atmosphere: { ...shared.atmosphere, lights: [
       lantern,
       // The cabin, seen from outside. It hangs well below its lantern: inside it, the casing burned white and flashed.
@@ -211,7 +213,7 @@ export const BERTH_LOOKS: Record<string, Look> = {
     // One iron lamp on the beam over the crate. The dawn comes in cold at the door.
     roomLights: [interiorLighting({
       fixtures: [{ kind: "overhead", at: [5.2, 2.3, -1.3], target: [5.2, 0, -1.25], color: "#ffd9a8", intensity: 52, distance: 7, angle: 80 }],
-      lights: [{ at: [5.2, 2.05, -1.3], color: WARM, intensity: 5.5, distance: 5.5 }, { at: [5.2, 1.9, 2.4], color: "#ffcf9a", intensity: 7, distance: 5 }, { at: [5.2, 1.75, -3.1], color: "#ffe0bd", intensity: 7, distance: 3.4 },
+      lights: [{ at: [5.2, 2.05, -1.3], color: WARM, intensity: 5.5, distance: 5.5 }, { at: [5.2, 2.6, 2], color: "#ffcf9a", intensity: 5.5, distance: 5 }, { at: [5.2, 1.75, -3.1], color: "#ffe0bd", intensity: 7, distance: 3.4 },
         // Whoever watches the cabin from the thicket, in the blue of the mist.
         { at: [-1.4, 2.4, -4.9], color: "#8fc4dc", intensity: 9, distance: 5 }],
       bounce: 0.6,

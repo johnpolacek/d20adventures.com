@@ -49,12 +49,23 @@ function scholarStaff(group: THREE.Group, wood: THREE.MeshStandardMaterial, leng
     collar(y, [[0.98, -0.005], [1.16, -0.003], [1.16, 0.003], [0.98, 0.005]])
   }
   const metal = new THREE.MeshStandardMaterial({ color: "#dca85c", metalness: 0.68, roughness: 0.34 })
-  group.add(new THREE.Mesh(mergeGeometries(brass), metal))
+  // The rings and the jewel's caps come first in `brass`. They take the jewel's light, which no lamp is spent on.
+  const near = metal.clone()
+  near.emissive.set("#16406e")
+  near.emissiveIntensity = 0.16
+  group.add(new THREE.Mesh(mergeGeometries(brass.slice(0, 5)), near), new THREE.Mesh(mergeGeometries(brass.slice(5)), metal))
   for (const part of brass) part.dispose()
 
+  // Each facet glows a little differently, so the stone reads as cut and lit from within. A figure's materials are all
+  // standard ones (models.ts), so the shades are texels of a small emissive map, one texel to a facet.
   const jewel = new THREE.IcosahedronGeometry(0.024).scale(1, 1.36, 1).translate(0, center, 0)
-  const lapis = new THREE.MeshStandardMaterial({ color: "#19488c", emissive: "#071c45", roughness: 0.16, metalness: 0.36 })
-  group.add(new THREE.Mesh(jewel, lapis))
+  const shades = [0.42, 1, 0.6, 0.78]
+  const facets = new THREE.DataTexture(new Uint8Array(shades.flatMap((k) => [255 * k * k, 255 * k, 255 * k, 255])), shades.length, 1)
+  facets.needsUpdate = true
+  const face = jewel.attributes.uv
+  for (let i = 0; i < face.count; i++) face.setXY(i, ((Math.floor(i / 3) % shades.length) + 0.5) / shades.length, 0.5)
+  const stone = new THREE.MeshStandardMaterial({ color: "#19488c", emissive: "#3c96ff", emissiveIntensity: 1.35, emissiveMap: facets, roughness: 0.16, metalness: 0.36 })
+  group.add(new THREE.Mesh(jewel, stone))
 }
 
 // Socket shared by the scholar's jewel and the eye between the druid's branches.
