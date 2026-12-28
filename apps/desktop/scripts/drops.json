@@ -14,5 +14,11 @@
     "party": ["branka", "lyra", "thalbern", "poppen"],
     "level": 3,
     "story": "The heroes have fought side by side before and know each other's names. They found this temple under the ground, and the Covenant found them in it. The way out is watched, so they turned to make their stand here."
+  },
+  "sunken-ring-skirmish": {
+    "encounter": "sunken-ring-skirmish",
+    "party": ["branka", "lyra", "thalbern", "poppen"],
+    "level": 3,
+    "story": "The heroes have fought side by side before and know each other's names. They were drawn into an ancient sunken stone fighting ring at twilight, and the iron gate slammed shut behind their ambushers."
   }
 }

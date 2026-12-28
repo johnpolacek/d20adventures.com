@@ -15,5 +15,22 @@
     "where": "The same temple, quiet now. The marble oaks stand in two rows under the painted stars, and the silver runes glow softly round the empty altar. The heroes stand in the nave before it.",
     "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
     "spare": [[ -0.9, -9.2 ], [ 0.9, -9.2 ]]
+  },
+  "sunken-ring-skirmish": {
+    "set": "realm-of-myr/sunken-ring",
+    "staging": "sunken-ring-skirmish",
+    "location": "The Sunken Ring",
+    "where": "An ancient sunken stone fighting ring open to the twilight sky, ringed by tiered stone steps, six iron fire-braziers and a barred iron gate to the north. Four weathered granite pillars stand inside the ring, wide enough to take cover behind, around a bronze-trimmed stone medallion in the center. The heroes hold the southern half of the ring. Two ancient undead march forward from the north, a hooded assassin slips along the northeastern pillar, and two robed cultists stand back before the iron gate.",
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
+    "spare": [[ 0, 6.2 ], [ -2.2, 6.4 ]],
+    "score": "owlbear"
+  },
+  "sunken-ring-held": {
+    "set": "realm-of-myr/sunken-ring",
+    "staging": "sunken-ring-held",
+    "location": "The Sunken Ring",
+    "where": "The same sunken fighting ring, quiet now under the moon. Embers drift from the six iron braziers across the worn flagstones, and the heroes stand together at the center medallion.",
+    "party": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
+    "spare": [[ -1.6, 2.2 ], [ 1.6, 2.2 ]]
   }
 }

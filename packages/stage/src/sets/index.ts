@@ -42,6 +42,7 @@ export const SETS: Record<string, () => Promise<unknown>> = {
   "realm-of-myr/kordavos-docks": () => import("./realm-of-myr/kordavos-docks.json").then((m) => m.default),
   "realm-of-myr/kordavos-docks-wrecked": () => import("./realm-of-myr/kordavos-docks-wrecked.json").then((m) => m.default),
   "realm-of-myr/kordavos-lower-districts": () => import("./realm-of-myr/kordavos-lower-districts.json").then((m) => m.default),
+  "realm-of-myr/sunken-ring": () => import("./realm-of-myr/sunken-ring.json").then((m) => m.default),
 }
 export const STAGINGS: Record<string, () => Promise<unknown>> = {
   "welcome-to-kordavos/kordavos-watchhouse-cell": () => import("../stagings/welcome-to-kordavos/kordavos-watchhouse-cell.json").then((m) => m.default),
@@ -119,6 +120,8 @@ export const STAGINGS: Record<string, () => Promise<unknown>> = {
   // Battles that stand alone (content/settings/realm-of-myr/adventures/skirmishes), in development only.
   "skirmishes/temple-skirmish": () => import("../stagings/skirmishes/temple-skirmish.json").then((m) => m.default),
   "skirmishes/temple-held": () => import("../stagings/skirmishes/temple-held.json").then((m) => m.default),
+  "skirmishes/sunken-ring-skirmish": () => import("../stagings/skirmishes/sunken-ring-skirmish.json").then((m) => m.default),
+  "skirmishes/sunken-ring-held": () => import("../stagings/skirmishes/sunken-ring-held.json").then((m) => m.default),
 }
 // Who stands as which figure in each adventure: a cast id, and the figure (asset-library/characters) for them. An
 // adventure without a file plays its cast as cards. How a figure moves is in its own figure.json.

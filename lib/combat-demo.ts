@@ -3,7 +3,7 @@ import { loadLocalWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runti
 import { toPCTemplate } from "@/lib/utils/character-mapping"
 import type { PCTemplate } from "@/types/character"
 
-export const COMBAT_DEMO_TITLE = "Last Stand in the Forgotten Temple"
+export const COMBAT_DEMO_TITLE = "Trial of the Sunken Ring"
 export const COMBAT_DEMO_LEVEL = 3
 export const COMBAT_DEMO_HERO_IDS = [
   "branka-stoneveil",
@@ -13,7 +13,7 @@ export const COMBAT_DEMO_HERO_IDS = [
 ] as const
 
 export const COMBAT_DEMO_HERO_IMAGE =
-  "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-27-2026/forgotten-temple-default.webp"
+  "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/combat-demo/sunken-ring.webp"
 
 /**
  * The four level-3 heroes for the standalone web combat demo (Branka, Lyra, Thalbern and Poppen),

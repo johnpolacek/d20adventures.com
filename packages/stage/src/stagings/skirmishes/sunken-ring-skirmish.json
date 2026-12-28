@@ -1,0 +1,165 @@
+{
+  "format": "d20.stage.staging",
+  "version": 1,
+  "id": "skirmishes/sunken-ring-skirmish",
+  "set": "realm-of-myr/sunken-ring",
+  "cast": [
+    {
+      "id": "branka-stoneveil",
+      "name": "Branka Stoneveil",
+      "role": "Dwarf fighter",
+      "height": 1.38,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/branka-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/branka-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
+      },
+      "at": [-1.5, 4.4],
+      "facing": [-1.2, -3.8]
+    },
+    {
+      "id": "1749159962941",
+      "name": "Lyra Silvanus",
+      "role": "Asterian arcanist",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+        "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
+      },
+      "at": [1.4, 5.6],
+      "facing": [0.2, -5.2]
+    },
+    {
+      "id": "1749307435667",
+      "name": "Poppen Quickfoot",
+      "role": "Halfling rogue",
+      "height": 1.06,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+        "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
+      },
+      "at": [3.0, 4.6],
+      "facing": [4.8, -1.6]
+    },
+    {
+      "id": "thalbern",
+      "name": "Thalbern",
+      "role": "Ranger of the Valkarr woods",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+        "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp",
+        "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
+      },
+      "at": [-3.2, 5.4],
+      "facing": [-1.2, -3.8]
+    },
+    {
+      "id": "covenant-assassin",
+      "name": "Covenant Assassin",
+      "role": "Assassin",
+      "height": 1.8,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/covenant-assassin-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/covenant-assassin-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-assassin-portrait.jpg"
+      },
+      "at": [4.8, -1.4],
+      "facing": [3.0, 4.6]
+    },
+    {
+      "id": "covenant-cultist",
+      "name": "Covenant Cultist",
+      "role": "Cultist",
+      "height": 1.88,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-portrait.jpg"
+      },
+      "at": [-2.6, -6.4],
+      "facing": [-1.5, 4.4]
+    },
+    {
+      "id": "covenant-cultist-2",
+      "name": "Covenant Zealot",
+      "role": "Cultist",
+      "height": 1.86,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/covenant-swordsman-portrait.jpg"
+      },
+      "at": [2.6, -6.4],
+      "facing": [1.4, 5.6]
+    },
+    {
+      "id": "ancient-undead",
+      "name": "Ancient Undead",
+      "role": "Ancient undead",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/ancient-undead-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/ancient-undead-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/ancient-undead-portrait.jpg"
+      },
+      "at": [-1.2, -3.8],
+      "facing": [-1.5, 4.4]
+    },
+    {
+      "id": "ancient-undead-2",
+      "name": "Ancient Undead Archer",
+      "role": "Ancient undead",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/ancient-undead-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/ancient-undead-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/ancient-undead-portrait.jpg"
+      },
+      "at": [1.3, -3.9],
+      "facing": [1.4, 5.6]
+    }
+  ],
+  "shots": {
+    "stand": {
+      "position": [0.4, 3.6, 10.6],
+      "target": [0.2, 1.1, -2.5],
+      "fov": 56,
+      "label": "The Sunken Ring"
+    },
+    "party": {
+      "subjects": ["branka-stoneveil", "1749159962941", "1749307435667", "thalbern"],
+      "offset": [0, 1.6, -4.8],
+      "target": [0, 0.9, 0],
+      "relative": "world",
+      "fov": 58,
+      "label": "Party"
+    },
+    "foes": {
+      "position": [0.2, 2.2, 2.2],
+      "target": [0.2, 1.2, -6.5],
+      "fov": 54,
+      "label": "The north gate"
+    },
+    "assassin": {
+      "subject": "covenant-assassin",
+      "distance": 2.6,
+      "angle": 25,
+      "height": 1.6,
+      "lookHeight": 1.5,
+      "fov": 44,
+      "label": "The assassin"
+    },
+    "undead": {
+      "subjects": ["ancient-undead", "ancient-undead-2"],
+      "offset": [0.2, 1.5, 3.6],
+      "target": [0, 1.1, 0],
+      "relative": "world",
+      "fov": 50,
+      "label": "The dead"
+    }
+  },
+  "shot": "stand"
+}

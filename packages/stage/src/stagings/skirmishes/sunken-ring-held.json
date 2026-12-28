@@ -1,0 +1,69 @@
+{
+  "format": "d20.stage.staging",
+  "version": 1,
+  "id": "skirmishes/sunken-ring-held",
+  "set": "realm-of-myr/sunken-ring",
+  "cast": [
+    {
+      "id": "branka-stoneveil",
+      "name": "Branka Stoneveil",
+      "role": "Dwarf fighter",
+      "height": 1.38,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/branka-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/branka-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/branka-portrait.jpg"
+      },
+      "at": [-1.2, 0.6],
+      "facing": [0, -2.5]
+    },
+    {
+      "id": "1749159962941",
+      "name": "Lyra Silvanus",
+      "role": "Asterian arcanist",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+        "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
+      },
+      "at": [1.2, 0.9],
+      "facing": [0, -2.5]
+    },
+    {
+      "id": "1749307435667",
+      "name": "Poppen Quickfoot",
+      "role": "Halfling rogue",
+      "height": 1.06,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+        "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
+      },
+      "at": [2.4, 0.1],
+      "facing": [-1.2, 0.6]
+    },
+    {
+      "id": "thalbern",
+      "name": "Thalbern",
+      "role": "Ranger of the Valkarr woods",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+        "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp",
+        "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
+      },
+      "at": [-2.4, 0.1],
+      "facing": [1.2, 0.9]
+    }
+  ],
+  "shots": {
+    "held": {
+      "position": [0.4, 2.8, 7.6],
+      "target": [0, 1.1, 0],
+      "fov": 54,
+      "label": "The ring is yours"
+    }
+  },
+  "shot": "held"
+}

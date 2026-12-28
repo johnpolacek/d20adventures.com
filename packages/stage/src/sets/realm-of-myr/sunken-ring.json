@@ -1,0 +1,752 @@
+{
+  "format": "d20.stage.set",
+  "version": 1,
+  "id": "sunken-ring",
+  "settingId": "realm-of-myr",
+  "locationId": "sunken-ring",
+  "title": "The Sunken Ring",
+  "seed": 4192,
+  "ambience": ["wind", "night"],
+  "atmosphere": {
+    "sun": {
+      "direction": [-0.35, 0.52, -0.78],
+      "color": "#a9c5de",
+      "intensity": 1.65,
+      "target": [0, 0, 0],
+      "distance": 180,
+      "shadow": {
+        "left": -28,
+        "right": 28,
+        "top": 28,
+        "bottom": -28,
+        "near": 10,
+        "far": 360,
+        "size": 2048
+      },
+      "disc": [-0.28, 0.34, -0.9]
+    },
+    "hemisphere": {
+      "sky": "#527490",
+      "ground": "#1c2026",
+      "intensity": 1.05
+    },
+    "sky": {
+      "horizon": "#394d5f",
+      "mid": "#182636",
+      "zenith": "#060b14",
+      "gain": 0.55,
+      "clouds": 0.28,
+      "stars": 0.55,
+      "moon": 2.4
+    },
+    "fog": {
+      "density": 0.012,
+      "color": "#1e2c38",
+      "start": 14
+    },
+    "glow": "#7898b8",
+    "fill": {
+      "color": "#ffdcb8",
+      "intensity": 3.8,
+      "distance": 18
+    },
+    "contrast": {
+      "cool": 0.35,
+      "warm": 0.45,
+      "flicker": 0.25
+    },
+    "lights": [
+      { "at": [-8.0, 2.3, -4.6], "color": "#ff9638", "intensity": 14, "distance": 13 },
+      { "at": [8.0, 2.3, -4.6], "color": "#ff9638", "intensity": 14, "distance": 13 },
+      { "at": [-8.0, 2.3, 4.6], "color": "#ff9638", "intensity": 14, "distance": 13 },
+      { "at": [8.0, 2.3, 4.6], "color": "#ff9638", "intensity": 14, "distance": 13 },
+      { "at": [-3.6, 2.3, -9.2], "color": "#ff9638", "intensity": 12, "distance": 12 },
+      { "at": [3.6, 2.3, -9.2], "color": "#ff9638", "intensity": 12, "distance": 12 }
+    ],
+    "environment": 0.48,
+    "exposure": 1.24,
+    "grade": "neutral",
+    "wind": 0.35
+  },
+  "ambientMotion": {
+    "layers": [
+      { "preset": "embers", "density": 0.7 },
+      { "preset": "mist", "density": 0.45 }
+    ]
+  },
+  "camera": {
+    "near": 0.3,
+    "far": 900,
+    "min": [-24, 0.5, -24],
+    "max": [24, 24, 24],
+    "maxDistance": 48
+  },
+  "shots": {
+    "ring": {
+      "position": [0.4, 3.6, 10.6],
+      "target": [0.2, 1.1, -2.5],
+      "fov": 56,
+      "label": "The Sunken Ring"
+    },
+    "elevated": {
+      "position": [0.2, 11.5, 13.5],
+      "target": [0, 0.5, -1.0],
+      "fov": 52,
+      "label": "Overview"
+    }
+  },
+  "materials": {
+    "arenaFloor": {
+      "type": "image",
+      "footstep": "stone",
+      "map": "/stage/textures/market-setts.jpg",
+      "normal": "/stage/textures/market-setts-normal.jpg",
+      "roughnessMap": "/stage/textures/market-setts-arm.jpg",
+      "size": [2.4, 2.4],
+      "tint": "#8d9296",
+      "roughness": 0.9,
+      "antiTile": true
+    },
+    "ground": {
+      "type": "meadow",
+      "grass": "#2a4128",
+      "grassDark": "#162418",
+      "moss": "#335028",
+      "dry": "#434632",
+      "dirt": "#2f2a24",
+      "litter": "#443424",
+      "dirtAmount": 0.45,
+      "pebbles": 0.45,
+      "litterAmount": 0.35,
+      "flowers": 0.1,
+      "relief": 0.7
+    },
+    "stone": {
+      "type": "image",
+      "footstep": "stone",
+      "map": "/stage/textures/oath-granite.webp",
+      "normal": "/stage/textures/oath-granite-normal.webp",
+      "size": [2.2, 2.2],
+      "tint": "#8f9490",
+      "roughness": 0.9,
+      "antiTile": true
+    },
+    "ashlar": {
+      "type": "image",
+      "footstep": "stone",
+      "map": "/stage/textures/quay-ashlar.webp",
+      "normal": "/stage/textures/quay-ashlar-normal.webp",
+      "size": [3.0, 1.8],
+      "tint": "#84898d",
+      "roughness": 0.88
+    },
+    "slab": {
+      "type": "image",
+      "footstep": "stone",
+      "map": "/stage/textures/quay-slab.webp",
+      "normal": "/stage/textures/quay-slab-normal.webp",
+      "size": [2.0, 2.0],
+      "tint": "#989ca0",
+      "roughness": 0.86
+    },
+    "shaft": {
+      "type": "image",
+      "map": "/stage/textures/oath-granite.webp",
+      "normal": "/stage/textures/oath-granite-normal.webp",
+      "size": [1.8, 2.8],
+      "tint": "#9ca09c",
+      "roughness": 0.88
+    },
+    "iron": {
+      "type": "metal",
+      "color": "#2b2826",
+      "roughness": 0.56,
+      "metalness": 0.72
+    },
+    "steel": {
+      "type": "metal",
+      "color": "#7b8085",
+      "roughness": 0.38,
+      "metalness": 0.82
+    },
+    "bronze": {
+      "type": "metal",
+      "color": "#7f633d",
+      "roughness": 0.46,
+      "metalness": 0.76
+    },
+    "gilt": {
+      "type": "metal",
+      "color": "#8b7245",
+      "roughness": 0.5,
+      "metalness": 0.72
+    },
+    "brass": {
+      "type": "metal",
+      "color": "#94743e",
+      "roughness": 0.44,
+      "metalness": 0.78
+    },
+    "grip": {
+      "type": "plain",
+      "color": "#38251a",
+      "roughness": 0.85
+    },
+    "leather": {
+      "type": "plain",
+      "color": "#452e1e",
+      "roughness": 0.82
+    },
+    "table": {
+      "type": "wood",
+      "a": "#473526",
+      "b": "#584330",
+      "c": "#33251a",
+      "plank": [0, 20],
+      "relief": 0.08,
+      "variance": 0.4,
+      "seed": 5.3
+    },
+    "wood": {
+      "type": "image",
+      "map": "/stage/textures/wood-oak.webp",
+      "normal": "/stage/textures/wood-oak-normal.webp",
+      "size": [1.4, 1.4],
+      "tint": "#745b43",
+      "roughness": 0.85
+    },
+    "pole": {
+      "type": "wood",
+      "a": "#3d2f22",
+      "b": "#4f3e2e",
+      "c": "#2c2117",
+      "plank": [0, 20],
+      "relief": 0.08,
+      "variance": 0.4,
+      "seed": 3.1
+    },
+    "bannerCity": {
+      "type": "cloth",
+      "color": "#6b2626"
+    },
+    "fire": {
+      "type": "fire",
+      "color": "#ff7a26"
+    },
+    "coal": {
+      "type": "plain",
+      "color": "#000000",
+      "roughness": 1,
+      "emissive": "#c2360c",
+      "emissiveIntensity": 1.6
+    },
+    "bark": {
+      "type": "image",
+      "map": "/stage/textures/wild-bark-pine.webp",
+      "normal": "/stage/textures/wild-bark-pine-normal.webp",
+      "size": [1.2, 3.0],
+      "tint": "#6b5a4d",
+      "roughness": 0.92
+    },
+    "leaves": {
+      "type": "foliage",
+      "color": "#1e3324",
+      "roughness": 0.85
+    },
+    "leavesDark": {
+      "type": "foliage",
+      "color": "#132218",
+      "roughness": 0.88
+    },
+    "leavesLight": {
+      "type": "foliage",
+      "color": "#2a4430",
+      "roughness": 0.84
+    },
+    "pine": {
+      "type": "foliage",
+      "color": "#192d20",
+      "roughness": 0.86
+    },
+    "mountain": {
+      "type": "rock",
+      "a": "#1b242c",
+      "b": "#283540",
+      "moss": "#16201e",
+      "mossLight": "#21302c",
+      "lichen": "#32404a",
+      "mossAmount": 0.25,
+      "lichenAmount": 0.2,
+      "relief": 0.4
+    }
+  },
+  "objects": [
+    {
+      "id": "outer-earth",
+      "type": "groundDisc",
+      "at": [0, -0.06, 0],
+      "radius": 95
+    },
+    {
+      "id": "arena-floor",
+      "type": "cylinder",
+      "at": [0, -0.2, 0],
+      "radius": 11.2,
+      "height": 0.2,
+      "segments": 48,
+      "material": "arenaFloor"
+    },
+    {
+      "id": "center-ring-outer",
+      "type": "torus",
+      "at": [0, -0.04, 0],
+      "pitch": 90,
+      "radius": 3.1,
+      "tube": 0.1,
+      "material": "slab"
+    },
+    {
+      "id": "center-ring-trim",
+      "type": "torus",
+      "at": [0, 0.01, 0],
+      "pitch": 90,
+      "radius": 2.9,
+      "tube": 0.03,
+      "material": "bronze"
+    },
+
+    {
+      "id": "pillar-nw-base",
+      "type": "cylinder",
+      "at": [-4.4, 0, -2.8],
+      "radius": 0.72,
+      "height": 0.4,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "pillar-nw",
+      "type": "standingStone",
+      "at": [-4.4, 0.35, -2.8],
+      "yaw": 22,
+      "height": 3.4,
+      "width": 1.05,
+      "depth": 0.95,
+      "lean": 3
+    },
+    {
+      "id": "pillar-ne-base",
+      "type": "cylinder",
+      "at": [4.4, 0, -2.8],
+      "radius": 0.72,
+      "height": 0.4,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "pillar-ne",
+      "type": "standingStone",
+      "at": [4.4, 0.35, -2.8],
+      "yaw": -18,
+      "height": 3.1,
+      "width": 1.05,
+      "depth": 0.95,
+      "lean": 4
+    },
+    {
+      "id": "pillar-sw-base",
+      "type": "cylinder",
+      "at": [-4.4, 0, 2.8],
+      "radius": 0.72,
+      "height": 0.4,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "pillar-sw",
+      "type": "standingStone",
+      "at": [-4.4, 0.35, 2.8],
+      "yaw": 40,
+      "height": 2.9,
+      "width": 1.0,
+      "depth": 0.9,
+      "lean": 3
+    },
+    {
+      "id": "pillar-se-base",
+      "type": "cylinder",
+      "at": [4.4, 0, 2.8],
+      "radius": 0.72,
+      "height": 0.4,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "pillar-se",
+      "type": "standingStone",
+      "at": [4.4, 0.35, 2.8],
+      "yaw": -35,
+      "height": 3.25,
+      "width": 1.0,
+      "depth": 0.92,
+      "lean": 4
+    },
+
+    {
+      "id": "tier-1-w",
+      "type": "box",
+      "at": [-10.8, 0, 0],
+      "size": [1.8, 0.9, 10.2],
+      "material": "ashlar",
+      "solid": true
+    },
+    {
+      "id": "tier-1-e",
+      "type": "box",
+      "at": [10.8, 0, 0],
+      "size": [1.8, 0.9, 10.2],
+      "material": "ashlar",
+      "solid": true
+    },
+    {
+      "id": "tier-1-nw",
+      "type": "box",
+      "at": [-7.4, 0, -7.8],
+      "yaw": 45,
+      "size": [1.8, 0.9, 8.6],
+      "material": "ashlar",
+      "solid": true
+    },
+    {
+      "id": "tier-1-ne",
+      "type": "box",
+      "at": [7.4, 0, -7.8],
+      "yaw": -45,
+      "size": [1.8, 0.9, 8.6],
+      "material": "ashlar",
+      "solid": true
+    },
+    {
+      "id": "tier-1-sw",
+      "type": "box",
+      "at": [-7.4, 0, 7.8],
+      "yaw": -45,
+      "size": [1.8, 0.9, 8.6],
+      "material": "ashlar",
+      "solid": true
+    },
+    {
+      "id": "tier-1-se",
+      "type": "box",
+      "at": [7.4, 0, 7.8],
+      "yaw": 45,
+      "size": [1.8, 0.9, 8.6],
+      "material": "ashlar",
+      "solid": true
+    },
+
+    {
+      "id": "tier-2-w",
+      "type": "box",
+      "at": [-12.5, 0, 0],
+      "size": [2.0, 2.0, 11.4],
+      "material": "stone",
+      "solid": true
+    },
+    {
+      "id": "tier-2-e",
+      "type": "box",
+      "at": [12.5, 0, 0],
+      "size": [2.0, 2.0, 11.4],
+      "material": "stone",
+      "solid": true
+    },
+    {
+      "id": "tier-2-nw",
+      "type": "box",
+      "at": [-8.7, 0, -9.1],
+      "yaw": 45,
+      "size": [2.0, 2.0, 9.6],
+      "material": "stone",
+      "solid": true
+    },
+    {
+      "id": "tier-2-ne",
+      "type": "box",
+      "at": [8.7, 0, -9.1],
+      "yaw": -45,
+      "size": [2.0, 2.0, 9.6],
+      "material": "stone",
+      "solid": true
+    },
+    {
+      "id": "tier-2-sw",
+      "type": "box",
+      "at": [-8.7, 0, 9.1],
+      "yaw": -45,
+      "size": [2.0, 2.0, 9.6],
+      "material": "stone",
+      "solid": true
+    },
+    {
+      "id": "tier-2-se",
+      "type": "box",
+      "at": [8.7, 0, 9.1],
+      "yaw": 45,
+      "size": [2.0, 2.0, 9.6],
+      "material": "stone",
+      "solid": true
+    },
+
+    {
+      "id": "north-gate-l",
+      "type": "column",
+      "at": [-2.7, 0, -10.8],
+      "height": 4.8,
+      "radius": 0.45,
+      "square": true,
+      "gilt": false
+    },
+    {
+      "id": "north-gate-r",
+      "type": "column",
+      "at": [2.7, 0, -10.8],
+      "height": 4.8,
+      "radius": 0.45,
+      "square": true,
+      "gilt": false
+    },
+    {
+      "id": "north-gate-lintel",
+      "type": "box",
+      "at": [0, 4.7, -10.8],
+      "size": [6.8, 0.7, 1.2],
+      "material": "ashlar"
+    },
+    {
+      "id": "north-gate-grate-top",
+      "type": "box",
+      "at": [0, 4.28, -10.8],
+      "size": [4.5, 0.14, 0.14],
+      "material": "iron"
+    },
+    {
+      "id": "north-gate-bar-1",
+      "type": "cylinder",
+      "at": [-1.5, 0, -10.8],
+      "radius": 0.045,
+      "height": 4.4,
+      "segments": 8,
+      "material": "iron",
+      "solid": true
+    },
+    {
+      "id": "north-gate-bar-2",
+      "type": "cylinder",
+      "at": [-0.75, 0, -10.8],
+      "radius": 0.045,
+      "height": 4.4,
+      "segments": 8,
+      "material": "iron",
+      "solid": true
+    },
+    {
+      "id": "north-gate-bar-3",
+      "type": "cylinder",
+      "at": [0, 0, -10.8],
+      "radius": 0.045,
+      "height": 4.4,
+      "segments": 8,
+      "material": "iron",
+      "solid": true
+    },
+    {
+      "id": "north-gate-bar-4",
+      "type": "cylinder",
+      "at": [0.75, 0, -10.8],
+      "radius": 0.045,
+      "height": 4.4,
+      "segments": 8,
+      "material": "iron",
+      "solid": true
+    },
+    {
+      "id": "north-gate-bar-5",
+      "type": "cylinder",
+      "at": [1.5, 0, -10.8],
+      "radius": 0.045,
+      "height": 4.4,
+      "segments": 8,
+      "material": "iron",
+      "solid": true
+    },
+
+    {
+      "id": "south-gate-l",
+      "type": "column",
+      "at": [-2.7, 0, 10.8],
+      "height": 4.2,
+      "radius": 0.45,
+      "square": true,
+      "gilt": false
+    },
+    {
+      "id": "south-gate-r",
+      "type": "column",
+      "at": [2.7, 0, 10.8],
+      "height": 4.2,
+      "radius": 0.45,
+      "square": true,
+      "gilt": false
+    },
+
+    {
+      "id": "brazier-plinth-1",
+      "type": "cylinder",
+      "at": [-8.0, 0, -4.6],
+      "radius": 0.65,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-1",
+      "type": "brazier",
+      "at": [-8.0, 0.6, -4.6]
+    },
+    {
+      "id": "brazier-plinth-2",
+      "type": "cylinder",
+      "at": [8.0, 0, -4.6],
+      "radius": 0.65,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-2",
+      "type": "brazier",
+      "at": [8.0, 0.6, -4.6]
+    },
+    {
+      "id": "brazier-plinth-3",
+      "type": "cylinder",
+      "at": [-8.0, 0, 4.6],
+      "radius": 0.65,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-3",
+      "type": "brazier",
+      "at": [-8.0, 0.6, 4.6]
+    },
+    {
+      "id": "brazier-plinth-4",
+      "type": "cylinder",
+      "at": [8.0, 0, 4.6],
+      "radius": 0.65,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-4",
+      "type": "brazier",
+      "at": [8.0, 0.6, 4.6]
+    },
+    {
+      "id": "brazier-plinth-5",
+      "type": "cylinder",
+      "at": [-3.6, 0, -9.2],
+      "radius": 0.6,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-5",
+      "type": "brazier",
+      "at": [-3.6, 0.6, -9.2]
+    },
+    {
+      "id": "brazier-plinth-6",
+      "type": "cylinder",
+      "at": [3.6, 0, -9.2],
+      "radius": 0.6,
+      "height": 0.6,
+      "segments": 8,
+      "material": "slab",
+      "solid": true
+    },
+    {
+      "id": "brazier-6",
+      "type": "brazier",
+      "at": [3.6, 0.6, -9.2]
+    },
+
+    {
+      "id": "weapons-w",
+      "type": "spearRack",
+      "at": [-9.3, 0, 0.2],
+      "yaw": 90,
+      "count": 8,
+      "length": 2.8
+    },
+    {
+      "id": "blades-e",
+      "type": "bladeRack",
+      "at": [9.3, 0, -0.4],
+      "yaw": -90,
+      "width": 1.6,
+      "height": 1.7,
+      "blades": 7
+    },
+    {
+      "id": "banner-nw",
+      "type": "bannerPole",
+      "at": [-5.2, 0, -9.8],
+      "yaw": 15,
+      "height": 6.2,
+      "w": 1.0,
+      "h": 2.8
+    },
+    {
+      "id": "banner-ne",
+      "type": "bannerPole",
+      "at": [5.2, 0, -9.8],
+      "yaw": -15,
+      "height": 6.2,
+      "w": 1.0,
+      "h": 2.8
+    },
+
+    { "id": "rubble-1", "type": "rock", "at": [-6.6, 0, -6.4], "size": 0.95, "flat": 0.65 },
+    { "id": "rubble-2", "type": "rock", "at": [6.8, 0, -6.2], "size": 0.85, "flat": 0.6 },
+    { "id": "rubble-3", "type": "rock", "at": [-6.9, 0, 6.1], "size": 0.9, "flat": 0.7 },
+    { "id": "rubble-4", "type": "rock", "at": [6.6, 0, 6.3], "size": 0.8, "flat": 0.6 },
+
+    { "id": "pine-1", "type": "tree", "at": [-16.5, 0, -14], "kind": "pine", "height": 14, "low": true },
+    { "id": "pine-2", "type": "tree", "at": [-10.5, 0, -18.5], "kind": "pine", "height": 16, "low": true },
+    { "id": "pine-3", "type": "tree", "at": [-3.5, 0, -21], "kind": "pine", "height": 13, "low": true },
+    { "id": "pine-4", "type": "tree", "at": [5.5, 0, -20], "kind": "pine", "height": 15, "low": true },
+    { "id": "pine-5", "type": "tree", "at": [13.5, 0, -16], "kind": "pine", "height": 17, "low": true },
+    { "id": "pine-6", "type": "tree", "at": [18.5, 0, -7.5], "kind": "pine", "height": 14, "low": true },
+    { "id": "pine-7", "type": "tree", "at": [-18.5, 0, -4.5], "kind": "pine", "height": 15, "low": true },
+    { "id": "pine-8", "type": "tree", "at": [17.5, 0, 8.5], "kind": "pine", "height": 13, "low": true },
+    { "id": "pine-9", "type": "tree", "at": [-17.5, 0, 9.5], "kind": "pine", "height": 14, "low": true },
+
+    { "id": "ridge-n", "type": "mountain", "at": [-18, -8, -110], "radius": 95, "height": 42, "stretch": 1.6 },
+    { "id": "ridge-ne", "type": "mountain", "at": [62, -10, -105], "radius": 85, "height": 38, "stretch": 1.4 }
+  ]
+}

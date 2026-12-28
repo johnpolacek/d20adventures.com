@@ -4,7 +4,7 @@ type: "adventure"
 title: "Skirmishes"
 settingId: "realm-of-myr"
 internal: true
-startEncounter: "temple-skirmish"
+startEncounter: "sunken-ring-skirmish"
 minPlayers: 1
 maxPlayers: 5
 ---

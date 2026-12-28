@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
   title: `Combat Demo — ${COMBAT_DEMO_TITLE} | D20 Adventures`,
   description:
-    "Command all four level-3 heroes in a standalone 5E battle in the Forgotten Temple. Play free in your browser with full 3D tactics, weapons and spells.",
+    "Command all four level-3 heroes in a standalone 5E battle in the Sunken Ring. Play free in your browser with full 3D tactics, weapons and spells.",
 }
 
 const label = "font-display text-xs font-bold tracking-label text-accent-200/80 uppercase sm:text-sm"
@@ -33,7 +33,7 @@ export default async function CombatDemoPage() {
         <div className="absolute inset-0">
           <img
             src={COMBAT_DEMO_HERO_IMAGE}
-            alt="The Forgotten Temple 3D stage with moonlit stained glass, white oak pillars, stone altar and four heroes facing the nave"
+            alt="The Sunken Ring 3D fighting arena under a twilight sky with six flaming iron braziers, four weathered granite cover pillars, wet flagstones and four heroes facing foes across the center medallion"
             width={1440}
             height={900}
             className="size-full object-cover object-center opacity-45"
@@ -47,7 +47,7 @@ export default async function CombatDemoPage() {
             {COMBAT_DEMO_TITLE}
           </Heading>
           <p className={`${prose} mt-5 max-w-2xl`}>
-            Jump straight into rolled initiative with no story setup. You command all four level {COMBAT_DEMO_LEVEL} heroes in a standalone 5E battle against the Covenant and the temple’s dead, with full 3D tactics, cover, weapons and spells in your browser.
+            Jump straight into rolled initiative with no story setup. You command all four level {COMBAT_DEMO_LEVEL} heroes in a standalone 5E battle inside the Sunken Ring, with full 3D tactics, stone pillar cover, weapons and spells in your browser.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -125,26 +125,19 @@ export default async function CombatDemoPage() {
           <div>
             <p className={label}>The Foes</p>
             <p className="mt-2 font-serif text-sm leading-relaxed text-white/75">
-              A Covenant assassin working the flanks, two spellcasting cultists by the altar, and two ancient undead marching down the nave.
+              A hooded assassin working the eastern pillar, two spellcasters holding the north gate, and two armored undead marching across the center medallion.
             </p>
           </div>
           <div>
             <p className={label}>The Arena</p>
             <p className="mt-2 font-serif text-sm leading-relaxed text-white/75">
-              White marble oak trunks give solid cover and hiding spots. The stone altar stands waist high at the far end of the hall.
+              A sunken circular stone fighting pit lit by six iron braziers. Four weathered granite pillars give solid cover and hiding spots for flanking or ranged fire.
             </p>
           </div>
           <div>
             <p className={label}>No Spoilers</p>
             <p className="mt-2 font-serif text-sm leading-relaxed text-white/75">
-              This battle stands completely on its own. Inspect the 3D arena beforehand in the{" "}
-              <Link
-                href="/settings/realm-of-myr/assets/places/forgotten-temple?view=stage"
-                className="text-accent-200 underline decoration-accent-200/40 underline-offset-4 hover:text-white"
-              >
-                Asset Library
-              </Link>
-              .
+              Built as a standalone arena that belongs to no campaign. Jump straight into 5E tactical combat without spoiling any adventure story or set piece.
             </p>
           </div>
         </div>

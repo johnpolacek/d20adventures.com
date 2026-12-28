@@ -320,7 +320,7 @@ function CombatDemoCard() {
         </span>
         <span className="mt-1.5 block font-mono text-3xs tracking-label text-white/70 uppercase">4 Level 3 Heroes · You Run All 4</span>
         <span className="mt-2 block font-serif text-sm leading-normal text-pretty text-white/80" style={textShadow}>
-          Jump straight into rolled initiative against the Covenant and the temple’s dead.
+          Jump straight into rolled initiative in a standalone 3D fighting arena.
         </span>
       </span>
     </Link>

@@ -1,0 +1,19 @@
+{
+  "encounterId": "sunken-ring-skirmish",
+  "set": "realm-of-myr/sunken-ring",
+  "location": "The Sunken Ring",
+  "where": "An ancient sunken stone fighting ring open to the twilight sky, ringed by tiered stone steps, six iron fire-braziers and a barred iron gate to the north. Four weathered granite pillars stand inside the ring, wide enough to take cover behind, around a bronze-trimmed stone medallion in the center. The heroes hold the southern half of the ring. Two ancient undead march forward from the north, a hooded assassin slips along the northeastern pillar, and two robed cultists stand back before the iron gate.",
+  "cast": [
+    { "id": "branka-stoneveil", "name": "Branka Stoneveil", "x": -1.5, "z": 4.4 },
+    { "id": "1749159962941", "name": "Lyra Silvanus", "x": 1.4, "z": 5.6 },
+    { "id": "1749307435667", "name": "Poppen Quickfoot", "x": 3, "z": 4.6 },
+    { "id": "thalbern", "name": "Thalbern", "x": -3.2, "z": 5.4 },
+    { "id": "covenant-assassin", "name": "Covenant Assassin", "x": 4.8, "z": -1.4 },
+    { "id": "covenant-cultist", "name": "Covenant Cultist", "x": -2.6, "z": -6.4 },
+    { "id": "covenant-cultist-2", "name": "Covenant Zealot", "x": 2.6, "z": -6.4 },
+    { "id": "ancient-undead", "name": "Ancient Undead", "x": -1.2, "z": -3.8 },
+    { "id": "ancient-undead-2", "name": "Ancient Undead Archer", "x": 1.3, "z": -3.9 }
+  ],
+  "party": [{ "id": "branka-stoneveil", "x": -1.5, "z": 4.4 }, { "id": "1749159962941", "x": 1.4, "z": 5.6 }, { "id": "1749307435667", "x": 3, "z": 4.6 }, { "id": "thalbern", "x": -3.2, "z": 5.4 }],
+  "spare": [{ "x": 0, "z": 6.2 }, { "x": -2.2, "z": 6.4 }]
+}
