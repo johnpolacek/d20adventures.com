@@ -7,9 +7,13 @@ import type { Llm } from "@d20/gm-core"
 import { castHotspots } from "@d20/gm-core/sheet/encounter-mode"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { between, FEET_PER_METRE, solidAt } from "@d20/gm-core/sheet/space"
+import { authoredStory } from "@d20/gm-core/story/authored"
+import { cleanStoryWithStats } from "@d20/gm-core/story/clean"
 import { storyParagraphs } from "@d20/gm-core/story/render"
+import { applyIntroVariants } from "@d20/gm-core/story/world-state"
+import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
 import { resolveCastFacings } from "../src/stage-facing"
-import { castIdFor, partyScene, portraitFor, SCENES, sceneFor } from "./scenes-node"
+import { castIdFor, partyScene, portraitFor, SCENES, sceneFor, scenePlaces } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import { game, type Packs } from "./game"
 import { LocalStore } from "./store"
@@ -125,6 +129,31 @@ test("Poppen approaches and addresses the spice trader behind him, even if a cli
       run.close()
     }
   }
+})
+
+// A label that matches no one is dropped as the intro is read, and the camera stays where it was. Every figure an intro
+// introduces must stand on its set, with a turn of their own or without one.
+test("every label in an intro names someone or somewhere in its scene, and everyone it introduces has a figure", async () => {
+  const wrong: string[] = []
+  for (const [plan, { artifacts }] of Object.entries(packs)) {
+    const players = artifacts.manifest.premadeCharacterIds.map((characterId) => ({ characterId, userId: "local-player" }))
+    for (const encounter of Object.values(artifacts.encounters)) {
+      const staged = sceneFor(encounter.id)?.staging.cast
+      const characters = buildLocalWikiTurnCharacters({ artifacts, encounter, players })
+      const scene = { cast: characters, places: scenePlaces(encounter.id), staged: (await encounterFloor(encounter.id))?.cast }
+      const intro = encounter.sections.intro ?? ""
+      for (const text of [intro, ...(encounter.variants ?? []).map((v) => applyIntroVariants(intro, [v.intro].flatMap((i) => i ?? [])))]) {
+        const { beats, stats } = cleanStoryWithStats(authoredStory(text, scene), scene, { step: "intro" })
+        for (const drop of stats.drops ?? []) wrong.push(`${plan}/${encounter.id}: ${drop}`)
+        for (const b of beats) {
+          const id = "introduces" in b ? b.introduces : undefined
+          const who = characters.find((c) => c.id === id)
+          if (id && staged && !(who ? castIdFor(staged, who) : staged.some((c) => c.id === id))) wrong.push(`${plan}/${encounter.id}: introduces "${id}", who has no figure`)
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(wrong)], [])
 })
 
 test("the gate book is marked on the pages, with Garlan and the visitor on opposite sides", async () => {

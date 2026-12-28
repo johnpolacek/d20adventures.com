@@ -131,7 +131,11 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725037898828"
 
 At sunset the party seeks lodging at the closest tavern, The Dragonbone Inn, known for its eclectic patrons and storied history.
 
-Inside it is warm and smells of roasting meat. A bard plays his lute. The Festival crowd fills nearly every bench, merchants and travelers shoulder to shoulder, and a few suspicious figures huddle in dark corners.
+Inside it is warm and smells of roasting meat.
+
+{introduces: bard} A bard plays his lute.
+
+The Festival crowd fills nearly every bench, merchants and travelers shoulder to shoulder, and a few suspicious figures huddle in dark corners.
 
 {actor: bram} Bram, the burly innkeeper, squeezes through the crowd to greet the adventurers at the door, wiping his hands on his apron.
 

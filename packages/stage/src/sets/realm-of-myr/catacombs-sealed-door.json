@@ -1935,6 +1935,7 @@
     }
   },
   "traversal": {
+    "hazards": [{ "id": "frost-floor", "kind": "ice", "label": "frost-slick stone", "shape": "rect", "x": -4.85, "z": -19.76, "hw": 2, "hd": 1.4, "ry": -0.663 }],
     "links": [
       {
         "id": "warded-black-iron-door",

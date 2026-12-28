@@ -122,5 +122,6 @@
       { "x": -7, "z": -39 },
       { "x": -7.5, "z": -39 }
     ]
-  ]
+  ],
+  "hazards": [{ "id": "rocky-rubble", "kind": "rubble", "label": "rocky rubble", "shape": "circle", "x": -3.233, "z": -27.633, "r": 1.971 }]
 }

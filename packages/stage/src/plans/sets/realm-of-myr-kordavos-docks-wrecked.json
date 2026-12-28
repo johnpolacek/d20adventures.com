@@ -1009,6 +1009,7 @@
     [{ "x": 39.4, "z": -3 }, { "x": 38.9, "z": -3 }, { "x": 38.9, "z": -2 }, { "x": 39.9, "z": -2 }, { "x": 39.9, "z": -3 }]
   ],
   "waterDepth": 3,
+  "hazards": [{ "id": "wreckage", "kind": "rubble", "label": "splintered wreckage", "shape": "circle", "x": 12.84, "z": 6.08, "r": 4.5 }],
   "levels": [
     {
       "id": "warehouse-14-roof",

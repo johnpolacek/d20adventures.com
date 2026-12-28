@@ -20,6 +20,14 @@ John does not need to write a brief. Take the place from the request and start. 
 - **Signature features:** keep the ones named in the set brief and its source pictures in `references/`.
 - **Which plays:** a rebuild of a place already in play stays a preview until John compares the two, even when it wins.
 
+## Phase 0: Concept exploration (brand-new environments)
+
+When inventing a brand-new environment that has no existing set, encounter art, or reference brief (such as a standalone arena or a creator's own adventure location), **do not jump straight into 3D blockouts**:
+
+1. **Generate 3–4 distinct concepts with Nano Banana (`image-generator`).** Vary the architecture, biome, lighting hour, and tactical layout (cover, sightlines, elevation) while staying grounded in D20 Adventures' illustrated 5E / Baldur's Gate 3 fantasy tone. Frame each from an elevated tactical three-quarter gameplay camera so both the arena floor and landmarks read clearly.
+2. **Present the concepts side by side and let the user choose.** Name each direction plainly (place, mood, tactical features) and stop for the user's pick (or combination) before writing any 3D geometry or staging.
+3. **Carry the chosen concept into round 0.** Use the winning concept as the set's reference art to design the layout, cover, and lighting, build round 0 with the cast in place, paint the camera-matched target plate from round 0, and run the dream loop below until every shot reaches 8+/10.
+
 ## Start from a place name
 
 1. Run `pnpm stage:brief "Old Standing Stones"` from the repo root with the requested name. It lists the story files, set, stagings, openings, cast and cameras across adventures, including package-only scenes. Resolve ambiguous titles by setting and adventure. Use the full set id if needed.

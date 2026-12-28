@@ -72,7 +72,9 @@ image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726597339022"
 
 Masked and in finery, the adventurers approach the Blackthorn Mansion, its spires dark against the evening sky.
 
-Guests in lavish costumes climb the grand staircase. At its foot stand two guards in polished black armor bearing the Blackthorn crest.
+Guests in lavish costumes climb the grand staircase.
+
+{introduces: door-guard} At its foot stand two guards in polished black armor bearing the Blackthorn crest.
 
 {actor: Barok Redbeard} One guard steps forward. It is Barok, his beard trimmed, his posture straighter.
 

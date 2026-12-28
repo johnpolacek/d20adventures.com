@@ -76,7 +76,11 @@ tagOptions:
 
 The narrow streets of the Lower Districts teem with vendors, townsfolk and hooded figures.
 
-Through the crowd weaves a band of halfling urchins. A wide-eyed boy with messy brown hair slips between legs, laughing. A red-haired girl skips along, bumping into people as she goes.
+Through the crowd weaves a band of halfling urchins.
+
+{introduces: finn-swiftfoot} A wide-eyed boy with messy brown hair slips between legs, laughing.
+
+{introduces: mara-redleaf} A red-haired girl skips along, bumping into people as she goes.
 
 ## GM Notes
 

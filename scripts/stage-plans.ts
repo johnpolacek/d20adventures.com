@@ -130,7 +130,7 @@ function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
     ? [Math.min(...spots.map((p) => p[0])) - ROOM, Math.min(...spots.map((p) => p[1])) - ROOM, Math.max(...spots.map((p) => p[0])) + ROOM, Math.max(...spots.map((p) => p[1])) + ROOM]
     : [set.camera.min[0], set.camera.min[2], set.camera.max[0], set.camera.max[2]]
   const water = waterRings(built.batch.entries(), set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
-  const hazards = extractSetHazards(set)
+  const hazards = mergeById(extractSetHazards(set), set.traversal?.hazards)
   const extracted = extractSetLevels(set)
   const levels: FloorLevel[] = mergeById(extracted.levels, set.traversal?.levels)
   const connectors: LevelConnector[] = mergeById(extracted.connectors, set.traversal?.connectors)

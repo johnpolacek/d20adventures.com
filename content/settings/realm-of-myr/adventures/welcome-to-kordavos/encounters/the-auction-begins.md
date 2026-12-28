@@ -54,7 +54,7 @@ The party is ushered into a candlelit chamber deeper in the Black Market. Masked
 
 {speaker: auctioneer, delivery: smooth and commanding} Ladies and gentlemen, esteemed guests, welcome to tonight’s exclusive event. We have gathered some of the most coveted items in the realm. May you bid wisely… and generously.
 
-{actor: auctioneer} An assistant unveils the first item, a jeweled dagger, and the bidding begins.
+{actor: auctioneer, introduces: auction-assistant} An assistant unveils the first item, a jeweled dagger, and the bidding begins.
 
 ## GM Notes
 

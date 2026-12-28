@@ -91,7 +91,11 @@ type HazardInput =
     emitted.push({ ...hazard, id: uniqueId(baseId) } as SetHazard)
   }
 
-  function visit(obj: Record<string, unknown>, parent: THREE.Matrix4, inherited: Record<string, string>) {
+  function visit(part: Record<string, unknown>, parent: THREE.Matrix4, inherited: Record<string, string>) {
+    // A played look's part keeps the set's own part in `as` (a mktBrazier is still a brazier), and the hazard is that
+    // one's. The look numbers a part that had no id.
+    const own = part.as && typeof part.as === "object" ? (part.as as Record<string, unknown>) : undefined
+    const obj = own ? { ...own, id: /^\d+$/.test(String(part.id)) ? undefined : part.id, at: part.at, yaw: part.yaw } : part
     const type = typeof obj.type === "string" ? obj.type : ""
     const id = typeof obj.id === "string" ? obj.id : undefined
     const atRaw = Array.isArray(obj.at) ? obj.at : undefined

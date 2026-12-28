@@ -3,7 +3,7 @@ import { coord, deg, matName, num, size, vec2, vec3 } from "../builders/types"
 import { PAWN_KINDS } from "../figures/pawns"
 import { STAGE_EXPOSURE } from "../render/exposure"
 import { HERALDRY } from "../materials/heraldry"
-import { floorLevelSchema, levelConnectorSchema, planDropSchema, traversalLinkSchema } from "./plan"
+import { floorLevelSchema, levelConnectorSchema, planDropSchema, setHazardSchema, traversalLinkSchema } from "./plan"
 
 // Set spec v1 (`d20.stage.set`): a location, authored once and reused across encounters. JSON only; the kit interprets
 // it through parametric builders (see ../builders). Metres, y up, the set faces +z; angles in degrees; colours as hex.
@@ -663,6 +663,8 @@ export const setSpecSchema = z
         connectors: z.array(levelConnectorSchema).max(64).optional(),
         links: z.array(traversalLinkSchema).max(128).optional(),
         drops: z.array(planDropSchema).max(64).optional(),
+        // Fire, ice or rubble that no part says by its type, such as frost under a played look's mist.
+        hazards: z.array(setHazardSchema).max(32).optional(),
         waterDepth: num(0.1, 50).optional(),
       })
       .strict()
