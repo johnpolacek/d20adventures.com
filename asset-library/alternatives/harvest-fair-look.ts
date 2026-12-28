@@ -97,6 +97,24 @@ export const FAIR_MATERIALS: Record<string, MaterialSpec> = {
   fairLight: { type: "plain", color: "#2a1c10", roughness: 0.4, emissive: "#ffb45e", emissiveIntensity: 1.6 },
 }
 
+// The watchhouse desk (packages/stage/src/builders/cell.ts) as it stands outdoors at the Gates: its oak greyed by weather and
+// its paper and brass held down for the sun, where the cell has them lit by one lamp.
+const texture = (map: string, size: [number, number], tint: string, roughness: number, more: Record<string, unknown> = {}) =>
+  ({ type: "image", map: `/stage/textures/${map}.webp`, size, tint, roughness, shade: true, ...more }) as MaterialSpec
+const relief = (map: string, k: number) => ({ normal: `/stage/textures/${map}-normal.webp`, relief: k })
+const DESK_MATERIALS: Record<string, MaterialSpec> = {
+  cellTop: texture("serpent-oak", [0.42, 1.25], "#b6bcbe", 0.84, relief("serpent-oak", 1.8)),
+  cellIron: texture("cell-iron", [0.5, 0.5], "#7d7672", 0.55, { floor: false, metalness: 0.35, ...relief("cell-iron", 0.9) }),
+  cellBrass: texture("cell-brass", [0.45, 0.45], "#c9d2ae", 0.46, { floor: false, metalness: 0.4, ...relief("cell-brass", 0.4) }),
+  cellCoin: texture("cell-brass", [0.45, 0.45], "#ffe0a0", 0.34, { floor: false, metalness: 0.6 }),
+  cellInk: { type: "plain", color: "#4a3626", roughness: 0.8 },
+  cellRule: { type: "plain", color: "#7d6040", roughness: 1 },
+  cellPage: texture("fair-linen", [0.5, 0.5], "#d2c6ae", 0.94, { floor: false, double: true }),
+  cellVellum: texture("cell-paper", [1, 1], "#f2ead8", 0.9, { floor: false, ...relief("cell-paper", 0.8) }),
+  cellFeather: texture("fair-linen", [0.5, 0.5], "#cfc8ba", 0.85, { floor: false, double: true }),
+  cellHide: texture("cell-hide", [0.17, 0.17], "#a07c62", 0.62, { floor: false, ...relief("cell-hide", 0.5) }),
+}
+
 export interface FairFinish {
   files: typeof FAIR_FILES
   // `turn` swings the picture round by so many degrees, to put its clouds where the camera looks.
@@ -197,7 +215,16 @@ export function fairLooks(was: Record<string, Look>): Record<string, Look> {
       without: ["oak3", "pine2", "pine3", "ash3"], tint: { "*": "#c9c08a" },
     },
     // The set's own ground is the country outside, so the square's cobbles are laid as paving.
-    harvestFair: { materials: { ...FAIR_MATERIALS, ground: FAIR_MATERIALS.earth }, files: FAIR_FILES, sky: { gain: 1.2 }, z: -67, as: { ground: "field", paving: "ground" }, gates: true },
+    harvestFair: { materials: { ...FAIR_MATERIALS, ...DESK_MATERIALS, ground: FAIR_MATERIALS.earth }, files: FAIR_FILES, sky: { gain: 1.2 }, z: -67, as: { ground: "field", paving: "ground" }, gates: true },
+    // Pebbles, chips and straw about the checkpoint, where the camera stands low. The earth is its own, so no mud is laid.
+    ground: {
+      materials: ["ground"], box: [-15, 2, 17, 32], mud: 0, damp: 0, splash: 0, contact: 0.5,
+      scatter: [
+        { kind: "pebble", density: 18, edge: 0.05, size: 0.75, colors: ["#a08a6c", "#8a7860", "#b59d7c", "#77695a"] },
+        { kind: "chip", density: 14, edge: 0.05, size: 0.7, colors: ["#947d60", "#7d6b56", "#ab9372"] },
+        { kind: "straw", density: 20, edge: 0.1, size: 1.5, colors: ["#c8a55c", "#b08d48", "#d8bb78"] },
+      ],
+    },
     atmosphere: square.atmosphere,
     open: was[GATES].open,
     shots: was[GATES].shots,

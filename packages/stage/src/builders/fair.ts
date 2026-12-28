@@ -1347,6 +1347,11 @@ export const fairSack = defineBuilder(z.object({ size: num(0.2, 2).default(0.7) 
   lashing(y.of("fairRope"), [0, q * 1.84, 0], UP, q * 0.33)
   y.pour()
 })
+export const fairJar = defineBuilder(z.object({ size: num(0.2, 2).default(0.5) }).strict(), (ctx, p) => {
+  const y = new Yard(ctx)
+  jarAt(y, 0, 0, 0, p.size * 0.46, p.size, dye(ctx.rand.pick(["#8a4a2d", "#a86c42", "#6b5a48", "#87502f"]), ctx.rand(0.75, 1.05)))
+  y.pour()
+})
 export const fairBasket = defineBuilder(z.object({ size: num(0.2, 2).default(0.5) }).strict(), (ctx, p) => {
   const y = new Yard(ctx)
   basketAt(y, 0, 0, 0, p.size * 0.55, p.size * 0.6, ctx.rand)
@@ -1461,6 +1466,39 @@ export const fairTemple = defineBuilder(z.object({ r: size(80), drum: num(0.5, 4
   y.pour()
 })
 
-export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairTower, fairTemple }
+// The watch's barrier: hewn rails on trestles, their lengths butted together and plated over with iron. Solid just as the
+// set's own barrier is.
+export const fairBarrier = defineBuilder(z.object({ length: size(60) }).strict(), (ctx, p) => {
+  const y = new Yard(ctx)
+  const r = ctx.rand
+  const [oak, iron] = [y.of("fairBoards"), y.of("cellIron")]
+  const Z: P3 = [0, 0, 1]
+  const n = Math.max(1, Math.round(p.length / 2.2))
+  const at = (i: number) => -p.length / 2 + (p.length * i) / n
+  const worn = () => mul(dye("#7c6854"), r(0.75, 1.12))
+  for (let i = 0; i <= n; i++) {
+    const x = at(i)
+    for (const s of [-1, 1]) timber(oak, [x + s * (0.35 + r(-0.02, 0.02)), 0, s * 0.035], [x + s * 0.02, 1.09, s * 0.035], 0.095, 0.07, Z, worn(), r, { hewn: true, back: true, wander: 0.005 })
+  }
+  // A rivet stops short of a point, whose normal would be nothing and black out the frame.
+  const plate = (x: number, w: number) => {
+    const face = 0.073
+    const rust: P3 = mul(r() < 0.45 ? [1.5, 0.95, 0.7] : [1.1, 1.05, 1], r(0.8, 1.1))
+    timber(iron, [x - w / 2, 1.1, face], [x + w / 2, 1.1, face], 0.108, 0.012, Z, rust, r, { back: true })
+    for (const u of [-1, 1]) for (const v of [-1, 1]) turned(iron, [x + u * (w / 2 - 0.022), 1.1 + v * 0.034, face + 0.005], [[0.0105, 0], [0.009, 0.005], [0.005, 0.008], [0.001, 0.009]], mul(rust, 1.4), { sides: 7, axis: Z })
+  }
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [at(i) - (i ? 0 : 0.15), at(i + 1) + (i === n - 1 ? 0.15 : 0)]
+    const lift = r(-0.006, 0.006)
+    timber(oak, [a + 0.003, 1.1 + lift, 0], [b - 0.003, 1.1 - lift, 0], 0.14, 0.14, Z, worn(), r, { hewn: true, back: true, wander: 0.004 })
+    timber(oak, [a + 0.003, 0.6 - lift, 0], [b - 0.003, 0.6 + lift, 0], 0.1, 0.09, Z, worn(), r, { hewn: true, back: true, wander: 0.005 })
+    if (i) plate(at(i), 0.44)
+    plate((at(i) + at(i + 1)) / 2 + r(-0.12, 0.12), r(0.24, 0.32))
+  }
+  y.pour()
+  ctx.footprint(0, 0, p.length / 2 + 0.2, 0.5, 0, undefined, 1.17)
+})
+
+export const FAIR = { fairHouse, fairStall, fairStage, fairLamp, fairBanner, fairBannerPole, fairStandard, fairBarrier, fairJar, fairBunting, fairSheaf, fairGourds, fairCrates, fairCargo, fairSack, fairBasket, fairTower, fairTemple }
 
 

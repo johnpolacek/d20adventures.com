@@ -488,6 +488,14 @@ const field: Edit[] = [
  // Damp hollows, and dust where the most feet go.
  c *= mix(vec3(1.0), vec3(.56, .52, .48), smoothstep(.54, .70, broad.b * .6 + near1.r * .4) * .8);
  c *= .80 + .40 * near1.g;
+ // Under the eye the same earth is read again a hand across, for its clods, grit and trodden hollows.
+ float close1 = 1.0 - smoothstep(7.0, 18.0, fairFar); vec2 clod = vec2(0.0);
+ if (close1 > 0.0) {
+  vec2 q = TURN * p / .83;
+  float grit = fluma(texture2D(map, q).rgb) / .29, tread = texture2D(tCloth, p / 1.7 + .2).r;
+  c *= mix(1.0, clamp(pow(grit, 2.4), .28, 1.5) * mix(.60, 1.10, smoothstep(.34, .62, tread)), close1);
+  clod = (texture2D(normalMap, q).xy * 2.0 - 1.0) * TURN * close1;
+ }
  // Wheels have cut two pairs of ruts up the road.
  float lane = min(abs(abs(p.x - 4.0 - wander) - .78), abs(abs(p.x - 10.2 + wander) - .80));
  float rut = (1.0 - smoothstep(.10, .34, lane + (near1.b - .5) * .18)) * smoothstep(3.0, 14.0, p.y) * smoothstep(.30, .55, wide.r + near1.r * .3);
@@ -496,7 +504,7 @@ const field: Edit[] = [
  float drift = smoothstep(.46, .66, wide.b * .4 + broad.r * .6);
  vec4 s1 = texture2D(tStraw, TURN * p / 1.5), s2 = texture2D(tStraw, p.yx / 4.1 + .37);
  c = mix(c, s2.rgb, s2.a * drift * .75); c = mix(c, s1.rgb * .9, s1.a * mix(.12, .75, drift));
- vec2 n = (texture2D(normalMap, p / 2.3).xy * 2.0 - 1.0) * 1.1 * (1.0 - smoothstep(20.0, 70.0, fairFar)) * (1.0 - green * .5);
+ vec2 n = (texture2D(normalMap, p / 2.3).xy * 2.0 - 1.0) * 1.1 * (1.0 - smoothstep(20.0, 70.0, fairFar)) * (1.0 - green * .5) + clod * 1.9;
  float gl = fluma(texture2D(tGrass, TURN * p / 4.3).rgb) / .22;
  vec3 grass = mix(vec3(.082, .140, .030), vec3(.178, .212, .058), smoothstep(.36, .64, wide.r * .5 + broad.r * .5)) * mix(1.0, gl, .75);
  grass = mix(grass, vec3(.27, .22, .10) * gl, smoothstep(.56, .70, broad.b * .5 + wide.b * .5) * .6);

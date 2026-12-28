@@ -29,7 +29,7 @@ John does not need to write a brief. Take the place from the request and start. 
 5. Check the story hotspots and close camera views for props that need custom work. Reuse existing assets first. For new or revised props, apply the [hero prop workflow](../../../asset-library/props/README.md#choosing-the-source) automatically. Finish local Blender work before starting the capture server and browser. Check the baked swaps in every affected shot.
 6. For a live interior, follow [Lighting an interior](../../../asset-library/README.md#lighting-an-interior) before round 0. Name the light source and the surface it reaches in each target. Include the pool, cast shadows and room reflections in the critical features. Use the interior check for the relevant shots.
 
-Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Ask before any paid service or external generation credits, including for targets. Continue work that needs no credits while waiting.
+Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Targets painted with Nano Banana 3 need no asking, since John approved them on 2026-12-28. Ask before any other paid service or external generation credits. Continue work that needs no credits while waiting.
 
 ## What outranks the target
 
@@ -73,7 +73,7 @@ NAME="${SET##*/}-$BUILD"
 node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier=high --heroes --fps "--q=$S&alternative=$BUILD" "--expect-build=$BUILD"
 ```
 
-Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. Run paid commands only after approval.
+Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. A Nano Banana 3 target is already approved. Run any other paid command only after approval.
 
 ```sh
 node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --cli --as="$NAME-target-$SHOT" "--time=<the hour, the main light and its color>" "--place=<what the shot shows>" "--detail=<its materials>"

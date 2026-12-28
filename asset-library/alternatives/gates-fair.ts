@@ -15,6 +15,8 @@ type Part = LookSet["objects"][number] & Record<string, unknown>
 const CLOTH = ["#8c3f2a", "#a05a38", "#4b5626", "#b08a46", "#6b2f33", "#93492f", "#a05a38"]
 const GOODS = ["pots", "produce", "cloth", "baskets", "produce", "spices"]
 
+const SPARE = ["planks", "gourd", "shield", "curtain", "pennantGreen", "tentOrange", "tentGreen", "tentBlack", "tentGold", "tentPlum", "flagOrange", "flagGreen", "flagCream"]
+
 // What only shows through the gap or from over the wall is built plainly.
 const plainly = (p: Part): Part => {
   const more = p.type === "fairHouse" ? { fine: 0, windows: 0.7 } : p.type === "fairStall" ? { fine: false, coarse: true } : p.type === "fairSheaf" || p.type === "fairGourds" ? { fine: false } : p.type === "fairBunting" ? { spacing: 1.1, hooks: false } : {}
@@ -35,7 +37,7 @@ export async function dressGates(set: LookSet) {
       return { ...p, item: { type: "fairStall", coarse: true }, vary: { ...vary, front: frontHeight, rise: backRise }, choose: { cloth: CLOTH, goods: GOODS } } as unknown as Part
     }
     if (id?.startsWith("clutter-")) {
-      const own: Record<string, string> = { crate: "fairCrates", sack: "fairSack" }
+      const own: Record<string, string> = { crate: "fairCrates", sack: "fairSack", pot: "fairJar" }
       return { ...p, items: (p.items as { item: Part }[]).map((i) => ({ ...i, item: { ...i.item, type: own[i.item.type] ?? i.item.type } })) } as unknown as Part
     }
     switch (p.type) {
@@ -44,10 +46,21 @@ export async function dressGates(set: LookSet) {
       case "bunting": return { type: "fairBunting", from: p.from, to: p.to, sag: p.sag } as unknown as Part
       case "sheaf": return as("fairSheaf", { size: p.size, pair: p.pair })
       case "gourds": return as("fairGourds", { count: p.count })
+      case "barrier": return as("fairBarrier", { length: p.length })
+      // The captain's desk from the watchhouse, with its written book, brass scales and boxes. It keeps this table's solid.
+      case "ledgerTable": return as("cellDesk", { as: { type: "ledgerTable" } })
       default: return p
     }
   }
+  const desk = (set.objects as Part[]).find((p) => p.type === "ledgerTable")
   set.objects = (set.objects as Part[]).map(swap)
+  // The city's blue along the front of it, as the set's own table has.
+  if (desk) {
+    const [x, z] = desk.at as number[]
+    set.objects.push({ type: "box", id: "sergeants-cloth", at: [x, 0.7, z + 0.43], size: [2.42, 0.17, 0.012], material: "bannerCity" } as unknown as Part)
+  }
+  // The set and the square bring cloths that nothing here is cut from any more, and a set holds only so many materials.
+  for (const name of SPARE) delete set.materials?.[name]
   // No dust in the air, as in the square. Against the open sky it showed as stars.
   const life = set.life as { dust?: unknown } | undefined
   if (life) delete life.dust
