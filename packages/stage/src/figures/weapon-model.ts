@@ -3,7 +3,7 @@ import { served } from "../served"
 import { gltfLoader } from "./gltf"
 import { BAKED_WEAPONS, type BakedWeapon, type WeaponId } from "./armory"
 import { crossbowString, isCrossbow, lash } from "./weapon-parts"
-import { disposeWeaponGroup, hafted } from "./weapons"
+import { copyOfShared, disposeWeaponGroup, hafted } from "./weapons"
 
 const library = new Map<string, Promise<THREE.Object3D | null>>()
 
@@ -135,7 +135,7 @@ export function gripModel(weapon: WeaponId) {
   }
   void template(id).then(model => {
     if (!model || group.userData.disposed) return
-    body.add(model.clone(true))
+    body.add(copyOfShared(model))
     disposeWeaponGroup(outline)
     group.userData.baked = true
   })

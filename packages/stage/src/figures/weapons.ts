@@ -42,15 +42,27 @@ function loadHeroSword(): Promise<THREE.Object3D | null> {
   return heroSwordPromise
 }
 
+/** A copy of a weapon loaded once for the whole game. Its shape and pictures are the loaded ones, but its materials are its
+ *  own: a scene writes its fog and shadows into every material it draws, and one shared by all of them kept each scene in
+ *  memory after it closed. */
+export function copyOfShared(template: THREE.Object3D) {
+  const copy = template.clone(true)
+  copy.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.material = Array.isArray(o.material) ? o.material.map((m: THREE.Material) => m.clone()) : o.material.clone()
+  })
+  return copy
+}
+
 export function disposeWeaponGroup(g: THREE.Object3D) {
   const maps = new Set<THREE.Texture>()
   g.userData.disposed = true
   g.removeFromParent()
   g.traverse((m) => {
-    if ((m instanceof THREE.Mesh || m instanceof THREE.Line) && !m.userData.sharedAsset) {
-      m.geometry.dispose()
+    if (m instanceof THREE.Mesh || m instanceof THREE.Line) {
+      const shared = m.userData.sharedAsset
+      if (!shared) m.geometry.dispose()
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
-        if (mat.map?.isDataTexture) maps.add(mat.map)
+        if (!shared && mat.map?.isDataTexture) maps.add(mat.map)
         mat.dispose()
       }
     }
@@ -185,7 +197,7 @@ export function sword() {
   // Upgrade in place to the baked PBR hero sword GLB once loaded; keep procedural fallback offline or in Node tests.
   void loadHeroSword().then((template) => {
     if (!template || g.userData.disposed) return
-    const inst = template.clone(true)
+    const inst = copyOfShared(template)
     inst.visible = !g.userData.replaced
     g.add(inst)
     disposeWeaponGroup(fallback)
