@@ -2,9 +2,9 @@ import { FIREBALL_RADIUS } from "./fireball"
 import { FINISH_HOLD, type Finish } from "./figures/contact"
 import { implementModel, isImplement } from "./figures/tools"
 import { createScorchMark, disposeGroundMarks } from "./ground-marks"
-import { weaponOutline } from "./figures/weapon-model"
 import { disposePropObject } from "./hand-props"
 import type { AftermathSpec } from "./lasting-magic"
+import { Missiles, type Missile } from "./missiles"
 import * as THREE from "three"
 import { ELEMENTS } from "./spec/elements"
 import type { StagingSpec } from "./spec/staging"
@@ -180,6 +180,13 @@ const FOG_PALETTE: ElementPalette = {
   occlude: 0.48,
 }
 
+function blankTexture() {
+  const t = new THREE.DataTexture(new Uint8Array(4), 1, 1)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.needsUpdate = true
+  return t
+}
+
 function softTexture() {
   const c = document.createElement("canvas")
   c.width = c.height = 64
@@ -212,11 +219,16 @@ export class Effects {
   private tier: TierName = "high"
   private viewportH = 900
   private warmup: WarmupPack
+  private readonly missiles = new Missiles()
+  // Keeps the shader every glow is drawn with. The glow's own picture is painted when one is first shown.
+  private readonly glowStandIn = new THREE.Sprite(this.glowing(blankTexture(), "#ffffff", 0))
 
   constructor(private host: EffectHost) {
     this.group.name = "effects"
     this.group.add(this.light)
     this.warmup = createSpellWarmup()
+    this.warmup.group.add(this.missiles.group, this.glowStandIn)
+    this.glowStandIn.scale.setScalar(0)
     this.group.add(this.warmup.group)
   }
 
@@ -251,7 +263,10 @@ export class Effects {
 
   private glow(color: string, opacity = 1) {
     this.soft ??= softTexture()
-    return new THREE.SpriteMaterial({ map: this.soft, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+    return this.glowing(this.soft, color, opacity)
+  }
+  private glowing(map: THREE.Texture, color: string, opacity: number) {
+    return new THREE.SpriteMaterial({ map, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
   }
   // The shared light, lent to one effect at a time: the latest takes it.
   private lamp(owner: Live, at: THREE.Vector3, color: string, intensity: number) {
@@ -336,6 +351,9 @@ export class Effects {
     this.staffLights.sync(new Map())
     this.group.remove(this.warmup.group)
     this.warmup.dispose()
+    this.missiles.dispose()
+    this.glowStandIn.material.map?.dispose()
+    this.glowStandIn.material.dispose()
     this.soft?.dispose()
     this.soft = null
   }
@@ -509,66 +527,19 @@ export class Effects {
   }
 
   // Physical missiles: arrows, sling stones, and thrown knives.
-  private missile(from: EffectEnd, to: EffectEnd, element: Element | undefined, kind: "arrow" | Shot) {
+  private missile(from: EffectEnd, to: EffectEnd, element: Element | undefined, kind: Missile) {
     const a = from.at.clone()
     const b = to.intercept ?? to.at
     const d = a.distanceTo(to.at)
-    const color = effectColor(element, "steel")
     const lift = d * 0.05
     const pointAt = (t: number, out: THREE.Vector3) => out.lerpVectors(a, b, t).setY(THREE.MathUtils.lerp(a.y, b.y, t) + Math.sin(Math.PI * t) * lift)
-    const body = new THREE.Group()
-    const objects: THREE.Object3D[] = [body]
-    if (kind === "arrow") {
-      const wood = new THREE.MeshStandardMaterial({ color: "#6b4a2b", roughness: 0.8 })
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), wood)
-      shaft.rotation.x = Math.PI / 2
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 6), new THREE.MeshStandardMaterial({ color: "#9aa0a6", metalness: 0.6, roughness: 0.4 }))
-      head.rotation.x = Math.PI / 2
-      head.position.z = 0.44
-      const fletch = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.14), new THREE.MeshStandardMaterial({ color: "#d8d2c4", side: THREE.DoubleSide }))
-      fletch.position.z = -0.34
-      fletch.rotation.y = Math.PI / 2
-      const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.35))
-      streak.scale.set(0.25, 0.25, 1)
-      body.add(shaft, head, fletch, streak)
-    } else if (kind === "stone") {
-      // A grey stone the size of a walnut, too quick to see but for a faint streak.
-      const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 1), new THREE.MeshStandardMaterial({ color: "#8a8478", roughness: 0.9 }))
-      const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.25))
-      streak.scale.set(0.18, 0.18, 1)
-      body.add(stone, streak)
-    } else if (kind === "bolt" || kind === "needle") {
-      // A crossbow's short thick bolt, or a blowgun's needle on its tuft.
-      const [long, thick] = kind === "bolt" ? [0.42, 0.011] : [0.13, 0.004]
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, long, 6), new THREE.MeshStandardMaterial({ color: "#7a5a38", roughness: 0.8 }))
-      const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 2.4, thick * 8, 4), new THREE.MeshStandardMaterial({ color: "#9aa0a6", metalness: 0.6, roughness: 0.4 }))
-      shaft.rotation.x = head.rotation.x = Math.PI / 2
-      head.position.z = long / 2 + thick * 3
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(thick * 3, thick * 9, 5), new THREE.MeshStandardMaterial({ color: "#d8d2c4", roughness: 0.95 }))
-      tail.rotation.x = Math.PI / 2
-      tail.position.z = -long / 2
-      const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.3))
-      streak.scale.set(0.2, 0.2, 1)
-      body.add(shaft, head, tail, streak)
-    } else if (kind !== "knife") {
-      const projectile = weaponOutline(kind)
-      projectile.rotation.x = Math.PI / 2
-      if (kind === "handaxe" || kind === "light-hammer") projectile.name = "spin"
-      body.add(projectile)
-    } else {
-      // A knife turning end over end as it flies: a short bright blade on a dark grip, spun about its width.
-      const spin = new THREE.Group()
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.005, 0.17), new THREE.MeshStandardMaterial({ color: "#c9ccd1", metalness: 0.9, roughness: 0.25 }))
-      blade.position.z = 0.06
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.1, 6), new THREE.MeshStandardMaterial({ color: "#2b2019", roughness: 0.8 }))
-      grip.rotation.x = Math.PI / 2
-      grip.position.z = -0.07
-      spin.add(blade, grip)
-      spin.name = "spin"
-      const streak = new THREE.Sprite(this.glow(element ? color : "#fff4dc", element ? 0.9 : 0.25))
-      streak.scale.set(0.2, 0.2, 1)
-      body.add(spin, streak)
-    }
+    const body = this.missiles.take(kind)
+    // The streak behind a small one: its size, and how faint it is on a plain shot.
+    const streaks: Partial<Record<Missile, [size: number, opacity: number]>> = { arrow: [0.25, 0.35], stone: [0.18, 0.25], bolt: [0.2, 0.3], needle: [0.2, 0.3], knife: [0.2, 0.25] }
+    const [size, opacity] = streaks[kind] ?? [0, 0]
+    const streak = new THREE.Sprite(this.glow(element ? effectColor(element) : "#fff4dc", element ? 0.9 : opacity))
+    streak.scale.set(size, size, 1)
+    if (size) body.add(streak)
     const speed = kind === "arrow" || kind === "bolt" ? 30 : kind === "stone" ? 24 : 18
     const spin = body.getObjectByName("spin")
     const p = new THREE.Vector3()
@@ -577,7 +548,7 @@ export class Effects {
     if (trail) body.add(trail.mesh)
     trail?.mesh.position.set(0, 0, 0)
     trail?.mesh.rotation.set(0, 0, 0)
-    const flight = this.add(Math.max(0.2, d / speed), objects, (t) => {
+    const flight = this.add(Math.max(0.2, d / speed), [body], (t) => {
       trail?.update(t)
       pointAt(t, p)
       from.track?.(p)
@@ -586,6 +557,10 @@ export class Effects {
       if (ahead.distanceToSquared(p) > 1e-6) body.lookAt(ahead)
       // Three turns a second through the air.
       if (spin) spin.rotation.x = t * Math.max(0.2, d / speed) * Math.PI * 6
+    }, () => {
+      streak.material.dispose()
+      trail?.mesh.geometry.dispose()
+      trail?.mesh.material.dispose()
     })
     return flight.then((outcome) => {
       if (outcome === "cancelled") return

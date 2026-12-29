@@ -165,7 +165,7 @@ test("divination warms the shell, follows a point or the caster and disposes on 
       const fx = new Effects({ camera: new THREE.PerspectiveCamera(), hit: () => assert.fail("utility cast hit a figure"), impact: (p) => impacts.push(p.worldPos) })
       const warm = fx.group.getObjectByName("spell-vfx-warmup")!
       assert.ok(warm.getObjectByName("scan-shell"))
-      const programs = warm.children.map((m) => ((m as THREE.Mesh).material as THREE.Material).customProgramCacheKey())
+      const programs = warm.children.flatMap((m) => (m instanceof THREE.Mesh ? [m.material.customProgramCacheKey()] : []))
       fx.warmed()
       const from = { at: new THREE.Vector3(5, 1.05, 0.15), id: "lyra" }
       const point = { at: new THREE.Vector3(5.2, 1, -1.3) }
@@ -206,7 +206,7 @@ test("Before preserves glow dots, After splits flame, smoke, sparks and matte de
   const from = { at: new THREE.Vector3(0, 3, 0), floor: 2 }
   const to = { at: new THREE.Vector3(2, 5, 0), floor: 4 }
   const warm = fx.group.getObjectByName("spell-vfx-warmup")!
-  const keys = new Set(warm.children.map(m => ((m as THREE.Mesh).material as THREE.Material).customProgramCacheKey()))
+  const keys = new Set(warm.children.flatMap(m => m instanceof THREE.Mesh ? [m.material.customProgramCacheKey()] : []))
   fx.warmed()
   for (const before of [true, false]) {
     fx.beforeVfx = before
