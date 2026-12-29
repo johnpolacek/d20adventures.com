@@ -7,6 +7,7 @@ import type { MaskSource } from "../render/character-mask"
 import { served } from "../served"
 import { emitStageDiagnostic, errorDetails } from "../diagnostics"
 import { type Body, bodyPoints } from "../spec/body"
+import type { WeaponId } from "./armory"
 import type { Pace } from "./gaits"
 import type { FigureSpec } from "./models"
 
@@ -50,6 +51,8 @@ export interface CastMember {
   down?: boolean
   // Standing up on something raised (a roof, a balcony), in metres.
   y?: number
+  // The weapon kept in hand outside a fight (the staging's `holds`).
+  holds?: WeaponId
   // What they sound like when no person (the staging's `voice`).
   voice?: Voice
   // Holds the standing idle pose completely still (background extras).

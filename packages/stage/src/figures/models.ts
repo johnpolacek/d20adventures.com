@@ -346,6 +346,11 @@ export class Models {
     private floor?: Floor
   ) {
     this.group.name = "models"
+    for (const c of cast) {
+      if (!c.holds) continue
+      this.gear.set(c.id, { weapons: [c.holds], fromBlock: true })
+      this.readied.set(c.id, c.holds)
+    }
   }
   // Whether this cast member shows as a figure right now.
   active(id: string) {

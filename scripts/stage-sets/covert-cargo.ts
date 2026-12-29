@@ -61,7 +61,7 @@ const CAST = {
   reinhard: { id: "npcs-1749163978757", name: "Reinhard", role: "Enforcer", height: 1.92, art: art("reinhard") },
   silas: { id: "npcs-1749181492795", name: "Silas", role: "Rogue, the brains of the mission", height: 1.78, art: art("silas") },
   aelar: { id: "npcs-1749184389465", name: "Aelar Moonglimmer", role: "Elf operative", height: 1.86, art: art("aelar") },
-  fighter: { id: "npcs-1749243869357", name: "Elven Fighter", role: "Elf fighter", height: 1.88, art: art("elf-fighter") },
+  fighter: { id: "npcs-1749243869357", name: "Elven Fighter", role: "Elf fighter", height: 1.88, holds: "spear", art: art("elf-fighter") },
   // The third hero, with his standee from The Midnight Summons.
   thalbern: {
     id: "thalbern",

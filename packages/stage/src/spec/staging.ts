@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { deg, idName, num, size, vec2, vec3 } from "../builders/types"
+import { type WeaponId, weaponIds } from "../figures/armory"
 import { MOVE_KINDS } from "../figures/uses"
 import { ELEMENTS } from "./elements"
 import { ambienceSchema } from "./set"
@@ -76,6 +77,8 @@ const castMember = z
     down: z.boolean().optional(),
     // Standing this many metres up, on something raised: a roof, a balcony, a wall walk. Walks follow the floor from this level.
     y: num(0, 60).optional(),
+    // The weapon a sentry stands about with, before any fight. Anyone else takes up theirs as a fight starts.
+    holds: z.enum(weaponIds as [WeaponId, ...WeaponId[]]).optional(),
     // What they sound like when no person: a beast growls as it comes on and strikes, and cries out when struck.
     voice: z.enum(["beast", "owlbear"]).optional(),
     // Holds the standing idle pose completely still (background extras waiting in a line).

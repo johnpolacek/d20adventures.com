@@ -692,7 +692,7 @@ export class StageChoreographer {
       this.lastReadied = readied
       const kept = new Map<string, Ready | WeaponId>(readied ? JSON.parse(readied) : [])
       for (const c of this.stage.cast) {
-        const what = kept.get(c.id)
+        const what = kept.get(c.id) ?? c.holds
         this.stage.readyWeapon(c.id, what && what !== "away" ? what : null)
       }
     }

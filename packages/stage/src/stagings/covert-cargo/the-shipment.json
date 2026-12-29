@@ -120,6 +120,7 @@
       "name": "Elven Fighter",
       "role": "Elf fighter",
       "height": 1.88,
+      "holds": "spear",
       "art": {
         "front": "/stage/fixtures/covert-cargo/elf-fighter-front.webp",
         "back": "/stage/fixtures/covert-cargo/elf-fighter-back.webp",
