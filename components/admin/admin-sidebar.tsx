@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import type { ReactNode } from "react"
 import { Activity, BoxesIcon, PaletteIcon, ClipboardListIcon, Gamepad2Icon, HandCoinsIcon, HomeIcon, InboxIcon, MessageSquareIcon, UsersIcon } from "@d20/ui/pen-icons"
 import type { PenIcon } from "@d20/ui/pen-icon"
 
@@ -36,7 +37,7 @@ const groups = (local: boolean): Group[] => [
   },
 ]
 
-export function AdminSidebar({ local }: { local: boolean }) {
+export function AdminSidebar({ local, feedbackBadge }: { local: boolean; feedbackBadge?: ReactNode }) {
   const pathname = usePathname()
   const isOn = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href))
 
@@ -52,6 +53,7 @@ export function AdminSidebar({ local }: { local: boolean }) {
           <Link key={href} href={href} aria-current={isOn(href) ? "page" : undefined}>
             <Icon />
             {label}
+            {href === "/admin/feedback" && feedbackBadge}
           </Link>
         )),
       ])}

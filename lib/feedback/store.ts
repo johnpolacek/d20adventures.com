@@ -3,7 +3,7 @@ import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, NoSuchKey, P
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { z } from "zod"
 import { s3Client } from "@/lib/aws"
-import { type Change, change, NEW, type Triage, triageSchema } from "@/lib/feedback/triage"
+import { type Change, change, isOpen, NEW, type Triage, triageSchema } from "@/lib/feedback/triage"
 
 // Server only. Feedback lives in the private data bucket: each note as a JSON file, its screenshots beside it.
 // Nothing here is public. The admin page reads screenshots through links that expire.
@@ -119,6 +119,25 @@ export async function readScreenshot(key: string): Promise<Uint8Array> {
   const file = await s3.send(new GetObjectCommand({ Bucket, Key: key }))
   if (!file.Body) throw new Error("That screenshot is empty.")
   return file.Body.transformToByteArray()
+}
+
+/** How many of the newest notes still want work, read from their triage alone. The limit matches the admin page's list. */
+export async function countOpenFeedback(limit = 100) {
+  const { s3, Bucket } = store()
+  const listed = await s3.send(new ListObjectsV2Command({ Bucket, Prefix: RECORDS, MaxKeys: limit }))
+  const open = await Promise.all(
+    (listed.Contents ?? []).map(async ({ Key }) => {
+      if (!Key) return false
+      try {
+        const { triage } = await readTriage(Key.slice(RECORDS.length, -".json".length))
+        return isOpen(triage.status)
+      } catch (error) {
+        console.error("[feedback] unreadable triage", Key, error)
+        return false
+      }
+    })
+  )
+  return open.filter(Boolean).length
 }
 
 /** The newest notes with where each stands, each screenshot as a link that expires. */

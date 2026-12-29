@@ -28,6 +28,16 @@ test("reopening keeps the prompt and drops the old commit", () => {
   assert.equal(change(change(NEW, { do: "close", reason: "Praise" }), { do: "reopen" }).status, "new")
 })
 
+test("resolving closes an open note, keeps its commit, and can be undone", () => {
+  assert.equal(change(NEW, { do: "resolve" }).status, "closed")
+  const fixed = change(change(change(NEW, { do: "assess", assessment: ready }), { do: "start" }), { do: "fixed", commit: "abc123" })
+  const resolved = change(fixed, { do: "resolve" })
+  assert.equal(isOpen(resolved.status), false)
+  assert.equal(resolved.commit, "abc123")
+  assert.throws(() => change(resolved, { do: "resolve" }), /Closed/)
+  assert.equal(change(resolved, { do: "reopen" }).status, "ready")
+})
+
 test("a fix that cannot be reproduced goes back to John", () => {
   const started = change(change(NEW, { do: "assess", assessment: ready }), { do: "start" })
   const held = change(started, { do: "needs-you", reason: "Could not reproduce it" })

@@ -57,6 +57,7 @@ export type Change =
   | { do: "fixed"; commit: string }
   | { do: "shipped" }
   | { do: "close"; reason: string }
+  | { do: "resolve" }
   | { do: "reopen" }
 
 const FROM: Record<Change["do"], readonly Status[]> = {
@@ -66,6 +67,7 @@ const FROM: Record<Change["do"], readonly Status[]> = {
   fixed: ["in-progress"],
   shipped: ["fixed"],
   close: ["new", "ready", "needs-you", "in-progress"],
+  resolve: ["new", "ready", "needs-you", "in-progress", "fixed"],
   reopen: ["in-progress", "fixed", "shipped", "closed"],
 }
 
@@ -85,6 +87,9 @@ export function change(triage: Triage, step: Change, now = Date.now()): Triage {
       return { ...triage, status: "shipped", updatedAt: now }
     case "close":
       return { ...triage, status: "closed", reason: step.reason, updatedAt: now }
+    // John is done with it, from the admin page. What was found and the commit stay with it.
+    case "resolve":
+      return { ...triage, status: "closed", updatedAt: now }
     case "reopen": {
       const { commit: _commit, reason: _reason, ...rest } = triage
       return { ...rest, status: triage.prompt ? "ready" : "new", updatedAt: now }

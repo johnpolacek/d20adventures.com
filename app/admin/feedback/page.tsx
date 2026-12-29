@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { CSSProperties } from "react"
 import { CopyEmailButton } from "@/components/admin/copy-email-button"
 import { CopyPromptButton } from "@/components/admin/copy-prompt-button"
+import { ResolveFeedbackButton } from "@/components/admin/resolve-feedback-button"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { requireAdmin } from "@/lib/auth-utils"
 import { clerkClient } from "@/lib/clerk"
@@ -22,12 +23,15 @@ const TONES: Record<Status, string> = {
   closed: "",
 }
 
-export default async function AdminFeedbackPage() {
+export default async function AdminFeedbackPage({ searchParams }: { searchParams: Promise<{ resolved?: string }> }) {
   const { isAdmin } = await requireAdmin()
   if (!isAdmin) return <LedgerHead title="Access Denied" />
 
-  const rows = await listFeedback()
-  const open = rows.filter((row) => isOpen(row.triage.status)).length
+  const showResolved = (await searchParams).resolved === "1"
+  const all = await listFeedback()
+  const open = all.filter((row) => isOpen(row.triage.status))
+  const resolved = all.length - open.length
+  const rows = showResolved ? all : open
   const users = await clerkClient.users.getUserList({ userId: [...new Set(rows.map((row) => row.userId))], limit: 100 }).catch(() => null)
   const names = new Map(users?.data.map((user) => [user.id, user.primaryEmailAddress?.emailAddress ?? user.emailAddresses[0]?.emailAddress ?? user.username ?? user.id]))
   const emails = new Map(
@@ -39,7 +43,18 @@ export default async function AdminFeedbackPage() {
 
   return (
     <>
-      <LedgerHead title="Feedback" subtitle={rows.length === 0 ? "None yet" : `${rows.length} ${rows.length === 1 ? "note" : "notes"}, ${open} open, newest first`} />
+      <LedgerHead
+        title="Feedback"
+        subtitle={all.length === 0 ? "None yet" : `${open.length} unresolved, ${resolved} resolved, newest first`}
+        actions={
+          (resolved > 0 || showResolved) && (
+            <Link href={showResolved ? "/admin/feedback" : "/admin/feedback?resolved=1"} scroll={false} className="up-btn">
+              {showResolved ? "Hide Resolved" : "Show Resolved"}
+            </Link>
+          )
+        }
+      />
+      {all.length > 0 && rows.length === 0 && <p className="up-small">Every note is resolved.</p>}
       <ul className="grid gap-4">
         {rows.map((row, index) => {
           const email = emails.get(row.userId)
@@ -62,6 +77,7 @@ export default async function AdminFeedbackPage() {
               <span className="up-pill capitalize">{row.source}</span>
               <span className="up-pill capitalize">{row.kind}</span>
               {row.rating !== undefined && <span className="tracking-wider" style={{ color: "var(--up-warn)" }}>{"★".repeat(row.rating) + "☆".repeat(Math.max(0, 5 - row.rating))}</span>}
+              <ResolveFeedbackButton id={row.id} resolved={!isOpen(row.triage.status)} />
             </div>
             {row.message && <p className="mt-3 whitespace-pre-wrap">{row.message}</p>}
             {row.bestMoment && (
