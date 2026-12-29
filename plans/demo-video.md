@@ -1,10 +1,18 @@
 # Demo gameplay video
 
-Opened 2026-12-28. Status: John watched the second cut and asked for changes. The third cut is made. **Waiting for John to watch it.** The files are in `~/Desktop/Demo Video`: `third-cut.mp4` with captions, and `third-cut-vertical.mp4`, 30 seconds for phone feeds such as YouTube Shorts.
+Opened 2026-12-28. Status: John watched the third cut and asked for changes. The fourth cut is made. **Waiting for John to watch it.** The files are in `~/Desktop/Demo Video`: `fourth-cut.mp4` with captions, and `third-cut-vertical.mp4`, which did not change, 30 seconds for phone feeds such as YouTube Shorts.
 
 This replaces the [December 22 video](midnight-summons-video.md) on `/demo`, the homepage and The Midnight Summons page. That one shows the old purple die and frames, Thalbern’s bow across his face, and no combat demo.
 
-It runs 2:49 in 16:9. It keeps the same story and the same rolls, and adds 39 seconds of the combat demo.
+It runs 3:00 in 16:9. It keeps the same story and the same rolls, and adds 50 seconds of the combat demo.
+
+## What changed in the fourth cut
+
+- The arrow lands on the owlbear with a thunk alone, and the narrator waits for it. The game’s own cry for a hurt owlbear, `owlbear-hurt-1`, rattles like a zip and is out.
+- The battle says how it plays, spoken and on cards: turns, real 5E rules, real dice, and an AI Game Master who narrates.
+- The narrator reads two of the Game Master’s own lines from that game, after the hammer and over the Magic Missiles.
+- The battle is 11 seconds longer to hold those lines. The music is played round again and turned down under each voice.
+- The rules credit for the SRD 5.2.1 is in the captions file and the video’s comment.
 
 ## What changed in the third cut
 
@@ -57,38 +65,38 @@ Only the battle, shots 27 to 41, needed new play.
 | 7 | 0:24.0 | 4.1 | Close on the prompt as the move is typed. | “I shoot the owlbear with my longbow.” Keys, then Send. |
 | 8 | 0:28.1 | 4.4 | He draws. | “Thalbern draws his longbow and looses an arrow at the owlbear.” |
 | 9 | 0:32.5 | 5.1 | The bronze die, whole frame. 13 + 7 = 20 against AC 13. Hit. | The die. Card at the side: “Real 5E rules. d20 + attack bonus vs. Armor Class.” |
-| 10 | 0:37.6 | 4.9 | The arrow lands. | Bowstring, then its cry. “The arrow sinks deep into the owlbear’s shoulder.” |
+| 10 | 0:37.6 | 5.2 | The arrow lands. | Bowstring, then a thunk. “The arrow sinks deep into the owlbear’s shoulder.” |
 
 ### Sneak
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 11 | 0:42.5 | 1.6 | The ferns. | Card: “Another Way. Sneak Past.” |
-| 12 | 0:44.1 | 4.8 | Close on the prompt. The pointer clicks “Hide in the ferns”, the reply fills in, then Send. | Card: “Pick a suggestion, or type anything you like.” |
-| 13 | 0:48.9 | 5.3 | He crouches into the ferns. | “Thalbern slips into the thick ferns beside the trail and goes still among the fronds.” |
-| 14 | 0:54.3 | 3.9 | The die lands on 2. 2 + 7 = 9 against DC 15. | The die, then nothing. |
+| 11 | 0:42.8 | 1.6 | The ferns. | Card: “Another Way. Sneak Past.” |
+| 12 | 0:44.4 | 4.8 | Close on the prompt. The pointer clicks “Hide in the ferns”, the reply fills in, then Send. | Card: “Pick a suggestion, or type anything you like.” |
+| 13 | 0:49.2 | 5.3 | He crouches into the ferns. | “Thalbern slips into the thick ferns beside the trail and goes still among the fronds.” |
+| 14 | 0:54.6 | 3.9 | The die lands on 2. 2 + 7 = 9 against DC 15. | The die, then nothing. |
 
 ### Offer food
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 15 | 0:58.2 | 2.0 | The owlbear, close. It found him. | Card: “Or Try This. Offer Food.” |
-| 16 | 1:00.2 | 5.0 | Close on the prompt. | “I lower my bow and offer it my rations. ‘Easy, friend.’” |
-| 17 | 1:05.2 | 4.4 | Thalbern’s face. | “He offers it his rations.” Thalbern: “Easy, friend.” |
-| 18 | 1:09.6 | 3.9 | The die lands on 10. He needed a 19. | The die. Hold on the number. |
-| 19 | 1:13.5 | 6.5 | The shriek, straight at the camera. | “The owlbear only shrieks louder at the offered food, feathers bristling along its neck.” |
-| 20 | 1:20.0 | 5.1 | The claws. He falls. | “The owlbear lunges, both claws raking across Thalbern.” |
+| 15 | 0:58.5 | 2.0 | The owlbear, close. It found him. | Card: “Or Try This. Offer Food.” |
+| 16 | 1:00.5 | 5.0 | Close on the prompt. | “I lower my bow and offer it my rations. ‘Easy, friend.’” |
+| 17 | 1:05.5 | 4.4 | Thalbern’s face. | “He offers it his rations.” Thalbern: “Easy, friend.” |
+| 18 | 1:09.9 | 3.9 | The die lands on 10. He needed a 19. | The die. Hold on the number. |
+| 19 | 1:13.8 | 6.5 | The shriek, straight at the camera. | “The owlbear only shrieks louder at the offered food, feathers bristling along its neck.” |
+| 20 | 1:20.3 | 5.1 | The claws. He falls. | “The owlbear lunges, both claws raking across Thalbern.” |
 
 ### Rescue
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 21 | 1:25.1 | 7.0 | Wollandora steps out, staff glowing. | “Wollandora steps from the shadows, her staff glowing.” Wollandora: “That’s enough, beast of the wood!” |
-| 22 | 1:32.1 | 5.3 | The green wave. The owlbear runs. | “A wave of natural power stuns the owlbear and drives it back into the forest.” |
-| 23 | 1:37.4 | 5.9 | Half circle round them, low. The picture is grey until she heals him, then the colour comes back. | “Wollandora kneels in the moss and binds Thalbern’s wound with quick craft.” |
-| 24 | 1:43.3 | 3.9 | Pushes in on her, over his face. | Wollandora: “You look like you’ve seen better nights, ranger.” |
-| 25 | 1:47.2 | 4.2 | Pushes in on him, looking up at her. | Wollandora: “Come, the stones are not far, and our business is urgent.” |
-| 26 | 1:51.4 | 11.7 | Rises behind him to show the ring under the moon, then pushes in on her. Fades to black for 0.8 seconds. | “Moonlight silvers the ancient Standing Stones.” Wollandora: “Thalbern. Relics were stolen from the elves’ vaults. And I fear my own kin are selling them.” |
+| 21 | 1:25.4 | 7.0 | Wollandora steps out, staff glowing. | “Wollandora steps from the shadows, her staff glowing.” Wollandora: “That’s enough, beast of the wood!” |
+| 22 | 1:32.4 | 5.3 | The green wave. The owlbear runs. | “A wave of natural power stuns the owlbear and drives it back into the forest.” |
+| 23 | 1:37.7 | 5.9 | Half circle round them, low. The picture is grey until she heals him, then the colour comes back. | “Wollandora kneels in the moss and binds Thalbern’s wound with quick craft.” |
+| 24 | 1:43.6 | 3.9 | Pushes in on her, over his face. | Wollandora: “You look like you’ve seen better nights, ranger.” |
+| 25 | 1:47.5 | 4.2 | Pushes in on him, looking up at her. | Wollandora: “Come, the stones are not far, and our business is urgent.” |
+| 26 | 1:51.7 | 12.5 | Rises behind him to show the ring under the moon, then pushes in on her. Fades to black for 0.8 seconds. | “Moonlight silvers the ancient Standing Stones.” Wollandora: “Thalbern. Relics were stolen from the elves’ vaults. And I fear my own kin are selling them.” |
 
 “Come, the stones are not far” is the Game Master’s own line from another played game of this encounter. Her last line is written for the film from the adventure’s GM Notes. The rest is the adventure’s text.
 
@@ -96,27 +104,27 @@ Only the battle, shots 27 to 41, needed new play.
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 27 | 2:03.9 | 3.2 | The Iron Forge-Span fades up from its fire, and the camera comes down behind the party. | The first drum. Card: “Combat Demo. Trial of the Iron Forge-Span. Command the whole party.” |
-| 28 | 2:07.1 | 4.6 | The two dead on the bridge, then the cultist, close. | “[Cultist] The bridge is ours. Cast them into the forge.” |
-| 29 | 2:11.7 | 4.9 | The whole prompt with the party over it, then close, “What does Branka do?” | “I charge the nearest undead and bring my warhammer down on it.” |
-| 30 | 2:16.6 | 4.1 | The die, whole frame. 18 + 5 = 23 against AC 14. Hit. | The die. |
-| 31 | 2:20.7 | 1.5 | Wide from behind the party. Branka runs the length of the ring at the dead. | Her steps. |
-| 32 | 2:22.2 | 2.4 | Close from the side. The hammer lands and the first of the dead falls. | The blow, on an accent of the music, as is every hit after it. |
-| 33 | 2:24.6 | 2.1 | High and wide. The assassin crosses the ring at Lyra. |  |
-| 34 | 2:26.7 | 1.6 | Close from the side. He cuts at her and she ducks under it. | The blade. |
-| 35 | 2:28.3 | 2.8 | Wide from behind the foes. The dead archer’s arrow skips off Branka’s shield. | The arrow. |
-| 36 | 2:31.1 | 1.4 | Wide from the west. The Zealot cuts Branka. | The blade. |
-| 37 | 2:32.5 | 0.9 | Close. Thalbern draws. |  |
-| 38 | 2:33.4 | 2.9 | Wide from behind the party. His arrow fells the archer. | The arrow. |
-| 39 | 2:36.3 | 1.0 | Close. Lyra points a hand. |  |
-| 40 | 2:37.3 | 2.7 | Wide from behind the foes. Her Magic Missiles cross the whole ring at the Zealot. | The missiles. |
-| 41 | 2:40.0 | 3.2 | High and wide, holding on the whole fight as the cultist’s spectral blade glances off Branka. | |
+| 27 | 2:04.2 | 4.4 | The Iron Forge-Span fades up from its fire, and the camera comes down behind the party. | The first drum. Card: “Combat Demo. Trial of the Iron Forge-Span. Turn-based combat with real 5E rules.” “Combat is turn-based, and plays by real 5E rules.” |
+| 28 | 2:08.6 | 4.6 | The two dead on the bridge, then the cultist, close. | “[Cultist] The bridge is ours. Cast them into the forge.” |
+| 29 | 2:13.2 | 4.9 | The whole prompt with the party over it, then close, “What does Branka do?” | Typed: “I charge the nearest undead and bring my warhammer down on it.” Spoken: “You command the whole party, one turn at a time.” |
+| 30 | 2:18.1 | 5.1 | The die, whole frame. 18 + 5 = 23 against AC 14. Hit. | The die. “Every dice roll is real.” Card at the side, once it lands: “Real dice rolls. 18 + 5 = 23 beats Armor Class 14.” |
+| 31 | 2:23.2 | 2.9 | Wide from behind the party. Branka runs the length of the ring at the dead. | Card: “An AI Game Master narrates what happens.” “And an AI Game Master narrates what happens.” |
+| 32 | 2:26.1 | 4.6 | Close from the side. The hammer lands and the first of the dead falls. | The blow, on an accent of the music, as is every hit after it. “The warhammer caves in the armored dead thing’s chest. It folds onto the bronze ring and lies still.” |
+| 33 | 2:30.7 | 3.2 | High and wide. The assassin crosses the ring at Lyra. |  |
+| 34 | 2:33.9 | 2.8 | Close from the side. He cuts at her and she ducks under it. | The blade. |
+| 35 | 2:36.6 | 2.9 | Wide from behind the foes. The dead archer’s arrow skips off Branka’s shield. | The arrow. |
+| 36 | 2:39.6 | 1.8 | Wide from the west. The Zealot cuts Branka. | The blade. |
+| 37 | 2:41.4 | 0.9 | Close. Thalbern draws. |  |
+| 38 | 2:42.3 | 2.9 | Wide from behind the party. His arrow fells the archer. | The arrow. |
+| 39 | 2:45.2 | 1.2 | Close. Lyra points a hand. | “Darts of glowing force streak across the ring and burst against the Covenant Zealot’s chest.” |
+| 40 | 2:46.4 | 3.5 | Wide from behind the foes. Her Magic Missiles cross the whole ring at the Zealot. | The missiles. |
+| 41 | 2:49.9 | 4.8 | High and wide, holding on the whole fight as the cultist’s spectral blade glances off Branka. | |
 
 ### End card
 
 | # | Start | Length | Picture | Words and sound |
 | --- | --- | --- | --- | --- |
-| 42 | 2:43.2 | 5.4 | Moonlit forest, going dark. The gold D20 mark. | “Play Free in Your Browser. **D20Adventures.com/demo**. Free and open source.” |
+| 42 | 2:54.7 | 5.4 | Moonlit forest, going dark. The gold D20 mark. | “Play Free in Your Browser. **D20Adventures.com/demo**. Free and open source.” |
 
 ## The battle’s source
 
@@ -130,12 +138,12 @@ Only the battle, shots 27 to 41, needed new play.
 
 1. Done: the story, the battle, the cards, the cut, the mix at −14 LUFS and the captions.
 2. Done: a 30-second vertical of shots 2 and 15 to 20, filmed again on a phone-shaped page, then the end card.
-3. **Next:** John watches the third cut once muted on a phone and once with headphones.
+3. **Next:** John watches the fourth cut once muted on a phone and once with headphones.
 
 ## Publishing
 
 1. Deploy `/demo` first, since the end card names it. The deploy also brings the 3D figures to the battle.
-2. John uploads, with captions and the music credits. YouTube gives it a new address.
+2. John uploads, with captions, the music credits and the SRD 5.2.1 credit. All of it is at the end of `fourth-cut.vtt`. The SRD licence lets us use its rules with that credit and say “5E compatible”. The video says “real 5E rules”, as the homepage does. Leave out the name Dungeons & Dragons and its logos. YouTube gives it a new address.
 3. Put the new id in `lib/gameplay-video.ts`, and write a new gameplay post, which supplies the homepage video.
 4. Retake the three `/demo` stills from the same recordings, so the pictures match the video and show 3D figures.
 5. Run `pnpm content:video add`, then archive the footage.
