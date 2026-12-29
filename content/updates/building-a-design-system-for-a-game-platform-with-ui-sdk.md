@@ -1,10 +1,9 @@
 ---
 title: "Building a Design System for a Game Platform with UI SDK"
-date: 2026-12-27
+date: 2026-12-29
 description: "How we built one React UI package on Vercel's UI SDK and a live /ui catalog to run a 3D game HUD, parchment docs, desktop app and VR."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-20-2026/tactics-lens-action-dock.webp"
 header: /images/updates/building-a-design-system-for-a-game-platform-with-ui-sdk.webp
-draft: true
 ---
 
 A game needs a lot more UI than a health bar. On [D20Adventures.com](https://d20adventures.com), we’re building three very different UI worlds at the same time:
@@ -63,4 +62,4 @@ Third, the change cascades into the website, [D20 Bench](https://d20bench.com), 
 
 We’re still figuring parts of this out. UI SDK is in beta, so upgrades can shift APIs, and keeping `/ui` honest only works if we actually add a tile every time we build a new component.
 
-Poke around the live starter kit and catalog at [d20adventures.com/ui](https://d20adventures.com/ui), browse the sketches on [/designs](https://d20adventures.com/designs), or read the code [on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/ui). All of it runs live at [D20Adventures.com](https://d20adventures.com).
+Poke around the live starter kit and catalog at [d20adventures.com/ui](https://d20adventures.com/ui), point your coding agent at [starter.md](https://d20adventures.com/ui/starter.md), browse the sketches on [/designs](https://d20adventures.com/designs), or read the code [on Github](https://github.com/johnpolacek/d20adventures.com/tree/main/packages/ui). All of it runs live at [D20Adventures.com](https://d20adventures.com).
