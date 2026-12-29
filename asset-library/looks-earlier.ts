@@ -1081,7 +1081,7 @@ const BEFORE_DEC_28: Record<string, Look> = {
       as: { ...LOOKS[GATES].harvestFair!.as, ground: "smoothField" },
     },
   },
-  [PIER]: { ...LOOKS[PIER], ...BERTH_BEFORE, plainFigures: true, close: undefined, rim: undefined },
+  [PIER]: { ...LOOKS[PIER], ...BERTH_BEFORE, plainFigures: true, close: undefined, rim: undefined, outside: undefined },
 }
 const NOTES_DEC_28: Record<string, string> = {
   [GATES]: "A lower sun with shadows, a hewn barrier and the captain's desk, gritty earth, and Garlan's armor, cloth and hair",

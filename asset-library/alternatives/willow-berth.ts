@@ -162,6 +162,8 @@ export function dressBerth(set: LookSet) {
 const WARM = "#ffb052"
 const shared: Look = {
   play: true,
+  // The bank is dark. Poppen's pale skin and bright coat catch the most.
+  outside: { "*": 0.12, poppen: 0.08 },
   buildId: "opus-5.6",
   willowBerth: MATERIALS,
   params: { isobox: "-12,-16,20,30", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.34", paint: "0", bloom: "on", isolight: "1.8,0.2", figenv: "0.6", figrim: "7cc8ec,0.3" },

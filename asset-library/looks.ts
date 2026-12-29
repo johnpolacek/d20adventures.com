@@ -93,6 +93,9 @@ export interface Look {
   crowdLibrary?: string
   // How much of the rim light (`figrim`) each cast member takes, 1 if not named.
   rim?: Record<string, number>
+  // How brightly the cast reflect outside the set's rooms, in place of `figenv`, by cast member, and `*` for the rest. A
+  // dark wood wants little, or they glow in it.
+  outside?: Record<string, number>
   // Cast the camera stands close to, who keep their full detail on High and Ultra however many stand with them.
   close?: string[]
   // Figures without the finish on their cloth, metal, leather and hair (finish.ts), as an earlier look had them.

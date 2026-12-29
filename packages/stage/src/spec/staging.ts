@@ -56,6 +56,7 @@ const castMember = z
         lands: z.record(z.string().max(80), num(0, 10)).optional(),
         flame: z.object({ bone: z.string().max(80), at: z.tuple([num(-3, 3), num(-3, 3), num(-3, 3)]), height: num(0.05, 2).optional() }).strict().optional(),
         env: num(0, 2).optional(),
+        envOutside: num(0, 2).optional(),
         rim: z
           .object({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb"), strength: num(0, 4) })
           .strict()

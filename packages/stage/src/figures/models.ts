@@ -70,6 +70,8 @@ export interface FigureSpec {
   // How brightly the figure reflects a plain lit room of its own, so its metal and leather read: 0, or none, leaves
   // it to the stage's sky. A night wants little, or the figure glows.
   env?: number
+  // The same outside a room with reflections of its own, where a bright room has no business in a dark wood. `env` if not given.
+  envOutside?: number
   // A light along its edges, brightest on what faces up: in a dark wood the figure stands out of it by its outline,
   // as under a moon, wherever it stands.
   rim?: { color: string; strength: number }
@@ -306,6 +308,8 @@ export class Models {
   private studio: THREE.WebGLRenderTarget | null = null
   private reflection: THREE.Texture | null = null
   private readonly reflective = new Set<Mat>()
+  // How brightly each of those reflects in a room with its own reflections, and outside one.
+  private readonly shine = new WeakMap<Mat, { inside: number; outside: number }>()
   private readonly foot = new THREE.Vector3()
   private disposed = false
   // Only the equipment preview fits extra clothing over the model at bind time.
@@ -460,13 +464,18 @@ export class Models {
   reflectRoom(texture: THREE.Texture | null) {
     if (this.reflection === texture) return
     this.reflection = texture
-    for (const mat of this.reflective) mat.envMap = texture ?? this.studio?.texture ?? null
+    for (const mat of this.reflective) {
+      mat.envMap = texture ?? this.studio?.texture ?? null
+      const shine = this.shine.get(mat)
+      if (shine) mat.envMapIntensity = texture ? shine.inside : shine.outside
+    }
   }
 
-  reflect(mat: Mat, fallback: THREE.Texture, intensity: number) {
+  reflect(mat: Mat, fallback: THREE.Texture, intensity: number, outside = intensity) {
     this.reflective.add(mat)
     mat.envMap = this.reflection ?? fallback
-    mat.envMapIntensity = intensity
+    mat.envMapIntensity = this.reflection ? intensity : outside
+    this.shine.set(mat, { inside: intensity, outside })
     mat.addEventListener("dispose", () => this.reflective.delete(mat))
     return () => this.reflective.delete(mat)
   }
@@ -633,7 +642,7 @@ export class Models {
         // A generated figure is real metal and leather, which shows by what it reflects. The stage's sky is kept dim
         // for its cards, so it reflects a lit room of its own, and its metal is kept a little short of a mirror.
         if (room && spec.env) {
-          this.reflect(made, room, spec.env)
+          this.reflect(made, room, spec.env, spec.envOutside)
           made.metalness = Math.min(made.metalness, 0.8)
           made.roughness = Math.max(made.roughness, 0.4)
           // A generated skin shines like wax and its relief is cut too deep: both catch a low light as streaks.

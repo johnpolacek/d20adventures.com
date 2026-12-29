@@ -485,6 +485,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
       // A figure's own share of the rim light: a beast's fur turns every way and catches it all over.
       const edge = rim && { ...rim, strength: rim.strength * (look.rim?.[c.id] ?? 1) }
       const tint = look.tint?.[c.id]
+      const envOutside = look.outside?.[c.id] ?? look.outside?.["*"]
       const preset = presetOf(c)
       if (preset) {
         const folder = folderFromModel(preset.model)
@@ -495,6 +496,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
           // Only the adventure's own figures ship one. A player's own hero has no lod2.
           ...(far && packaged.has(folder) ? { farModel: `${folder}/lod2.glb` } : {}),
           env,
+          ...(envOutside !== undefined ? { envOutside } : {}),
           ...(edge ? { rim: edge } : {}),
           ...(tint ? { tint } : {}),
           ...(look.plainFigures ? { plain: true } : {}),
@@ -502,7 +504,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
         return
       }
       const character = figureOf(c.id)
-      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detailOf(c.id)}.glb`, env, ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(look.plainFigures ? { plain: true } : {}), ...(await motionOf(character)) }
+      if (character) c.figure = { ...(far ? { farModel: `${figureFolder(character)}/lod2.glb` } : {}), model: `${figureFolder(character)}/${detailOf(c.id)}.glb`, env, ...(envOutside !== undefined ? { envOutside } : {}), ...(edge ? { rim: edge } : {}), ...(tint ? { tint } : {}), ...(look.plainFigures ? { plain: true } : {}), ...(await motionOf(character)) }
     })
   )
   // Balanced can opt in to the smaller bloom pyramid. Leave mobile off.
