@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { assertAdventureAccessByTurn, assertPlayerCharacterControl } from "@/lib/adventure-access"
 import { convex } from "@/lib/convex/server"
+import { refuseHostedTurn } from "@/lib/host/guard"
 import { processNpcTurnsAfterCurrent } from "@/lib/services/npc-turn-service"
 import { maybeTriggerStoryviewAutoGeneration } from "@/lib/services/turn-audio-service"
 import type { TurnCharacter } from "@/types/adventure"
@@ -22,6 +23,7 @@ export async function deferOrSkipTurn({ turnId, characterId, afterCharacterId, s
   if (!userId) throw new Error("Unauthorized")
 
   const { turn } = await assertAdventureAccessByTurn(userId, turnId)
+  await refuseHostedTurn(turnId)
   console.log("[deferOrSkipTurn] loaded turn", { adventureId: String(turn.adventureId), encounterId: turn.encounterId })
 
   const characters: TurnCharacter[] = (turn.characters || []) as TurnCharacter[]

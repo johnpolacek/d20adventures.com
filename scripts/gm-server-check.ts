@@ -100,9 +100,46 @@ async function createAdventureChecks() {
   await assert.rejects(createAdventure({ settingId: "myr", adventurePlanId: "covert-cargo", characterChoices: [] }), /desktop app/)
 }
 
+// Skipping or deferring runs NPC turns on the site's GM, so a hosted game's turn is refused before anything is written.
+async function deferTurnChecks() {
+  let host: { userId: string } | undefined
+  let npcRuns = 0
+  const writes: unknown[] = []
+  const turn = { _id: "t1", adventureId: "a1", encounterId: "e1", characters: [{ id: "pc", name: "Lyra", type: "pc", userId: "player", initiative: 5 }] }
+  const convexStub = {
+    "@/convex/_generated/api": { api: { adventure: { getTurnById: "turn", getAdventureById: "adventure" }, turns: { updateTurn: "updateTurn" } } },
+    "@/lib/convex/server": {
+      convex: { query: async (name: string) => (name === "turn" ? turn : { _id: "a1", host }), mutation: async (_name: string, args: unknown) => writes.push(args) },
+    },
+  }
+  const { deferOrSkipTurn } = load(
+    "app/_actions/defer-turn.ts",
+    {
+      ...convexStub,
+      "@clerk/nextjs/server": { auth: async () => ({ userId: "player" }) },
+      "next/server": { after: () => undefined },
+      "@/lib/adventure-access": { assertPlayerCharacterControl, assertAdventureAccessByTurn: async () => ({ adventure: { _id: "a1", host }, turn }) },
+      "@/lib/host/guard": load("lib/host/guard.ts", convexStub, []),
+      "@/lib/services/npc-turn-service": { processNpcTurnsAfterCurrent: async () => void npcRuns++ },
+      "@/lib/services/turn-audio-service": {},
+    },
+    []
+  )
+  host = { userId: "host" }
+  for (const how of [{}, { skipEntire: true }, { afterCharacterId: "pc" }]) {
+    await assert.rejects(deferOrSkipTurn({ turnId: "t1", characterId: "pc", ...how }), /runs in the host's app/)
+  }
+  assert.equal(npcRuns + writes.length, 0, "a hosted game's skip writes nothing and calls no model")
+  host = undefined
+  assert.equal((await deferOrSkipTurn({ turnId: "t1", characterId: "pc" })).status, "skipped")
+  assert.equal(npcRuns, 1)
+  assert.equal(writes.length, 1)
+}
+
 async function main() {
   await startAdventureChecks()
   await createAdventureChecks()
+  await deferTurnChecks()
   const charges: any[] = [],
     requests: any[] = [],
     delays: number[] = []
