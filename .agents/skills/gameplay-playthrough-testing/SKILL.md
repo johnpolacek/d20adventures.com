@@ -38,6 +38,8 @@ API-created emails are **auto-verified**, so password **sign-in** works (sign-in
 
 ## 4. Drive the browser with agent-browser
 
+Start its Chrome in the background first: `one-chrome run --cdp --label playthrough --max 45m`. Once it prints a port, run `agent-browser connect <port>`. Builds and typechecks wait while it is open, so stop it with the `kill` line it printed as soon as the playthrough ends.
+
 `agent-browser` (CLI; use `npx -y agent-browser@latest skills get core` for current docs). `--headed` shows the window; persist auth with `state save`/`--state <file>` (there is **no standalone Clerk sign-in page** — it's a modal — so state-restore is the reliable rerun).
 
 Turn loop per character: **Go To Reply → wait ~2.5s+ for the `<textarea>` to appear → fill a present-tense third-person action → Send Reply → (maybe Roll D20) → Go To Next Turn.**

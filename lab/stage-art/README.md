@@ -351,9 +351,10 @@ Blender is installed (5.3, Homebrew) and was not needed: the script writes the g
 
 ```sh
 pnpm exec next dev -p 3057
-# Chrome with --remote-debugging-port=9478 --force-device-scale-factor=2, as in scripts/stage-verify.ts
 open "http://localhost:3057/dev/stage-lab?backdrop=stones-backdrop.webp&project=stones-paint-gpt&animate=thalbern"
 ```
+
+Every `capture.ts` command in this file needs a Chrome. Put `one-chrome run --cdp --` in front of it, which starts one for the job and closes it after. Without `one-chrome`, start Chrome as the top of `scripts/stage-verify.ts` says.
 
 Toggles in the panel switch each spike. `?clip=thalbern-h3-idle` plays the H3 loop. `&fade=0` shows stretched paint.
 

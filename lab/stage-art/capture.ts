@@ -2,9 +2,9 @@
 // canvas, at 1350x900 CSS and device scale 2 (3:2, the paint-over models' shape).
 //
 //   pnpm exec next dev -p 3057
-//   Chrome with --remote-debugging-port=9478 --force-device-scale-factor=2 (see scripts/stage-verify.ts)
-//   node --import tsx lab/stage-art/capture.ts --name=plain [--q=backdrop=stones-backdrop.webp] [--shots=stones,river] [--camera]
+//   one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name=plain [--q=backdrop=stones-backdrop.webp] [--shots=stones,river] [--camera]
 //   For gameplay reviews, --expect-build=<id> checks the live scene before saving any frames.
+//   Without one-chrome, start Chrome yourself (see scripts/stage-verify.ts).
 //
 // Writes lab/stage-art/raw/captures/<name>-<shot>.png, and with --camera the shot's camera as <name>-<shot>.json.
 // It waits its turn on scripts/heavy-lock.mjs, as stage-verify does.

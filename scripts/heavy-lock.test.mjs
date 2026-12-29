@@ -92,6 +92,49 @@ test("many waiters on a dead owner's lock never run at once", async () => {
   }
 })
 
+// Runs a module that imports the lock, outside any lock this test itself runs under.
+function runModule(code, env) {
+  return new Promise((resolve) => {
+    const { D20_HEAVY_LOCK_HELD, D20_NO_HEAVY_LOCK, D20_HEAVY_LOCK, ...clean } = process.env
+    const child = spawn(process.execPath, ["--input-type=module", "-e", `import * as lock from ${JSON.stringify(LOCK_SCRIPT)}\n${code}`], {
+      env: { ...clean, D20_HEAVY_POLL_MS: "20", ...env },
+      stdio: ["ignore", "pipe", "inherit"],
+    })
+    let stdout = ""
+    child.stdout.on("data", (c) => (stdout += c))
+    child.on("close", (code) => resolve({ code, stdout: stdout.trim() }))
+  })
+}
+
+test("a script that lets go between batches takes the lock again for each", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-lock-batches-"))
+  const lockPath = join(dir, "heavy.lock")
+  const batches = `import { existsSync } from "node:fs"
+    for (let i = 0; i < 12; i++) {
+      await lock.holdHeavyLock("batch")
+      process.stdout.write(existsSync(lock.LOCK_DIR) && process.env.D20_HEAVY_LOCK_HELD === "1" ? "+" : "x")
+      lock.release()
+      process.stdout.write(existsSync(lock.LOCK_DIR) || process.env.D20_HEAVY_LOCK_HELD ? "x" : "-")
+    }
+    process.stdout.write(String(process.listenerCount("exit")))`
+  try {
+    const res = await runModule(batches, { D20_HEAVY_LOCK: lockPath })
+    assert.equal(res.stdout, `${"+-".repeat(12)}1`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("a script inside another's lock leaves that lock's flag alone", async () => {
+  const res = await runModule(`await lock.holdHeavyLock("inner"); lock.release(); process.stdout.write(process.env.D20_HEAVY_LOCK_HELD)`, { D20_HEAVY_LOCK: join(tmpdir(), "never-taken.lock"), D20_HEAVY_LOCK_HELD: "1" })
+  assert.equal(res.stdout, "1")
+})
+
+test("a process with its own TMPDIR shares the lock", { skip: process.platform === "win32" }, async () => {
+  const [a, b] = await Promise.all(["/tmp/one", "/tmp/two"].map((TMPDIR) => runModule("process.stdout.write(lock.LOCK_DIR)", { TMPDIR })))
+  assert.equal(a.stdout, b.stdout)
+})
+
 test("waiters run in the order they came", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-lock-order-"))
   const lockPath = join(dir, "heavy.lock")

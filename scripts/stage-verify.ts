@@ -1,9 +1,10 @@
 // Browser verification for Stageview, over the Chrome DevTools Protocol against a real-GPU Chrome.
 //
 //   1. pnpm exec next dev -p 3057            (the /dev pages need no Convex)
-//   2. "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir=/tmp/stage-chrome \
-//        --remote-debugging-port=9478 --force-device-scale-factor=2
-//   3. pnpm exec tsx scripts/stage-verify.ts [--tiers=ultra,high] [--staging=<key>] [--shots=gate,party] [--look=play] [--motion]
+//   2. one-chrome run --cdp -- pnpm exec tsx scripts/stage-verify.ts [--tiers=ultra,high] [--staging=<key>] [--shots=gate,party] [--look=play] [--motion]
+//
+// one-chrome is John's Mac's own queue for headless Chrome (AGENTS.md). Elsewhere, start Chrome yourself with
+// --user-data-dir=/tmp/stage-chrome --remote-debugging-port=9478, then run the script without it.
 //
 // Checks: the page builds the set, no exceptions, every shader program runnable, and per shot the draw calls and
 // triangles against the Stageview budgets. Writes a full frame per shot and native-pixel crops of each visible cast member
@@ -127,6 +128,7 @@ async function connect() {
 }
 
 async function main() {
+  await holdHeavyLock("stage-verify")
   const cdp = await connect()
   const { send, ev } = cdp
   // A PNG blob from the page, moved in 2 MB slices: one large CDP message stalls the socket.
@@ -149,7 +151,6 @@ async function main() {
   await send("Page.bringToFront")
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: false })
   await send("Emulation.setFocusEmulationEnabled", { enabled: true })
-  await holdHeavyLock("stage-verify")
   await pruneTestResults()
   await mkdir(OUT, { recursive: true })
   let failures = 0

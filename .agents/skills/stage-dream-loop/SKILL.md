@@ -59,10 +59,11 @@ BUILD=astra-6.3
 SHOT=stones
 export STAGE_ART_DESKTOP="$HOME/Desktop/${SET##*/}-dream"
 export STAGE_BASE=http://localhost:3000
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --user-data-dir="$(mktemp -d)" --remote-debugging-port=9478 --force-device-scale-factor=2 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding &
 ```
 
-Stop only the server and Chrome you started when the loop ends.
+Run every `capture.ts`, `stage-verify.ts` and `stage-passes.mjs` command through `one-chrome run --cdp --`. It starts a Chrome for that command and closes it after. Never start one yourself to keep between rounds. On a machine without `one-chrome`, start Chrome as the top of `scripts/stage-verify.ts` says.
+
+Stop only the server you started when the loop ends.
 
 For a new comparison, use [the same build in both renderers](../../../asset-library/README.md#building-a-live-comparison) from round 0 onward. For a requested edit to the game default, preserve its dated look first and omit `&alternative=…`. Omit `--expect-build` only for legacy looks with no build id.
 
@@ -78,7 +79,7 @@ Check the pixel dimensions of each PNG against its target before cropping. Dynam
 
 ```sh
 NAME="${SET##*/}-$BUILD"
-node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier=high --heroes --fps "--q=$S&alternative=$BUILD" "--expect-build=$BUILD"
+one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier=high --heroes --fps "--q=$S&alternative=$BUILD" "--expect-build=$BUILD"
 ```
 
 Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. A Nano Banana 3 target is already approved. Run any other paid command only after approval.

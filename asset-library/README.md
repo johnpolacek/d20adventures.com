@@ -212,10 +212,10 @@ In a 3D place, press R or choose Renderer in Controls. The URL keeps `opt=before
 1. Preserve the previous look in `looks-earlier.ts`. Keep its original dressing and any dated views that inherited from it. Use the model names in `alternatives.ts`. Check the library's B switch with a moved camera, the cast and a second encounter. Keep a sibling variant such as Dragonbone morning on its own look.
 2. Make the finished look the default in `looks.ts` with `play: true`. Give each live 3D build a stable `buildId`. The game, library and dev stage use `builtPlay` in `play.ts`. The plans use the same `playedSet`. Load custom geometry only for the look that needs it. Dispose its meshes, materials and textures on a switch.
 3. Put the exact `/stage/…` paths for a custom look's maps in the serializable look. Load those paths with `served()`. The packager reads the look, not shader code. Run `pnpm packages:check` and inspect the built adventure's `stage/looks.json` and `package.json` under `needs`. Check the opening with the desktop package and its Balanced figures before any background download could finish.
-4. Verify the ordinary `/dev/stage?staging=<adventure>/<encounter>&look=play` route without a comparison override. With Chrome and the dev server from the dream loop, run the following for the set. The verifier prints the live build id, elapsed-time FPS, draw calls, triangles and cast light. Check the slowest shot. Record any skipped cast members and inspect them visually.
+4. Verify the ordinary `/dev/stage?staging=<adventure>/<encounter>&look=play` route without a comparison override. With the dev server running, run the following for the set. The verifier prints the live build id, elapsed-time FPS, draw calls, triangles and cast light. Check the slowest shot. Record any skipped cast members and inspect them visually.
 
 ```sh
-STAGE_OUT=test-results/valkarr-current pnpm exec tsx scripts/stage-verify.ts \
+STAGE_OUT=test-results/valkarr-current one-chrome run --cdp -- pnpm exec tsx scripts/stage-verify.ts \
   --set=realm-of-myr/valkarr-forest-trail --look=play --tiers=balanced,high --min-fps=12
 ```
 
@@ -330,7 +330,7 @@ What goes wrong, and what to do:
 - `FAL_KEY` in `.env` or `.env.local`, with balance on the fal account.
 - `gemini-api` CLI (`v0.7.0+`, e.g. `GEMINI_VERSION=v0.7.0`) with `GEMINI_IMAGE_API_KEY` in `.env.local`, for the pose sheet and close face (or the Codex CLI signed in to ChatGPT with `--painter=codex`).
 - A dev server: `pnpm exec next dev -p 3057`. The dev pages need no Convex.
-- For captures, Chrome with remote debugging. See `scripts/stage-verify.ts` for the launch line.
+- For captures, a Chrome with remote debugging. `one-chrome run --cdp -- <command>` gives the command its own. See the top of `scripts/stage-verify.ts`.
 
 This Mac has 8 GB. Run one heavy job at a time. A capture at the ultra tier takes free memory close to 20%.
 
@@ -475,7 +475,7 @@ As frame strips, which is how a movement is judged:
 
 ```sh
 S="staging=welcome-to-kordavos/the-dragonbone-inn&paint=0&iso=45,35,40,3.6&isoat=3,-0.95&isolight=1.4,0.3,1.8"
-node --import tsx lab/stage-art/capture.ts --name=rig --tier=high "--q=$S&figure=beric:@thalbern:16:Walk" --poses=beric:Walk:8
+one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name=rig --tier=high "--q=$S&figure=beric:@thalbern:16:Walk" --poses=beric:Walk:8
 node asset-library/pipeline/strip.mjs lab/stage-art/raw/captures rig-Walk 8 ~/Desktop/d20-asset-library/thalbern-Walk-strip.jpg 640 1100 692 80
 ```
 

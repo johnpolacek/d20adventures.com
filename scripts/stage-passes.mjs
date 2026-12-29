@@ -2,7 +2,7 @@
 // scripts/stage-verify.ts fails a view on triangles: the cast and whatever the river mirrors are counted more than once.
 // Needs the dev server and the Chrome that stage-verify.ts describes.
 //
-//   node scripts/stage-passes.mjs the-midnight-summons/meeting-at-the-stones river high opus-5.6
+//   one-chrome run --cdp -- node scripts/stage-passes.mjs the-midnight-summons/meeting-at-the-stones river high opus-5.6
 //   The tier is high unless named. Leave out the last word for the version the game plays.
 const [, , staging, shot, tier = "high", alt] = process.argv
 if (!shot) throw new Error("Usage: node scripts/stage-passes.mjs <adventure/staging> <shot> [tier] [alternative]")

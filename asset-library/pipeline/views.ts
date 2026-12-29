@@ -1,9 +1,9 @@
 // The same pictures of a figure every time, from the library's lit room: for a before and an after, and for a critic.
 //
 //   pnpm exec next dev -p 3057
-//   Chrome with --remote-debugging-port=9478 (see scripts/stage-verify.ts)
-//   node --import tsx asset-library/pipeline/views.ts <id> --out=<folder> [--lod=0] [--moves=Shoot@1.4,Swing@0.4]
+//   one-chrome run --cdp -- node --import tsx asset-library/pipeline/views.ts <id> --out=<folder> [--lod=0] [--moves=Shoot@1.4,Swing@0.4]
 //     [--only=half,face] [--frame=half | --frame=0,0.8,0:0.9,0.85,0.6] [--do=<expression>]
+//   Without one-chrome, start Chrome yourself (see scripts/stage-verify.ts).
 //
 // Writes <view>.jpg for each view below, at device scale 2, and sheet.jpg with all of them side by side. Every camera is
 // set from the figure's height and the place of its head, so two models of one character are seen from the same points.

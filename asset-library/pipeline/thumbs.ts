@@ -1,8 +1,8 @@
 // A picture of each figure as it stands in the library's lit room, for its card: characters/<id>/thumb.webp.
 //
 //   pnpm exec next dev -p 3057
-//   Chrome with --remote-debugging-port=9478 (see scripts/stage-verify.ts)
-//   node --import tsx asset-library/pipeline/thumbs.ts [id ...]
+//   one-chrome run --cdp -- node --import tsx asset-library/pipeline/thumbs.ts [id ...]
+//   Without one-chrome, start Chrome yourself (see scripts/stage-verify.ts).
 //
 // The picture is taken from the library's own page, so a card shows the figure the page will: the same model, the same
 // light, standing as its Idle has it. Without one, a card shows the grey pose sheet the model was made from.

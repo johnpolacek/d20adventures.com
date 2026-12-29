@@ -7,12 +7,14 @@
 // Set D20_NO_HEAVY_LOCK=1 to bypass. Nested invocations pass through via D20_HEAVY_LOCK_HELD=1.
 
 import { spawn } from "node:child_process"
-import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const LOCK_DIR = process.env.D20_HEAVY_LOCK || join(tmpdir(), "d20-heavy.lock")
+// One path for the whole Mac. A sandbox or a one-chrome job has a TMPDIR of its own, and would wait on a lock of its own.
+const SHARED = process.platform === "win32" ? join(tmpdir(), "d20-heavy.lock") : `/tmp/d20-heavy-${process.getuid()}.lock`
+export const LOCK_DIR = process.env.D20_HEAVY_LOCK || SHARED
 const OWNER_FILE = join(LOCK_DIR, "owner.json")
 const QUEUE_DIR = `${LOCK_DIR}.queue`
 const POLL_MS = Number(process.env.D20_HEAVY_POLL_MS) || 500
@@ -47,8 +49,13 @@ function discardLock() {
   rmSync(aside, { recursive: true, force: true })
 }
 
+// Set while holdHeavyLock has the lock, so release takes back only a flag this process raised.
+let raised = false
+
 export function release() {
   if (readOwner()?.pid === process.pid) discardLock()
+  if (raised) delete process.env.D20_HEAVY_LOCK_HELD
+  raised = false
 }
 
 // Takes the lock in one step: the folder arrives with its owner already written, so no one sees a lock without one.
@@ -76,6 +83,9 @@ function queue() {
   }
   return live
 }
+
+/** Who has the lock and the pids waiting for it, oldest first. For `one-chrome status`. */
+export const lockState = () => ({ owner: readOwner(), waiting: existsSync(QUEUE_DIR) ? queue().map((name) => Number(name.split("-")[1])) : [] })
 
 export async function acquire(label) {
   mkdirSync(QUEUE_DIR, { recursive: true })
@@ -112,12 +122,14 @@ export async function acquire(label) {
   }
 }
 
-// For a script that people start directly: takes the lock inside its own process and lets go when it exits.
+// For a script that people start directly: takes the lock inside its own process and lets go when it exits. A script that
+// calls release() between batches waits its turn again on the next hold.
 export async function holdHeavyLock(label) {
   if (process.env.D20_NO_HEAVY_LOCK === "1" || process.env.D20_HEAVY_LOCK_HELD === "1") return
   await acquire(label)
   process.env.D20_HEAVY_LOCK_HELD = "1"
-  process.on("exit", release)
+  raised = true
+  if (!process.listeners("exit").includes(release)) process.on("exit", release)
 }
 
 function cappedEnv(held) {
