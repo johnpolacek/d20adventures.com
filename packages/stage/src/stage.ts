@@ -46,6 +46,7 @@ import { bakeFireRadiance } from "./materials/fire-radiance"
 import { cloudShadowStrength, createShared, patchStageAtmosphere, type SharedUniforms, sunlit } from "./materials/atmosphere"
 import { groundUniforms } from "./materials/ground"
 import { createMaterialLibrary, type MaterialLibrary } from "./materials/library"
+import { FramePace } from "./frame-pace"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { DepthFirst, inPlain } from "./render/depth-first"
 import { DynamicResolution } from "./render/dynamic-resolution"
@@ -452,6 +453,8 @@ export class Stage {
   private readonly scratchB = new THREE.Vector3()
   private readonly scratchQ = new THREE.Quaternion()
   readonly buildMs: number
+  /** How smoothly this stage has drawn while on screen. A headset draws its own frames, which are not counted. */
+  readonly framePace = new FramePace()
   get ready(): boolean {
     return this.lifecycle.isReady
   }
@@ -2919,6 +2922,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.raf = requestAnimationFrame(this.tick)
     const raw = Math.max(0, (now - this.last) / 1000)
     this.last = now
+    this.framePace.add(raw * 1000)
     if (this.dynamicResolution && this.resolution.sample(raw)) this.resizeBuffers()
     this.step(Math.min(raw, 0.05), raw)
   }

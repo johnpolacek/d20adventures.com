@@ -62,6 +62,16 @@ export type PlaytestSessionRow = {
   gmTimeouts: number
   gmTotalLatencyMs: number
   gmLatencySample: number[]
+  /** How the scenes ran on the player's computer. Absent before the app sent it. */
+  scenes?: {
+    loads: number
+    waitSample: number[]
+    longestLoadFreezeMs: number
+    seconds: number
+    frames: number
+    freezes: number
+    longestFreezeMs: number
+  }
   errorCount: number
   fatalErrorCount: number
   errorCategories: string[]
@@ -197,6 +207,15 @@ export type PlaytestDashboardMetrics = {
     errorRate: number
     totalErrors: number
     topCategory: string | null
+  }>
+  byComputer: Array<{
+    computer: string
+    platform: string
+    sessions: number
+    medianWaitMs: number | null
+    fps: number | null
+    freezesPerHour: number | null
+    longestFreezeMs: number
   }>
   topFailures: Array<{
     fingerprint: string
@@ -595,6 +614,33 @@ export function computePlaytestMetrics(
     })
     .sort((a, b) => b.errorRate - a.errorRate || b.totalErrors - a.totalErrors || b.sessions - a.sessions)
 
+  // How scenes load and run, by the graphics chip they ran on
+  const computerMap = new Map<string, { computer: string; platform: string; sessions: number; waits: number[]; seconds: number; frames: number; freezes: number; longest: number }>()
+  for (const s of sessions) {
+    if (!s.scenes) continue
+    const platform = formatPlatform(s.os, s.arch)
+    const computer = s.gpuRenderer ?? "Unknown graphics"
+    const row = computerMap.get(`${computer}::${platform}`) ?? { computer, platform, sessions: 0, waits: [], seconds: 0, frames: 0, freezes: 0, longest: 0 }
+    row.sessions++
+    row.waits.push(...s.scenes.waitSample)
+    row.seconds += s.scenes.seconds
+    row.frames += s.scenes.frames
+    row.freezes += s.scenes.freezes
+    row.longest = Math.max(row.longest, s.scenes.longestFreezeMs, s.scenes.longestLoadFreezeMs)
+    computerMap.set(`${computer}::${platform}`, row)
+  }
+  const byComputer = [...computerMap.values()]
+    .map((row) => ({
+      computer: row.computer,
+      platform: row.platform,
+      sessions: row.sessions,
+      medianWaitMs: median(row.waits),
+      fps: row.seconds > 0 ? Math.round(row.frames / row.seconds) : null,
+      freezesPerHour: row.seconds > 0 ? Math.round((row.freezes * 36_000) / row.seconds) / 10 : null,
+      longestFreezeMs: row.longest,
+    }))
+    .sort((a, b) => b.sessions - a.sessions || a.computer.localeCompare(b.computer))
+
   // Most common technical failures grouped by fingerprint
   const failMap = new Map<
     string,
@@ -711,6 +757,7 @@ export function computePlaytestMetrics(
     encounterFunnel,
     byProviderModel,
     byPlatformVersion,
+    byComputer,
     topFailures,
     inputSources,
     settingsDist: {

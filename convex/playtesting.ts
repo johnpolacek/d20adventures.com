@@ -324,6 +324,9 @@ export const ingestEventBatch = serverMutation({
       // Mutable working copy of session rollup fields
       const encounters = session.encounters.map((e) => ({ ...e }))
       const gmLatencySample = [...session.gmLatencySample]
+      const scenes = session.scenes
+        ? { ...session.scenes, waitSample: [...session.scenes.waitSample] }
+        : { loads: 0, waitSample: [] as number[], longestLoadFreezeMs: 0, seconds: 0, frames: 0, freezes: 0, longestFreezeMs: 0 }
       const errorCategories = new Set(session.errorCategories)
       const linkedFeedbackIds = new Set(session.linkedFeedbackIds)
       let launchKind = session.launchKind
@@ -530,6 +533,17 @@ export const ingestEventBatch = serverMutation({
               gmLatencySample.push(data.latencyMs)
             }
           }
+        } else if (ev.type === "scene_loaded") {
+          scenes.loads++
+          if (typeof data.waitMs === "number" && scenes.waitSample.length < MAX_LATENCY_SAMPLE) scenes.waitSample.push(data.waitMs)
+          if (typeof data.longestFreezeMs === "number") scenes.longestLoadFreezeMs = Math.max(scenes.longestLoadFreezeMs, data.longestFreezeMs)
+        } else if (ev.type === "scene_played") {
+          if (typeof data.seconds === "number" && typeof data.fps === "number") {
+            scenes.seconds += data.seconds
+            scenes.frames += Math.round(data.seconds * data.fps)
+          }
+          if (typeof data.freezes === "number") scenes.freezes += data.freezes
+          if (typeof data.longestFreezeMs === "number") scenes.longestFreezeMs = Math.max(scenes.longestFreezeMs, data.longestFreezeMs)
         } else if (ev.type === "technical_error") {
           errorCount++
           const severity = typeof data.severity === "string" ? data.severity : "error"
@@ -627,6 +641,7 @@ export const ingestEventBatch = serverMutation({
         gmTimeouts,
         gmTotalLatencyMs,
         gmLatencySample,
+        ...(scenes.loads || scenes.seconds ? { scenes } : {}),
         errorCount,
         fatalErrorCount,
         errorCategories: [...errorCategories],

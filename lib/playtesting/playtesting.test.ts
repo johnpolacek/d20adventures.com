@@ -41,6 +41,9 @@ function bundlesToRows() {
     const errEvents = b.events.filter((e): e is Extract<typeof e, { type: "technical_error" }> => e.type === "technical_error")
     const actions = b.events.filter((e): e is Extract<typeof e, { type: "action_submitted" }> => e.type === "action_submitted")
 
+    const loads = b.events.filter((e): e is Extract<typeof e, { type: "scene_loaded" }> => e.type === "scene_loaded")
+    const plays = b.events.filter((e): e is Extract<typeof e, { type: "scene_played" }> => e.type === "scene_played")
+
     for (const err of errEvents) {
       errors.push({
         eventId: err.eventId,
@@ -113,6 +116,19 @@ function bundlesToRows() {
       gmTimeouts: gmEvents.filter((g) => g.data.timedOut).length,
       gmTotalLatencyMs: gmEvents.reduce((sum, g) => sum + g.data.latencyMs, 0),
       gmLatencySample: gmEvents.map((g) => g.data.latencyMs),
+      ...(loads.length || plays.length
+        ? {
+            scenes: {
+              loads: loads.length,
+              waitSample: loads.map((l) => l.data.waitMs),
+              longestLoadFreezeMs: Math.max(0, ...loads.map((l) => l.data.longestFreezeMs)),
+              seconds: plays.reduce((sum, p) => sum + p.data.seconds, 0),
+              frames: plays.reduce((sum, p) => sum + Math.round(p.data.seconds * p.data.fps), 0),
+              freezes: plays.reduce((sum, p) => sum + p.data.freezes, 0),
+              longestFreezeMs: Math.max(0, ...plays.map((p) => p.data.longestFreezeMs)),
+            },
+          }
+        : {}),
       errorCount: errEvents.length,
       fatalErrorCount: errEvents.filter((e) => e.data.severity === "fatal").length,
       errorCategories: [...new Set(errEvents.map((e) => e.data.category))],
@@ -144,6 +160,10 @@ test("metrics aggregation accurately computes installations, resumes, drop-off, 
   assert.equal(ktxGroup.count, 2)
   assert.equal(ktxGroup.uniqueInstallations, 2)
   assert.equal(ktxGroup.affectedSessions, 2)
+
+  // Only sessions that sent how their scenes ran are listed by computer
+  assert.equal(metrics.byComputer.length, 1)
+  assert.deepEqual({ ...metrics.byComputer[0], computer: undefined, platform: undefined }, { computer: undefined, platform: undefined, sessions: 1, medianWaitMs: 7400, fps: 48, freezesPerHour: 48, longestFreezeMs: 1180 })
 
   // Filtering by adventure narrows encounter funnel and sessions accurately
   const covert = computePlaytestMetrics(sessions, errors, { adventure: "covert-cargo" })

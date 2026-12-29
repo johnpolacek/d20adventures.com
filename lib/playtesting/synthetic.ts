@@ -165,7 +165,23 @@ export function buildSyntheticPlaytestingBundles(now = Date.now()): SyntheticSee
         success: true,
         dc: 12,
       }),
-      makeEvent(sid, 9, t0 + 4 * MIN, "session_ended", {
+      makeEvent(sid, 9, t0 + 2_900, "scene_loaded", {
+        encounterId: "mordava-river-pier",
+        waitMs: 7_400,
+        downloadMs: 4_100,
+        longestFreezeMs: 1_180,
+        graphicsTier: "balanced",
+      }),
+      makeEvent(sid, 10, t0 + 4 * MIN - 10, "scene_played", {
+        encounterId: "mordava-river-pier",
+        seconds: 225,
+        fps: 48.2,
+        freezes: 3,
+        longestFreezeMs: 640,
+        resolutionScale: 0.85,
+        graphicsTier: "balanced",
+      }),
+      makeEvent(sid, 11, t0 + 4 * MIN, "session_ended", {
         outcome: "interrupted",
         reason: "navigated_home",
         durationMs: 4 * MIN,

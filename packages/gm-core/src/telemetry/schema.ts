@@ -236,6 +236,34 @@ export const playtestEventSchema = z.discriminatedUnion("type", [
       turnOrder: z.number().int().min(0).max(10_000).optional(),
     }),
   }),
+  // How a scene ran on this computer: one event as it first shows, and one as the player leaves it. Numbers only.
+  z.object({
+    ...baseEvent,
+    type: z.literal("scene_loaded"),
+    data: z.object({
+      encounterId: shortId,
+      // From the story moving to the scene until it shows, and how much of that went on downloading its files.
+      waitMs: z.number().int().min(0).max(3_600_000),
+      downloadMs: z.number().int().min(0).max(3_600_000),
+      longestFreezeMs: z.number().int().min(0).max(600_000),
+      graphicsTier: z.enum(GRAPHICS_TIERS).optional(),
+    }),
+  }),
+  z.object({
+    ...baseEvent,
+    type: z.literal("scene_played"),
+    data: z.object({
+      encounterId: shortId,
+      seconds: z.number().min(0).max(604_800),
+      fps: z.number().min(0).max(1000),
+      // A freeze is a gap of a quarter of a second or more between two frames (packages/stage/src/frame-pace.ts).
+      freezes: z.number().int().min(0).max(1_000_000),
+      longestFreezeMs: z.number().int().min(0).max(600_000),
+      // How far the stage lowered its own resolution to keep up. 1 is full.
+      resolutionScale: z.number().min(0).max(4).optional(),
+      graphicsTier: z.enum(GRAPHICS_TIERS).optional(),
+    }),
+  }),
   z.object({
     ...baseEvent,
     type: z.literal("technical_error"),

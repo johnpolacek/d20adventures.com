@@ -905,6 +905,18 @@ export default defineSchema({
     gmTimeouts: v.number(),
     gmTotalLatencyMs: v.number(),
     gmLatencySample: v.array(v.number()),
+    // How the scenes ran on the player's computer. Sessions from before the app sent it have none.
+    scenes: v.optional(
+      v.object({
+        loads: v.number(),
+        waitSample: v.array(v.number()),
+        longestLoadFreezeMs: v.number(),
+        seconds: v.number(),
+        frames: v.number(),
+        freezes: v.number(),
+        longestFreezeMs: v.number(),
+      })
+    ),
     errorCount: v.number(),
     fatalErrorCount: v.number(),
     errorCategories: v.array(v.string()),

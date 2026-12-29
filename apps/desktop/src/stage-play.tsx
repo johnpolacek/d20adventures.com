@@ -135,6 +135,7 @@ import {
 import { useSceneFiles } from "./files"
 import { requestSuggestions, type SuggestionResult } from "./suggestions"
 import { recordDiagnostic } from "./diagnostics"
+import { useSceneStats } from "./scene-stats"
 import type { GraphicsTier, InputSource, PlaybackSpeed } from "@d20/gm-core/telemetry"
 import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
@@ -758,13 +759,15 @@ export function StagePlay(props: {
   useEffect(() => {
     if (stage) setBuiltFor(save ? adventureOf(sceneId) : undefined)
   }, [stage])
+  const sceneLoading = Boolean(scene && !storyFallback && !stage && !stageError)
+  useSceneStats({ encounterId: save ? sceneId : undefined, loading: sceneLoading, downloading: !files.ready, stage })
   // The next scene still on its way: its files downloading, or its set being built. The story waits for it, so the
   // narration of a new place is never read over the last one.
   const gating = Boolean(save && scene) && (gate === "voice" || (gate === "open" && narration.offer !== "none"))
   // The story also waits for a player who is asked to step into a headset, and until they stand in the scene: its opening
   // played out behind the question.
   const inviting = Boolean(vrInvite && stage?.canEnterVR && !inVR && !gating && !hidden && save && !props.overlay)
-  const sceneWaits = Boolean(scene && !storyFallback && !stage && !stageError) || gating || inviting || enteringVR
+  const sceneWaits = sceneLoading || gating || inviting || enteringVR
   useEffect(() => {
     // A scene played with nothing to ask: the offer never comes up over it.
     if (gate === "open" && (stage || storyFallback || stageError) && narration.offer === "none") setGate("passed")

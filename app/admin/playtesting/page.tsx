@@ -452,6 +452,46 @@ export default async function AdminPlaytestingPage(props: {
                 </section>
               </div>
 
+              {metrics.byComputer.length > 0 && (
+                <section className="up-panel">
+                  <div className="up-panel-head">
+                    <h2>Scene Speed by Computer</h2>
+                    <span className="up-small">A freeze is a quarter second or more with no new frame</span>
+                  </div>
+                  <div className="up-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Graphics</th>
+                          <th>Sessions</th>
+                          <th>Median Wait</th>
+                          <th>Frame Rate</th>
+                          <th>Freezes an Hour</th>
+                          <th align="right">Longest Freeze</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {metrics.byComputer.map((row) => (
+                          <tr key={`${row.computer}:${row.platform}`}>
+                            <td>
+                              <div className="font-medium">{row.computer}</div>
+                              <div className="up-small">{row.platform}</div>
+                            </td>
+                            <td className="font-mono text-xs">{row.sessions}</td>
+                            <td className="whitespace-nowrap font-mono text-xs">{formatMs(row.medianWaitMs)}</td>
+                            <td className="whitespace-nowrap font-mono text-xs">{row.fps !== null ? `${row.fps} fps` : "—"}</td>
+                            <td className="font-mono text-xs">{row.freezesPerHour ?? "—"}</td>
+                            <td align="right" className="whitespace-nowrap font-mono text-xs">
+                              <span className={`up-tag ${row.longestFreezeMs >= 1000 ? "is-bad" : row.longestFreezeMs >= 250 ? "is-warn" : "is-good"}`}>{formatMs(row.longestFreezeMs)}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
               {/* GM Response Times by Provider/Model + Error Rates by Platform/Version */}
               <div className="grid gap-4 lg:grid-cols-2">
                 <section className="up-panel">

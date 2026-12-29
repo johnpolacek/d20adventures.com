@@ -132,6 +132,17 @@ export default async function AdminPlaytestSessionDetailPage(props: {
             {session.gmCalls} calls · {session.gmFailures} fails · {session.gmRetries} retries · {session.gmTimeouts} timeouts
           </p>
         </div>
+        {session.scenes && (
+          <div className="up-stat">
+            <p className="up-label">Scenes</p>
+            <p className="up-stat-value">{formatMs(median(session.scenes.waitSample))}</p>
+            <p className="up-stat-sub">
+              median wait · {session.scenes.loads} loads
+              {session.scenes.seconds > 0 ? ` · ${Math.round(session.scenes.frames / session.scenes.seconds)} fps` : ""} · {session.scenes.freezes} freezes · longest{" "}
+              {formatMs(Math.max(session.scenes.longestFreezeMs, session.scenes.longestLoadFreezeMs))}
+            </p>
+          </div>
+        )}
         <div className="up-stat">
           <p className="up-label">Technical Errors</p>
           <p className="up-stat-value">{session.errorCount}</p>

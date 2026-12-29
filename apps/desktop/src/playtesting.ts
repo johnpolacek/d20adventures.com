@@ -27,6 +27,7 @@ import type { Save } from "../runtime/store"
 import { type GameTelemetryCall, playtesting } from "./bridge"
 import { clearDiagnosticSceneContext, recordDiagnostic, registerDiagnosticSink, setDiagnosticSceneContext } from "./diagnostics"
 import { gpuMemory } from "./gpu-memory"
+import { startSceneStats, stopSceneStats } from "./scene-stats"
 
 const SAVE_IDS_KEY = "d20.playtest.saveIds.v1"
 const FLUSH_INTERVAL_MS = 60_000
@@ -547,6 +548,7 @@ export function usePlaytesting(): PlaytestingHook {
       if (!active || active.ended) return
       active.ended = true
       const now = Date.now()
+      stopSceneStats()
       const outcome = active.latestSave.adventure.status === "completed" || reason === "adventure_completed" ? "completed" : "interrupted"
 
       if (prefsRef.current.statsAndDiagnostics) {
@@ -677,6 +679,7 @@ export function usePlaytesting(): PlaytestingHook {
         )
         pushToRuntime({ flush: true })
       }
+      startSceneStats(encounterId, { loaded: (data) => enqueue("scene_loaded", data), played: (data) => enqueue("scene_played", data) })
     },
     [endSession, enqueue, pushToRuntime]
   )

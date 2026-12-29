@@ -91,7 +91,7 @@ export function PlaytestingSettingsSection(props: { playtesting: PlaytestingHook
             Share gameplay statistics &amp; technical diagnostics
           </div>
           <p className="font-sans text-xs leading-relaxed text-white/65">
-            Helps us spot broken encounters, slow models, and rendering errors (WebAssembly, Meshopt, KTX2, WebGL, asset loading). Uses random pseudonymous IDs — never collects API keys, credentials, private file paths, or complete saves.
+            Helps us spot broken encounters, slow models, slow scenes, and rendering errors (WebAssembly, Meshopt, KTX2, WebGL, asset loading). Uses random pseudonymous IDs — never collects API keys, credentials, private file paths, or complete saves.
           </p>
         </div>
         <Switch

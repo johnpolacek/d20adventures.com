@@ -89,6 +89,10 @@ export function summarizePlaytestEvent(event: PlaytestEvent): string {
       return `Combat ended in ${event.data.encounterId}${event.data.rounds ? ` (${event.data.rounds} rounds)` : ""}`
     case "gm_call":
       return `GM ${event.data.commandKind} · ${event.data.ok ? `${event.data.latencyMs}ms` : event.data.timedOut ? "timeout" : event.data.errorCode || "failed"}${event.data.retries > 0 ? ` (${event.data.retries} retry)` : ""}`
+    case "scene_loaded":
+      return `${event.data.encounterId} loaded in ${(event.data.waitMs / 1000).toFixed(1)}s`
+    case "scene_played":
+      return `${event.data.encounterId} ran at ${Math.round(event.data.fps)} fps${event.data.freezes ? `, ${event.data.freezes} freezes, longest ${event.data.longestFreezeMs}ms` : ""}`
     case "technical_error":
       return `[${event.data.category}] ${event.data.code}: ${event.data.message.slice(0, 120)}`
     case "feedback_linked":
