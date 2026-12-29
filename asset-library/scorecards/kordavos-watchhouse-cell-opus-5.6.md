@@ -1,6 +1,6 @@
 # Opus 5.6's watchhouse cell
 
-2026-12-25. A fresh build of the cell under the Kordavos watchhouse. It stands beside the current version in the Asset Library. The game still plays the current one until John picks.
+2026-12-25. A fresh build of the cell under the Kordavos watchhouse. The game has played it since 27 December 2026.
 
 ## What it is
 
@@ -37,6 +37,18 @@ Blind against the version the game plays, with the finished build:
 | The captain | Opus 5.6 | Opus 5.6 |
 
 The final judge's worst flaws here were the lamp, a blown white flare beside its own flame, and the captain’s banner, which reads grey-black and not navy.
+
+## Scored again, 29 December 2026
+
+The cell as it plays now, after the lighting changes of 26 December. Fresh judges, blind, against a painting of each camera. It has not been looped since. The bar is 8.
+
+| View | Score |
+|---|---|
+| Cell | 7.1 |
+| Captain | 7.3 |
+
+- Cell, worst first: the bars look like copper, the lantern shows no flame behind milky panes, the lock plate is washed out, the joints in the floor are smooth mud, and the guardroom is near black at its left wall.
+- Captain, worst first: the right third is crushed to black and wants cool light, the banner reads brown where it should be navy, the stone has little relief, and the inkpot shines like copper.
 
 ## Cost
 

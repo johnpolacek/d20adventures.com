@@ -1,6 +1,6 @@
 # Opus 5.6's great square of Kordavos
 
-2026-12-25. A fresh build of the square, at dawn and on the day of the funeral. It stands beside the current version in the Asset Library. The game still plays the current one until John picks.
+2026-12-25. A fresh build of the square, at dawn and on the day of the funeral. The game has played it since 27 December 2026.
 
 ## What it is
 
@@ -34,6 +34,20 @@ Blind against the version the game plays, with the finished build:
 | Dawn | No painting | Opus 5.6 |
 
 The final judge's worst flaw here was the great house: a wide, evenly repeated front that walls off the square, with the castle and smooth mountains sitting pasted on top of it.
+
+## Scored again, 29 December 2026
+
+Both days as they play now, after the lighting changes of 26 December. Fresh judges, blind, against a painting of each camera. Neither has been looped since. The bar is 8, and both sets draw up to 2.47M of their 2.5M triangles, so new shapes must replace old ones.
+
+| View | Score |
+|---|---|
+| Funeral, bier | 5.4 |
+| Funeral, square | 8.2 |
+| Dawn, balcony | 6.5 |
+| Dawn, square | 7.2 |
+
+- Funeral, worst first: the pall needs woven cloth and a crisp gold scroll hem. The candle stands need tripod feet, collars and drip pans. The bier’s stone is near white, the frame is overexposed, and the coffin’s trim is bright yellow.
+- Dawn, worst first: the banner’s emblem is crude. No gold sun rakes the near paving, the left stall is black, and the sky is too deep a blue. Light leaks round the door arch, and the curtains are a flat bright red.
 
 ## Cost
 

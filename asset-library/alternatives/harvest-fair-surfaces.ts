@@ -569,6 +569,32 @@ reflectedLight.directSpecular = min(reflectedLight.directSpecular * mix(1.7, 1.0
   ["fairAo = mix(1.0, smoothstep(.05, .62, h), .5);", "fairAo = mix(1.0, smoothstep(.05, .62, h), .5 * (1.0 - pool));"],
   ["fairRough = mix(mix(.62, .82, k1), .97, max(soil, max(a1, a2)));", "fairRough = mix(mix(mix(.62, .80, k1), mix(.30, .46, k1), damp), .9, soil * .7); fairRough = mix(fairRough, .10, pool); fairLit = mix(fairLit, 1.0, pool);"],
 ])]))
+// The same setts with every warm lamp of the street lying in them: a long streak toward the eye, whole in the pools and
+// broken over the crowns of the stones.
+const lampSetts: Edit[] = laneSetts.map(([token, code]): Edit => (token === MAP ? [token, swap(code, [
+  // Its pools are smaller, with the setts standing up through them, and rain still falls in them.
+  ["smoothstep(.580, .640, lie1 + (.62 - h) * .10)", "smoothstep(.590, .640, lie1 + (.62 - h) * .16)"],
+  ["(texture2D(tCloth, ground / 1.7).rg - .5) * .05", "(texture2D(tCloth, ground / 1.7).rg - .5) * .10 + (texture2D(tCloth, ground * 3.1).rg - .5) * .10"],
+])] : token !== AFTER ? [token, code] : [token, `${code}
+#if NUM_POINT_LIGHTS > 0
+{ vec3 eye = normalize(vViewPosition), rise = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), at = -vViewPosition;
+ vec3 lie = normalize(mix(rise, normal, mix(.62, .9, laneWater))), back = reflect(-eye, lie);
+ float skim = .10 + .90 * pow(1.0 - clamp(dot(lie, eye), 0.0, 1.0), 2.2);
+ vec3 streak = vec3(0.0);
+ for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+  vec3 to = pointLights[i].position - at, c = pointLights[i].color; float far = length(to), top = max(c.r, .0001);
+  vec3 off = back - to / far; float up = dot(off, rise), wide = dot(off, off) - up * up;
+  streak += c / top * smoothstep(.55, .85, (c.r - c.b) / top) * min(top * .14, 1.0) * smoothstep(26.0, 6.0, far) * exp(-wide * mix(260.0, 620.0, laneWater) - up * up * 6.0);
+ }
+ reflectedLight.directSpecular += min(streak, vec3(1.3)) * skim * mix(.30 + .5 * laneDamp, 1.9, laneWater) * vec3(1.0, .86, .60); }
+#endif`]))
+// The setts of a street under a bright mist. The houses stand between the stones and most of that sky, so the wet gives
+// back less of it, and the standing water is nearly black but for the lamps.
+const shoreSetts: Edit[] = lampSetts.map(([token, code]): Edit => (token !== AFTER ? [token, code] : [token, swap(code, [
+  ["reflectedLight.indirectSpecular += fogColor * graze * mix(.30, .92, laneDamp) * mix(1.0, .55, laneWater)", "reflectedLight.indirectSpecular *= mix(.8, .26, laneWater); reflectedLight.indirectSpecular += fogColor * graze * mix(.16, .48, laneDamp) * mix(1.0, .3, laneWater)"],
+  // A red lamp lies in the wet close by it, and does not run the length of the street.
+  ["streak += c / top *", "streak += mix(.22, 1.0, smoothstep(.08, .22, c.g / top)) * c / top *"],
+])]))
 // A window with a lamp behind it: old uneven panes, brighter low down where the candle stands, a few gone dim.
 const litGlass: Edit[] = glass.map(([token, code]): Edit => (token !== GLOW ? [token, code] : [token, /* glsl */ `#include <emissivemap_fragment>
 { vec2 m = vMapUv, cell = floor(vec2(m.x / .115 + m.y / .165, m.x / .115 - m.y / .165)); float a = fhash(cell + vColor.rg * 91.0), b = fhash(vColor.rg * 17.0 + .3);
@@ -599,6 +625,13 @@ const weathered = (flat: boolean, lime = false): Edit[] => [
  c = mix(c * .82, coat, skin * .85) * mix(1.0, .55, skin * (1.0 - skin) * 4.0);` : ""}
  diffuseColor.rgb = c; roughnessFactor = mix(roughnessFactor, ${flat ? ".26" : ".44"}, dark * .7); }`],
 ]
+// The same wall by the water: its render has come away in hard edged plates and the stone under it is black with damp.
+const shoreWall: Edit[] = weathered(false, true).map(([token, code]): Edit => (token !== ROUGH ? [token, code] : [token, swap(code, [
+  // A step or the top of a ledge takes its stains from above, or they run into lines.
+  ["vec2 q = vec2(fairAt.x + fairAt.z * .83, fairAt.y);", "vec3 lie = normalize(cross(dFdx(fairAt), dFdy(fairAt))); bool level = abs(lie.y) > .8; vec2 q = level ? fairAt.xz : vec2(fairAt.x + fairAt.z * .83, fairAt.y);"],
+  ["texture2D(tCloth, q * vec2(.31, .034)).r * .6 + texture2D(tCloth, q * vec2(1.27, .10) + .4).r * .4;", "texture2D(tCloth, q * (level ? vec2(.23, .19) : vec2(.31, .034))).r * .6 + texture2D(tCloth, q * (level ? vec2(.71, .83) : vec2(1.27, .10)) + .4).r * .4;"],
+  ["c = mix(c * .82, coat, skin * .85) * mix(1.0, .55, skin * (1.0 - skin) * 4.0);", "c = mix(c * .82, coat * vec3(1.32, 1.36, 1.30) * mix(.78, 1.16, smoothstep(.40, .60, texture2D(tCloth, q * .47 + .3).g)), skin * (level ? .30 : mix(.92, .30, smoothstep(3.2, 4.2, fairAt.y)))) * mix(1.0, .22, skin * (1.0 - skin) * 4.0);"],
+])]))
 // The auction hall's stone: the same wall, with every torch and lamp in it lighting the courses about it. There are more of
 // them than a room may have lights. Water comes off each ledge in runs, some of lime and some black, no two as long, and the
 // hall goes dark above its lamps.
@@ -869,6 +902,8 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   dockFlags: { edits: dockFlags },
   dockSail: { edits: canvas({ sewn: true, through: 1.4, crease: 0.5, dirt: 0.3, bold: true }) },
   laneSetts: { edits: laneSetts, tone: 1 },
+  laneLampSetts: { edits: lampSetts, tone: 1 },
+  laneShoreSetts: { edits: shoreSetts, tone: 1 },
   squareWall: { edits: sunned(false) },
   squareFlags: { edits: sunned(true) },
   squareCloth: { edits: canvas({ through: 0.4, crease: 0.35, dirt: 0.1, bold: true }) },
@@ -888,6 +923,7 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   templeDark: { edits: darkWay },
   hallFar: { edits: hallFar },
   laneRender: { edits: weathered(false, true) },
+  laneShoreWall: { edits: shoreWall },
   laneFlags: { edits: weathered(true) },
   laneWetFlags: { edits: wetFlags },
   ground: { edits: setts, tone: 1.12 },

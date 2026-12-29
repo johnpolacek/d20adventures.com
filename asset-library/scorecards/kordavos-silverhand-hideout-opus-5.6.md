@@ -1,6 +1,6 @@
 # Opus 5.6's hideout for Silverhand
 
-2026-12-25. A fresh build of the back room where the party meets Silverhand. It stands beside the current version in the Asset Library. The game still plays the current one until John picks.
+2026-12-25. A fresh build of the back room where the party meets Silverhand. The game has played it since 27 December 2026.
 
 ## What it is
 
@@ -36,6 +36,23 @@ Blind against the version the game plays, with the finished build:
 | The table | Opus 5.6 | Opus 5.6 |
 
 The final judge's worst flaws here were the light on Silverhand, which is blown out, and side walls that fall to pure black.
+
+## Scored again, 29 December 2026
+
+The room as it plays now, after the lighting changes of 26 December, then five more rounds. Fresh judges, blind to the round, against a painting of each camera. The bar is 8.
+
+| View | As it played | Now |
+|---|---|---|
+| Silverhand | 4.9 | 6.2 |
+| The room | 7.3 | 8.1 |
+| The table | 6.8 | 7.5 |
+
+- Round 4 is kept. It beat round 1 side by side on every view, and round 1 beat the look that played.
+- Round 5 made the sheeting shine like wet plastic, so it went back out.
+- Silverhand’s view scored between 6.2 and 7.2 over the rounds with little changed in it. The judges differ by about a point.
+- The look before this is kept as 28 December in the Asset Library.
+
+Still short, worst first: thick splintered plank ends on the table, a chart with a clear edge, stepped rings on the cartridges, coins that read as holes, and moonlight that fans out as it falls.
 
 ## Cost
 

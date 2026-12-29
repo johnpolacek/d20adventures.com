@@ -105,6 +105,8 @@ export function archway(s: Soup, f: Face, a: Arch, r: Rand, { deep = 1, ring = 0
     const side = mul(c, 0.55)
     s.quad(p(k1, q), p(k1, -0.06), p(k1, -0.06, far), p(k1, q, far), [0, u], [0.1, u], [0.1, u + ring], [0, u + ring], side)
     s.quad(p(k0, -0.06), p(k0, q), p(k0, q, far), p(k0, -0.06, far), [0.1, u], [0, u], [0, u + ring], [0.1, u + ring], side)
+    // Mortar in the joint under the arch too, or a bright line shows between two stones.
+    s.quad(p(k + 0.95, q - 0.02, R + 0.012), p(k + 0.95, -deep, R + 0.012), p(k + 1.05, -deep, R + 0.012), p(k + 1.05, q - 0.02, R + 0.012), [0, u], [0, u + deep], [0.04, u + deep], [0.04, u], mul(STONES[3], 0.24 * tone), mul(STONES[3], 0.1 * tone), mul(STONES[3], 0.1 * tone), mul(STONES[3], 0.24 * tone))
     s.quad(p(k + 0.95, -0.05), p(k + 1.05, -0.05), p(k + 1.05, -0.05, R + ring), p(k + 0.95, -0.05, R + ring), [0, u], [0.04, u], [0.04, u + ring], [0, u + ring], mul(STONES[3], 0.28))
   }
   for (const e of [-1, 1]) {

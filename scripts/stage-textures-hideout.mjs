@@ -107,3 +107,14 @@ await make("den-night", 64, 256, (u, v) => {
   const lap = 0.75 + 0.5 * fbm(u * 0.2, v, 12, 3, 6)
   return mix([10, 28, 38], [92, 190, 200], low * 0.85 * lap).map((c) => c * edge)
 }, { quality: 90 })
+
+// A dip with its own flame over it: clean wax lit through at the top, and below it the cold brown runs of older candles,
+// their upper edge in tongues.
+await make("den-candle", 256, 512, (u, v) => {
+  const tongue = 0.52 + 0.2 * (fbm(u, 0.3, 7, 2, 21) - 0.5) + 0.05 * (fbm(u, 0.7, 18, 2, 22) - 0.5)
+  const old = step(tongue - 0.012, tongue + 0.012, v)
+  const lip = Math.exp(-(((v - tongue) / 0.016) ** 2))
+  const lit = mix(mix([255, 232, 176], [255, 188, 104], step(0, 0.2, v)), [206, 112, 46], step(0.2, 0.56, v))
+  const cold = mix(mix([98, 66, 34], [50, 42, 28], step(tongue, 0.75, v)), [176, 124, 70], 0.75 * step(0.54, 0.66, fbm(u, v * 0.12, 16, 3, 24)))
+  return mix(mix(lit, cold, old), [246, 176, 96], lip * 0.5).map((q) => q * (0.86 + 0.24 * fbm(u, v, 9, 4, 23)))
+}, { quality: 90 })

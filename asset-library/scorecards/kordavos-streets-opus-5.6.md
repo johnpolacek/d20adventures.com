@@ -1,6 +1,6 @@
 # Opus 5.6's lower city of Kordavos
 
-2026-12-25. A fresh build of the four old streets: the night lanes, the lower districts, the ambush roofs and the waterfront by Silverhand's door. They stand beside the current versions in the Asset Library. The game still plays the current ones until John picks.
+2026-12-25. A fresh build of the four old streets: the night lanes, the lower districts, the ambush roofs and the waterfront by Silverhand's door. The game has played them since 27 December 2026.
 
 ## What it is
 
@@ -41,6 +41,31 @@ Blind against the versions the game plays, with the finished build:
 | The waterfront hideout | Opus 5.6 | Opus 5.6 |
 
 The final judge's worst flaw here was that large areas fall into near-black murk. In the ambush the big roofs and the right-hand wall are plain, flat masses. By the hideout the setts are chalky and almost snowy.
+
+## Scored again, 29 December 2026
+
+Three of the streets as they play now, after the lighting changes of 26 December. Fresh judges, blind to the round, against a painting of each camera. Then two of them went back through the loop. The bar is 8.
+
+| View | As it played | Now |
+|---|---|---|
+| The ambush, arrow | 4.9 | 6.6 |
+| The ambush, lanes | 4.6 | 6.4 |
+| The ambush, party | 7.3 | 7.5 |
+| The waterfront | 6.2 | 7.9 |
+| The waterfront, hideout door | 6.8 | 8.0 |
+| Night lanes | 7.2 | Not yet looped |
+| Night crossing | 6.3 | Not yet looped |
+
+- The ambush took five rounds, the most a loop allows, and stopped short of the bar. The waterfront took four.
+- Each kept round beat the one before it side by side on every view, and lost nothing that should have stayed.
+- The looks before this are kept as 28 December in the Asset Library.
+- The wet setts now carry a long streak from every warm lamp: `laneLampSetts` and `laneShoreSetts` in `asset-library/alternatives/harvest-fair-surfaces.ts`.
+
+Still short, worst first:
+
+- The ambush: the arrow’s vanes and nock, the underside of the arch, a pale right roof, and slates that shine like foil.
+- The waterfront: square arches and large blocks in the harbour wall, dark upper fronts on the left, puddles bluer than the painting, and near black crates by the door.
+- Night: a flat sky with no moonlit cloud, a cathedral like a cutout with blank windows, no amber on the setts, smooth grey patches over the joints, a flat yellow broom sign, and lamps with opaque panes.
 
 ## Cost
 

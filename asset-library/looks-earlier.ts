@@ -8,6 +8,8 @@
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_BEFORE } from "./alternatives/willow-berth"
+import { HIDEOUT_OF_DEC_28 } from "./alternatives/hideout"
+import { AMBUSH_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
 import { harvestSquare } from "./alternatives/harvest-square"
 import { DRAGONBONE_ROOM, GATE_AND_SQUARE, KORDAVOS_EARLIER, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
@@ -1088,9 +1090,22 @@ const NOTES_DEC_28: Record<string, string> = {
   [PIER]: "Warmer, deeper cut planks in the cabin, no blue line round the cast, and Lyra's coat and loose hair",
 }
 
+// The first of Kordavos's dark places to be scored again as they play, before each went another few rounds at its target.
+const BEFORE_DEC_29: Record<string, Look> = {
+  "realm-of-myr/kordavos-ambush-lanes": AMBUSH_DEC_28,
+  "realm-of-myr/kordavos-waterfront": SHORE_DEC_28,
+  "realm-of-myr/silverhand-hideout": HIDEOUT_OF_DEC_28,
+}
+const NOTES_DEC_29: Record<string, string> = {
+  "realm-of-myr/kordavos-ambush-lanes": "A plain dark arrow made whole, moonlit slates, courses in the keep, and lamps lying in wet setts",
+  "realm-of-myr/kordavos-waterfront": "Less mist, cut stone in the tower and the harbour wall, dark wet setts, and a red lamp with clear glass",
+  "realm-of-myr/silverhand-hideout": "Soft shafts of moonlight, a warmer candle over an inked chart, and a worn, iron strapped table",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-28", BEFORE_DEC_29, NOTES_DEC_29],
   ["2026-12-27", BEFORE_DEC_28, NOTES_DEC_28],
   ["2026-12-27", KORDAVOS_EARLIER, NOTES_KORDAVOS_OPUS],
   ["2026-12-26", BEFORE_GROUND, NOTES_GROUND],

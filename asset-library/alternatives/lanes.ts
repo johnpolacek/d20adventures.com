@@ -47,16 +47,26 @@ export const LANE_MATERIALS: Record<string, MaterialSpec> = {
   laneBroken: slab("#3b4345", { size: [1.1, 1.1], relief: 1.4, roughness: 0.27, footstep: "stone" }),
   laneAlley: slab("#7a766b", { size: [1.1, 1.1], relief: 1.3, roughness: 0.4, footstep: "stone" }),
   laneSlate: slab("#6b7278", { size: [0.9, 0.9], relief: 0.9, roughness: 0.42 }),
+  // Door iron close to the eye, pitted with rust.
+  laneStrap: { type: "image", floor: false, map: `${T}cell-iron.webp`, normal: `${T}cell-iron-normal.webp`, relief: 0.45, size: [0.6, 0.6], tint: "#5c5450", roughness: 0.46, metalness: 0.15, shade: true } as MaterialSpec,
+  laneShaft: { type: "plain", color: "#7a5230", roughness: 0.55 },
+  // Slates close to the eye, whose own thickness draws them.
+  laneHung: slab("#3f4b55", { size: [1.9, 1.9], relief: 0.5, roughness: 0.34 }),
   laneGround: { ...FAIR_MATERIALS.ground, tint: "#ffffff" } as MaterialSpec,
   laneGrit: { type: "image", map: `${T}quay-slab.webp`, normal: `${T}quay-slab-normal.webp`, relief: 2.2, size: [0.5, 0.5], tint: "#4c4236", roughness: 0.95, shade: true } as MaterialSpec,
   laneWet: { type: "image", map: `${T}quay-slab.webp`, normal: `${T}quay-slab-normal.webp`, relief: 1.1, size: [0.7, 0.7], tint: "#2f3332", roughness: 0.36, shade: true } as MaterialSpec,
   laneMist: { type: "mist", color: "#8ccad0", opacity: 0.3 } as MaterialSpec,
   water: { type: "water", color: "#0b1a1e", reflect: 0.8, ripple: 0.45, flow: [1, 0], mirror: 0.4, glint: 0.1 } as MaterialSpec,
   laneBelfry: { type: "plain", color: "#000000", roughness: 1, emissive: "#e8923f", emissiveIntensity: 1 },
-  laneTwig: { type: "plain", color: "#1d1916", roughness: 0.8 },
+  laneTwig: { type: "plain", color: "#4a3526", roughness: 0.85 },
+  laneRill: { type: "glass", color: "#40575c", opacity: 0.6, roughness: 0.08 },
+  laneSlit: { type: "plain", color: "#000000", roughness: 1, emissive: "#d9703a", emissiveIntensity: 0.55 },
   laneLeaf: { type: "image", floor: false, map: `${T}road-tarnish.webp`, size: [0.3, 0.3], tint: "#ffffff", roughness: 0.6, shade: true, double: true } as MaterialSpec,
   laneLit: { ...FAIR_MATERIALS.fairGlass } as MaterialSpec,
   laneLamp: { type: "glass", color: "#8a5a24", opacity: 0.5, roughness: 0.2, emissive: "#ffa648", emissiveIntensity: 1.15 },
+  // Panes with the flame showing through them.
+  laneClear: { type: "glass", color: "#b87a34", opacity: 0.24, roughness: 0.12, emissive: "#ff9a38", emissiveIntensity: 0.5 },
+  laneClearRed: { type: "glass", color: "#571207", opacity: 0.36, roughness: 0.14, emissive: "#ff3a12", emissiveIntensity: 0.26 },
   laneLampRed: { type: "glass", color: "#7a1408", opacity: 0.62, roughness: 0.2, emissive: "#ff2208", emissiveIntensity: 0.75 },
   laneHalo: { type: "fire", color: "#ff9440", intensity: 0.34, form: "halo" },
   laneHaloRed: { type: "fire", color: "#ff2a14", intensity: 0.2, form: "halo" },
@@ -70,7 +80,8 @@ const pick = <X>(list: X[], at: number[], salt: number) => list[Math.abs(Math.ro
 const EMBLEMS = ["boot", "mug", "key", "fish", "scissors", "moon"]
 const BOARDS: Record<string, string> = { signRed: "#5e2a22", signBlue: "#2f4452", signBoard: "#4a3a2a" }
 
-function dressLanes(set: LookSet) {
+// `was` leaves each street as it stood on December 28, for its dated look.
+function dressLanes(set: LookSet, was = false) {
   const id = String(set.id)
   const parts = named(set)
   const shore = id === "kordavos-waterfront"
@@ -95,7 +106,7 @@ function dressLanes(set: LookSet) {
       const storeys = Math.min(part.storeys as number, most)
       return [held("laneHouse", { w, d, storeys, ground, storey, jetty, lean, gable: night && at[0] < 0 ? pick([true, false], at, 7) : lower ? gable || at[0] > 0 || pick([true, false, true], at, 7) : gable, front, lit: Math.max(lit as number, lower ? 0.6 : ambush && at[1] < -20 ? 0.5 : night ? (at[0] > 0 && touched(at) ? 0.95 : 0.5) : 0), balcony, ...(sides === undefined ? {} : { sides }), fine: near(at) ? 2 : 1, soft: touched(at), stone: shore ? pick([true, false, true], at, 1) : front !== "passage" && masonry(at), ivy: lower && at[0] < -9 ? 0.3 : pick([0, 0.35, 0, 0.6, 0.2], at, 2), shutters: pick(SHUTTERS, at, 3), tone: pick([1, 0.86, 1.1, 0.94], at, 4) * (lower && at[0] < -9 ? 0.62 : 1) })]
     }
-    if (part.type === "wallLantern") { const red = (part.materials as Spec | undefined)?.glow === "lampRed"; return [held("laneLantern", { reach: part.reach, k: red ? 1.35 : 1.1, halo: red ? 1.1 : ambush ? 2.3 : lower ? 1.2 : 1.7, ...(red ? { materials: { laneLamp: "laneLampRed", quayFlame: "laneFlameRed", laneHalo: "laneHaloRed" } } : {}) })] }
+    if (part.type === "wallLantern") { const red = (part.materials as Spec | undefined)?.glow === "lampRed"; return [held("laneLantern", { reach: part.reach, k: red ? 1.35 : 1.1, halo: red ? 1.1 : ambush ? (was ? 2.3 : 1.5) : lower ? 1.2 : shore && !was ? 1.4 : 1.7, ...((ambush || shore) && !was ? { clear: true } : {}), ...(red ? { materials: { laneClear: "laneClearRed", laneLamp: "laneLampRed", quayFlame: "laneFlameRed", laneHalo: "laneHaloRed" } } : {}) })] }
     if (part.type === "hangingSign") return [held("laneSign", { reach: part.reach, width: part.width, height: part.height, emblem: EMBLEMS.includes(part.emblem as string) ? part.emblem : "none", colour: BOARDS[(part.materials as Spec | undefined)?.board as string] ?? "#4a3a2a" })]
     if (part.type === "bollard") return [held("quayBollard", { line: true })]
     if (part.type === "barrel") return [held("quayCargo", { kind: "cask", size: part.h })]
@@ -103,7 +114,7 @@ function dressLanes(set: LookSet) {
     if (part.type === "sack") return [held("quayCargo", { kind: "sacks", size: part.size })]
     if (part.type === "skiff") return [held(), { type: "quaySkiff", id: `boat-${part.id}`, ...place(part), length: 5, beam: 1.4, load: pick(["nets", "none", "sacks"], at.length > 2 ? [at[0], at[2]] : at, 5), stripe: "#4a5a58", fine: 1 } as unknown as Part]
     if (part.type === "rock") return [held("laneScrap", { kind: "stones", size: (part.size as number) * 1.7, count: 11 })]
-    if (part.type === "roundTower") return [shore ? held("laneTower", { r: part.r, h: part.height }) : held()]
+    if (part.type === "roundTower") return [shore ? held("laneTower", { r: part.r, h: part.height, ...(was ? {} : { cut: true }) }) : held()]
     if (part.type === "laundry") return [{ type: "laneLine", id: part.id, from: part.from, to: part.to, sag: part.sag, items: part.items, cloths: LINENS } as unknown as Part]
     if (part.type === "basket") return [held("quayCargo", { kind: "pots", size: 0.6 })]
     if (part.type === "cart") return [held("roadWagon", { length: 2.1, width: 1.1, load: "wool" })]
@@ -123,7 +134,7 @@ function dressLanes(set: LookSet) {
       }
       if (stuff === "gutter") return []
       // The two stores the archers hold, and everything pinned to their fronts.
-      if (ambush && stuff === "stone" && part.solid) return [held(), { type: "laneBastion", id: `store-${part.id}`, at: [at[0], at[at.length - 1]], w: 6, d: 8, h: 12, flip: at[0] > 0, yaw: at[0] < 0 ? 90 : -90 } as unknown as Part]
+      if (ambush && stuff === "stone" && part.solid) return [held(), { type: "laneBastion", id: `store-${part.id}`, at: [at[0], at[at.length - 1]], w: 6, d: 8, h: 12, flip: at[0] > 0, yaw: at[0] < 0 ? 90 : -90, ...(was ? {} : { hung: true }) } as unknown as Part]
       if (ambush && /^(stoneTrim|door|windowDark)$/.test(stuff)) return []
       if (stuff === "crateDark") return [held("dockCrate", { size: 0.55 })]
       // The gate that ends the alley, with dark boards past its edges, where a line of sky showed.
@@ -132,21 +143,23 @@ function dressLanes(set: LookSet) {
       return [part]
     }
     if (part.type === "wall") return [held()]
+    // The two arrows the archers have already loosed: one through the planks of the store's door, one in a shop's post.
+    if (part.type === "beam" && ambush && !was) return part.material === "fletching" ? [] : [((part.from as number[])[0] < 0 ? { type: "laneArrow", id: part.id, from: [-3.262, 1.43, -1.46], to: [-2.92, 2.02, -1.97] } : { type: "laneArrow", id: part.id, from: [3.02, 2.28, -16.21], to: [2.5, 2.63, -16.08], face: [-1, 0, 0] }) as unknown as Part]
     // A sheet of mist across the street would end in a line on the stones. The bank over the water runs on past the houses.
-    if (part.type === "mist" && shore) return at[at.length - 1] > -20 ? [] : [{ ...part, width: 90 } as Part]
+    if (part.type === "mist" && shore) return at[at.length - 1] > -20 ? [] : [{ ...part, width: 90, ...(was ? {} : { materials: { mist: "laneMist" } }) } as Part]
     return [part]
   })
-  if (shore) dressShore(put)
-  else dressStreets(put, set, { lower, ambush })
+  if (shore) dressShore(put, was)
+  else dressStreets(put, set, { lower, ambush, was })
   const behind = set as unknown as { backdrops?: unknown[] }
   behind.backdrops = []
   set.materials = Object.fromEntries(Object.entries(set.materials ?? {}).filter(([name]) => name in LANE_MATERIALS || (set.objects as Part[]).some((p) => JSON.stringify(p).includes(`"${name}"`))))
 }
 
-function dressShore(put: (type: string, name: string, more?: Spec) => void) {
-  put("laneHideout", "hideout-front", { at: [8.2, -22.5], yaw: -90, broken: 3.5, upper: [-1.9, 1.2, 4.5] })
+function dressShore(put: (type: string, name: string, more?: Spec) => void, was: boolean) {
+  put("laneHideout", "hideout-front", { at: [8.2, -22.5], yaw: -90, broken: 3.5, upper: [-1.9, 1.2, 4.5], ...(was ? {} : { roots: true }) })
   // Past its fallen corner, an old tower out in the harbour.
-  put("laneTower", "harbour-tower", { at: [15.7, -4, -43.2], yaw: 30, r: 2.4, h: 17.1, staffs: 5, tone: 0.34 })
+  put("laneTower", "harbour-tower", { at: [15.7, -4, -43.2], yaw: 30, r: 2.4, h: 17.1, staffs: 5, tone: 0.34, ...(was ? {} : { cut: true }) })
   // Fog lies along the quay between it and the house.
   put("mist", "quay-mist", { at: [10, 0, -33.4], yaw: 90, width: 11, height: 4.4, layers: 4, spacing: 4.2, materials: { mist: "laneMist" } })
   // The quay's edge over the water, and big flags along the houses' feet.
@@ -155,7 +168,7 @@ function dressShore(put: (type: string, name: string, more?: Spec) => void) {
   put("quayWall", "quay-wall-west", { ...along, edge: [[0, -300], [0, 300]], from: 150, to: 30, water: -3.5, fine: 0 })
   put("quayWall", "quay-wall-east", { ...along, edge: [[0, -300], [0, 300]], from: -30, to: -150, water: -3.5, fine: 0 })
   for (const e of [-1, 1]) put("laneKerb", `kerb-${e}`, { at: [e * 4.18, e > 0 ? 2 : -5.8], yaw: e > 0 ? -90 : 90, length: e > 0 ? 35 : 47, deep: 0.62, ...(e > 0 ? { materials: { laneFlag: "laneBroken" } } : {}) })
-  put("laneRunnel", "runnel", { from: [0.2, 18], to: [-0.3, -29.5], wide: 0.3 })
+  put("laneRunnel", "runnel", { from: [0.2, 18], to: [-0.3, -29.5], wide: 0.3, ...(was ? {} : { full: true, materials: { lanePool: "laneRill" } }) })
   // The rain stands in the setts before the door, and takes the red of its lamp.
   // Boards and stones heaped against the dead wall opposite the door, and what has grown over them.
   put("laneScrap", "boards-a", { at: [-3.35, -23.2], yaw: 78, kind: "scrap", size: 0.95, count: 16 })
@@ -174,7 +187,7 @@ function dressShore(put: (type: string, name: string, more?: Spec) => void) {
 const LINENS = ["#8f8a7e", "#7d786c", "#6b3a30", "#46525e", "#6e6552"]
 // What the crooked streets share: a runnel, worn flags along the fronts, weeds and stones in the corners, torn cloths, the
 // roofs behind the roofs, and the cathedral over all of it.
-function dressStreets(put: (type: string, name: string, more?: Spec) => void, set: LookSet, { lower, ambush }: { lower: boolean; ambush: boolean }) {
+function dressStreets(put: (type: string, name: string, more?: Spec) => void, set: LookSet, { lower, ambush, was }: { lower: boolean; ambush: boolean; was: boolean }) {
   const edge = lower ? 3.4 : 3.2
   const alleys: [number, number, number][] = lower ? [[-1, -7.5, 1.7]] : [[-1, -22, 1.9], [1, -22, 1.9], [1, -6, 1.6]]
   put("laneRunnel", "runnel", { from: [0.15, 20], to: [-0.1, -76], wide: 0.32 })
@@ -216,10 +229,10 @@ function dressStreets(put: (type: string, name: string, more?: Spec) => void, se
   } else {
     put("laneSpires", "cathedral", { at: ambush ? [-15, -128] : [-2.7, -84], yaw: 5, w: ambush ? 12 : 11.5, h: ambush ? 34 : 30, spire: ambush ? 22 : 21, lit: !ambush })
     // Lamps on lines across the bottom of the street, for whoever has business there so late.
-    if (ambush) for (const [i, z, h, n] of [[0, -15, 5.2, 1], [1, -23.6, 4.6, 2], [2, -30.4, 5.4, 1], [3, -36.8, 4.4, 2], [4, -43.4, 5.2, 2], [5, -50.6, 4.6, 2], [6, -58.2, 5.4, 2], [7, -66, 4.8, 2]]) put("laneString", `lamps-${i}`, { from: [-2.9, h + 0.5, z], to: [2.9, h + 0.2, z - 1 + (i % 3)], lamps: n + 1 + (i % 2), halo: 2.3 })
+    if (ambush) for (const [i, z, h, n] of [[0, -15, 5.2, 1], [1, -23.6, 4.6, 2], [2, -30.4, 5.4, 1], [3, -36.8, 4.4, 2], [4, -43.4, 5.2, 2], [5, -50.6, 4.6, 2], [6, -58.2, 5.4, 2], [7, -66, 4.8, 2]]) put("laneString", `lamps-${i}`, { from: [-2.9, h + 0.5, z], to: [2.9, h + 0.2, z - 1 + (i % 3)], lamps: n + 1 + (i % 2), halo: was ? 2.3 : 1.25 })
     // Fog lies in banks between the rows of roofs.
     if (ambush) for (const [i, z, h, w] of [[0, -31, 6.5, 80], [1, -55, 7, 110], [2, -88, 8, 150]]) put("mist", `bank-${i}`, { at: [0, h, z], width: w, height: 13, layers: 3, spacing: 6, materials: { mist: "laneMist" } })
-    if (ambush) put("laneKeep", "keep", { at: [4, -60.4], yaw: -8, w: 11.2, h: 27.6, teeth: 7, tone: 0.5 })
+    if (ambush) put("laneKeep", "keep", { at: [4, -60.4], yaw: -8, w: 11.2, h: 27.6, teeth: 7, tone: was ? 0.5 : 0.62, ...(was ? {} : { louvred: true }) })
     else put("laneTower", "watchtower", { at: [15.5, -78], r: 3.6, h: 24, staffs: 2, wall: false })
   }
   // Hearths are banked for the night, and their smoke hangs over the roofs.
@@ -231,17 +244,18 @@ function dressStreets(put: (type: string, name: string, more?: Spec) => void, se
   if (lower && crowd) for (const g of crowd.groups) if (g.type === "walkers") Object.assign(g, { count: 40 })
 }
 
-export const LANES: Made = { dress: dressLanes }
+export const LANES: Made = { dress: (set) => dressLanes(set) }
+export const LANES_DEC_28: Made = { dress: (set) => dressLanes(set, true) }
 
 // What every one of them shares.
 export { FINISH }
 export const PARAMS = { isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.36", paint: "0", bloom: "on", figenv: "0.5" }
 const lamp = (at: P3, intensity = 9, distance = 8, color = "#ffa24a") => ({ at, color, intensity, distance })
 
-export const SHORE_LOOK: Look = {
+export const SHORE_DEC_28: Look = {
   play: true,
   buildId: "opus-5.6",
-  made: { place: "lanes", materials: LANE_MATERIALS },
+  made: { place: "lanes-dec-28", materials: LANE_MATERIALS },
   harvestFair: { ...FINISH, as: { ...FINISH.as, laneStone: "laneRender" } },
   params: { ...PARAMS, isobox: "-13,-42,14,20", isofill: "0.5", figrim: "9fd6dc,0.4" },
   shots: { play: { iso: "-16,26,6,38", isoat: "0,0,-16" } },
@@ -283,10 +297,28 @@ export const NIGHT_LOOK: Look = {
   // The moon stands over the roofs behind a thin cloud, and the street below it is lamps and wet stone.
   atmosphere: { ...NIGHT_AIR, lights: [street(-1, 8, 0.32), street(1, 1.5, 0.6), street(-1, -5, 0.6), street(1, -11.5, 0.7), street(-1, -18, 0.75), street(1, -24.5, 0.8), lamp([-10.5, 2.2, -21.1], 6), lamp([9.5, 2.2, -3.4], 6)].map((l) => ({ ...l, color: "#ffc27c" })) as unknown as Spec } as Look["atmosphere"],
 }
-export const AMBUSH_LOOK: Look = {
+// The same shore with less of the mist's own light in it: the stones go dark and wet, the lamps carry, and the tower and
+// the harbour wall stand up out of the haze.
+export const SHORE_LOOK: Look = {
+  ...SHORE_DEC_28,
+  made: { place: "lanes", materials: { ...LANE_MATERIALS, laneMist: { type: "mist", color: "#5c929b", opacity: 0.15 } as MaterialSpec, laneHaloRed: { type: "fire", color: "#ff3a18", intensity: 0.17, form: "halo" } as MaterialSpec, lanePool: { type: "glass", color: "#090d0f", opacity: 0.6, roughness: 0.08 } as MaterialSpec } },
+  harvestFair: { ...FINISH, as: { ...FINISH.as, laneStone: "laneShoreWall", laneGround: "laneShoreSetts" } },
+  params: { ...SHORE_DEC_28.params, figrim: "8fb4bc,0.3", isolamps: "-0.4,4.1,-18.6,22,11,93b2b3;0.9,4.4,-27.4,16,10.5,8fb0b2;-0.6,1.3,-29.6,4,6,86a6aa;3.1,6.6,1.8,42,18,8fb0b6" },
+  atmosphere: {
+    ...SHORE_DEC_28.atmosphere!,
+    sun: { ...(SHORE_DEC_28.atmosphere!.sun as Spec), color: "#9cc8d0", intensity: 1.15 },
+    hemisphere: { sky: "#7a9da2", ground: "#22231f", intensity: 1.25 },
+    sky: { horizon: "#7ab6bf", mid: "#67a4ae", zenith: "#3d7280", gain: 0.79, clouds: 0.04, stars: 0, moon: 0 },
+    environment: 0.48,
+    fog: { density: 0.0175, color: "#5a959f", start: 12 },
+    lights: [lamp([3.3, 2.35, -22.8], 13, 8, "#ff3e22"), lamp([-3.6, 2.2, 11]), lamp([3.6, 2.2, 4], 12, 8.5), lamp([-3.6, 2.2, -3], 11, 8.5), lamp([3.6, 2.2, -10], 12, 8.5), lamp([-3.6, 2.2, -17])] as unknown as Spec,
+    post: { contrast: 0.7, saturation: 1.04, vignette: 0.42, bloomThreshold: 1.2, bloomStrength: 0.26 },
+  } as Look["atmosphere"],
+}
+export const AMBUSH_DEC_28: Look = {
   ...NIGHT_LOOK,
   // Everything near is almost black, and what light there is is a thin gold.
-  made: { place: "lanes", materials: { ...LANE_MATERIALS, fairPlaster: { ...LANE_MATERIALS.fairPlaster, tint: "#141a1d" } as MaterialSpec, laneSlate: slab("#6c757c", { size: [0.9, 0.9], relief: 1.9, roughness: 0.28 }), fairPot: { ...LANE_MATERIALS.fairPot, tint: "#4c4947" } as MaterialSpec, laneHalo: { type: "fire", color: "#ffc164", intensity: 0.55, form: "halo" }, laneMist: { type: "mist", color: "#5d7886", opacity: 0.3 } as MaterialSpec } },
+  made: { place: "lanes-dec-28", materials: { ...LANE_MATERIALS, fairPlaster: { ...LANE_MATERIALS.fairPlaster, tint: "#141a1d" } as MaterialSpec, laneSlate: slab("#6c757c", { size: [0.9, 0.9], relief: 1.9, roughness: 0.28 }), fairPot: { ...LANE_MATERIALS.fairPot, tint: "#4c4947" } as MaterialSpec, laneHalo: { type: "fire", color: "#ffc164", intensity: 0.55, form: "halo" }, laneMist: { type: "mist", color: "#5d7886", opacity: 0.3 } as MaterialSpec } },
   params: { ...PARAMS, isobox: "-14,-40,14,18", figrim: "9fc4dc,0.26", figenv: "0.34", isofill: "0.15" },
   // Later, and thicker: the lamps swim in fog at the bottom of the street, and the roofs stand out of it one behind another.
   atmosphere: {
@@ -297,6 +329,26 @@ export const AMBUSH_LOOK: Look = {
     environment: 0.42,
     fog: { density: 0.0262, color: "#364d59", start: 9 },
     lights: [street(1, 1.5), street(-1, -5), street(1, -11.5, 1.3), street(-1, -18, 1.5), street(1, -24.5, 1.6), street(-1, -31, 1.8), lamp([0, 3.4, -41], 12, 11), lamp([0, 3.4, -53], 14, 12)].map((l) => ({ ...l, color: "#ffb654" })) as unknown as Spec,
+  } as Look["atmosphere"],
+}
+// The same night with the moon come round over the east roofs, so it rakes the slates and the keep’s courses, and the fog
+// lying lower in the street.
+export const AMBUSH_LOOK: Look = {
+  ...AMBUSH_DEC_28,
+  // The wall lamp’s spill, carried on to the door with the arrow in it, a paler light down the stones beside it, and the
+  // moon on the storeys over the party.
+  harvestFair: { ...FINISH, as: { ...FINISH.as, laneGround: "laneLampSetts" } },
+  params: { ...AMBUSH_DEC_28.params, isolamps: "-2.5,2.6,-2.9,3,3.2,ffa84c;-2.4,3.5,-0.3,2.9,3.8,d0b08c;0.4,7.8,-4.2,9,5.2,8fb6d8;-0.6,6.6,-9.5,11,6.4,8fb6d8" },
+  made: { place: "lanes", materials: { ...AMBUSH_DEC_28.made!.materials, fairPlaster: { ...LANE_MATERIALS.fairPlaster, tint: "#2a3238" } as MaterialSpec, laneSlate: slab("#5f7080", { size: [0.9, 0.9], relief: 1.2, roughness: 0.4 }), laneHung: slab("#3d4955", { size: [2.6, 2.6], relief: 0.4, roughness: 0.5 }), laneHalo: { type: "fire", color: "#ffb454", intensity: 0.62, form: "halo" }, laneLamp: { ...LANE_MATERIALS.laneLamp, emissiveIntensity: 1.7 } as MaterialSpec, laneMist: { type: "mist", color: "#5d7886", opacity: 0.24 } as MaterialSpec } },
+  atmosphere: {
+    ...AMBUSH_DEC_28.atmosphere,
+    sun: { ...NIGHT_AIR.sun, direction: [0.62, 0.72, 0.36], color: "#a4bccb", intensity: 1.6 },
+    hemisphere: { sky: "#6489a4", ground: "#141a1d", intensity: 0.95 },
+    sky: { horizon: "#6a8694", mid: "#5f7d8d", zenith: "#3a505b", gain: 0.77, clouds: 0.08, stars: 0, moon: 0 },
+    fog: { density: 0.017, color: "#38505d", start: 15, ground: { density: 0.024, level: 0, height: 4.4, start: 9, color: "#486c80", wisp: 0.6 } },
+    post: { ...NIGHT_AIR.post, contrast: 0.66 },
+    // The lamp across the way hangs low and small, so the storeys over the party are left to the moon.
+    lights: (AMBUSH_DEC_28.atmosphere!.lights as unknown as Spec[]).map((l, i) => (i === 0 ? { ...l, intensity: 7.5, distance: 6.2 } : i === 2 ? { ...l, distance: 6.5 } : i > 2 ? { ...l, intensity: (l.intensity as number) * 1.4 } : l)) as unknown as Spec,
   } as Look["atmosphere"],
 }
 export const LOWER_LOOK: Look = {

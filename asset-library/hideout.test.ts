@@ -5,6 +5,7 @@ import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { alternativeFor, libraryLook } from "./alternatives"
+import { HIDEOUT_OF_DEC_28 } from "./alternatives/hideout"
 import { KORDAVOS_EARLIER, LOOKS } from "./looks"
 import { EARLIER_LOOKS } from "./looks-earlier"
 import { playedLook, playedSet } from "./play"
@@ -38,6 +39,7 @@ test("the game plays the old hideout, and the builds before it are kept to compa
   assert.equal(look.buildId, "opus-5.6")
   assert.equal(libraryLook(KEY, "opus-5.6"), "current")
   assert.equal((await alternativeFor(KEY)!.load()).look, KORDAVOS_EARLIER[KEY])
-  assert.equal(EARLIER_LOOKS[KEY][0].look, KORDAVOS_EARLIER[KEY])
+  assert.equal(EARLIER_LOOKS[KEY][0].look, HIDEOUT_OF_DEC_28)
+  assert.equal(EARLIER_LOOKS[KEY].find((e) => e.made === "2026-12-27")?.look, KORDAVOS_EARLIER[KEY])
   for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
 })

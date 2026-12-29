@@ -219,30 +219,30 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 23. Shadowing Silverhand
 
-- [ ] Played look for `kordavos-night-lanes`
+- [x] Played look for `kordavos-night-lanes`, Opus 5.6. Scored 6.8 of 10, and next in line for the loop ([review](../asset-library/scorecards/kordavos-streets-opus-5.6.md#scored-again-29-december-2026))
 - [x] Figure: Varchk `aldith` ([made for nothing](../asset-library/characters/aldith/build/README.md))
 - [x] Figure: Kaeleth `kaelen` ([made for nothing](../asset-library/characters/kaelen/build/README.md))
 - Figures from earlier: Silverhand, Silverhand's representative
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/shadowing-silverhand&look=play`
 
 ### 24. The Hideout
 
-- [ ] Played look for `kordavos-waterfront`
+- [x] Played look for `kordavos-waterfront`, Opus 5.6. Looped 29 December, 6.5 to 7.9 ([review](../asset-library/scorecards/kordavos-streets-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Varchk, Kaeleth, Silverhand
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hideout&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-hideout&look=play`
 
 ### 25. Face-to-Face with Silverhand
 
-- [ ] Played look for `silverhand-hideout`
+- [x] Played look for `silverhand-hideout`, Opus 5.6. Looped 29 December, 6.3 to 7.3 ([review](../asset-library/scorecards/kordavos-silverhand-hideout-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Silverhand, Varchk
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/face-to-face-with-silverhand&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/face-to-face-with-silverhand&look=play`
 
 ### 26. The Ambush
 
-- [ ] Played look for `kordavos-ambush-lanes`
+- [x] Played look for `kordavos-ambush-lanes`, Opus 5.6. Looped 29 December, 5.6 to 6.8 ([review](../asset-library/scorecards/kordavos-streets-opus-5.6.md#scored-again-29-december-2026))
 - [x] Figure: A hooded archer `cowl-archer` ([made for nothing](../asset-library/characters/cowl-archer/build/README.md))
 - [x] Figure: A hooded archer `liora` ([made for nothing](../asset-library/characters/liora/build/README.md))
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-ambush&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-ambush&look=play`
 
 ### 27. Entry to the Ball
 
@@ -389,15 +389,15 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 47. The New Dawn
 
-- [ ] Played look for `kordavos-square-dawn`
+- [x] Played look for `kordavos-square-dawn`, Opus 5.6. Scored 6.9 of 10, third in line for the loop ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Joran Antonov, Seraphina Valtor
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/the-new-dawn&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-new-dawn&look=play`
 
 ### 48. Vengeance of the Blackthorn
 
-- [ ] Played look for `kordavos-square-funeral`
+- [x] Played look for `kordavos-square-funeral`, Opus 5.6. Scored 6.8 of 10, second in line for the loop ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Lady Astrid Blackthorn
-- [ ] Checked in `/dev/stage?staging=welcome-to-kordavos/vengeance-of-the-blackthorn&look=play`
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/vengeance-of-the-blackthorn&look=play`
 
 ### 49. The Dust Settles
 
@@ -412,4 +412,5 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 51. Kordavos Watchhouse Cell
 
-- [ ] No staging or scene yet. Needs both before a look.
+- [x] Played look for `kordavos-watchhouse-cell`, Opus 5.6. Scored 7.2 of 10, last in line for the loop ([review](../asset-library/scorecards/kordavos-watchhouse-cell-opus-5.6.md#scored-again-29-december-2026))
+- [x] Checked in `/dev/stage?staging=welcome-to-kordavos/kordavos-watchhouse-cell&look=play`

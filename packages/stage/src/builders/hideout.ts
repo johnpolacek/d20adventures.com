@@ -144,7 +144,7 @@ const denGate = defineBuilder(z.object({ w: num(0.6, 4).default(1.6), h: num(1, 
 let beam: THREE.PlaneGeometry | null = null
 // What holds the roof up: joists, two girders on posts, their struts, and what years of hoisting have left hanging.
 const denFrame = defineBuilder(
-  z.object({ joists: z.array(num(-20, 20)).max(30), girders: z.array(num(-6, 6)).max(4), posts: z.array(vec2).max(8), from: num(-20, 20), to: num(-20, 20), half: num(1, 6).default(3.2), under: num(1, 5).default(2.08), roof: num(1.5, 6).default(2.5), well: z.tuple([num(-6, 6), num(-20, 20), num(-6, 6), num(-20, 20)]) }).strict(),
+  z.object({ joists: z.array(num(-20, 20)).max(30), girders: z.array(num(-6, 6)).max(4), posts: z.array(vec2).max(8), from: num(-20, 20), to: num(-20, 20), half: num(1, 6).default(3.2), under: num(1, 5).default(2.08), roof: num(1.5, 6).default(2.5), well: z.tuple([num(-6, 6), num(-20, 20), num(-6, 6), num(-20, 20)]), shafts: z.boolean().default(false) }).strict(),
   (ctx, p) => {
     const r = ctx.rand
     poured(ctx, (y) => {
@@ -166,7 +166,9 @@ const denFrame = defineBuilder(
       for (const [u, w] of p.posts) {
         const own = r(0.95, 1.1)
         baulk(oak, [u, 0, w], [u, p.under + 0.02, w], 0.24, 0.24, Z, (q, rub) => mul(lerp3([0.9, 0.82, 0.73], [1.6, 1.42, 1.18], clamp01(rub * 0.45 + near(q[1], 1.2, 0.4) * 0.3)), own * (0.45 + 0.55 * step(0, 0.5, q[1])) * (0.62 + 0.55 * lumps(q[0] * 5, q[1] * 1.6, q[2] * 5))), r, { fine: 0.09, chip: 1.2 })
-        for (const v of [0.14, 1.92]) for (const [n, x] of [[Z, X], [mul(Z, -1), X], [X, Z], [mul(X, -1), Z]] as [P3, P3][]) { const c = add([u, v, w] as P3, n, 0.123); bar(iron, add(c, x, -0.124), add(c, x, 0.124), 0.06, 0.01, n, r, 0.4) }
+        for (const v of [0.14, 1.92]) for (const [n, x] of [[Z, X], [mul(Z, -1), X], [X, Z], [mul(X, -1), Z]] as [P3, P3][]) { const c = add([u, v, w] as P3, n, 0.123); p.shafts ? squared(iron, add(c, x, -0.124), add(c, x, 0.124), 0.06, 0.01, n, r, (q) => { const k = lumps(q[0] * 19, q[1] * 24, q[2] * 19); return mul(lerp3([1.15, 1.12, 1.08], [1.6, 0.92, 0.55], step(0.46, 0.66, k)), 0.55 + 0.9 * lumps(q[0] * 60, q[1] * 60, q[2] * 60)) }, { lit: 2.4 }) : bar(iron, add(c, x, -0.124), add(c, x, 0.124), 0.06, 0.01, n, r, 0.4) }
+        // Each band is held by a pair of clenched bolts.
+        if (p.shafts) for (const v of [0.14, 1.92]) for (const [n, x] of [[Z, X], [mul(Z, -1), X], [X, Z], [mul(X, -1), Z]] as [P3, P3][]) for (const e of [-0.075, 0.075]) rivet(iron, add(add([u, v, w] as P3, n, 0.128), x, e), n, 0.017)
         for (const d of [-1, 1]) baulk(oak, [u, 1.58, w + d * 0.1], [u, p.under + 0.05, w + d * 0.6], 0.12, 0.1, [0, -0.7, d * 0.7], tone(1.05), r, { fine: 0.14 })
         // A hank of line on a peg.
         const c: P3 = [u - Math.sign(u) * 0.14, 1.42, w + r(-0.04, 0.04)]
@@ -182,7 +184,7 @@ const denFrame = defineBuilder(
       y.of("denMoon").quad([wx0 - 0.5, p.roof + 0.5, wz0 - 0.5], [wx1 + 0.5, p.roof + 0.5, wz0 - 0.5], [wx1 + 0.5, p.roof + 0.5, wz1 + 0.5], [wx0 - 0.5, p.roof + 0.5, wz1 + 0.5], [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1])
       const mid: P3 = [(wx0 + wx1) / 2, 0, (wz0 + wz1) / 2]
       beam ??= new THREE.PlaneGeometry(1, 1)
-      for (const [k, w] of [[0.3, 1.25], [1.35, 1.05], [2.4, 1.15]]) ctx.b.add(beam, ctx.mat("denBeam"), M4(mid[0], 1.72, mid[2] - 0.12, k, w, 3.1, 1), { uv: "keep", skipSight: true })
+      if (!p.shafts) for (const [k, w] of [[0.3, 1.25], [1.35, 1.05], [2.4, 1.15]]) ctx.b.add(beam, ctx.mat("denBeam"), M4(mid[0], 1.72, mid[2] - 0.12, k, w, 3.1, 1), { uv: "keep", skipSight: true })
       // Lines slack along the girders, hooks, and a block on a strop.
       for (const [a, b, sag] of [[[-1.42, 2.06, -1.2], [-1.42, 2.06, -3.4], 0.16], [[1.44, 2.05, -4.1], [1.44, 2.05, -6.9], 0.2], [[-1.5, 2.05, -7.6], [1.5, 2.05, -9.9], 0.22]] as [P3, P3, number][]) hawser(rope, a, b, 0.013, grey(0.85), sag)
       for (const [x, w] of [[-1.6, -5.2], [1.6, -5.0], [-0.62, -4.9], [2.4, -6.2]] as P2[]) {
@@ -190,6 +192,25 @@ const denFrame = defineBuilder(
         chain(iron, o, add(o, UP, -0.24), r, { long: 0.03, wide: 0.011, thick: 0.004 })
         tube(iron, curve([add(o, UP, -0.24), add(o, UP, -0.33), add(o, [0.05, -0.39, 0]), add(o, [0.09, -0.34, 0]), add(o, [0.085, -0.29, 0])], 12), (g) => 0.01 * (1 - 0.7 * g), grey(1.2), { sides: 7 })
       }
+    })
+    if (!p.shafts) return
+    // The moon through the grating: one shaft to a gap, close under the roof and opening as it falls, with the haze of
+    // the room lit about them. One set faces down the room and one across it.
+    poured(seen(ctx), (y) => {
+      const s = y.of("denBeam")
+      const [wx0, wz0, wx1, wz1] = p.well
+      const shaft = (across: boolean, a: number, b: number, wide: number, foot: number, deep: number, low: number, gain: number) => {
+        const at = (u: number, v: number): P3 => { const c = lerp(a, b, v) + (u - 0.5) * lerp(wide, foot, v); const g = deep + (u - 0.5) * 0.06; return across ? [g, lerp(p.roof - 0.02, low, v), c] : [c, lerp(p.roof - 0.02, low, v), g] }
+        s.sheet(4, 10, at, (u, v) => [u, 0.57 + 0.43 * v ** 0.8], () => grey(gain))
+      }
+      const [cx, cz] = [(wx0 + wx1) / 2, (wz0 + wz1) / 2]
+      for (let i = 0; i < 5; i++) {
+        const f = (i + 0.5) / 5 - 0.5
+        const own = [0.55, 0.85, 0.7, 0.9, 0.6][i]
+        shaft(false, cx + f * (wx1 - wx0) * 0.8, cx + f * (wx1 - wx0) * 1.7, 0.25, 1.05, cz - 0.1 + (i % 2) * 0.16, [0.5, 0.2, 0.7, 0.3, 0.55][i], own)
+        shaft(true, cz + f * (wz1 - wz0) * 0.94, cz - 0.12 + f * (wz1 - wz0) * 1.4, 0.3, 0.56, cx - 0.1 + (i % 2) * 0.16, [0.9, 1.1, 0.8, 1.05, 0.95][i], own * 0.3)
+      }
+      for (const across of [false, true]) shaft(across, across ? cz : cx, across ? cz - 0.1 : cx, 1.35, 2.6, across ? cx + 0.3 : cz + 0.3, 0.1, across ? 0.15 : 1.4)
     })
   }
 )
@@ -449,7 +470,7 @@ const denRat = defineBuilder(z.object({ size: num(0.3, 3).default(1), up: num(0,
 // ── His end of the table ─────────────────────────────────────────────────────
 
 // Laid in the room's own metres: the candle, the whiskey with its cork out, the auction's map case, his knife and his money.
-const denSpread = defineBuilder(z.object({ y: num(0.3, 1.2).default(0.78), from: vec2, to: vec2 }).strict(), (ctx, p) => {
+const denSpread = defineBuilder(z.object({ y: num(0.3, 1.2).default(0.78), from: vec2, to: vec2, chart: z.boolean().default(false) }).strict(), (ctx, p) => {
   const r = ctx.rand
   const h = p.y
   poured(seen(ctx), (y) => {
@@ -459,6 +480,26 @@ const denSpread = defineBuilder(z.object({ y: num(0.3, 1.2).default(0.78), from:
     turned(pewter, c, [[0, 0.003], [0.07, 0.001], [0.092, 0.006], [0.108, 0.018], [0.113, 0.019], [0.111, 0.0235], [0.094, 0.012], [0.07, 0.008], [0, 0.008]], (_, a) => grey(0.8 + 0.25 * Math.sin(a * TAU * 3 + 1)), { sides: 34 })
     tube(pewter, Array.from({ length: 15 }, (_, i): P3 => { const a = (i / 14) * TAU; return add(c, [0.135 + Math.cos(a) * 0.024, 0.02 + Math.sin(a) * 0.017, 0]) }), 0.0045, grey(1), { sides: 6, caps: false })
     const wax = y.of("wyrmWax")
+    if (p.chart) {
+      // The auction's chart, unrolled under it all and curling at its corners.
+      const paper = y.of("denChart")
+      const [cx, cz, ca] = [0.02, -7.84, 0.06]
+      const bent = r.fork("chart")(0, 9)
+      const flat = (u: number, v: number): P3 => {
+        const [a, b] = [(u - 0.5) * 0.76 + 0.006 * Math.sin(v * 17 + bent), (v - 0.5) * 0.46 + 0.006 * Math.sin(u * 23 + bent)]
+        const curl = Math.max(0, Math.abs(u - 0.5) * 2 - 0.86) * 0.03 + Math.max(0, Math.abs(u - 0.5) * 2 + Math.abs(v - 0.5) * 2 - 1.72) * 0.05
+        return [cx + a * Math.cos(ca) + b * Math.sin(ca), h + 0.0012 + curl + 0.0012 * lumps(u * 6 + bent, v * 5), cz - a * Math.sin(ca) + b * Math.cos(ca)]
+      }
+      // A coast in brown ink, the soundings off it, and the lines it was folded on.
+      const ink = (u: number, v: number) => {
+        const land = lumps(u * 3.1 + bent, v * 2.3, 6) - 0.5
+        const coast = Math.max(near(land, 0, 0.012), 0.5 * near(land, 0.045, 0.008))
+        const fold = Math.max(near(u, 0.34, 0.006), near(u, 0.67, 0.006), near(v, 0.5, 0.008))
+        const inside = step(0.05, 0.1, Math.min(u, 1 - u, v, 1 - v))
+        return 1 - 0.62 * coast * inside - 0.22 * fold
+      }
+      paper.sheet(96, 60, (u, v) => flat(u, v), (u, v) => [u * 0.76, v * 0.46], (u, v) => mul(lerp3([0.5, 0.4, 0.27], [1.15, 1.05, 0.88], step(0, 0.09, Math.min(u, 1 - u, v, 1 - v) + 0.05 * (lumps(u * 9, v * 9, 4) - 0.5))), (0.72 + 0.4 * lumps(u * 4, v * 4, 9)) * ink(u, v)))
+    }
     const RIM: P2[] = [[1, 0], [1.02, 0.35], [0.98, 0.75], [0.9, 0.98], [0.78, 1.02], [0.6, 1.1], [0.45, 1.5], [0.32, 2.3], [0.2, 3.2]]
     y.of("denTallow").sheet(72, 8, (u, v) => { const a = -u * TAU; const [k, t] = RIM[Math.round(v * 8)]; const q = (0.04 + 0.036 * lumps(Math.cos(a) * 1.9 + 3, Math.sin(a) * 1.9) + 0.007 * lumps(Math.cos(a) * 6, Math.sin(a) * 6 + 2)) * k; return add(c, [Math.cos(a) * q, 0.0078 + 0.0068 * t, Math.sin(a) * q]) }, (u, v) => [u * 0.3, v * 0.1], (u, v) => mul(lerp3([0.95, 0.98, 0.92], [1.5, 1.15, 0.7], step(0.45, 1, v)), 0.75 + 0.4 * lumps(u * 14, v * 3)))
     // One tall dip, dark with smoke below. Only the wax about the wick is lit through.
@@ -466,13 +507,26 @@ const denSpread = defineBuilder(z.object({ y: num(0.3, 1.2).default(0.78), from:
     const thick = (v: number, a: number) => (0.0142 + 0.004 * Math.max(0, 0.12 - v) * 8 + 0.0024 * (lumps(Math.cos(a) * 1.6 + 7, Math.sin(a) * 1.6 + v * 5) - 0.4)) * (v > 0.985 ? 0.72 : 1)
     const edge = (a: number) => 0.7 + 0.05 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 7)
     const side = (a: number, v: number): P3 => add(c, [Math.cos(a) * thick(v, a) + 0.004 * v * v, 0.01 + v * HIGH, Math.sin(a) * thick(v, a)])
-    y.of("denTallow").sheet(26, 12, (u, k) => { const a = -u * TAU; return side(a, k * edge(a)) }, (u, k) => [u * 0.2, k * 0.3], (u, k) => { const a = -u * TAU; const t = 0.5 + 0.5 * lumps(Math.cos(a) * 3, k * 6); return lerp3([0.62 * t, 0.66 * t, 0.66 * t], [1.9, 1.05, 0.34], step(0.6, 1, k)) })
-    wax.sheet(26, 7, (u, k) => { const a = -u * TAU; return side(a, lerp(edge(a), 1, k)) }, (u, k) => [u * 0.2, k * 0.1], (_, k) => lerp3([0.42, 0.2, 0.05], [1.3, 0.85, 0.34], k ** 1.4))
+    if (!p.chart) y.of("denTallow").sheet(26, 12, (u, k) => { const a = -u * TAU; return side(a, k * edge(a)) }, (u, k) => [u * 0.2, k * 0.3], (u, k) => { const a = -u * TAU; const t = 0.5 + 0.5 * lumps(Math.cos(a) * 3, k * 6); return lerp3([0.62 * t, 0.66 * t, 0.66 * t], [1.9, 1.05, 0.34], step(0.6, 1, k)) })
+    // Or in one skin, lit through at the top and less all the way down, with its runs standing on it.
+    const RUNS: P3[] = [[0.9, 0.62, 0.0034], [1.75, 0.34, 0.0042], [2.9, 0.7, 0.003], [4.3, 0.5, 0.0038], [0.35, 0.22, 0.0036], [2.3, 0.5, 0.003], [3.6, 0.28, 0.004], [5.3, 0.4, 0.0036]]
+    const skin = (a: number, v: number): P3 => {
+      const o = side(a, v)
+      const t = (((a % TAU) + TAU) % TAU)
+      let out = 0
+      for (const [at, end, high] of RUNS) { const d = Math.min(Math.abs(t - at), TAU - Math.abs(t - at)); out = Math.max(out, high * Math.exp(-((d / 0.17) ** 2)) * step(end - 0.03, end + 0.015, v) * (1 + 0.55 * near(v, end + 0.03, 0.045)) * (1 - 0.7 * step(0.94, 1, v))) }
+      out += 0.0022 * step(0.6, 0.54, v + 0.09 * (lumps(Math.cos(a) * 2.6 + 3, Math.sin(a) * 2.6) - 0.5) * 2) + 0.004 * step(0.2, 0, v)
+      return [o[0] + Math.cos(a) * out, o[1], o[2] + Math.sin(a) * out]
+    }
+    if (p.chart) y.of("denCandle").sheet(56, 34, (u, k) => skin(-u * TAU, k), (u, k) => [u, k], (u, k) => grey((0.5 + 0.7 * k) * (0.8 + 0.4 * lumps(u * 9, k * 6))))
+    else wax.sheet(26, 7, (u, k) => { const a = -u * TAU; return side(a, lerp(edge(a), 1, k)) }, (u, k) => [u * 0.2, k * 0.1], (_, k) => lerp3([0.42, 0.2, 0.05], [1.3, 0.85, 0.34], k ** 1.4))
     turned(wax, add(c, [0.004, 0.01 + HIGH, 0]), [[0.0108, 0], [0.006, -0.003], [0, -0.004]], [1.5, 1.1, 0.66], { sides: 14 })
     tube(y.of("wyrmIron"), [add(c, [0.004, 0.006 + HIGH, 0]), add(c, [0.0045, 0.018 + HIGH, 0.001])], 0.0015, [0.1, 0.1, 0.1], { sides: 5 })
     flame(ctx, add(c, [0.0045, 0.014 + HIGH, 0.001]), 0.064, 0.19)
     // Runs of tallow, each ending in a bead. They go cold on the way down.
-    for (const [a, long, lit] of [[0.9, 0.045, 1], [1.75, 0.1, 1], [2.9, 0.05, 1], [4.3, 0.06, 1], [0.6, 0.13, 0], [2.2, 0.15, 0], [3.6, 0.12, 0], [5.4, 0.14, 0]]) tube(lit ? wax : y.of("denTallow"), Array.from({ length: 8 }, (_, i): P3 => { const f = i / 7; const v = lit ? 0.985 - (long / HIGH) * f : 0.7 - (long / HIGH) * f; const o = side(a, Math.max(0.02, v)); return [o[0] + Math.cos(a) * 0.0012, o[1], o[2] + Math.sin(a) * 0.0012] }), (f) => 0.0026 + 0.0026 * f ** 3, lit ? [0.95, 0.52, 0.16] : [0.72, 0.76, 0.72], { sides: 6 })
+    if (!p.chart) for (const [a, long, lit] of [[0.9, 0.045, 1], [1.75, 0.1, 1], [2.9, 0.05, 1], [4.3, 0.06, 1], [0.6, 0.13, 0], [2.2, 0.15, 0], [3.6, 0.12, 0], [5.4, 0.14, 0]]) tube(lit ? wax : y.of("denTallow"), Array.from({ length: 8 }, (_, i): P3 => { const f = i / 7; const v = lit ? 0.985 - (long / HIGH) * f : 0.7 - (long / HIGH) * f; const o = side(a, Math.max(0.02, v)); return [o[0] + Math.cos(a) * 0.0012, o[1], o[2] + Math.sin(a) * 0.0012] }), (f) => 0.0026 + 0.0026 * f ** 3, lit ? [0.95, 0.52, 0.16] : [0.72, 0.76, 0.72], { sides: 6 })
+    // The case's brass ends, each struck with a rim about a flat plate and gone brown. They stand over the case's own.
+    if (p.chart) for (const s of [-1, 1]) boss(y.of("denCap"), [-0.06 + s * 0.279, h + 0.06, -8.045], [s, 0, 0], [[0.0585, -0.004], [0.0585, 0.006], [0.057, 0.0095], [0.054, 0.0105], [0.0525, 0.0115], [0.0515, 0.018], [0.0485, 0.0225], [0.0445, 0.0225], [0.0405, 0.0185], [0.028, 0.0183], [0, 0.0182]], (f, a) => { const q = f > 0.85 ? 0.3 : f > 0.75 ? 0.75 : 1; return mul(f > 0.85 ? [0.8, 0.72, 0.6] : f > 0.77 ? [0.34, 0.28, 0.2] : f > 0.55 ? [1.8, 1.55, 1.15] : f > 0.35 ? [0.42, 0.34, 0.24] : [1.2, 1.05, 0.84], 0.5 + 0.9 * lumps(Math.cos(a) * q * 3 + 4, Math.sin(a) * q * 3, s * 4)) }, 44)
     // Hammerdeep whiskey: squat dwarf glass, square shouldered, sealed in black wax and now open.
     const b: P3 = [0.29, h, -7.8]
     const glass = y.of("denGlass")
@@ -551,5 +605,51 @@ const denLitter = defineBuilder(z.object({ heaps: z.array(z.tuple([num(-50, 50),
   })
 })
 
-export const DEN = { denWall, denGate, denFrame, denStack, denCask, denShelf, denBow, denSail, denRat, denSpread, denLitter }
+// The ends of the great table, where three hundred meetings have rubbed them: each plank's own sawn end, rounded and
+// split, and the iron strap brought down over both sides. Stands on the table's own edge, in the room's metres.
+const denTableEnd = defineBuilder(z.object({ area: z.tuple([num(-50, 50), num(-50, 50), num(-50, 50), num(-50, 50)]), y: num(0.3, 1.2).default(0.78), planks: z.number().int().min(2).max(12).default(4), thick: num(0.03, 0.2).default(0.084) }).strict(), (ctx, p) => {
+  const r = ctx.rand
+  const [x0, z0, x1, z1] = p.area
+  const mid = p.y - p.thick / 2 - 0.0005
+  poured(seen(ctx), (y) => {
+    const wood = y.of("denEdge")
+    const iron = y.of("denStrap")
+    const dark = y.of("wyrmDark")
+    const grain = (seed: number, own: number) => (g: P3, rub: number): P3 => mul(lerp3([0.8, 0.69, 0.56], [1.5, 1.24, 0.96], clamp01(rub * 0.6)), own * (0.34 + 0.8 * lumps(g[0] * 3 + g[2] * 3, g[1] * 44, seed)))
+    for (const [q, out] of [[z0, -1], [z1, 1]]) {
+      const n: P3 = [0, 0, out]
+      const w = (x1 - x0) / p.planks
+      for (let i = 0; i < p.planks; i++) {
+        const own = r(0.5, 1.05)
+        const proud = r(0, 0.012)
+        const [a, b] = [x0 + i * w + 0.003, x0 + (i + 1) * w - 0.003]
+        baulk(wood, [a, mid - r(0, 0.004), q + out * proud], [b, mid - r(0, 0.004), q + out * proud], p.thick - r(0, 0.005), 0.03, n, (g, rub) => mul(lerp3([0.8, 0.68, 0.54], [1.5, 1.24, 0.94], clamp01(rub * 0.6)), own * (0.3 + 0.95 * lumps(g[0] * 26, g[1] * 38, i))), r, { fine: 0.024, chip: 2.2 })
+        for (let k = r() < 0.4 ? 0 : 1; k < 2; k++) { const c = r(a + 0.02, b - 0.02); const g = p.thick * r(0.25, 0.8); const f = q + out * (proud + 0.0158); dark.quad([c - 0.0016, mid - g / 2, f], [c + 0.0016, mid - g / 2, f], [c + r(-0.006, 0.009), mid + g / 2, f], [c - 0.002, mid + g / 2, f], [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]) }
+      }
+    }
+    // Down both long sides the outer planks' own edge, a log's worth of it, split along the grain and broken at its corners.
+    for (const [x, s] of [[x0, -1], [x1, 1]]) {
+      const [a, b] = [z0 - 0.019, z1 + 0.019]
+      const deep = 0.036
+      const c = x - s * 0.004
+      baulk(wood, [c, mid - 0.001, a], [c, mid - 0.001, b], p.thick - 0.001, deep, [s, 0, 0], grain(5 + s, 0.95), r, { fine: 0.03, chip: 1.7 })
+      for (const [q, out] of [[a, -1], [b, 1]]) wood.sheet(6, 8, (u, v) => [c + out * (u - 0.5) * (deep - 0.003), mid + (v - 0.5) * (p.thick - 0.004), q + out * 0.004 * lumps(u * 5, v * 9, s)], (u, v) => [u * 0.05, v * 0.08], (u, v) => mul([0.95, 0.8, 0.62], 0.35 + 0.8 * lumps(u * 8, v * 14, 3)))
+      for (let i = 0; i < 9; i++) {
+        const [from, long, up] = [r(a + 0.1, b - 0.6), r(0.12, 0.5), r(-0.3, 0.34) * p.thick]
+        const f = x + s * 0.0146
+        const lean = r(-0.004, 0.004)
+        const at = (u: number, d: number): P3 => [f, mid + up + lean * u + d * 0.0016 * Math.sin(u * Math.PI), from + long * u]
+        for (let k = 0; k < 5; k++) { const [g, h] = [k / 5, (k + 1) / 5]; const ring: P3[] = [at(g, -1), at(h, -1), at(h, 1), at(g, 1)]; if (s > 0) ring.reverse(); dark.quad(ring[0], ring[1], ring[2], ring[3], [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]) }
+      }
+      // The strap let in over the top turns down across it.
+      for (const [q, out] of [[z0, -1], [z1, 1]]) {
+        const at: P3 = [x + s * 0.0165, mid, q - out * 0.15]
+        bar(iron, add(at, UP, p.thick * 0.54), add(at, UP, -p.thick * 0.66), 0.056, 0.006, [s, 0, 0], r)
+        bar(iron, [x - s * 0.02, p.y + 0.0036, at[2]], [x + s * 0.016, p.y + 0.0036, at[2]], 0.056, 0.005, UP, r)
+      }
+    }
+  })
+})
+
+export const DEN = { denTableEnd, denWall, denGate, denFrame, denStack, denCask, denShelf, denBow, denSail, denRat, denSpread, denLitter }
 void len
