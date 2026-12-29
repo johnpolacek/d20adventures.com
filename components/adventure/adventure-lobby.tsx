@@ -809,8 +809,6 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               minParty={minParty}
               maxParty={maxParty}
               currentPartySize={currentPartySize}
-              settingId={params.settingId as string}
-              adventurePlanId={params.adventurePlanId as string}
             />
           </Presence>
 

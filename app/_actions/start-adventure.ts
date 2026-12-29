@@ -15,12 +15,6 @@ import { loadAdventurePlanForRuntime } from "@/lib/wiki-adventures/plan-view"
 import { startWikiAdventure } from "@/lib/wiki-adventures/start"
 import type { AdventurePlan } from "@/types/adventure-plan"
 
-interface StartAdventureArgs {
-  settingId: string
-  adventurePlanId: string
-  adventureId: string
-}
-
 // Helper to safely extract id and name from characterTemplate
 function getCharacterIdAndName(characterTemplate: unknown, player: { characterId: string }) {
   if (characterTemplate && typeof characterTemplate === "object" && "id" in characterTemplate && typeof (characterTemplate as { id?: unknown }).id === "string") {
@@ -38,13 +32,25 @@ function getCharacterIdAndName(characterTemplate: unknown, player: { characterId
   }
 }
 
-export async function startAdventure({ settingId, adventurePlanId, adventureId }: StartAdventureArgs) {
-  console.log("🎲 Server Action: startAdventure called", { settingId, adventurePlanId, adventureId })
+// Starts a game waiting in its lobby. The game says which adventure it plays, never the browser.
+export async function startAdventure({ adventureId }: { adventureId: string }) {
+  console.log("🎲 Server Action: startAdventure called", { adventureId })
 
   const { userId } = await auth()
   if (!userId) {
     throw new Error("Unauthorized: User must be signed in")
   }
+
+  const adventure = await convex.query(api.adventure.getAdventureById, { adventureId: adventureId as Id<"adventures"> })
+  if (!adventure) throw new Error("Adventure not found")
+  // A hosted game's GM runs in the host's app, so only the host starts it. Any other is started by someone at its table.
+  if (adventure.host) {
+    if (adventure.host.userId !== userId) throw new Error("Only the host can start this game.")
+  } else if (adventure.ownerId !== userId && !adventure.players?.some((player) => player.userId === userId)) {
+    throw new Error("Only this game's players can start it.")
+  }
+  if (adventure.status !== "waitingForPlayers" || adventure.currentTurnId) throw new Error("This adventure has already started.")
+  const { settingId, planId: adventurePlanId } = adventure
 
   try {
     // The adventure's plan: an authored adventure's from its markdown.
@@ -65,17 +71,6 @@ export async function startAdventure({ settingId, adventurePlanId, adventureId }
         2
       )
     )
-
-    // Get the current adventure to access player data
-    const adventure = await convex.query(api.adventure.getAdventureById, {
-      adventureId: adventureId as Id<"adventures">,
-    })
-
-    if (!adventure) {
-      throw new Error("Adventure not found")
-    }
-    // A hosted game's GM runs in the host's app, so only the host starts it.
-    if (adventure.host && adventure.host.userId !== userId) throw new Error("Only the host can start this game.")
 
     if (isLocalWikiAdventure(settingId, adventurePlanId)) {
       await startWikiAdventure(await seatHost(adventure))

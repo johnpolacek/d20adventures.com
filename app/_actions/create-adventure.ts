@@ -157,7 +157,7 @@ export async function createAdventure(input: CreateAdventureInput) {
 
   if (players.length === 1 && isSoloAdventure) {
     // Call startAdventure to create the first turn and redirect to it
-    await startAdventure({ settingId, adventurePlanId, adventureId })
+    await startAdventure({ adventureId })
     return // startAdventure will handle the redirect
   }
 
@@ -167,7 +167,7 @@ export async function createAdventure(input: CreateAdventureInput) {
     if (players.length < minParty) {
       throw new Error(`This adventure needs at least ${minParty} party members to start`)
     }
-    await startAdventure({ settingId, adventurePlanId, adventureId })
+    await startAdventure({ adventureId })
     return // startAdventure will handle the redirect
   }
 
@@ -264,7 +264,7 @@ export async function createPracticeAdventure(input: CreatePracticeAdventureInpu
     adventureSummaryMarkdown: localWikiRuntime?.artifacts.manifest.summary,
   })
 
-  await startAdventure({ settingId, adventurePlanId, adventureId })
+  await startAdventure({ adventureId })
 }
 
 function normalizePlayerCharacterKey(userId: string, characterId: string) {

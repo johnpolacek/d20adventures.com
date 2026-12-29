@@ -14,22 +14,16 @@ interface StartAdventureButtonProps {
   minParty: number
   maxParty: number
   currentPartySize: number
-  settingId: string
-  adventurePlanId: string
 }
 
-export function StartAdventureButton({ canStartAdventure, partyIsFull, isSignedIn, adventure, minParty, maxParty, currentPartySize, settingId, adventurePlanId }: StartAdventureButtonProps) {
+export function StartAdventureButton({ canStartAdventure, partyIsFull, isSignedIn, adventure, minParty, maxParty, currentPartySize }: StartAdventureButtonProps) {
   const [isStarting, setIsStarting] = useState(false)
 
   const handleStartAdventure = async () => {
     if (isStarting) return
     setIsStarting(true)
     try {
-      await startAdventure({
-        settingId,
-        adventurePlanId,
-        adventureId: adventure.id,
-      })
+      await startAdventure({ adventureId: adventure.id })
       // The redirect happens in the server action
     } catch (error) {
       const isRedirectError = error && typeof error === "object" && "digest" in error && String((error as { digest?: string }).digest).includes("NEXT_REDIRECT")

@@ -38,7 +38,52 @@ function load(path: string, stubs: Record<string, unknown>, delays: number[], gl
   return mod.exports
 }
 
+// Starting a lobby: only someone at its table may, once, and the game itself says which adventure it plays.
+async function startAdventureChecks() {
+  let viewer: string | null = null
+  let adventure: any
+  const started: any[] = []
+  const { startAdventure } = load(
+    "app/_actions/start-adventure.ts",
+    {
+      "@clerk/nextjs/server": { auth: async () => ({ userId: viewer }) },
+      "@d20/gm-core/story/turn": {},
+      "next/navigation": { redirect: (to: string) => to },
+      "next/server": {},
+      "@/convex/_generated/api": { api: { adventure: { getAdventureById: "getAdventureById" } } },
+      "@/lib/convex/server": { convex: { query: async () => adventure } },
+      "@/lib/host/server": { seatHost: async (it: unknown) => it },
+      "@/lib/s3-utils": {},
+      "@/lib/services/turn-audio-service": {},
+      "@/lib/wiki-adventures/local-runtime": { isLocalWikiAdventure: () => true },
+      "@/lib/wiki-adventures/plan-view": { loadAdventurePlanForRuntime: async () => ({ title: "Plan" }) },
+      "@/lib/wiki-adventures/start": { startWikiAdventure: async (it: unknown) => started.push(it) },
+    },
+    []
+  )
+  const lobby = { _id: "a1", ownerId: "owner", settingId: "myr", planId: "demo", status: "waitingForPlayers", players: [{ userId: "guest", characterId: "pc" }] }
+  const start = (as: string | null, game: unknown) => {
+    viewer = as
+    adventure = game
+    // What a tampered browser might add is ignored.
+    return startAdventure({ adventureId: "a1", settingId: "other", adventurePlanId: "other" })
+  }
+  await assert.rejects(start(null, lobby), /Unauthorized/)
+  await assert.rejects(start("stranger", lobby), /players can start/)
+  await assert.rejects(start("owner", null), /not found/)
+  await assert.rejects(start("guest", { ...lobby, host: { userId: "owner" } }), /Only the host/)
+  await assert.rejects(start("owner", { ...lobby, status: "active", currentTurnId: "t1" }), /already started/)
+  await assert.rejects(start("owner", { ...lobby, currentTurnId: "t1" }), /already started/)
+  await assert.rejects(start("owner", { ...lobby, status: "completed" }), /already started/)
+  assert.equal(started.length, 0, "a refused start creates no turn")
+  assert.equal(await start("owner", lobby), "/settings/myr/demo/a1")
+  assert.equal(await start("guest", lobby), "/settings/myr/demo/a1")
+  assert.equal(await start("owner", { ...lobby, host: { userId: "owner" } }), "/settings/myr/demo/a1")
+  assert.equal(started.length, 3)
+}
+
 async function main() {
+  await startAdventureChecks()
   const charges: any[] = [],
     requests: any[] = [],
     delays: number[] = []
