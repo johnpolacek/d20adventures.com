@@ -71,6 +71,17 @@ export async function completeSponsorship(session: Stripe.Checkout.Session) {
   })
 }
 
+/**
+ * Ends the sponsorship whose payment was refunded or disputed at Stripe. A part refund leaves it running, and so does a
+ * bank's question (`warning_`), which takes no money back.
+ */
+export async function endRefundedSponsorship(from: Stripe.Charge | Stripe.Dispute) {
+  if (from.object === "charge" ? !from.refunded : from.status.startsWith("warning_")) return
+  const paymentIntent = typeof from.payment_intent === "string" ? from.payment_intent : from.payment_intent?.id
+  if (!paymentIntent) return
+  await convex.mutation(api.sponsors.markPaymentRefunded, { secret: serverSecret(), stripePaymentIntentId: paymentIntent })
+}
+
 /** Drops the unpaid sponsorship of a checkout that expired or whose payment failed. */
 export async function abandonSponsorship(session: Stripe.Checkout.Session) {
   if (session.metadata?.kind !== SPONSOR_KIND) return

@@ -628,6 +628,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_stripe_session", ["stripeSessionId"])
+    .index("by_payment_intent", ["stripePaymentIntentId"])
     .index("by_status", ["status", "paidAt"]),
 
   userTokenLedger: defineTable({

@@ -195,16 +195,31 @@ export const setHidden = serverMutation({
   },
 })
 
-/** A sponsorship refunded through Stripe: its budget is gone, and if it was paying, the next in line takes over. */
+/** Ends a sponsorship whose money went back: its budget is gone, and if it was paying, the next in line takes over. */
+async function refund(ctx: MutationCtx, row: Sponsor) {
+  if (row.status === "refunded") return
+  const now = Date.now()
+  await ctx.db.patch(row._id, { status: "refunded", remainingUsd: 0, refundedAt: now, updatedAt: now })
+  if (row.status !== "active") return
+  const next = nextActive((await inLine(ctx)).map(queueRow))
+  if (next) await ctx.db.patch(next, { status: "active", activatedAt: now, updatedAt: now })
+}
+
+/** A sponsorship the owner refunded on /admin/sponsors. */
 export const markRefunded = serverMutation({
   args: { id: v.id("demoSponsors") },
-  handler: async (ctx, { id }) => {
-    const row = await load(ctx, id)
-    if (row.status === "refunded") return
-    const now = Date.now()
-    await ctx.db.patch(id, { status: "refunded", remainingUsd: 0, refundedAt: now, updatedAt: now })
-    if (row.status !== "active") return
-    const next = nextActive((await inLine(ctx)).map(queueRow))
-    if (next) await ctx.db.patch(next, { status: "active", activatedAt: now, updatedAt: now })
+  handler: async (ctx, { id }) => refund(ctx, await load(ctx, id)),
+})
+
+/** Stripe says a payment was refunded or disputed. Most payments are not sponsorships, so finding none is no fault. */
+export const markPaymentRefunded = serverMutation({
+  args: { stripePaymentIntentId: v.string() },
+  handler: async (ctx, { stripePaymentIntentId }) => {
+    const row = await ctx.db
+      .query("demoSponsors")
+      .withIndex("by_payment_intent", (q) => q.eq("stripePaymentIntentId", stripePaymentIntentId))
+      .unique()
+    if (row) await refund(ctx, row)
+    return { found: row !== null }
   },
 })

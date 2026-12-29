@@ -7,6 +7,7 @@ import { assertPlayerCharacterControl } from "../packages/gm-core/src/access"
 import { askGM } from "../packages/gm-core/src/services/ask-gm"
 import { composeSystemPrompt } from "../lib/ai/style"
 import { runSiteContinue, trackServerLlmErrors } from "../lib/gm-server/site-continue"
+import * as sponsorQueue from "../lib/sponsors/queue"
 import { sanitizeUserVisibleProse } from "../lib/utils/narrative-utils"
 import { COMBAT_DEMO_PLAN_ID, COMBAT_DEMO_SETTING_ID } from "../lib/wiki-adventures/local-runtime"
 import { loadAdventurePlanForRuntime } from "../lib/wiki-adventures/plan-view"
@@ -136,10 +137,113 @@ async function deferTurnChecks() {
   assert.equal(writes.length, 1)
 }
 
+// A refund or dispute at Stripe ends the sponsorship and lets the next sponsor pay, from the webhook to the stored row.
+async function sponsorRefundChecks() {
+  const rows: any[] = []
+  // Convex hands out copies, so a row read before a write keeps its old status.
+  const copy = (row: any) => (row ? { ...row } : null)
+  const db = {
+    get: async (id: string) => copy(rows.find((row) => row._id === id)),
+    patch: async (id: string, change: object) => void Object.assign(rows.find((row) => row._id === id), change),
+    query: () => ({
+      withIndex: (_name: string, where: (q: unknown) => unknown) => {
+        let found = rows
+        where({ eq: (field: string, value: unknown) => (found = rows.filter((row) => row[field] === value)) })
+        return { unique: async () => copy(found[0]), collect: async () => found.map(copy) }
+      },
+    }),
+  }
+  const same = <T>(it: T) => it
+  const sponsors = load(
+    "convex/sponsors.ts",
+    {
+      "convex/values": { v: { id: same, string: same, optional: same, number: same, boolean: same } },
+      "../lib/sponsors/math": {},
+      "../lib/sponsors/queue": sponsorQueue,
+      "./serverSecret": { serverMutation: same, serverQuery: same },
+    },
+    []
+  )
+  const api = { api: { sponsors: { markPaymentRefunded: "markPaymentRefunded", markRefunded: "markRefunded", adminList: "adminList" } } }
+  const convex = { query: async () => rows, mutation: (name: string, args: unknown) => sponsors[name].handler({ db }, args) }
+  const server = load(
+    "lib/sponsors/server.ts",
+    {
+      ai: {},
+      stripe: { default: class {} },
+      zod: { z },
+      "@/convex/_generated/api": api,
+      "@/lib/ai/llm": {},
+      "@/lib/convex/server": { convex },
+      "@/lib/convex/server-secret": { serverSecret: () => "test-secret" },
+    },
+    []
+  )
+  let event: unknown
+  const { POST } = load(
+    "app/api/stripe/webhook/route.ts",
+    { "@/lib/sponsors/server": { ...server, endRefundedSponsorship: server.endRefundedSponsorship, stripe: () => ({ webhooks: { constructEvent: () => event } }) } },
+    [],
+    { process: { env: { STRIPE_WEBHOOK_SECRET: "whsec_test" } }, Response }
+  )
+  const send = async (type: string, object: object) => {
+    event = { id: "evt", type, data: { object } }
+    const response = await POST(new Request("https://example.com", { method: "POST", body: "{}", headers: { "stripe-signature": "test" } }))
+    assert.equal(response.status, 200, type)
+  }
+  const reset = () => {
+    const row = (id: string, status: string, paidAt: number) => ({ _id: id, status, remainingUsd: 5, paidAt, createdAt: paidAt, stripePaymentIntentId: `pi_${id}` })
+    rows.splice(0, rows.length, row("a", "active", 1), row("c", "queued", 3), row("b", "queued", 2))
+  }
+  const statuses = () => Object.fromEntries(rows.map((row) => [row._id, row.status]))
+  const ended = { a: "refunded", b: "active", c: "queued" }
+  const untouched = { a: "active", b: "queued", c: "queued" }
+
+  reset()
+  await send("charge.refunded", { object: "charge", refunded: false, payment_intent: "pi_a" })
+  await send("charge.dispute.created", { object: "dispute", status: "warning_needs_response", payment_intent: "pi_a" })
+  await send("charge.refunded", { object: "charge", refunded: true, payment_intent: "pi_someone_elses" })
+  await send("charge.refunded", { object: "charge", refunded: true, payment_intent: null })
+  assert.deepEqual(statuses(), untouched, "a part refund, a bank's question and another payment end no sponsorship")
+  await send("charge.refunded", { object: "charge", refunded: true, payment_intent: "pi_a" })
+  assert.deepEqual(statuses(), ended)
+  assert.equal(rows[0].remainingUsd, 0)
+  await send("charge.refunded", { object: "charge", refunded: true, payment_intent: "pi_a" })
+  assert.deepEqual(statuses(), ended, "a repeated event changes nothing")
+
+  reset()
+  await send("charge.dispute.created", { object: "dispute", status: "needs_response", payment_intent: { id: "pi_a" } })
+  assert.deepEqual(statuses(), ended)
+
+  // The owner's refund, when Stripe had already given the money back.
+  reset()
+  let refusal = "charge_already_refunded"
+  const { refundSponsor } = load(
+    "app/_actions/admin/sponsors.ts",
+    {
+      "next/cache": { revalidatePath: () => undefined },
+      "@/convex/_generated/api": api,
+      "@/lib/auth-utils": { requireAdmin: async () => ({ isAdmin: true }) },
+      "@/lib/convex/server": { convex },
+      "@/lib/convex/server-secret": { serverSecret: () => "test-secret" },
+      "@/lib/sponsors/math": {},
+      "@/lib/sponsors/server": { stripe: () => ({ refunds: { create: async () => Promise.reject(Object.assign(new Error("Refused"), { code: refusal })) } }) },
+    },
+    []
+  )
+  refusal = "api_error"
+  assert.equal((await refundSponsor("a")).error, "Refused")
+  assert.deepEqual(statuses(), untouched, "a refund that failed ends nothing")
+  refusal = "charge_already_refunded"
+  assert.equal((await refundSponsor("a")).ok, true)
+  assert.deepEqual(statuses(), ended)
+}
+
 async function main() {
   await startAdventureChecks()
   await createAdventureChecks()
   await deferTurnChecks()
+  await sponsorRefundChecks()
   const charges: any[] = [],
     requests: any[] = [],
     delays: number[] = []

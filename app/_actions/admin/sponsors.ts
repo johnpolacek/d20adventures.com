@@ -54,8 +54,11 @@ export async function refundSponsor(id: string) {
   try {
     await stripe().refunds.create({ payment_intent: row.stripePaymentIntentId }, { idempotencyKey: `sponsor-refund-${row._id}` })
   } catch (error) {
-    console.error("sponsors: refund failed:", error)
-    return { error: error instanceof Error ? error.message : "The refund failed." }
+    // Refunded already, here or at Stripe: only our own row is behind.
+    if ((error as { code?: string } | null)?.code !== "charge_already_refunded") {
+      console.error("sponsors: refund failed:", error)
+      return { error: error instanceof Error ? error.message : "The refund failed." }
+    }
   }
   await convex.mutation(api.sponsors.markRefunded, { secret, id: row._id })
   refresh()
