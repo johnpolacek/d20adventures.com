@@ -11,6 +11,7 @@ import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetBreakdown, SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
 import { useState } from "react"
+import { D20Icon } from "../icons"
 import { CoinsIcon, PackageIcon, StoreIcon } from "../pen-icons"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
@@ -36,6 +37,8 @@ export interface CardInfo {
   standing?: Standing
   // Tracked 5e 2024 SRD NPC attitude toward the party (friendly, helpful, unfriendly, hostile, indifferent).
   attitude?: NpcAttitude
+  // A hero the engine plays. They spend Heroic Inspiration without asking.
+  companion?: boolean
   // In words: "Prone, Poisoned, Dodging, Bless, Concentrating On Bless".
   conditions?: string
   // A hero's, from their sheet. An NPC shows none.
@@ -113,7 +116,7 @@ export function CharacterCard({
         )}
         <div className={cn(eyebrow, "[overflow-wrap:anywhere]")}>{info.role}</div>
         <h2 dir="auto" className="mt-1.5 mb-2.5 font-display text-xl font-normal leading-tight [overflow-wrap:anywhere]">{info.name}</h2>
-        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} coinLabel={info.gear?.coinLabel} breakdown={info.breakdown} />}
+        {info.standing && <StandingRow standing={info.standing} attitude={info.attitude} companion={info.companion} coinLabel={info.gear?.coinLabel} breakdown={info.breakdown} />}
         {!info.standing && info.attitude && info.attitude !== "indifferent" && <AttitudePill attitude={info.attitude} className="mb-2.5" />}
         {onRespec && !info.inCombat && (
           <div className="mb-3">
@@ -418,7 +421,7 @@ function GearSection({
   )
 }
 
-function StandingRow({ standing: s, attitude, coinLabel, breakdown }: { standing: Standing; attitude?: NpcAttitude; coinLabel?: string; breakdown?: SheetBreakdown }) {
+function StandingRow({ standing: s, attitude, companion, coinLabel, breakdown }: { standing: Standing; attitude?: NpcAttitude; companion?: boolean; coinLabel?: string; breakdown?: SheetBreakdown }) {
   return (
     <div className="mb-2.5 flex flex-wrap items-center gap-2">
       <span className="sr-only">
@@ -439,9 +442,12 @@ function StandingRow({ standing: s, attitude, coinLabel, breakdown }: { standing
               </span>
             ) : null}
             {s.inspired ? (
-              <span className={cn(inset, "flex items-baseline px-2 py-1")}>
-                <span className={cn(eyebrow, "text-foreground")}>Heroic Inspiration</span>
-              </span>
+              <Tip label={companion ? "Rerolls one failed d20. Companions use it on their own." : "Reroll one failed d20. You’ll be asked when a roll fails."}>
+                <span className={cn(inset, "flex items-center gap-1.5 px-2 py-1")}>
+                  <D20Icon className="size-4 shrink-0 text-accent" />
+                  <span className={cn(eyebrow, "text-foreground")}>Heroic Inspiration</span>
+                </span>
+              </Tip>
             ) : null}
           </>
         ) : (

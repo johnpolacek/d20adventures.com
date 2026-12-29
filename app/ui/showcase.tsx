@@ -501,6 +501,7 @@ type Tile = { name: string; wide?: boolean; full?: boolean; demo: ReactNode }
 // The rank of looks, top to bottom, each at every size, then its disabled state.
 const ranks: { variant: ButtonVariant; use: string }[] = [
   { variant: "epic", use: "the one call of a screen" },
+  { variant: "d20", use: "an epic that throws a die: roll, reroll" },
   { variant: "ring", use: "the second choice beside an epic" },
   { variant: "caps", use: "the third beside an epic: back, cancel, later" },
   { variant: "primary", use: "a panel's main action, the default" },

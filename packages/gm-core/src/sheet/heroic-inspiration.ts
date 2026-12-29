@@ -12,7 +12,7 @@ import { areEnemies } from "./sides"
  * turns (./classes/fighter). The SRD 5.2.1 has no Musician feat, and no Epic Boon gives it.
  *
  * A player chooses when to spend their own hero's. On a d20 they throw themselves and that fails, the roll card offers
- * Keep the Roll or Spend Heroic Inspiration. Spending throws the lowest d20 again, and the engine takes the new dice
+ * Keep Roll or Use Heroic Inspiration. Spending throws the lowest d20 again, and the engine takes the new dice
  * with the one set aside (../orchestration/adventure `resolvePlayerRollResult`, `rerolled`). The engine never spends a
  * player's hero's on its own, not on a save, check or attack it rolls for them.
  *

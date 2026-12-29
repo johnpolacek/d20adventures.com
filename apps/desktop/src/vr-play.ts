@@ -494,9 +494,9 @@ function currentTab(input: VRPlayInput): VRBoardState {
     let primaryId = roll.action
     if (asking) {
       primaryId = "roll:keep"
-      buttons.push({ id: "roll:keep", label: "Keep the Roll", fill: asking.fill })
+      buttons.push({ id: "roll:keep", label: "Keep Roll", fill: asking.fill })
       for (const a of asking.bardic) buttons.push({ id: `roll:bardic:${a.id}`, label: a.label, variant: "primary" })
-      if (asking.heroic) buttons.push({ id: "roll:heroic", label: "Spend Heroic Inspiration", variant: "primary" })
+      if (asking.heroic) buttons.push({ id: "roll:heroic", label: "Use Heroic Inspiration", variant: "primary" })
     } else if (leave) {
       primaryId = "roll:continue"
       buttons.push({ id: "roll:continue", label: "Continue", variant: "primary", after: ChevronRight.d, fill: leave.fill })

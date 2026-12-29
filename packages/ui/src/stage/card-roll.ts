@@ -54,5 +54,5 @@ export function throwAgain(dice: number[]) {
   return { dice: dice.map((die, i) => (i === lowest ? 1 + Math.floor(Math.random() * 20) : die)), setAside: dice[lowest] }
 }
 
-/** How long a failed throw waits on Keep the Roll or Spend Heroic Inspiration before Keep the Roll starts to fill. */
+/** How long a failed throw waits on Keep Roll or Use Heroic Inspiration before Keep Roll starts to fill. */
 export const AUTO_KEEP_WAIT = 8000

@@ -211,7 +211,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     characterId: string
     // The d20s the roller threw. Any the roll still needs are rolled here: two with Advantage or Disadvantage.
     dice?: number[]
-    // True when a human player saw a missed throw on the roll card and chose Keep the Roll instead of spending held Bardic Inspiration.
+    // True when a human player saw a missed throw on the roll card and chose Keep Roll instead of spending held Bardic Inspiration.
     keepInspiration?: boolean
     encounterInstructions: string
     // The adventure's `playerDeath` rule. False leaves a hero who would die Stable at 0 hit points instead.

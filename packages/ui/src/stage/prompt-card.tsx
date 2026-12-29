@@ -485,7 +485,7 @@ function SingleRoll({
         <div className={cn("flex flex-wrap items-center justify-center gap-2", compact && "[&_button]:py-1")} role="group" aria-label={`Rescue options for ${actor.name}`}>
           <Pill className="relative shrink-0 overflow-hidden whitespace-nowrap" onClick={keep}>
             <ButtonFill filling={keeping} />
-            <span className="relative">Keep the Roll</span>
+            <span className="relative">Keep Roll</span>
           </Pill>
           {askableBardic.map((assist) => (
             <Tip key={assist.id} label={assist.detail}>
@@ -501,9 +501,8 @@ function SingleRoll({
             </Tip>
           ))}
           {roll.inspiration && (
-            <Button variant="epic" size="xs" className={cn("shrink-0 gap-1.5", compact ? "px-4" : "px-5 py-1.5 text-sm")} onClick={spendHeroic}>
-              Spend Heroic Inspiration
-              <Chevron />
+            <Button variant="d20" size="xs" className={cn("ml-4 shrink-0", !compact && "py-1.5 pr-5 pl-12 text-sm")} onClick={spendHeroic}>
+              Use Heroic Inspiration
             </Button>
           )}
         </div>

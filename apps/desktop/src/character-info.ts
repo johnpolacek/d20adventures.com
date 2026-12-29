@@ -98,6 +98,7 @@ export function characterInfo(
     about: character.appearance,
     ...(standing ? { standing } : {}),
     ...(attitude ? { attitude } : {}),
+    ...(character.type === "pc" && character.controlledBy === "ai" ? { companion: true } : {}),
     ...(conditions ? { conditions } : {}),
     ...(sheet?.spellcasting ? { spellcasting: sheet.spellcasting } : {}),
     ...(sheet?.breakdown ? { breakdown: sheet.breakdown } : {}),

@@ -2,11 +2,13 @@ import { Button as BaseButton } from "@ui-sdk/react/button"
 import { Loader2, Sparkles } from "./pen-icons"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import { emboss } from "./graphics/styles"
+import { D20Icon } from "./icons"
 import { textShadow } from "./typography/styles"
 import { cn } from "./utils"
 
 // One button, in a rank of looks. Pick the lowest rank that reads.
 //   epic         the one call of a screen: start, continue, sign in
+//   d20          an epic that throws a die: roll, reroll. It brings its own D20, in a circle over its left end.
 //   ring         the second choice beside an epic: the epic's pill and caps, drawn as an empty ring
 //   caps         the third, beside an epic: back, cancel, later, as display caps on a hairline
 //   primary      the main action of a panel or form, and the default
@@ -21,7 +23,7 @@ import { cn } from "./utils"
 //   plain        no look at all, for a control with one of its own, like a stage card or a map pin
 // A button never changes width while its action runs. It takes `loading` and a short `loadingLabel` ("Saving…"),
 // shown centred in the room of its resting label. Its children are not swapped by hand.
-export type ButtonVariant = "epic" | "ring" | "caps" | "primary" | "ai" | "outline" | "ghost" | "destructive" | "emboss" | "plain"
+export type ButtonVariant = "epic" | "d20" | "ring" | "caps" | "primary" | "ai" | "outline" | "ghost" | "destructive" | "emboss" | "plain"
 export type ButtonSize = "xs" | "sm" | "default" | "lg" | "icon"
 
 export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, "className" | "style" | "children"> & {
@@ -49,9 +51,13 @@ const base = cn(
 // The plain controls: one face, one border, one press.
 const control = "rounded-md border-2 font-sans font-medium leading-tight not-disabled:active:scale-[0.97]"
 
+const epicLook =
+  "duration-200 ease-snap not-disabled:active:duration-100 rounded-full border-[rgba(0,0,0,.66)] bg-action-600 tex-buried font-display font-bold tracking-label text-action-50 brightness-110 saturate-[1.2] scale-105 not-disabled:hover:scale-110 not-disabled:hover:text-white not-disabled:active:scale-100"
+
 const looks: Record<Exclude<ButtonVariant, "plain">, string> = {
   // Snappy ease-out hover and instant press feedback, staying under 300ms.
-  epic: "duration-200 ease-snap not-disabled:active:duration-100 rounded-full border-[rgba(0,0,0,.66)] bg-action-600 tex-buried font-display font-bold tracking-label text-action-50 brightness-110 saturate-[1.2] scale-105 not-disabled:hover:scale-110 not-disabled:hover:text-white not-disabled:active:scale-100",
+  epic: epicLook,
+  d20: cn("relative", epicLook),
   ring: "rounded-full border-2 border-action-200/35 bg-black/30 font-display font-bold uppercase tracking-label text-action-50 shadow-[0_0_0_3px_rgba(0,0,0,.55)] not-disabled:hover:border-action-200/70 not-disabled:hover:bg-action-950/60 not-disabled:hover:text-white not-disabled:active:scale-[0.97]",
   caps: "rounded-sm font-display font-bold uppercase tracking-label text-action-100/80 underline decoration-action-200/30 decoration-1 underline-offset-[6px] not-disabled:hover:text-white not-disabled:hover:decoration-accent-300 not-disabled:active:scale-[0.97]",
   primary: cn(control, "stage-stone font-display font-bold"),
@@ -81,6 +87,15 @@ const epicSizes: Record<ButtonSize, string> = {
   sm: "border-[3px] px-6 py-2 text-sm",
   default: "border-4 px-8 py-3 text-base",
   lg: "border-4 px-10 py-4 text-lg",
+  icon: "border-2 size-10 p-0",
+}
+
+// The epic's sizes, with room on the left for the die.
+const d20Sizes: Record<ButtonSize, string> = {
+  xs: "border-2 py-1 pr-4 pl-9 text-xs",
+  sm: "border-[3px] py-2 pr-6 pl-13 text-sm",
+  default: "border-4 py-3 pr-8 pl-17 text-base",
+  lg: "border-4 py-4 pr-10 pl-21 text-lg",
   icon: "border-2 size-10 p-0",
 }
 
@@ -119,13 +134,13 @@ export const epicSmallButtonStyle = {
 /** The class names of a button, for an element that only looks like one. */
 export function buttonClassName(variant: ButtonVariant = "primary", size?: ButtonSize, className?: string, active?: boolean) {
   if (variant === "plain") return cn(size && controlSizes[size], className)
-  const sizes = variant === "epic" ? epicSizes : variant === "ring" ? ringSizes : variant === "caps" ? capsSizes : variant === "emboss" ? undefined : controlSizes
+  const sizes = variant === "epic" ? epicSizes : variant === "d20" ? d20Sizes : variant === "ring" ? ringSizes : variant === "caps" ? capsSizes : variant === "emboss" ? undefined : controlSizes
   return cn(base, looks[variant], sizes?.[size ?? "default"], active && chosen[variant], className)
 }
 
 /** The inline style of a button, for an element that only looks like one. */
 export function buttonStyle(variant: ButtonVariant = "primary", size?: ButtonSize): CSSProperties | undefined {
-  if (variant === "epic") return size === "xs" || size === "icon" ? epicSmallButtonStyle : size === "sm" ? epicReducedButtonStyle : epicButtonStyle
+  if (variant === "epic" || variant === "d20") return size === "xs" || size === "icon" ? epicSmallButtonStyle : size === "sm" ? epicReducedButtonStyle : epicButtonStyle
   if (variant === "emboss") return emboss.style
   if (variant === "ring" || variant === "caps") return textShadow
   return undefined
@@ -135,6 +150,15 @@ export function buttonStyle(variant: ButtonVariant = "primary", size?: ButtonSiz
 function AiMark({ loading, size }: { loading?: boolean; size?: ButtonSize }) {
   const cls = cn("shrink-0", size === "xs" || size === "sm" ? "size-3.5" : "size-4", loading && "animate-spin")
   return loading ? <Loader2 aria-hidden="true" className={cls} /> : <Sparkles aria-hidden="true" className={cls} />
+}
+
+// The `d20` button's die. Its circle shares the centre of the button's left end and is scaled past it, so no button shows around it.
+function D20Mark() {
+  return (
+    <span aria-hidden="true" className="absolute inset-y-0 left-0 flex aspect-square scale-[1.35] items-center justify-center rounded-full border border-action-200/60 bg-action-950 shadow-[inset_0_1px_5px_#000,0_1px_4px_#000a]">
+      <D20Icon className="size-3/4" />
+    </span>
+  )
 }
 
 /**
@@ -163,6 +187,7 @@ export function Button({ variant = "primary", size, active, loading, loadingLabe
       style={style ?? buttonStyle(variant, size)}
     >
       {ai && <AiMark loading={loading} size={size} />}
+      {variant === "d20" && <D20Mark />}
       {loadingLabel === undefined ? (
         children
       ) : (
