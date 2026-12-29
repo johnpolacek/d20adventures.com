@@ -7,6 +7,9 @@ import { SitePlay } from "@/components/site/site-play"
 import type { Id } from "@/convex/_generated/dataModel"
 import { AdventureAccessError, assertAdventureReadAccess } from "@/lib/adventure-access"
 import { trackShareLinkVisit } from "@/lib/host/share-visits"
+import type { NextAdventure } from "@/components/site/next-adventure"
+import { nextPage, nextPagePath } from "@/lib/demo-next/pages"
+import { pictureAt } from "@/lib/images"
 import { isCombatDemo, isPlayableLocalWikiAdventure, loadPlayableWikiAdventureRuntime } from "@/lib/wiki-adventures/local-runtime"
 
 export const dynamic = "force-dynamic"
@@ -59,7 +62,7 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
   }
   if (!adventure.currentTurnId) redirect(`/settings/${adventure.settingId}/${adventure.planId}/${adventure._id}`)
   let fallbackEncounter: string | undefined = adventure.currentEncounterId
-  let nextAdventure: { href: string; title: string } | undefined
+  let nextAdventure: NextAdventure | undefined
   if (isPlayableLocalWikiAdventure(adventure.settingId, adventure.planId)) {
     const runtime = await loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null)
     fallbackEncounter ??= runtime?.artifacts.manifest.startEncounterId
@@ -74,7 +77,12 @@ export default async function PlayPage(props: { params: Promise<{ adventureId: s
           .split("-")
           .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
           .join(" ")
-      nextAdventure = { href: `/settings/${adventure.settingId}/${nextId}`, title }
+      const page = nextPage(adventure.settingId, nextId)
+      const image = nextRuntime?.artifacts.manifest.image
+      nextAdventure =
+        page && image
+          ? { href: nextPagePath(adventure.settingId, nextId, "ending"), title, card: { image: pictureAt(image, 560), teaser: page.teaser, refused: page.refused } }
+          : { href: `/settings/${adventure.settingId}/${nextId}`, title }
     }
   }
   const combatDemo = isCombatDemo(adventure.settingId, adventure.planId)

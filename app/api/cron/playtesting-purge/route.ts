@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
+import { purgeDemoSteps } from "@/lib/demo-next/purge"
 import { purgeExpiredPlaytesting } from "@/lib/playtesting/purge"
 
 export const maxDuration = 60
@@ -16,7 +17,8 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   try {
-    return NextResponse.json({ ok: true, ...(await purgeExpiredPlaytesting(10)) })
+    const deletedDemoSteps = await purgeDemoSteps()
+    return NextResponse.json({ ok: true, deletedDemoSteps, ...(await purgeExpiredPlaytesting(10)) })
   } catch (error) {
     console.error("[cron/playtesting-purge] failed", error)
     return NextResponse.json({ error: "Retention purge failed." }, { status: 500 })

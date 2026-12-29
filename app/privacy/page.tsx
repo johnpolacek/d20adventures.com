@@ -19,6 +19,9 @@ const sections: LegalSection[] = [
           <strong>Games:</strong> your heroes, what you type, the story and any images you upload.
         </li>
         <li>
+          <strong>After the web demo:</strong> if you’re signed in, the steps you take on the page about playing the next adventure, such as copying the setup prompt or asking us to email you the link, and when. If you’re signed out, we only add to a daily count.
+        </li>
+        <li>
           <strong>Messages:</strong> what you send through the contact form or feedback, plus sanitized technical diagnostics if you choose to attach them.
         </li>
         <li>
@@ -51,8 +54,9 @@ const sections: LegalSection[] = [
         <ul>
           <li>To run the game and your account.</li>
           <li>To fix bugs and improve the adventures and the Game Master.</li>
+          <li>To see where people get stuck between the web demo and the desktop app, and make that easier.</li>
           <li>To test and evaluate the Game Master, including using saved website game logs and opt-in solo desktop transcripts to review issues, diagnose failures, and improve prompts and rules. Opt-in desktop transcripts are restricted to authorized D20 Adventures maintainers and are not automatically sent to external AI providers for evaluation.</li>
-          <li>To send emails you asked for. Every email has an unsubscribe link.</li>
+          <li>To send emails you asked for. Every email you subscribe to has an unsubscribe link.</li>
           <li>To keep the service safe and enforce the <Link href="/terms">Terms of Use</Link>.</li>
         </ul>
         <p>We don’t sell your data or show ads.</p>
@@ -94,7 +98,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          We keep account and website game data while your account is open. For optional desktop playtesting data, fine-grained session event timelines are kept up to 30 days, shared solo transcripts up to 90 days, and aggregated session summaries and technical error records up to 180 days.
+          We keep account and website game data while your account is open. The steps you take after the web demo are kept up to 180 days. For optional desktop playtesting data, fine-grained session event timelines are kept up to 30 days, shared solo transcripts up to 90 days, and aggregated session summaries and technical error records up to 180 days.
         </p>
         <p>
           You can turn off either desktop playtesting permission at any time in Settings (which immediately stops collection and clears unsent local queues for that permission) and use <strong>Delete my shared data</strong> in Settings to erase previously uploaded playtesting statistics, diagnostics, and transcripts for your installation without needing an account.
@@ -127,7 +131,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 27, 2026"
+      updated="December 29, 2026"
       intro={<p>This covers the D20 Adventures website and desktop app: what we collect, why, and who sees it. It does not cover self-hosted instances run by other people.</p>}
       sections={sections}
     />

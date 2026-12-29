@@ -378,6 +378,9 @@ export function StagePlay(props: {
   onEncounterChange?: (encounterId: string | undefined) => void
   // Buttons on the closing panel beside Journal.
   endActions?: ReactNode
+  // A card on the closing panel for the adventure that comes next, given the encounter the story ended in. It stands
+  // under the epilogues, or beside them where the window is short.
+  endNext?: (endingId: string | undefined) => ReactNode
   // Sends a player's feedback, resolving to an error or null. With it the top bar has the feedback button and the
   // closing panel asks for a rating.
   onFeedback?: (draft: FeedbackDraft) => Promise<string | null>
@@ -3980,58 +3983,70 @@ export function StagePlay(props: {
             )}
           </Presence>
           <Presence show={on && Boolean(ended && !busy && !reading)} motion="rise" asChild>
-            <div className={`${panel} absolute bottom-20 left-1/2 z-raised w-[min(92vw,34rem)] -translate-x-1/2 p-6 text-center`}>
-              <div className="text-4xs tracking-label text-accent">THE END</div>
-              <p className="mt-2 mb-4 font-display text-2xl">{save.adventure.title}</p>
-              {epilogues.length > 0 && (
-                <div className="mb-4 max-h-[38vh] space-y-2.5 overflow-y-auto pr-1 text-left">
-                  {epilogues.map((entry) => {
-                    const hero = latest?.characters.find((c) => c.id === entry.characterId)
-                    const src = hero ? portrait(hero) : undefined
-                    return (
-                      <div key={entry.characterId} className={`${inset} flex gap-3.5 p-3`}>
-                        <Portrait src={src} name={entry.name} dead={entry.fallen} className="h-[62px] w-[50px]" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="font-display text-sm">{entry.name}</span>
-                            <span className="text-3xs tracking-label text-accent/90 uppercase">{entry.epithet}</span>
+            <div
+              className={cn(
+                panel,
+                "absolute bottom-20 left-1/2 z-raised w-[min(92vw,34rem)] -translate-x-1/2 p-6 text-center text-balance",
+                props.endNext &&
+                  "grid max-h-[calc(100%-7rem)] overflow-y-auto [@media(max-height:900px)]:w-[min(94vw,52rem)] [@media(max-height:900px)]:grid-cols-[1fr_1.1fr] [@media(max-height:900px)]:gap-x-5 [@media(max-height:520px)]:bottom-3 [@media(max-height:520px)]:max-h-[calc(100%-1.5rem)] [@media(max-height:520px)]:p-4"
+              )}
+            >
+              <div>
+                <div className="text-4xs tracking-label text-accent">THE END</div>
+                <p className="mt-2 mb-4 font-display text-2xl [@media(max-height:520px)]:mt-1 [@media(max-height:520px)]:mb-2 [@media(max-height:520px)]:text-lg">{save.adventure.title}</p>
+                {epilogues.length > 0 && (
+                  <div className={cn("mb-4 max-h-[38vh] space-y-2.5 overflow-y-auto pr-1 text-left", props.endNext && "[@media(max-height:520px)]:mb-3 [@media(max-height:520px)]:max-h-[28vh]")}>
+                    {epilogues.map((entry) => {
+                      const hero = latest?.characters.find((c) => c.id === entry.characterId)
+                      const src = hero ? portrait(hero) : undefined
+                      return (
+                        <div key={entry.characterId} className={`${inset} flex gap-3.5 p-3`}>
+                          <Portrait src={src} name={entry.name} dead={entry.fallen} className="h-[62px] w-[50px]" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <span className="font-display text-sm">{entry.name}</span>
+                              <span className="text-3xs tracking-label text-accent/90 uppercase">{entry.epithet}</span>
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-wrap text-muted-foreground">{entry.text}</p>
                           </div>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{entry.text}</p>
                         </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-              {owed.length > 0 && (
-                <div className="mb-3 flex flex-wrap justify-center gap-2">
-                  {owed.map((c) => (
-                    <Pill key={c.id} variant="primary" onClick={() => latest && dispatch({ type: "OPEN_LEVEL", turnId: latest._id, heroId: c.id })}>
-                      Level Up {c.name}
-                    </Pill>
-                  ))}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {props.endActions}
-                {rounds.length > 0 && (
-                  <Pill onClick={() => (rounds[0]._id === live?._id ? replay(false) : goTo(rounds[0], "start", false))}>
-                    Replay
-                  </Pill>
+                      )
+                    })}
+                  </div>
                 )}
-                <Pill onClick={() => setOpen("journal")}>
-                  Journal
-                </Pill>
               </div>
-              {props.onFeedback && (
-                <EndingRating
-                  sent={endingSent}
-                  onRate={(rating) => {
-                    setFeedbackStart({ kind: "ending", rating })
-                    setOpen("feedback")
-                  }}
-                />
-              )}
+              {props.endNext && <div className="mb-4 [@media(max-height:900px)]:col-start-2 [@media(max-height:900px)]:row-span-2 [@media(max-height:900px)]:row-start-1 [@media(max-height:900px)]:mb-0">{props.endNext(latest?.encounterId)}</div>}
+              <div>
+                {owed.length > 0 && (
+                  <div className="mb-3 flex flex-wrap justify-center gap-2">
+                    {owed.map((c) => (
+                      <Pill key={c.id} variant="primary" onClick={() => latest && dispatch({ type: "OPEN_LEVEL", turnId: latest._id, heroId: c.id })}>
+                        Level Up {c.name}
+                      </Pill>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {props.endActions}
+                  {rounds.length > 0 && (
+                    <Pill onClick={() => (rounds[0]._id === live?._id ? replay(false) : goTo(rounds[0], "start", false))}>
+                      Replay
+                    </Pill>
+                  )}
+                  <Pill onClick={() => setOpen("journal")}>
+                    Journal
+                  </Pill>
+                </div>
+                {props.onFeedback && (
+                  <EndingRating
+                    sent={endingSent}
+                    onRate={(rating) => {
+                      setFeedbackStart({ kind: "ending", rating })
+                      setOpen("feedback")
+                    }}
+                  />
+                )}
+              </div>
             </div>
           </Presence>
           <Presence show={on && !opening && levelStep && !levelHero} motion="rise" asChild>

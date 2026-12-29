@@ -837,6 +837,28 @@ export default defineSchema({
     .index("by_key", ["day", "kind", "platform", "version"])
     .index("by_day", ["day"]),
 
+  // The steps a signed-in player takes from the end of the web demo to its next adventure, once each a day
+  // (convex/demoSteps.ts). Kept 180 days.
+  demoSteps: defineTable({
+    userId: v.string(), // Clerk User ID
+    planId: v.string(), // the next adventure
+    step: v.string(), // one of DEMO_STEPS in lib/demo-next/steps.ts
+    day: v.string(), // UTC
+    count: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+  })
+    .index("by_key", ["userId", "planId", "step", "day"])
+    .index("by_day", ["day"]),
+
+  // The same steps by visitors who were signed out, as a daily count with nothing kept about them.
+  demoStepCounts: defineTable({
+    day: v.string(),
+    planId: v.string(),
+    step: v.string(),
+    count: v.number(),
+  }).index("by_key", ["day", "planId", "step"]),
+
   // Pre-aggregated per-session statistics for the admin playtesting dashboard (real and synthetic kept separate).
   playtestSessions: defineTable({
     sessionId: v.string(),

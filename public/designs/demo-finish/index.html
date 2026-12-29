@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After the Demo · Design Exploration · D20 Adventures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400&family=Rethink+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family: "D20 Display"; src: url("d20-display.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body { margin: 0; background: #000; color: #fff; font-family: "Rethink Sans", system-ui, sans-serif; line-height: 1.5; }
+  main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 56px 0 96px; }
+  h1, h2 { margin: 0 0 12px; font-family: "D20 Display", Georgia, serif; font-weight: 400; line-height: 1.15; }
+  h1 { font-size: 2.2rem; }
+  h2 { font-size: 1.5rem; color: #fcd34d; }
+  p { max-width: 62ch; margin: 0 0 12px; font-family: "Literata", Georgia, serif; color: #d9d9de; }
+  a { color: #fcd34d; text-underline-offset: 4px; }
+  section { margin-top: 64px; padding-top: 32px; border-top: 1px solid rgb(252 211 77 / 0.22); }
+  .shots { display: grid; gap: 24px; align-items: start; margin-top: 20px; }
+  .ending { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .next { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 0.75fr); }
+  figure { margin: 0; }
+  figcaption { margin-top: 8px; font-size: 0.7778rem; color: #b3b3b8; }
+  img { display: block; width: 100%; height: auto; border: 1px solid #ffffff26; border-radius: 3px; }
+  @media (max-width: 700px) { .ending, .next { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>After the Demo</h1>
+  <p>What a player sees when The Midnight Summons ends on the website, and the page that takes them on to Covert Cargo in the desktop app.</p>
+  <section>
+    <h2>1 · The Ending</h2>
+    <p>The closing panel shows the next adventure and one button. Replay, Journal and the rating stay, out of its way. <a href="a-ending.html">Open the Ending</a></p>
+    <div class="shots ending">
+      <figure><a href="a-ending.html"><img src="a-desktop.jpg" alt="The ending on a desktop"></a><figcaption>Computer</figcaption></figure>
+      <figure><a href="a-ending.html#phone"><img src="a-mobile.jpg" alt="The ending on a phone held sideways"></a><figcaption>Phone, held sideways as the game is played</figcaption></figure>
+    </div>
+  </section>
+  <section>
+    <h2>2 · The Next Page</h2>
+    <p>Everyone pastes the same prompt, and their own AI tool sets up the rest. Someone without one gets a step to install it first. A phone or tablet cannot run the app, so it can email the link, ask a friend to host, or play the combat demo now. <a href="b-next.html">Open the Next Page</a></p>
+    <div class="shots next">
+      <figure><a href="b-next.html"><img src="b-yes.jpg" alt="The page for someone with an AI coding tool"></a><figcaption>Has an AI tool</figcaption></figure>
+      <figure><a href="b-next.html#no"><img src="b-no.jpg" alt="The page for someone without one"></a><figcaption>Not yet</figcaption></figure>
+      <figure><a href="b-next.html#phone"><img src="b-mobile.jpg" alt="The page on a phone"></a><figcaption>Phone</figcaption></figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>

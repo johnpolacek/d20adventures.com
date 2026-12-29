@@ -10,6 +10,11 @@ export function hostPrompt(adventure?: string) {
   return `Help me host ${adventure ?? "an adventure"} from D20 Adventures on this computer. Fetch and read: ${HOST_GUIDE}`
 }
 
+/** The page after the web demo: play the next adventure alone, in the desktop app. */
+export function continuePrompt(adventure: string) {
+  return `Help me play ${adventure} from D20 Adventures on this computer, on my own. Fetch and read: ${HOST_GUIDE}`
+}
+
 /** The home page's first prompt: learn how hosting works. The guide tells the agent to run nothing until asked. */
 export function learnPrompt() {
   return `Tell me about hosting an adventure from D20 Adventures on this computer. Fetch and read: ${HOST_GUIDE}`

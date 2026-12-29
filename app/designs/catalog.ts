@@ -36,6 +36,21 @@ export type Exploration = {
 
 export const EXPLORATIONS: Exploration[] = [
   {
+    slug: "demo-finish",
+    title: "After the Demo",
+    date: "2026-12-29",
+    count: 2,
+    unit: "Screens",
+    problem:
+      "Players finish The Midnight Summons in a browser, and few go on to Covert Cargo in the desktop app. The page they land on talks about hosting, offers the demo they just played, and asks for an AI coding agent without saying what to do if you have none.",
+    overview: "index.html",
+    shipped: "Both, on the ending of The Midnight Summons and a new page for Covert Cargo, with shorter steps.",
+    pages: [
+      { file: "a-ending.html", name: "The Ending", note: "The closing panel shows the next adventure and one button that goes to it.", thumb: "thumbs/a.jpg" },
+      { file: "b-next.html", name: "The Next Page", note: "One prompt for everyone, and the player’s own AI sets up the rest. A phone gets ways to go on.", thumb: "thumbs/b.jpg" },
+    ],
+  },
+  {
     slug: "demo-page",
     title: "/demo, Two Demos Side by Side",
     date: "2026-12-28",

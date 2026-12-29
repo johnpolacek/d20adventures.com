@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { Button, Steady } from "@d20/ui/button"
 
 // A command or prompt in a dark inset well, with its own Copy button.
-export function CopyBlock({ label, text, className }: { label: string; text: string; className?: string }) {
+export function CopyBlock({ label, text, className, onCopied }: { label: string; text: string; className?: string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -18,6 +18,7 @@ export function CopyBlock({ label, text, className }: { label: string; text: str
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
+      onCopied?.()
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 2000)
     } catch (error) {

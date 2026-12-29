@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { getAllAdventuresAdmin } from "@/app/_actions/admin/get-all-adventures"
 import { AdminConfigMessage } from "@/components/admin/admin-config-message"
 import { AiBudget } from "@/components/admin/ai-budget"
+import { DemoSteps, demoPeople, demoPeopleShown } from "@/components/admin/demo-steps"
 import { LedgerHead } from "@/components/layout/ledger-page"
 import { api } from "@/convex/_generated/api"
 import { formatSlugTitle } from "@/lib/admin/adventure-summary"
@@ -22,6 +23,7 @@ import { getAdminUserIds, requireAdmin } from "@/lib/auth-utils"
 import { listQueue } from "@/lib/content-queue/store"
 import { convex } from "@/lib/convex/server"
 import { getDesktopReleaseDownloads, summarizeDesktopMetrics } from "@/lib/desktop/releases"
+import { demoAdventure } from "@/lib/wiki-adventures/local-runtime"
 import { listFeedback } from "@/lib/feedback/store"
 import { budgetToday } from "@/lib/gm-server/budget"
 import { cn } from "@d20/ui/utils"
@@ -133,7 +135,7 @@ export default async function AdminPage() {
   const since30dDay = new Date(now - 30 * DAY).toISOString().slice(0, 10)
   const since7dDay = new Date(now - 7 * DAY).toISOString().slice(0, 10)
 
-  const [budget, rawGames, hostSummary, playtestingData, rawDesktopMetrics, releaseDownloads, feedback, users] = await Promise.all([
+  const [budget, rawGames, hostSummary, playtestingData, rawDesktopMetrics, releaseDownloads, feedback, users, rawSteps] = await Promise.all([
     budgetToday().catch(() => null),
     safe(getAllAdventuresAdmin),
     safe(() => convex.query(api.hosting.adminHostSummary, {})),
@@ -142,6 +144,7 @@ export default async function AdminPage() {
     safe(() => getDesktopReleaseDownloads()),
     safe(() => listFeedback()),
     safe(userStats),
+    safe(() => convex.query(api.demoSteps.adminSteps, { sinceDay: since30dDay })),
   ])
 
   const hiddenUserIds = getAdminUserIds()
@@ -184,6 +187,12 @@ export default async function AdminPage() {
   const hostUserMap = hostedShown?.length
     ? await fetchUsersById(hostedShown.map((g) => g.adventure.host?.userId ?? g.adventure.ownerId))
     : new Map<string, User>()
+
+  // Everyone who finished the solo demo in 30 days, or took a step after it, without the admins.
+  const soloDemo = demoAdventure("realm-of-myr")?.planId
+  const finishedDemo = (demoGames ?? []).map((g) => g.adventure).filter((a) => a.planId === soloDemo && a.status === "completed" && (a.endedAt ?? a.updatedAt ?? a.createdAt) > now - 30 * DAY)
+  const afterDemo = rawSteps && games ? demoPeople(finishedDemo, rawSteps.players.filter((row) => !hiddenUserIds.has(row.userId))) : null
+  const demoUsers = afterDemo ? await fetchUsersById(demoPeopleShown(afterDemo)) : new Map<string, User>()
 
   const notes = [...(feedback ?? [])].sort((a, b) => b.createdAt - a.createdAt)
   const rated = notes.filter((row) => row.rating !== undefined)
@@ -318,6 +327,10 @@ export default async function AdminPage() {
             <div className="up-panel-body">{budget ? <AiBudget {...budget} /> : <p className="up-small">Unavailable</p>}</div>
           </Panel>
         </div>
+
+        <Panel id="after-demo" title="After the Demo (30d)" className="lg:order-4 lg:col-span-2">
+          {afterDemo && rawSteps ? <DemoSteps people={afterDemo} visitors={rawSteps.visitors} name={(id) => nameOf(demoUsers.get(id), id)} ago={(at) => ago(at, now)} /> : <Unavailable />}
+        </Panel>
 
         <Panel
           id="desktop-app"

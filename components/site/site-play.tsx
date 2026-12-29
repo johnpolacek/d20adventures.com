@@ -24,6 +24,7 @@ import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
 import { FloorPlanOverlay } from "@/components/floorplan/floor-plan-panel"
 import { useLiveFloor } from "@/components/floorplan/use-live-floor"
 import { type FloorToken, floorFromView } from "@/components/floorplan/view"
+import { type NextAdventure, NextAdventureCard } from "@/components/site/next-adventure"
 import { cn } from "@/lib/utils"
 
 // The voice is Kokoro on the player's graphics card (narrator-web.ts), a large download, so none is chosen until the
@@ -46,7 +47,7 @@ export function SitePlay({
   adventureId: string
   leaveHref: string
   fallbackEncounter?: string
-  nextAdventure?: { href: string; title: string }
+  nextAdventure?: NextAdventure
   readOnly?: boolean
 }) {
   const { watch, refused, renew } = useWatch(adventureId, true)
@@ -138,8 +139,9 @@ export function SitePlay({
       status={readOnly ? "Admin · Read-only" : undefined}
       overlay={!save}
       home={{ href: leaveHref, label: readOnly ? "Back to Admin" : "Back to Adventures" }}
+      endNext={nextAdventure?.card ? (endingId) => <NextAdventureCard next={{ ...nextAdventure, card: nextAdventure.card! }} endingId={endingId} /> : undefined}
       endActions={
-        nextAdventure ? (
+        nextAdventure?.card ? null : nextAdventure ? (
           <a href={nextAdventure.href}>
             <Pill variant="primary">Continue to {nextAdventure.title}</Pill>
           </a>
