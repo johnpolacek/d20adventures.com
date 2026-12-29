@@ -5,7 +5,7 @@ import { srdAttribution } from "@d20/srd/attribution"
 import { Lock, Trash2, X } from "@d20/ui/pen-icons"
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { journeyOrder, kordavosJourney as journey } from "@d20/ui/adventure/kordavos-journey"
-import { textShadow, textShadowSpread } from "@d20/ui/typography/styles"
+import { textShadow } from "@d20/ui/typography/styles"
 import { Button, buttonClassName, buttonStyle } from "@d20/ui/button"
 import ImageHeader from "@d20/ui/image-header"
 import { Input } from "@d20/ui/input"
@@ -559,7 +559,7 @@ export function AdventuresPage(props: {
                 <span className="block font-display text-sm font-bold tracking-label text-accent-200/80 uppercase" style={textShadow}>
                   Featured Adventure
                 </span>
-                <Heading variant="h3" className="mt-2 text-[clamp(2rem,3.6vw,3rem)] leading-tight sm:text-[clamp(2rem,3.6vw,3rem)]" style={textShadowSpread}>
+                <Heading variant="h3" className="mt-2 text-[clamp(2rem,3.6vw,3rem)] leading-tight sm:text-[clamp(2rem,3.6vw,3rem)]" style={textShadow}>
                   {scene.title}
                 </Heading>
                 <span className="mt-3 block max-w-[60ch] text-base text-pretty text-zinc-200" style={textShadow}>
