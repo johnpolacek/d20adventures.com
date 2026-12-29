@@ -82,8 +82,27 @@ async function startAdventureChecks() {
   assert.equal(started.length, 3)
 }
 
+// Every way the browser can make a game on the site's GM first asks playsOnSite, or that the plan is the caller's own.
+async function createAdventureChecks() {
+  const stubs = (path: string) => Object.fromEntries([...readFileSync(path, "utf8").matchAll(/from "([^"]+)"/g)].map(([, name]) => [name, {}]))
+  const actions = load("app/_actions/adventure.ts", stubs("app/_actions/adventure.ts"), [])
+  assert.ok(!("createAdventureWithFirstTurn" in actions), "no action makes a game without asking where the adventure is played")
+
+  const { createAdventure } = load(
+    "app/_actions/create-adventure.ts",
+    {
+      ...stubs("app/_actions/create-adventure.ts"),
+      "@clerk/nextjs/server": { auth: async () => ({ userId: "player" }) },
+      "@/lib/wiki-adventures/local-runtime": { playsOnSite: () => false },
+    },
+    []
+  )
+  await assert.rejects(createAdventure({ settingId: "myr", adventurePlanId: "covert-cargo", characterChoices: [] }), /desktop app/)
+}
+
 async function main() {
   await startAdventureChecks()
+  await createAdventureChecks()
   const charges: any[] = [],
     requests: any[] = [],
     delays: number[] = []

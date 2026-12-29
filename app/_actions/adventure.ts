@@ -76,12 +76,6 @@ export async function applyTradeAction(args: { turnId: Id<"turns">; characterId:
   return createServerCore().applyTradeAction({ ...args, action: tradeActionSchema.parse(args.action) })
 }
 
-export async function createAdventureWithFirstTurn(
-  payload: Parameters<ReturnType<typeof createServerCore>["createAdventureWithFirstTurn"]>[0]
-): Promise<{ adventureId: Id<"adventures">; turnId: Id<"turns"> }> {
-  return (await createServerCore().createAdventureWithFirstTurn(payload)) as { adventureId: Id<"adventures">; turnId: Id<"turns"> }
-}
-
 // Deterministic teammate roll assist (Help, Guidance, Bardic Inspiration) toggled/applied on a pending roll. Zero LLM calls.
 export async function toggleRollAssist(args: { turnId: Id<"turns">; characterId: string; assistId: string; remove?: boolean }) {
   await refuseHostedTurn(args.turnId)
