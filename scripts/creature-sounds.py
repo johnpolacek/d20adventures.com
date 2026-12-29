@@ -55,8 +55,6 @@ with TemporaryDirectory() as work:
     for i, rate in enumerate((.68, .82), 1):
         render(f"owlbear-strike-{i}", layer(bear, 3.21, 3.84, rate, 1, fade=.2),
                layer(bird, .63, .905, rate, .42, .05))
-        render(f"owlbear-hurt-{i}", layer("crow/caw", 0, .35, rate, .65),
-               layer(bird, .59, .905, rate, 1), layer(bear, 3.67, 4.16, rate, .72))
     render("owlbear-retreat-1", layer(owl, .07, .82, .56, .28),
            layer(bear, 3.64, 4.66, .56, 1, fade=.93),
            layer(bird, .61, .905, .41, .82, .06),

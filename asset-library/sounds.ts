@@ -33,7 +33,6 @@ const USES: Record<string, string> = {
   "owlbear-shriek": "The owlbear rears and shrieks",
   "owlbear-idle": "The owlbear catches its breath",
   "owlbear-strike": "The owlbear attacks",
-  "owlbear-hurt": "A wounded owlbear squawks",
   "owlbear-retreat": "The owlbear flees",
   "person-hurt": "An injured adventurer or bystander catches their breath",
   hurt: "A beast hurt",

@@ -56,7 +56,7 @@ const VOICES: Record<Voice | "person", Partial<Record<Call, Recording>>> = {
     shriek: { takes: takes("owlbear-shriek", 2), gain: 1.3, delay: .55 },
     idle: { takes: takes("owlbear-idle", 2), gain: .22 },
     strike: { takes: takes("owlbear-strike", 2), gain: .78 },
-    struck: { takes: takes("owlbear-hurt", 2), gain: .62 },
+    // No cry when it is hurt: the blow or the arrow is heard alone.
     retreat: { takes: takes("owlbear-retreat", 1), gain: .58 },
   },
 }
