@@ -13,6 +13,7 @@ import { benchSuiteOf, loadRecordSuite, parseSuite, type Suite } from "./eval-su
 import { type Metered, type Stamp, sumMetered } from "./run-stamp"
 import { canonicalGame, gameVersion } from "./game-version"
 import { planCosts, usageGate } from "./usage-gate"
+import { type Wait, WAIT_KINDS, waitsByKind, waitsOf } from "./waits"
 
 // The playtest scorecard: every plan, played some times each, summed into one table. One run of a plan is noisy, as the
 // path drifts with the GM, so a change is judged on the sum. The code is bundled when the sweep starts, so the source
@@ -101,6 +102,8 @@ type Card = {
   // The machine's load, read off one prompt no change here touches: the pacer's average time in each run of the plans.
   // A sweep on a busy machine is slower in every call, so two sweeps compare only where these agree.
   load: number[]
+  // How long a player who reads the story would have waited, in seconds (waits.ts).
+  waits?: ReturnType<typeof waitsByKind>
   // Plans that passed every run, at least one, some but not all, and none.
   everyTime: number
   atLeastOnce: number
@@ -213,6 +216,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
   }
   const stamps: Stamp[] = []
   const meters: Metered[] = []
+  const waits: Wait[] = []
   for (let r = 1; r <= runs; r++) {
     const paced = plans.flatMap((plan) => paceOf(join(out, `run${r}`, plan, "gm-trace.jsonl")))
     card.load.push(paced.length ? Math.round(paced.reduce((a, b) => a + b, 0) / paced.length) : 0)
@@ -253,6 +257,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       if (s.stamp) stamps.push(withGame(s.stamp))
       if (s.metered) meters.push(s.metered)
       promptsOf(join(dir, "gm-trace.jsonl"), card.prompts)
+      if (existsSync(join(dir, "log.txt"))) waits.push(...waitsOf(readFileSync(join(dir, "log.txt"), "utf8")))
       const pass = runPassed({ ...s, repeats, worldFaults, rulingFaults: adjudication.rulingFaults }, expected, gates)
       if (pass) passes++
       card.each.push({
@@ -278,6 +283,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     if (passes === 0) card.alwaysFail++
   }
   card.flaky = card.atLeastOnce - card.everyTime
+  if (waits.length) card.waits = waitsByKind(waits)
   if (meters.length) {
     const { ms: _ms, ...summed } = sumMetered(meters)
     card.metered = summed
@@ -328,6 +334,8 @@ function table(cards: Card[]) {
   row("tokens in / out", (c) => (c.metered?.tokens ? `${(c.metered.tokens.input / 1000).toFixed(0)}k / ${(c.metered.tokens.output / 1000).toFixed(0)}k${c.metered.reported < c.metered.calls ? ` (${c.metered.reported} of ${c.metered.calls} calls reported)` : ""}` : c.metered ? "not reported" : "-"))
   row("schema right first try", (c) => (c.metered?.schema.total ? `${c.metered.schema.firstTry} of ${c.metered.schema.total}` : "-"))
   row("call median / p95", (c) => (c.metered?.medianMs !== undefined ? `${sec(c.metered.medianMs)} / ${sec(c.metered.p95Ms)}` : "-"))
+  for (const kind of WAIT_KINDS)
+    if (cards.some((c) => c.waits?.[kind])) row(`felt wait: ${kind} median / p90`, (c) => (c.waits?.[kind] ? `${c.waits[kind].median}s / ${c.waits[kind].p90}s` : "-"))
   row("dead continues", (c) => String(c.deadContinues))
   row("REPEAT lines", (c) => String(c.repeats))
   row("rulings", (c) => String(c.rulings))

@@ -16,6 +16,7 @@ Most finish in under 30 seconds on a quiet Mac. The whole desktop suite and `sta
 - `pnpm test:store`: store, desktop, demo sponsor and feedback unit tests.
 - `pnpm test:srd`: SRD rules package.
 - `pnpm stage:plans:check`, `pnpm stage:check` and `pnpm stage:director`: stagings, plans, camera sight lines and the director's takes.
+- `pnpm perf`: the speed scorecard over every adventure, set beside `scripts/perf/baseline.json`, with no model calls. `pnpm perf sizes` (first download, each encounter's files and prompt lengths, 6 seconds, in CI), `pnpm perf waits` (what players would have waited in the playtests saved here) and `pnpm perf scenes [name ...]` (opens the scenes that match in a hidden Chrome, about 20 seconds each, or all in about 25 minutes, and also says which stay in memory after they close). It ends early when the Mac is short of memory, so run it with little else open. Run the part your change touches. A growth that was meant is kept with `--save`, and the baseline is committed with the change.
 - `pnpm packages:check`: each adventure gathers into a package with no set, figure or file missing.
 - `pnpm build` checks Next.js startup dependencies in local route traces or packaged Vercel functions, and fails when one carries over 100 MB of files. Run it after changing file tracing. A full build can take longer than 30 seconds.
 - `pnpm test` builds the site and runs Playwright against dev servers. It is long, so ask first.

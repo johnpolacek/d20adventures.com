@@ -48,6 +48,10 @@ jobs:
       - name: Prepare desktop runtime
         run: pnpm --filter @d20/desktop prepare:runtime
 
+      # Exact counts, the same on any computer: the first download, each encounter's files, and the GM's prompt lengths.
+      - name: Game sizes against the baseline
+        run: pnpm perf sizes
+
       - name: UI import boundary and tests
         run: |
           node packages/ui/scripts/check-imports.mjs

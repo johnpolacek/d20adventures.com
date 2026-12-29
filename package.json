@@ -89,6 +89,7 @@
     "props:build": "node scripts/heavy-lock.mjs props:build -- tsx asset-library/props/run.ts",
     "props:mcp": "tsx asset-library/props/mcp.ts",
     "props:mcp:server": "tsx asset-library/props/mcp.ts server",
+    "perf": "tsx scripts/perf/index.ts",
     "packages:build": "tsx scripts/adventure-packages.ts",
     "packages:check": "tsx scripts/adventure-packages.ts --check",
     "packages:creator": "tsx scripts/creator-package.ts",

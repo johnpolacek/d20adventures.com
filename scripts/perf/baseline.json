@@ -1,0 +1,1293 @@
+{
+ "sizes": {
+  "download": {
+   "hosted": 1358,
+   "demo": 1358
+  },
+  "encounters": {
+   "welcome-to-kordavos/a-distraction": {
+    "megabytes": 46,
+    "reply": 45762,
+    "character": 41725,
+    "round end": 45928
+   },
+   "welcome-to-kordavos/a-relic-of-old-valkara": {
+    "megabytes": 47.4,
+    "reply": 48529,
+    "character": 44197,
+    "round end": 48352
+   },
+   "welcome-to-kordavos/an-invitation": {
+    "megabytes": 52.9,
+    "reply": 44344,
+    "character": 40406,
+    "round end": 43802
+   },
+   "welcome-to-kordavos/an-unsolicited-opportunity": {
+    "megabytes": 66.8,
+    "reply": 50255,
+    "character": 48408,
+    "round end": 49549
+   },
+   "welcome-to-kordavos/arrival-at-the-docks": {
+    "megabytes": 55.7,
+    "reply": 46103,
+    "character": 41425,
+    "round end": 45747
+   },
+   "welcome-to-kordavos/beset-by-street-urchins": {
+    "megabytes": 56.6,
+    "reply": 44999,
+    "character": 40421,
+    "round end": 43982
+   },
+   "welcome-to-kordavos/big-empty": {
+    "megabytes": 18.1,
+    "reply": 46249,
+    "character": 45418,
+    "round end": 44588
+   },
+   "welcome-to-kordavos/clan-conflict": {
+    "megabytes": 84.5,
+    "reply": 54930,
+    "character": 50222,
+    "round end": 54786
+   },
+   "welcome-to-kordavos/death-to-the-murderer": {
+    "megabytes": 43.7,
+    "reply": 45766,
+    "character": 6999,
+    "round end": 44108
+   },
+   "welcome-to-kordavos/entry-to-the-ball": {
+    "megabytes": 46.5,
+    "reply": 44972,
+    "character": 40433,
+    "round end": 44307
+   },
+   "welcome-to-kordavos/face-to-face-with-silverhand": {
+    "megabytes": 16.5,
+    "reply": 49200,
+    "character": 44929,
+    "round end": 48485
+   },
+   "welcome-to-kordavos/final-confrontation": {
+    "megabytes": 18,
+    "reply": 48316,
+    "character": 47374,
+    "round end": 50383
+   },
+   "welcome-to-kordavos/finding-the-black-market": {
+    "megabytes": 52.6,
+    "reply": 43462,
+    "round end": 41601
+   },
+   "welcome-to-kordavos/forgotten-temple": {
+    "megabytes": 16.1,
+    "reply": 42225,
+    "character": 41118,
+    "round end": 41207
+   },
+   "welcome-to-kordavos/inside-the-ball": {
+    "megabytes": 43,
+    "reply": 43611,
+    "round end": 42212
+   },
+   "welcome-to-kordavos/into-the-catacombs": {
+    "megabytes": 73.2,
+    "reply": 47216,
+    "character": 45857,
+    "round end": 46294
+   },
+   "welcome-to-kordavos/kordavos-watchhouse-cell": {
+    "megabytes": 9.8,
+    "reply": 46576,
+    "character": 6514,
+    "round end": 43498
+   },
+   "welcome-to-kordavos/labyrinthine-stalls": {
+    "megabytes": 59.6,
+    "reply": 48987,
+    "character": 47632,
+    "round end": 49558
+   },
+   "welcome-to-kordavos/morning-at-the-dragonbone": {
+    "megabytes": 61.4,
+    "reply": 45970,
+    "character": 41039,
+    "round end": 45182
+   },
+   "welcome-to-kordavos/mystery-cargo": {
+    "megabytes": 59.7,
+    "reply": 55378,
+    "character": 50257,
+    "round end": 51343
+   },
+   "welcome-to-kordavos/shadowing-silverhand": {
+    "megabytes": 56,
+    "reply": 46531,
+    "character": 45258,
+    "round end": 46671
+   },
+   "welcome-to-kordavos/thaddeus-blackthorns-private-chambers": {
+    "megabytes": 12.7,
+    "reply": 53054,
+    "round end": 50750
+   },
+   "welcome-to-kordavos/the-aftermath": {
+    "megabytes": 54.4,
+    "reply": 46236,
+    "character": 42132,
+    "round end": 45728
+   },
+   "welcome-to-kordavos/the-ambush": {
+    "megabytes": 52.9,
+    "reply": 47901,
+    "character": 44175,
+    "round end": 46721
+   },
+   "welcome-to-kordavos/the-auction-begins": {
+    "megabytes": 47.3,
+    "reply": 44585,
+    "character": 40148,
+    "round end": 43140
+   },
+   "welcome-to-kordavos/the-beast-escapes": {
+    "megabytes": 54.9,
+    "character": 43668,
+    "reply": 47431,
+    "round end": 46910
+   },
+   "welcome-to-kordavos/the-blackthorns": {
+    "megabytes": 42.4,
+    "reply": 50212,
+    "character": 45615,
+    "round end": 49416
+   },
+   "welcome-to-kordavos/the-chase": {
+    "megabytes": 43.5,
+    "reply": 45302,
+    "round end": 44272
+   },
+   "welcome-to-kordavos/the-dragonbone-inn": {
+    "megabytes": 69.2,
+    "reply": 47600,
+    "character": 42471,
+    "round end": 46064
+   },
+   "welcome-to-kordavos/the-dust-settles": {
+    "megabytes": 64.9,
+    "reply": 41089,
+    "round end": 38738
+   },
+   "welcome-to-kordavos/the-eastern-quay": {
+    "megabytes": 54,
+    "reply": 41032,
+    "round end": 39554
+   },
+   "welcome-to-kordavos/the-entrance-to-the-black-market": {
+    "megabytes": 53.5,
+    "reply": 49260,
+    "character": 41732,
+    "round end": 46753
+   },
+   "welcome-to-kordavos/the-front-of-the-line": {
+    "megabytes": 67.2,
+    "reply": 49082,
+    "character": 44585,
+    "round end": 49945
+   },
+   "welcome-to-kordavos/the-fugitives": {
+    "megabytes": 54,
+    "reply": 41322,
+    "round end": 38478
+   },
+   "welcome-to-kordavos/the-gates-of-kordavos": {
+    "megabytes": 67.5,
+    "reply": 47018,
+    "round end": 44871
+   },
+   "welcome-to-kordavos/the-harvest-festival": {
+    "megabytes": 73.2,
+    "reply": 58883,
+    "character": 18103,
+    "round end": 59223
+   },
+   "welcome-to-kordavos/the-hideout": {
+    "megabytes": 17.8,
+    "reply": 43879,
+    "character": 42646,
+    "round end": 43601
+   },
+   "welcome-to-kordavos/the-hunt-for-the-assassin": {
+    "megabytes": 46.4,
+    "reply": 46208,
+    "character": 44245,
+    "round end": 44577
+   },
+   "welcome-to-kordavos/the-lady-and-the-bishop": {
+    "megabytes": 42.2,
+    "reply": 46035,
+    "character": 45536,
+    "round end": 46448
+   },
+   "welcome-to-kordavos/the-lavish-corridor": {
+    "megabytes": 14.9,
+    "reply": 44751,
+    "character": 40338,
+    "round end": 47561
+   },
+   "welcome-to-kordavos/the-new-dawn": {
+    "megabytes": 65.1,
+    "reply": 40462,
+    "round end": 38433
+   },
+   "welcome-to-kordavos/the-old-grand-library": {
+    "megabytes": 63.6,
+    "reply": 50994,
+    "character": 49139,
+    "round end": 50204
+   },
+   "welcome-to-kordavos/the-rangers-quarters": {
+    "megabytes": 13,
+    "reply": 45552,
+    "round end": 46266
+   },
+   "welcome-to-kordavos/the-sealed-door": {
+    "megabytes": 16.1,
+    "reply": 46461,
+    "character": 42397,
+    "round end": 43518
+   },
+   "welcome-to-kordavos/the-silver-serpent-tavern": {
+    "megabytes": 61.1,
+    "reply": 45974,
+    "character": 41332,
+    "round end": 45334
+   },
+   "welcome-to-kordavos/the-speech": {
+    "megabytes": 45.6,
+    "reply": 45145,
+    "character": 43716,
+    "round end": 44588
+   },
+   "welcome-to-kordavos/the-wine-cellar": {
+    "megabytes": 15.9,
+    "reply": 54923,
+    "character": 45937,
+    "round end": 53542
+   },
+   "welcome-to-kordavos/the-winning-bid": {
+    "megabytes": 47.3,
+    "reply": 44624,
+    "character": 40324,
+    "round end": 44918
+   },
+   "welcome-to-kordavos/through-the-halls": {
+    "megabytes": 12.6,
+    "reply": 42838,
+    "round end": 43848
+   },
+   "welcome-to-kordavos/through-the-labyrinth": {
+    "megabytes": 65.2,
+    "reply": 48465,
+    "character": 44363,
+    "round end": 44131
+   },
+   "welcome-to-kordavos/vengeance-of-the-blackthorn": {
+    "megabytes": 64.1,
+    "reply": 40239,
+    "round end": 38124
+   },
+   "welcome-to-kordavos/welcome-to-the-lower-districts": {
+    "megabytes": 54.5,
+    "reply": 43489,
+    "round end": 41015
+   },
+   "the-midnight-summons/back-home": {
+    "megabytes": 6.8,
+    "reply": 38804,
+    "round end": 33851
+   },
+   "the-midnight-summons/broken-silence": {
+    "megabytes": 13,
+    "reply": 42469,
+    "round end": 38528
+   },
+   "the-midnight-summons/meeting-at-the-stones": {
+    "megabytes": 11.7,
+    "reply": 43775,
+    "character": 43212,
+    "round end": 40223
+   },
+   "the-midnight-summons/owlbear-confrontation": {
+    "megabytes": 14.9,
+    "reply": 42018,
+    "character": 37210,
+    "round end": 37854
+   },
+   "the-midnight-summons/preparing-for-the-city": {
+    "megabytes": 6.8,
+    "reply": 39066,
+    "round end": 34506
+   },
+   "the-midnight-summons/the-owlbear-prowls": {
+    "megabytes": 14.8,
+    "reply": 42622,
+    "character": 37813,
+    "round end": 38008
+   },
+   "the-midnight-summons/timely-rescue": {
+    "megabytes": 16.4,
+    "reply": 42098,
+    "character": 41812,
+    "round end": 39752
+   },
+   "covert-cargo/battle-on-the-boat": {
+    "megabytes": 9.9,
+    "character": 54370,
+    "reply": 56870,
+    "round end": 52902
+   },
+   "covert-cargo/down-the-mordava": {
+    "megabytes": 49.7,
+    "reply": 41598,
+    "round end": 36616
+   },
+   "covert-cargo/overboard": {
+    "megabytes": 7.7,
+    "reply": 46447,
+    "round end": 43125
+   },
+   "covert-cargo/return-to-the-city": {
+    "megabytes": 25,
+    "reply": 41316,
+    "round end": 36035
+   },
+   "covert-cargo/the-crate": {
+    "megabytes": 7.8,
+    "reply": 52754,
+    "round end": 48033
+   },
+   "covert-cargo/the-disturbance": {
+    "megabytes": 12.4,
+    "reply": 51865,
+    "character": 50055,
+    "round end": 48919
+   },
+   "covert-cargo/the-end": {
+    "megabytes": 25.1,
+    "reply": 40539,
+    "round end": 35092
+   },
+   "covert-cargo/the-escape": {
+    "megabytes": 7.8,
+    "reply": 43533,
+    "round end": 40096
+   },
+   "covert-cargo/the-fake": {
+    "megabytes": 12.3,
+    "reply": 51421,
+    "character": 49841,
+    "round end": 48248
+   },
+   "covert-cargo/the-shipment": {
+    "megabytes": 12.3,
+    "reply": 55965,
+    "character": 54272,
+    "round end": 53757
+   },
+   "covert-cargo/the-transaction": {
+    "megabytes": 12.2,
+    "reply": 50777,
+    "character": 49077,
+    "round end": 49045
+   }
+  }
+ },
+ "waits": {
+  "gemini-helium-low + gemini-helium-medium": {
+   "reply": {
+    "n": 126,
+    "median": 6.7,
+    "p90": 8.9,
+    "total": 901.6
+   },
+   "roll": {
+    "n": 50,
+    "median": 5.9,
+    "p90": 7.3,
+    "total": 294.1
+   },
+   "character": {
+    "n": 193,
+    "median": 0,
+    "p90": 0,
+    "total": 41.6
+   },
+   "round end": {
+    "n": 63,
+    "median": 0,
+    "p90": 0,
+    "total": 1.1
+   }
+  },
+  "claude-opus-5-6": {
+   "reply": {
+    "n": 1414,
+    "median": 4.1,
+    "p90": 6.8,
+    "total": 6245.9
+   },
+   "roll": {
+    "n": 660,
+    "median": 2.2,
+    "p90": 4.8,
+    "total": 1760.3
+   },
+   "character": {
+    "n": 2091,
+    "median": 0,
+    "p90": 0,
+    "total": 219.7
+   },
+   "round end": {
+    "n": 772,
+    "median": 0,
+    "p90": 0,
+    "total": 102.8
+   }
+  },
+  "gemini-4-neon-low + gemini-4-neon-medium": {
+   "reply": {
+    "n": 145,
+    "median": 16.5,
+    "p90": 27.8,
+    "total": 2698
+   },
+   "roll": {
+    "n": 80,
+    "median": 12.4,
+    "p90": 16.7,
+    "total": 1034
+   },
+   "character": {
+    "n": 211,
+    "median": 6.6,
+    "p90": 23.1,
+    "total": 1888.4
+   },
+   "round end": {
+    "n": 78,
+    "median": 1.6,
+    "p90": 17.7,
+    "total": 462.7
+   }
+  }
+ },
+ "scenes": {
+  "welcome-to-kordavos/kordavos-watchhouse-cell": {
+   "waitMs": 2537,
+   "loadFreezeMs": 900,
+   "playFreezeMs": 67,
+   "fps": 59,
+   "calls": 98,
+   "triangles": 719266,
+   "programs": 100,
+   "files": 47,
+   "megabytes": 22.9
+  },
+  "welcome-to-kordavos/the-fugitives": {
+   "waitMs": 3717,
+   "loadFreezeMs": 967,
+   "playFreezeMs": 233,
+   "fps": 53.6,
+   "calls": 177,
+   "triangles": 1532165,
+   "programs": 113,
+   "files": 79,
+   "megabytes": 30.3
+  },
+  "welcome-to-kordavos/the-eastern-quay": {
+   "waitMs": 4334,
+   "loadFreezeMs": 1300,
+   "playFreezeMs": 450,
+   "fps": 49.9,
+   "calls": 191,
+   "triangles": 1615436,
+   "programs": 124,
+   "files": 162,
+   "megabytes": 41
+  },
+  "welcome-to-kordavos/the-gates-of-kordavos": {
+   "waitMs": 7998,
+   "loadFreezeMs": 2233,
+   "playFreezeMs": 1117,
+   "fps": 38.7,
+   "calls": 260,
+   "triangles": 2415000,
+   "programs": 210,
+   "files": 265,
+   "megabytes": 58.4
+  },
+  "welcome-to-kordavos/the-harvest-festival": {
+   "waitMs": 5926,
+   "loadFreezeMs": 1217,
+   "playFreezeMs": 933,
+   "fps": 39.7,
+   "calls": 235,
+   "triangles": 1775735,
+   "programs": 204,
+   "files": 245,
+   "megabytes": 56.2
+  },
+  "welcome-to-kordavos/clan-conflict": {
+   "waitMs": 6078,
+   "loadFreezeMs": 1100,
+   "playFreezeMs": 683,
+   "fps": 45.4,
+   "calls": 276,
+   "triangles": 2119133,
+   "programs": 219,
+   "files": 403,
+   "megabytes": 64.2
+  },
+  "welcome-to-kordavos/the-dragonbone-inn": {
+   "waitMs": 6224,
+   "loadFreezeMs": 967,
+   "playFreezeMs": 583,
+   "fps": 47.3,
+   "calls": 160,
+   "triangles": 1182272,
+   "programs": 131,
+   "files": 180,
+   "megabytes": 43.4
+  },
+  "welcome-to-kordavos/an-unsolicited-opportunity": {
+   "waitMs": 3545,
+   "loadFreezeMs": 717,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 135,
+   "triangles": 859462,
+   "programs": 135,
+   "files": 146,
+   "megabytes": 38.7
+  },
+  "welcome-to-kordavos/morning-at-the-dragonbone": {
+   "waitMs": 5102,
+   "loadFreezeMs": 750,
+   "playFreezeMs": 750,
+   "fps": 44.9,
+   "calls": 109,
+   "triangles": 599644,
+   "programs": 108,
+   "files": 67,
+   "megabytes": 28.5
+  },
+  "welcome-to-kordavos/the-entrance-to-the-black-market": {
+   "waitMs": 11854,
+   "loadFreezeMs": 5483,
+   "playFreezeMs": 650,
+   "fps": 44.4,
+   "calls": 180,
+   "triangles": 2459768,
+   "programs": 132,
+   "files": 179,
+   "megabytes": 44.8
+  },
+  "welcome-to-kordavos/labyrinthine-stalls": {
+   "waitMs": 7639,
+   "loadFreezeMs": 2783,
+   "playFreezeMs": 350,
+   "fps": 35,
+   "calls": 202,
+   "triangles": 2644658,
+   "programs": 132,
+   "files": 231,
+   "megabytes": 53.5
+  },
+  "welcome-to-kordavos/the-auction-begins": {
+   "waitMs": 8852,
+   "loadFreezeMs": 3067,
+   "playFreezeMs": 400,
+   "fps": 39.2,
+   "calls": 221,
+   "triangles": 2472558,
+   "programs": 118,
+   "files": 401,
+   "megabytes": 65.5
+  },
+  "welcome-to-kordavos/a-relic-of-old-valkara": {
+   "waitMs": 7335,
+   "loadFreezeMs": 3117,
+   "playFreezeMs": 117,
+   "fps": 56.9,
+   "calls": 223,
+   "triangles": 2495948,
+   "programs": 120,
+   "files": 409,
+   "megabytes": 65.7
+  },
+  "welcome-to-kordavos/the-winning-bid": {
+   "waitMs": 7254,
+   "loadFreezeMs": 3000,
+   "playFreezeMs": 267,
+   "fps": 49.9,
+   "calls": 217,
+   "triangles": 2443493,
+   "programs": 118,
+   "files": 405,
+   "megabytes": 65.6
+  },
+  "welcome-to-kordavos/shadowing-silverhand": {
+   "waitMs": 6098,
+   "loadFreezeMs": 1167,
+   "playFreezeMs": 1167,
+   "fps": 38.6,
+   "calls": 122,
+   "triangles": 1467125,
+   "programs": 120,
+   "files": 195,
+   "megabytes": 38
+  },
+  "welcome-to-kordavos/the-hideout": {
+   "waitMs": 5007,
+   "loadFreezeMs": 1100,
+   "playFreezeMs": 1100,
+   "fps": 39.9,
+   "calls": 174,
+   "triangles": 1490875,
+   "programs": 113,
+   "files": 157,
+   "megabytes": 33.3
+  },
+  "welcome-to-kordavos/the-ambush": {
+   "waitMs": 3267,
+   "loadFreezeMs": 933,
+   "playFreezeMs": 183,
+   "fps": 55.6,
+   "calls": 109,
+   "triangles": 1703635,
+   "programs": 119,
+   "files": 134,
+   "megabytes": 32.2
+  },
+  "welcome-to-kordavos/the-new-dawn": {
+   "waitMs": 8391,
+   "loadFreezeMs": 1983,
+   "playFreezeMs": 1667,
+   "fps": 32.8,
+   "calls": 198,
+   "triangles": 2542891,
+   "programs": 139,
+   "files": 239,
+   "megabytes": 47.6
+  },
+  "welcome-to-kordavos/vengeance-of-the-blackthorn": {
+   "waitMs": 8277,
+   "loadFreezeMs": 2033,
+   "playFreezeMs": 1517,
+   "fps": 35.2,
+   "calls": 184,
+   "triangles": 2508093,
+   "programs": 133,
+   "files": 215,
+   "megabytes": 48.4
+  },
+  "welcome-to-kordavos/face-to-face-with-silverhand": {
+   "waitMs": 2759,
+   "loadFreezeMs": 1250,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 115,
+   "triangles": 964591,
+   "programs": 100,
+   "files": 86,
+   "megabytes": 23.8
+  },
+  "welcome-to-kordavos/the-wine-cellar": {
+   "waitMs": 3895,
+   "loadFreezeMs": 2367,
+   "playFreezeMs": 100,
+   "fps": 57.7,
+   "calls": 92,
+   "triangles": 1755089,
+   "programs": 93,
+   "files": 55,
+   "megabytes": 16.7
+  },
+  "welcome-to-kordavos/into-the-catacombs": {
+   "waitMs": 3400,
+   "loadFreezeMs": 817,
+   "playFreezeMs": 83,
+   "fps": 58.2,
+   "calls": 163,
+   "triangles": 1927701,
+   "programs": 93,
+   "files": 120,
+   "megabytes": 26.7
+  },
+  "welcome-to-kordavos/through-the-labyrinth": {
+   "waitMs": 2940,
+   "loadFreezeMs": 950,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 121,
+   "triangles": 1392611,
+   "programs": 83,
+   "files": 74,
+   "megabytes": 22.3
+  },
+  "welcome-to-kordavos/the-sealed-door": {
+   "waitMs": 2320,
+   "loadFreezeMs": 917,
+   "playFreezeMs": 50,
+   "fps": 58.6,
+   "calls": 125,
+   "triangles": 1646398,
+   "programs": 80,
+   "files": 62,
+   "megabytes": 18.8
+  },
+  "welcome-to-kordavos/big-empty": {
+   "waitMs": 2775,
+   "loadFreezeMs": 1150,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 114,
+   "triangles": 2048060,
+   "programs": 82,
+   "files": 100,
+   "megabytes": 20
+  },
+  "welcome-to-kordavos/entry-to-the-ball": {
+   "waitMs": 4867,
+   "loadFreezeMs": 1250,
+   "playFreezeMs": 517,
+   "fps": 47.5,
+   "calls": 174,
+   "triangles": 2216095,
+   "programs": 94,
+   "files": 169,
+   "megabytes": 39.8
+  },
+  "welcome-to-kordavos/inside-the-ball": {
+   "waitMs": 3951,
+   "loadFreezeMs": 1067,
+   "playFreezeMs": 117,
+   "fps": 48.2,
+   "calls": 160,
+   "triangles": 2182384,
+   "programs": 108,
+   "files": 96,
+   "megabytes": 33.2
+  },
+  "welcome-to-kordavos/the-blackthorns": {
+   "waitMs": 3537,
+   "loadFreezeMs": 933,
+   "playFreezeMs": 83,
+   "fps": 51.2,
+   "calls": 147,
+   "triangles": 1813682,
+   "programs": 111,
+   "files": 78,
+   "megabytes": 25.7
+  },
+  "welcome-to-kordavos/the-lady-and-the-bishop": {
+   "waitMs": 3394,
+   "loadFreezeMs": 967,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 147,
+   "triangles": 1803389,
+   "programs": 111,
+   "files": 78,
+   "megabytes": 25.7
+  },
+  "welcome-to-kordavos/a-distraction": {
+   "waitMs": 3864,
+   "loadFreezeMs": 1000,
+   "playFreezeMs": 100,
+   "fps": 52.3,
+   "calls": 163,
+   "triangles": 2323313,
+   "programs": 109,
+   "files": 118,
+   "megabytes": 35.1
+  },
+  "welcome-to-kordavos/the-speech": {
+   "waitMs": 3390,
+   "loadFreezeMs": 983,
+   "playFreezeMs": 67,
+   "fps": 58,
+   "calls": 145,
+   "triangles": 1681967,
+   "programs": 111,
+   "files": 108,
+   "megabytes": 27.9
+  },
+  "welcome-to-kordavos/death-to-the-murderer": {
+   "waitMs": 3999,
+   "loadFreezeMs": 1000,
+   "playFreezeMs": 433,
+   "fps": 48.9,
+   "calls": 138,
+   "triangles": 1651561,
+   "programs": 114,
+   "files": 92,
+   "megabytes": 27
+  },
+  "welcome-to-kordavos/the-chase": {
+   "waitMs": 4617,
+   "loadFreezeMs": 1233,
+   "playFreezeMs": 467,
+   "fps": 49.6,
+   "calls": 168,
+   "triangles": 2129430,
+   "programs": 94,
+   "files": 124,
+   "megabytes": 35
+  },
+  "welcome-to-kordavos/the-hunt-for-the-assassin": {
+   "waitMs": 4456,
+   "loadFreezeMs": 1250,
+   "playFreezeMs": 250,
+   "fps": 43.3,
+   "calls": 177,
+   "triangles": 2245567,
+   "programs": 94,
+   "files": 159,
+   "megabytes": 38.4
+  },
+  "welcome-to-kordavos/through-the-halls": {
+   "waitMs": 2156,
+   "loadFreezeMs": 800,
+   "playFreezeMs": 50,
+   "fps": 59.1,
+   "calls": 102,
+   "triangles": 1266354,
+   "programs": 91,
+   "files": 48,
+   "megabytes": 21.9
+  },
+  "welcome-to-kordavos/the-rangers-quarters": {
+   "waitMs": 2681,
+   "loadFreezeMs": 883,
+   "playFreezeMs": 117,
+   "fps": 57.5,
+   "calls": 104,
+   "triangles": 1526092,
+   "programs": 89,
+   "files": 53,
+   "megabytes": 22.1
+  },
+  "welcome-to-kordavos/the-lavish-corridor": {
+   "waitMs": 2776,
+   "loadFreezeMs": 783,
+   "playFreezeMs": 233,
+   "fps": 54.4,
+   "calls": 102,
+   "triangles": 1567333,
+   "programs": 89,
+   "files": 57,
+   "megabytes": 23.3
+  },
+  "welcome-to-kordavos/thaddeus-blackthorns-private-chambers": {
+   "waitMs": 2681,
+   "loadFreezeMs": 1233,
+   "playFreezeMs": 50,
+   "fps": 59.1,
+   "calls": 98,
+   "triangles": 743834,
+   "programs": 106,
+   "files": 63,
+   "megabytes": 28
+  },
+  "welcome-to-kordavos/the-dust-settles": {
+   "waitMs": 5002,
+   "loadFreezeMs": 1517,
+   "playFreezeMs": 83,
+   "fps": 48.6,
+   "calls": 163,
+   "triangles": 2556078,
+   "programs": 126,
+   "files": 141,
+   "megabytes": 44.1
+  },
+  "welcome-to-kordavos/forgotten-temple": {
+   "waitMs": 15383,
+   "loadFreezeMs": 5017,
+   "playFreezeMs": 817,
+   "fps": 24.7,
+   "calls": 99,
+   "triangles": 2042318,
+   "programs": 101,
+   "files": 75,
+   "megabytes": 19.3
+  },
+  "welcome-to-kordavos/final-confrontation": {
+   "waitMs": 7500,
+   "loadFreezeMs": 5016,
+   "playFreezeMs": 83,
+   "fps": 58.2,
+   "calls": 105,
+   "triangles": 2136777,
+   "programs": 101,
+   "files": 93,
+   "megabytes": 20.3
+  },
+  "welcome-to-kordavos/the-old-grand-library": {
+   "waitMs": 6447,
+   "loadFreezeMs": 1750,
+   "playFreezeMs": 250,
+   "fps": 44.8,
+   "calls": 163,
+   "triangles": 2513768,
+   "programs": 123,
+   "files": 146,
+   "megabytes": 44.1
+  },
+  "welcome-to-kordavos/the-silver-serpent-tavern": {
+   "waitMs": 6738,
+   "loadFreezeMs": 2600,
+   "playFreezeMs": 133,
+   "fps": 41,
+   "calls": 207,
+   "triangles": 2157347,
+   "programs": 137,
+   "files": 375,
+   "megabytes": 70.8
+  },
+  "welcome-to-kordavos/arrival-at-the-docks": {
+   "waitMs": 7395,
+   "loadFreezeMs": 1233,
+   "playFreezeMs": 1167,
+   "fps": 39,
+   "calls": 213,
+   "triangles": 2260361,
+   "programs": 133,
+   "files": 208,
+   "megabytes": 45
+  },
+  "welcome-to-kordavos/mystery-cargo": {
+   "waitMs": 4461,
+   "loadFreezeMs": 1217,
+   "playFreezeMs": 267,
+   "fps": 53.7,
+   "calls": 228,
+   "triangles": 2412985,
+   "programs": 135,
+   "files": 220,
+   "megabytes": 47.9
+  },
+  "welcome-to-kordavos/the-beast-escapes": {
+   "waitMs": 7999,
+   "loadFreezeMs": 1750,
+   "playFreezeMs": 1750,
+   "fps": 33.1,
+   "calls": 208,
+   "triangles": 2091131,
+   "programs": 145,
+   "files": 117,
+   "megabytes": 45.2
+  },
+  "welcome-to-kordavos/the-aftermath": {
+   "waitMs": 4274,
+   "loadFreezeMs": 1100,
+   "playFreezeMs": 150,
+   "fps": 56.4,
+   "calls": 174,
+   "triangles": 2047388,
+   "programs": 141,
+   "files": 122,
+   "megabytes": 37.1
+  },
+  "welcome-to-kordavos/an-invitation": {
+   "waitMs": 4164,
+   "loadFreezeMs": 1083,
+   "playFreezeMs": 133,
+   "fps": 56.9,
+   "calls": 168,
+   "triangles": 1975984,
+   "programs": 139,
+   "files": 112,
+   "megabytes": 36.2
+  },
+  "the-midnight-summons/broken-silence": {
+   "waitMs": 3496,
+   "loadFreezeMs": 783,
+   "playFreezeMs": 350,
+   "fps": 51.8,
+   "calls": 39,
+   "triangles": 1478994,
+   "programs": 69,
+   "files": 17,
+   "megabytes": 22
+  },
+  "the-midnight-summons/owlbear-confrontation": {
+   "waitMs": 1821,
+   "loadFreezeMs": 333,
+   "playFreezeMs": 217,
+   "fps": 54.8,
+   "calls": 42,
+   "triangles": 1520220,
+   "programs": 73,
+   "files": 23,
+   "megabytes": 23.5
+  },
+  "the-midnight-summons/the-owlbear-prowls": {
+   "waitMs": 1218,
+   "loadFreezeMs": 350,
+   "playFreezeMs": 133,
+   "fps": 56.9,
+   "calls": 42,
+   "triangles": 1520220,
+   "programs": 73,
+   "files": 23,
+   "megabytes": 23.5
+  },
+  "the-midnight-summons/timely-rescue": {
+   "waitMs": 1881,
+   "loadFreezeMs": 333,
+   "playFreezeMs": 217,
+   "fps": 54.8,
+   "calls": 54,
+   "triangles": 1605982,
+   "programs": 78,
+   "files": 29,
+   "megabytes": 24.4
+  },
+  "the-midnight-summons/back-home": {
+   "waitMs": 1730,
+   "loadFreezeMs": 500,
+   "playFreezeMs": 150,
+   "fps": 56.8,
+   "calls": 167,
+   "triangles": 1492735,
+   "programs": 94,
+   "files": 78,
+   "megabytes": 30.2
+  },
+  "the-midnight-summons/preparing-for-the-city": {
+   "waitMs": 1745,
+   "loadFreezeMs": 500,
+   "playFreezeMs": 150,
+   "fps": 56.5,
+   "calls": 167,
+   "triangles": 1492735,
+   "programs": 94,
+   "files": 78,
+   "megabytes": 30.2
+  },
+  "the-midnight-summons/meeting-at-the-stones": {
+   "waitMs": 2956,
+   "loadFreezeMs": 417,
+   "playFreezeMs": 417,
+   "fps": 50.5,
+   "calls": 140,
+   "triangles": 1925865,
+   "programs": 96,
+   "files": 69,
+   "megabytes": 29.3
+  },
+  "covert-cargo/the-shipment": {
+   "waitMs": 2124,
+   "loadFreezeMs": 733,
+   "playFreezeMs": 67,
+   "fps": 53.9,
+   "calls": 250,
+   "triangles": 1710253,
+   "programs": 109,
+   "files": 94,
+   "megabytes": 34.3
+  },
+  "covert-cargo/the-transaction": {
+   "waitMs": 2144,
+   "loadFreezeMs": 733,
+   "playFreezeMs": 83,
+   "fps": 48.9,
+   "calls": 248,
+   "triangles": 1690263,
+   "programs": 109,
+   "files": 94,
+   "megabytes": 34.3
+  },
+  "covert-cargo/the-disturbance": {
+   "waitMs": 2297,
+   "loadFreezeMs": 667,
+   "playFreezeMs": 83,
+   "fps": 53.8,
+   "calls": 249,
+   "triangles": 1693799,
+   "programs": 116,
+   "files": 94,
+   "megabytes": 34.3
+  },
+  "covert-cargo/the-escape": {
+   "waitMs": 1710,
+   "loadFreezeMs": 417,
+   "playFreezeMs": 83,
+   "fps": 58.2,
+   "calls": 177,
+   "triangles": 1225177,
+   "programs": 108,
+   "files": 76,
+   "megabytes": 31.4
+  },
+  "covert-cargo/the-fake": {
+   "waitMs": 2547,
+   "loadFreezeMs": 683,
+   "playFreezeMs": 83,
+   "fps": 51.3,
+   "calls": 250,
+   "triangles": 1710253,
+   "programs": 117,
+   "files": 94,
+   "megabytes": 34.3
+  },
+  "covert-cargo/battle-on-the-boat": {
+   "waitMs": 2104,
+   "loadFreezeMs": 767,
+   "playFreezeMs": 83,
+   "fps": 44.4,
+   "calls": 235,
+   "triangles": 1553855,
+   "programs": 109,
+   "files": 84,
+   "megabytes": 32.7
+  },
+  "covert-cargo/the-crate": {
+   "waitMs": 1937,
+   "loadFreezeMs": 733,
+   "playFreezeMs": 67,
+   "fps": 58.6,
+   "calls": 221,
+   "triangles": 1413929,
+   "programs": 108,
+   "files": 74,
+   "megabytes": 31
+  },
+  "covert-cargo/overboard": {
+   "waitMs": 1565,
+   "loadFreezeMs": 433,
+   "playFreezeMs": 100,
+   "fps": 57.7,
+   "calls": 177,
+   "triangles": 1225177,
+   "programs": 100,
+   "files": 76,
+   "megabytes": 31.4
+  },
+  "covert-cargo/return-to-the-city": {
+   "waitMs": 4607,
+   "loadFreezeMs": 500,
+   "playFreezeMs": 500,
+   "fps": 48.8,
+   "calls": 99,
+   "triangles": 1005948,
+   "programs": 105,
+   "files": 22,
+   "megabytes": 14.9
+  },
+  "covert-cargo/down-the-mordava": {
+   "waitMs": 4116,
+   "loadFreezeMs": 1267,
+   "playFreezeMs": 333,
+   "fps": 52.2,
+   "calls": 216,
+   "triangles": 1599910,
+   "programs": 131,
+   "files": 148,
+   "megabytes": 40.4
+  },
+  "covert-cargo/the-end": {
+   "waitMs": 1175,
+   "loadFreezeMs": 383,
+   "playFreezeMs": 100,
+   "fps": 57.7,
+   "calls": 83,
+   "triangles": 854540,
+   "programs": 88,
+   "files": 20,
+   "megabytes": 13.8
+  },
+  "welcome-to-kordavos/welcome-to-the-lower-districts": {
+   "waitMs": 5331,
+   "loadFreezeMs": 1333,
+   "playFreezeMs": 567,
+   "fps": 43.1,
+   "calls": 153,
+   "triangles": 1887421,
+   "programs": 126,
+   "files": 240,
+   "megabytes": 47.2
+  },
+  "welcome-to-kordavos/beset-by-street-urchins": {
+   "waitMs": 5375,
+   "loadFreezeMs": 1333,
+   "playFreezeMs": 200,
+   "fps": 53.2,
+   "calls": 160,
+   "triangles": 1980831,
+   "programs": 130,
+   "files": 266,
+   "megabytes": 51.3
+  },
+  "welcome-to-kordavos/finding-the-black-market": {
+   "waitMs": 4854,
+   "loadFreezeMs": 1333,
+   "playFreezeMs": 200,
+   "fps": 55.3,
+   "calls": 146,
+   "triangles": 1823614,
+   "programs": 125,
+   "files": 200,
+   "megabytes": 43.3
+  },
+  "skirmishes/temple-skirmish": {
+   "waitMs": 7738,
+   "loadFreezeMs": 5000,
+   "playFreezeMs": 117,
+   "fps": 52.7,
+   "calls": 169,
+   "triangles": 2549304,
+   "programs": 115,
+   "files": 100,
+   "megabytes": 27.7
+  },
+  "skirmishes/temple-held": {
+   "waitMs": 7343,
+   "loadFreezeMs": 4983,
+   "playFreezeMs": 83,
+   "fps": 54,
+   "calls": 134,
+   "triangles": 1951606,
+   "programs": 109,
+   "files": 47,
+   "megabytes": 22.5
+  },
+  "skirmishes/forge-span-skirmish": {
+   "waitMs": 3187,
+   "loadFreezeMs": 350,
+   "playFreezeMs": 350,
+   "fps": 52.3,
+   "calls": 93,
+   "triangles": 572929,
+   "programs": 96,
+   "files": 146,
+   "megabytes": 31.2
+  },
+  "skirmishes/forge-span-held": {
+   "waitMs": 1117,
+   "loadFreezeMs": 200,
+   "playFreezeMs": 100,
+   "fps": 58,
+   "calls": 67,
+   "triangles": 261719,
+   "programs": 81,
+   "files": 44,
+   "megabytes": 23.8
+  }
+ }
+}
