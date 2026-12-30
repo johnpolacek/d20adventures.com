@@ -137,6 +137,38 @@ async function deferTurnChecks() {
   assert.equal(writes.length, 1)
 }
 
+// Gear, trade and steps take no model call, but they write to the turn beside the host's app, so a hosted game's are refused too.
+async function hostedTurnChecks() {
+  const path = "app/_actions/adventure.ts"
+  let host: { userId: string } | undefined = { userId: "host" }
+  const ran: string[] = []
+  const parsed = { parse: (it: unknown) => it }
+  const core = Object.fromEntries(["moveHero", "applyInventoryAction", "applyTradeAction"].map((name) => [name, async () => void ran.push(name)]))
+  const convexStub = {
+    "@/convex/_generated/api": { api: { adventure: { getTurnById: "turn", getAdventureById: "adventure" } } },
+    "@/lib/convex/server": { convex: { query: async (name: string) => (name === "turn" ? { _id: "t1", adventureId: "a1" } : { _id: "a1", host }) } },
+  }
+  const actions = load(
+    path,
+    {
+      ...Object.fromEntries([...readFileSync(path, "utf8").matchAll(/from "([^"]+)"/g)].map(([, name]) => [name, {}])),
+      ...convexStub,
+      "@d20/gm-core/sheet/inventory": { inventoryActionSchema: parsed },
+      "@d20/gm-core/sheet/merchants": { tradeActionSchema: parsed },
+      "@d20/gm-core/sheet/step": { stepCommandSchema: parsed },
+      "@/lib/gm-server/core": { createServerCore: () => core },
+      "@/lib/host/guard": load("lib/host/guard.ts", convexStub, []),
+    },
+    []
+  )
+  const names = ["stepHero", "applyInventoryAction", "applyTradeAction"]
+  for (const name of names) await assert.rejects(actions[name]({ turnId: "t1", characterId: "pc" }), /runs in the host's app/, name)
+  assert.deepEqual(ran, [], "a hosted game's turn is never written from the site")
+  host = undefined
+  for (const name of names) await actions[name]({ turnId: "t1", characterId: "pc" })
+  assert.deepEqual(ran, ["moveHero", "applyInventoryAction", "applyTradeAction"])
+}
+
 // A refund or dispute at Stripe ends the sponsorship and lets the next sponsor pay, from the webhook to the stored row.
 async function sponsorRefundChecks() {
   const rows: any[] = []
@@ -243,6 +275,7 @@ async function main() {
   await startAdventureChecks()
   await createAdventureChecks()
   await deferTurnChecks()
+  await hostedTurnChecks()
   await sponsorRefundChecks()
   const charges: any[] = [],
     requests: any[] = [],

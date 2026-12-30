@@ -69,16 +69,19 @@ export async function nameParty(turnId: Id<"turns">, name: string) {
 
 // A step the player pointed at on the stage: walk here, jump there. The engine makes it, with no GM call.
 export async function stepHero(args: { turnId: Id<"turns">; characterId: string; command: unknown }) {
+  await refuseHostedTurn(args.turnId)
   return createServerCore().moveHero({ ...args, command: stepCommandSchema.parse(args.command) })
 }
 
-// Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.
+// Deterministic equip/swap/attune/transfer action. Zero LLM calls. A hosted table's go through queueHostedAction.
 export async function applyInventoryAction(args: { turnId: Id<"turns">; characterId: string; action: unknown }) {
+  await refuseHostedTurn(args.turnId)
   return createServerCore().applyInventoryAction({ ...args, action: inventoryActionSchema.parse(args.action) })
 }
 
-// Deterministic merchant buy/sell/haggle action. Zero LLM calls.
+// Deterministic merchant buy/sell/haggle action. Zero LLM calls. A hosted table's go through queueHostedAction.
 export async function applyTradeAction(args: { turnId: Id<"turns">; characterId: string; action: unknown }) {
+  await refuseHostedTurn(args.turnId)
   return createServerCore().applyTradeAction({ ...args, action: tradeActionSchema.parse(args.action) })
 }
 
