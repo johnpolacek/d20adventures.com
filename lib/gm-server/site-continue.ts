@@ -1,11 +1,14 @@
 import type { Llm } from "@d20/gm-core"
 import { isOpenSpotlight, type ModeCharacter, type PhaseTurn, type SpotlightMode, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { isReactionWaiting } from "@d20/gm-core/sheet/reaction-state"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { isHumanOwnedSummon } from "@d20/gm-core/utils/turn-actors"
 
 export type SiteContinueAdventure = {
   host?: unknown
   spotlight?: SpotlightMode
+  status?: string
+  endedAt?: number
   currentTurnId?: string
   settingId: string
   planId: string
@@ -54,6 +57,8 @@ export function trackServerLlmErrors(llm: Llm, onError: (error: unknown) => void
  * - Guards against silent stalls when `processNpcTurnsAfterCurrent` catches an LLM/budget failure: if no turn progress
  *   was made and an NPC or AI companion is still up, stops immediately and surfaces the failure instead of retrying in
  *   a loop or resolving silently.
+ * - Does nothing for a finished game or a round the game has left, as when Continue is pressed in a second tab, so no
+ *   model is asked for a turn that could not be saved.
  */
 export async function runSiteContinue<C extends ModeCharacter>(args: {
   turnId: string
@@ -65,6 +70,7 @@ export async function runSiteContinue<C extends ModeCharacter>(args: {
 }): Promise<void> {
   let state = await args.load()
   if (state.adventure.host) throw new Error("This game's Game Master runs in the host's app.")
+  if (state.adventure.status === "completed" || state.adventure.endedAt !== undefined || state.adventure.currentTurnId !== args.turnId) return
   const current = spotlightActor(state.turn, state.adventure.spotlight)
   if (!current) {
     await args.advance(state.adventure)
@@ -81,7 +87,7 @@ export async function runSiteContinue<C extends ModeCharacter>(args: {
     args.clearInferenceFailure?.()
     await args.processNpcTurns()
     const after = await args.load()
-    if (after.adventure.currentTurnId !== args.turnId || after.turn.reaction) return
+    if (after.adventure.currentTurnId !== args.turnId || isReactionWaiting(after.turn.reaction)) return
     const next = spotlightActor(after.turn, after.adventure.spotlight)
     if (next && !isOpenSpotlight(after.turn, after.adventure.spotlight) && isHumanOwnedSummon(next, after.turn.characters)) return
     if (next && progressOf(after.turn) === before && (next.type === "npc" || next.controlledBy === "ai")) {

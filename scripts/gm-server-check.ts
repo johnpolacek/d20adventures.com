@@ -732,6 +732,21 @@ async function main() {
     })
   }
 
+  // 5b. An offer that has run out no longer holds the round, so a GM that fails to play it on says so.
+  {
+    const turn: any = { ...makeStuckTurn(), reaction: { npc: "wollandora", status: "offered", expiresAt: Date.now() - 1 } }
+    const run = () => runSiteContinue({ turnId: "t4", load: async () => ({ adventure: baseAdventure, turn }), processNpcTurns: async () => {}, advance: async () => {} })
+    await assert.rejects(run, /could not finish/i)
+  }
+
+  // 5c. Continue on a finished game, or on a round the game has left, asks no model and ends no round.
+  for (const past of [{ status: "completed" }, { endedAt: 1 }, { currentTurnId: "t9" }]) {
+    let calls = 0
+    const count = async () => void calls++
+    await runSiteContinue({ turnId: "t4", load: async () => ({ adventure: { ...baseAdventure, ...past }, turn: makeStuckTurn() }), processNpcTurns: count, advance: count })
+    assert.equal(calls, 0, `${JSON.stringify(past)} plays nothing on`)
+  }
+
   // 6. Combat turn waiting on a human-owned summon refuses on entry and pauses cleanly if reached mid-loop.
   {
     const summonTurn = {
