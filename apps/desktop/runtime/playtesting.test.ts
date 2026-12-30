@@ -172,6 +172,8 @@ test("offline queueing, consent withdrawal, crash recovery, and self-service del
     )) as PlaytestingStateResponse
     assert.equal(recovered.recoveredInterruptedSession, true)
     assert.equal(recovered.queue.pendingEvents, 2)
+    const saved = JSON.parse(readFileSync(join(dir, "playtesting-queue.json"), "utf8")) as { events: { type: string; ts: number }[] }
+    assert.equal(saved.events.find((e) => e.type === "session_ended")?.ts, 1_760_000_040_001, "the session ends when it was last seen, not at the next start")
 
     // Withdraw ONLY transcript consent -> drops pending transcript, keeps stats events
     const statsOnly = (await playtestingCommand(

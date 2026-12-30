@@ -327,6 +327,23 @@ test("queue deduplicates, bounds capacity, retries with exponential backoff, and
   assert.equal(restored.status().pendingEvents, 0)
 })
 
+test("a batch too large to send goes in halves, and only an event too large by itself is dropped", async () => {
+  const queue = new PlaytestQueue({ consent: { statsAndDiagnostics: true, transcripts: false }, batchSize: 8 })
+  for (let i = 1; i <= 8; i++) queue.enqueueEvent(makeEvent(`ev_0000000${i}`, i))
+  const sent: string[] = []
+  const flushed = await queue.flush({
+    sendEvents: async (batch) => {
+      if (batch.length > 2 || batch.some((e) => e.eventId === "ev_00000003")) return { ok: false, retryable: false, status: 413, error: "Batch payload too large." }
+      sent.push(...batch.map((e) => e.eventId))
+      return { ok: true }
+    },
+    sendTranscript: async () => ({ ok: true }),
+  }, { maxBatches: 10 })
+  assert.deepEqual(sent, ["ev_00000001", "ev_00000002", "ev_00000004", "ev_00000005", "ev_00000006", "ev_00000007", "ev_00000008"])
+  assert.equal(flushed.droppedEvents, 1)
+  assert.equal(queue.status().pendingEvents, 0)
+})
+
 test("transcript validation refuses multiplayer, strips private beats, and adapts cleanly to eval & Bench formats", () => {
   const base = makeTranscript()
   const hostedAttempt = { ...base, mode: "hosted" }

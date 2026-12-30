@@ -960,6 +960,7 @@ export default defineSchema({
     .index("by_session_id", ["sessionId"])
     .index("by_installation", ["installationId", "startedAt"])
     .index("by_synthetic_started", ["isSynthetic", "startedAt"])
+    .index("by_transcript_expires", ["transcriptExpiresAt"])
     .index("by_expires", ["expiresAt"]),
 
   // Deduplicated session timeline events (30-day retention).

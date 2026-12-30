@@ -299,7 +299,8 @@ export async function playtestingCommand(
           eventId: `ev_${randomUUID().replace(/-/g, "")}`,
           sessionId: stale.sessionId,
           seq: 999_999,
-          ts: Math.max(stale.lastSeenAt + 1, now),
+          // When it was last seen, not when the app was next opened, which may be days on and would count as play.
+          ts: stale.lastSeenAt + 1,
           type: "session_ended",
           data: {
             outcome: "interrupted",

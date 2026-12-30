@@ -217,15 +217,21 @@ export class PlaytestQueue {
 
     if (this.consent.statsAndDiagnostics && this.events.length > 0 && (force || now >= this.eventsRetryAt)) {
       let batches = 0
+      let size = this.batchSize
       while (this.events.length > 0 && batches < maxBatches && this.consent.statsAndDiagnostics) {
-        batches++
-        const batch = this.events.slice(0, this.batchSize)
+        const batch = this.events.slice(0, size)
         let result: QueueDeliveryResult
         try {
           result = await transport.sendEvents(batch)
         } catch (err) {
           result = { ok: false, retryable: true, error: err instanceof Error ? err.message : "Network error" }
         }
+        if (!result.ok && result.status === 413 && batch.length > 1) {
+          // Too much at once, though each may be fine alone. Only one too large by itself is dropped.
+          size = Math.ceil(batch.length / 2)
+          continue
+        }
+        batches++
         if (result.ok) {
           this.events.splice(0, batch.length)
           sentEvents += batch.length

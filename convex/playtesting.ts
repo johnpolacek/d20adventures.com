@@ -178,22 +178,44 @@ export const ingestEventBatch = serverMutation({
       return { ok: false as const, error: installRes.error, accepted: 0, deduped: 0 }
     }
 
+    // One event named twice in a batch is one event. A read below cannot tell, since neither is saved yet.
+    const events = [...new Map(args.events.map((ev) => [ev.eventId, ev])).values()]
     let accepted = 0
-    let deduped = 0
+    let deduped = args.events.length - events.length
     let newSessions = 0
     let launchIncrements = 0
     let latestDetectedProviders: string[] | undefined
 
     // Sort chronologically so session rollups fold in order even if a batch arrives out of order.
-    const sorted = [...args.events].sort((a, b) => a.ts - b.ts || a.seq - b.seq)
+    const sorted = events.sort((a, b) => a.ts - b.ts || a.seq - b.seq)
     const launchEvents = sorted.filter((ev) => ev.type === "app_launched")
     const sessionSorted = sorted.filter((ev) => ev.type !== "app_launched")
+
+    const bySession = new Map<string, typeof sessionSorted>()
+    for (const ev of sessionSorted) {
+      const list = bySession.get(ev.sessionId) ?? []
+      list.push(ev)
+      bySession.set(ev.sessionId, list)
+    }
+
+    // Verify ownership of every target session before mutating any session or event rows.
+    const existingSessions = new Map<string, Doc<"playtestSessions"> | null>()
+    for (const sessionId of bySession.keys()) {
+      const existing = await ctx.db
+        .query("playtestSessions")
+        .withIndex("by_session_id", (q) => q.eq("sessionId", sessionId))
+        .unique()
+      if (existing && existing.installationId !== args.installationId) {
+        return { ok: false as const, error: "session_owner_mismatch" as const, accepted: 0, deduped: 0 }
+      }
+      existingSessions.set(sessionId, existing)
+    }
 
     for (const ev of launchEvents) {
       const exists = await ctx.db
         .query("playtestEvents")
         .withIndex("by_event_id", (q) => q.eq("eventId", ev.eventId))
-        .unique()
+        .first()
       if (exists) {
         deduped++
         continue
@@ -220,26 +242,6 @@ export const ingestEventBatch = serverMutation({
       accepted++
     }
 
-    const bySession = new Map<string, typeof sessionSorted>()
-    for (const ev of sessionSorted) {
-      const list = bySession.get(ev.sessionId) ?? []
-      list.push(ev)
-      bySession.set(ev.sessionId, list)
-    }
-
-    // Verify ownership of every target session before mutating any session or event rows.
-    const existingSessions = new Map<string, Doc<"playtestSessions"> | null>()
-    for (const sessionId of bySession.keys()) {
-      const existing = await ctx.db
-        .query("playtestSessions")
-        .withIndex("by_session_id", (q) => q.eq("sessionId", sessionId))
-        .unique()
-      if (existing && existing.installationId !== args.installationId) {
-        return { ok: false as const, error: "session_owner_mismatch" as const, accepted: 0, deduped: 0 }
-      }
-      existingSessions.set(sessionId, existing)
-    }
-
     for (const [sessionId, sessionEvents] of bySession.entries()) {
       let session = existingSessions.get(sessionId) ?? null
 
@@ -248,7 +250,7 @@ export const ingestEventBatch = serverMutation({
         const exists = await ctx.db
           .query("playtestEvents")
           .withIndex("by_event_id", (q) => q.eq("eventId", ev.eventId))
-          .unique()
+          .first()
         if (exists) {
           deduped++
           continue
@@ -559,7 +561,7 @@ export const ingestEventBatch = serverMutation({
           const existingErr = await ctx.db
             .query("playtestErrors")
             .withIndex("by_event_id", (q) => q.eq("eventId", ev.eventId))
-            .unique()
+            .first()
           if (!existingErr) {
             await ctx.db.insert("playtestErrors", {
               eventId: ev.eventId,
@@ -987,30 +989,26 @@ export const purgeExpiredData = serverMutation({
     }
 
     // Also clear expired transcripts on still-retained sessions (90d transcript vs 180d session retention).
-    const activeSessions = await ctx.db
+    // A session with none has no date, which the index lists before every number.
+    const expiredTranscripts = await ctx.db
       .query("playtestSessions")
-      .withIndex("by_synthetic_started", (q) => q.eq("isSynthetic", false))
-      .order("desc")
-      .take(500)
-    let clearedTranscriptRefs = 0
-    for (const s of activeSessions) {
-      if (s.hasTranscript && s.transcriptExpiresAt && s.transcriptExpiresAt < now) {
-        if (s.transcriptKey) expiredTranscriptKeys.push(s.transcriptKey)
-        await ctx.db.patch("playtestSessions", s._id, {
-          hasTranscript: false,
-          transcriptKey: undefined,
-          transcriptBytes: undefined,
-          transcriptExpiresAt: undefined,
-        })
-        clearedTranscriptRefs++
-      }
+      .withIndex("by_transcript_expires", (q) => q.gt("transcriptExpiresAt", 0).lt("transcriptExpiresAt", now))
+      .take(limit)
+    for (const s of expiredTranscripts) {
+      if (s.transcriptKey) expiredTranscriptKeys.push(s.transcriptKey)
+      await ctx.db.patch("playtestSessions", s._id, {
+        hasTranscript: false,
+        transcriptKey: undefined,
+        transcriptBytes: undefined,
+        transcriptExpiresAt: undefined,
+      })
     }
 
     return {
       deletedEvents: expiredEvents.length,
       deletedErrors: expiredErrors.length,
       deletedSessions: expiredSessions.length,
-      clearedTranscriptRefs,
+      clearedTranscriptRefs: expiredTranscripts.length,
       expiredTranscriptKeys,
     }
   },

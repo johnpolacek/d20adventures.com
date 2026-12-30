@@ -15,7 +15,7 @@ export async function purgeExpiredPlaytesting(rounds = 1) {
     total.deletedSessions += result.deletedSessions
     total.clearedTranscriptRefs += result.clearedTranscriptRefs
     total.deletedTranscripts += s3.deleted
-    const more = result.deletedEvents === BATCH || result.deletedErrors === BATCH || result.deletedSessions === BATCH
+    const more = [result.deletedEvents, result.deletedErrors, result.deletedSessions, result.clearedTranscriptRefs].includes(BATCH)
     if (!more) break
   }
   return total
