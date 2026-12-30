@@ -120,8 +120,8 @@ test("real turns transfer items, apply conditions/spell use, preserve history an
     })
     assert.match(prompt, /CURRENT SAVED CHARACTER STATE/)
     assert.match(prompt, /"name":"Potion"/)
-    // The save counts slots spent, and the game master is told it is so.
-    assert.match(prompt, /"spellSlotsSpent":\[1\]/)
+    // The save counts slots spent, and the game master is sent the ones left. A Cleric of level 1 has two.
+    assert.match(prompt, /"spellSlotsLeft":\[1,0,0,0,0,0,0,0,0\]/)
     assert.doesNotMatch(prompt, /"spellSlots":|"featureUses":/)
     assert.deepEqual(t.store.state!.turns[1], before)
     const c = byId(t.store, t.pc.id)

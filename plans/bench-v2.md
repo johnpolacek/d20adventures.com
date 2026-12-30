@@ -125,14 +125,16 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
   | GPT-6 Luna | 223, then 233 | 67, then 70 | 3.72M |
 
   - Five faults in the game, found by reading every failed reply, and fixed:
-    - The saved state called spent spell slots `spellSlots`, so a bard with every slot left, `[0,0,…]`, read as one with none. Haiku and Luna refused Orin’s ninth-level spell all three times. The game master now sees `spellSlotsSpent` and `featureUsesSpent`.
+    - The saved state called spent spell slots `spellSlots`, so a bard with every slot left, `[0,0,…]`, read as one with none. Haiku and Luna refused Orin’s ninth-level spell all three times. The game master now sees `spellSlotsLeft`, the same count as its spell list, and `featureUsesSpent`.
     - Swimming for the bank was refused as needing a Dash whenever the reply named the stroke.
     - A Blinded hero looking for a hidden trap was told nothing was found yet. The sense now comes first.
     - A hero who swung at the one who has them Charmed raised an error. They are now told why, and keep the turn.
     - An unlisted way out was refused when the game master misnamed what backed it. The engine already reads that for itself.
   - Four probes were at fault in their words, and are rewritten: `blinded-listen-check`, `lantern-light-no-spell`, `gate-recover-after-refusal` and the search in `sequence-lantern-darkness-stealth`. The rest pair no longer sits on the exact sixteenth hour.
   - Three were graded too narrowly. `exit-relic-identified` takes the listed way to the same scene, `action-used-allows-bonus-spell` takes the spell in the Bonus Action field, and `space-disengage-from-melee` counts a step back after the action.
-  - Those five rewritten probes and the four with spent slots or uses need a recheck on all three models: 108 calls.
+  - The five rewritten probes and the four with spent slots or uses were run again on `b6163bba0`, three times on each model: 108 calls, 1.27 million fresh tokens. Sonnet went from 18 to 25 of 27, Haiku from 15 to 25, Luna from 13 to 21. Orin’s ninth-level spell went from 3 of 9 to 9 of 9, and the gate from 3 to 9.
+  - That run sent the slots as `spellSlotsSpent`, and the Level 2 Slot probe slipped from 8 of 9 to 6. It now sends the slots left. `level-2-slot-left`, `spire-ninth-spent` and `spire-ninth-ready` have not been run since: 27 calls.
+  - Sonnet still answers the lantern search with no roll two times in three, with someone known to be hiding. Haiku and Luna roll every time. The miss is Sonnet’s.
   - After regrading, 61 probes passed all nine times. By category: Combat & Hazards 16 of 22, Spellcasting & Components 10 of 19, 5E Rules & Senses 12 of 19, Saying No & Boundaries 4 of 8, NPC & Monster Rulings 12 of 13, Encounter Exits 7 of 15, and neither sequence. Cutting all of them would leave one NPC probe, so add harder NPC probes before cutting there. Keep both halves of a matched pair.
 - One model takes about 1,800 calls and 19.5 million fresh tokens. The 321 probe steps are 4.9 million of that, by the December 29 trial’s tokens per character. The 18 playthroughs are about 1,490 calls and 14.6 million, by the December 19 sweeps. The dry run shows 3.2 million, since those sweeps’ traces are gone and its probe average is old. Allow for longer routes, retries and provider limits when setting budgets.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

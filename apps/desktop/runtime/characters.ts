@@ -4,6 +4,7 @@ import { conditionsAtEncounterEnd, conditionWords, isHidden, withoutCondition } 
 import { atRoundStart } from "@d20/gm-core/sheet/death"
 import { inspirationAtEncounterEnd } from "@d20/gm-core/sheet/features"
 import { spellEffectsAtEncounterEnd } from "@d20/gm-core/sheet/spell-effects"
+import { slotsLeft } from "@d20/gm-core/sheet/spells"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import { adventurePatchSchema } from "@d20/gm-core/wiki-adventures/adventure-patch"
@@ -223,10 +224,11 @@ const dead = (characters: TurnCharacter[]) => {
 // gear, effects and spells, and of the others only what shows: how hurt they are and their condition.
 export function characterContext(characters: TurnCharacter[], patchInstructions = false, viewer?: string) {
   const shown = (c: TurnCharacter) => {
-    // The save counts what is spent. Named as the save names them, a cleric with every slot spent, [4], read as one
-    // with four left, and a bard with none spent, [0,0], as one with none.
-    const { spellSlots: spellSlotsSpent, featureUses: featureUsesSpent, ...rest } = characterState(c)
-    const state = { ...rest, spellSlotsSpent, featureUsesSpent }
+    // The save counts what is spent. Sent as the save names it, a cleric with every level 1 slot spent, [4], read as
+    // one with four left, and a bard with none spent, [0,0], as one with none. So the slots sent are the ones left.
+    const { spellSlots, featureUses: featureUsesSpent, ...rest } = characterState(c)
+    const left = spellSlots ? slotsLeft(c) : []
+    const state = { ...rest, spellSlotsLeft: left.length ? left : undefined, featureUsesSpent }
     return viewer === undefined || c.id === viewer ? state : { healthPercent: c.healthPercent, conditions: conditionWords(c) || undefined, fled: c.fled }
   }
   const context = `\n\nCURRENT SAVED CHARACTER STATE (authoritative, after already resolved actions):\n${JSON.stringify(characters.map((c) => ({ id: c.id, name: c.name, ...shown(c) })))}${dead(characters)}`
