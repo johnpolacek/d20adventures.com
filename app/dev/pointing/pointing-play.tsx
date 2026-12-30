@@ -1,8 +1,10 @@
 "use client"
 
 import { takeStep } from "@d20/gm-core/services/hero-step"
+import { adrift, carried, type DriftRule, driftOn } from "@d20/gm-core/sheet/drift"
 import { type Stepping, stepper } from "@d20/gm-core/sheet/step"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
+import { Button } from "@d20/ui/button"
 import { useMemo, useRef, useState } from "react"
 import type { Save } from "@/apps/desktop/runtime/store"
 import { useScenes } from "@/apps/desktop/src/stage-data"
@@ -13,7 +15,7 @@ import type { Fighter } from "../combat-awareness/cast"
 type Turn = Save["turns"][number]
 const FEET = 1 / 0.3048
 
-export function PointingPlay({ view, cast, hero, fight, at }: { view: FloorView; cast: Fighter[]; hero: string; fight: boolean; at?: [number, number] }) {
+export function PointingPlay({ view, rule, cast, hero, fight, at }: { view: FloorView; rule?: DriftRule; cast: Fighter[]; hero: string; fight: boolean; at?: [number, number] }) {
   const floor = useMemo(() => ({ ...floorFromView(view), places: view.places }), [view])
   const [turn, setTurn] = useState<Turn>(
     () =>
@@ -35,6 +37,7 @@ export function PointingPlay({ view, cast, hero, fight, at }: { view: FloorView;
           })),
       }) as unknown as Turn
   )
+  const [before, setBefore] = useState<Turn[]>([])
   const live = useRef(turn)
   live.current = turn
   const [problem, setProblem] = useState<string | null>(null)
@@ -46,14 +49,34 @@ export function PointingPlay({ view, cast, hero, fight, at }: { view: FloorView;
         provider: "claude",
         rolls: {},
         adventure: { _id: "pointing", title: "Covert Cargo", settingId: "realm-of-myr", planId: "covert-cargo", playerIds: [], currentTurnId: turn._id, currentEncounterId: turn.encounterId, status: "active", discoveries: [], entityUpdates: [], openThreads: [], resolvedThreadIds: [] },
-        turns: [turn],
+        turns: [...before, turn],
       }) as unknown as Save,
-    [turn]
+    [before, turn]
   )
+  const driftARound = () => {
+    if (!rule || !floor.vessel) return
+    const now = live.current
+    const drift = driftOn(rule, floor.vessel, now.drift)
+    const step = { x: drift.x - (now.drift?.x ?? 0), y: drift.y - (now.drift?.y ?? 0) }
+    setBefore((was) => [...was, now])
+    setTurn({
+      ...now,
+      _id: `pointing-${drift.rounds}`,
+      order: (now.order ?? 0) + 1,
+      drift,
+      characters: carried(now.characters as TurnCharacter[], adrift(floor, now.drift), adrift(floor, drift), step),
+      story: [{ kind: "narration", by: { step: "round" }, text: now.drift ? "The current carries the tug on down the river." : "The line parts, and the tug swings off the pier into the stream." }],
+    } as unknown as Turn)
+  }
   if (!scenes) return null
   return (
     <div className="fixed inset-0 z-screen">
       <style>{"nextjs-portal{display:none}"}</style>
+      {rule && (
+        <Button size="sm" variant="outline" className="absolute right-3 top-28 z-overlay" onClick={driftARound}>
+          Drift a Round
+        </Button>
+      )}
       <StagePlay
         save={save}
         busy={false}
@@ -71,7 +94,7 @@ export function PointingPlay({ view, cast, hero, fight, at }: { view: FloorView;
           const now = live.current
           const characters = now.characters as TurnCharacter[]
           const me = characters.find((c) => c.id === heroId) as unknown as Stepping
-          const { floor: ground, step } = stepper({ floor, hero: me, others: characters.filter((c) => c.id !== heroId) as unknown as Stepping[], fight, encounterId: now.encounterId })
+          const { floor: ground, step } = stepper({ floor: adrift(floor, now.drift), hero: me, others: characters.filter((c) => c.id !== heroId) as unknown as Stepping[], fight, encounterId: now.encounterId })
           const made = step(command)
           if (!made.ok) return false
           const taken = takeStep({ characters, heroId, step: made, fight, floor: ground, encounterId: now.encounterId, lighting: floor.lighting, turn: now as Parameters<typeof takeStep>[0]["turn"] })

@@ -12,9 +12,10 @@ import { floorLevelSchema, levelConnectorSchema, planDropSchema, setHazardSchema
 export const LIMITS = { objects: 4000, placed: 30000, depth: 6, vertices: 14_000_000, people: 4000, materials: 128 }
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "colours are #rrggbb")
-// Point lights: warm lamps that pool on surfaces nearby and fade out by `distance`, in metres. No shadows.
+// Point lights: warm lamps that pool on surfaces nearby and fade out by `distance`, in metres. No shadows. One that hangs
+// `ashore` goes by with the bank past a boat adrift.
 const lamps = z
-  .array(z.object({ at: vec3, color, intensity: num(0, 500), distance: num(0.5, 200), decay: num(0, 3).default(2) }).strict())
+  .array(z.object({ at: vec3, color, intensity: num(0, 500), distance: num(0.5, 200), decay: num(0, 3).default(2), ashore: z.literal(true).optional() }).strict())
   .max(8)
   .default([])
 // Angles are half-cones in degrees. Only soft falloff is allowed, even with a cookie.
@@ -311,6 +312,10 @@ export const objectEnvelope = z.looseObject({
   // The room this part roofs over, by its place in `rooms`: it fades with that room's roof (`cutaway` there). For what
   // starts below the roof, such as beams on braces. `false` holds a part back. What a layout places takes its layout's.
   cutawayRoom: z.union([z.number().int().min(0).max(3), z.literal(false)]).optional(),
+  // Which side of the water it is on, in a set with a `vessel`. Left out, a part placed (`at` or `from`) within the
+  // vessel's outline is aboard and any other ashore. `moored` is a rope that holds the boat, gone once it casts off, and
+  // `cut` what is left of one ashore, seen only then.
+  vessel: z.enum(["aboard", "ashore", "moored", "cut"]).optional(),
 })
 export type ObjectSpec = z.infer<typeof objectEnvelope>
 
@@ -651,6 +656,9 @@ export const setSpecSchema = z
       })
       .strict()
       .optional(),
+    // A boat that may cast off and drift in play (src/bank.ts): what it is called, its outline on the water in metres, and
+    // a unit step downstream and out from where it lies. The scene stays with the boat, and all that is ashore goes by.
+    vessel: z.object({ name: z.string().min(1).max(60), outline: z.array(vec2).min(3).max(64), down: vec2, out: vec2 }).strict().optional(),
     // Named spots. A `label` makes a mark a place players can refer to ("the gap in the barrier"): the floor plan
     // names it, and the engine may move characters to it. `obscured` says whoever stands at a labelled place is hard to
     // see at all, in thick growth or the like (the rules' Heavily Obscured): one may take the Hide action there.

@@ -38,6 +38,8 @@ export class Floor {
   private cells = new Map<number, Tri[]>()
   private wide: Tri[] = []
   private blocks = new Map<number, Tri[]>()
+  /** Another floor beside this one, as far from where it was built as `at` says: the bank past a boat adrift (bank.ts). */
+  beside?: { floor: Floor; at: { x: number; y: number } }
 
   constructor(meshes: readonly THREE.Mesh[], materials: Record<string, MaterialSpec>) {
     for (const mesh of meshes) {
@@ -136,7 +138,7 @@ export class Floor {
     return near
   }
 
-  sample(x: number, z: number, y: number, up = 0.26, down = 0.26) {
+  sample(x: number, z: number, y: number, up = 0.26, down = 0.26): { surface: Surface; y: number; normal: THREE.Vector3 } | null {
     let best: Tri | undefined
     let top = -Infinity
     const look = (list: readonly Tri[] | undefined) => {
@@ -155,6 +157,9 @@ export class Floor {
     }
     look(this.cells.get(key(Math.floor(x), Math.floor(z))))
     look(this.wideAt(x, z))
+    const past = this.beside
+    const other = past?.floor.sample(x - past.at.x, z - past.at.y, y, up, down)
+    if (other && other.y >= top) return other
     if (!best) return null
     const t: Tri = best
     const a = new THREE.Vector3(t.bx - t.ax, t.by - t.ay, t.bz - t.az)

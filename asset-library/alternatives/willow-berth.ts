@@ -87,17 +87,21 @@ const WILLOWS: Record<string, Record<string, unknown>> = {
 // Fittings the tug and its cabin came with, and the plain posts and lines. Their footprints stay and nothing else does.
 const PLAIN = new Set(["box", "sphere", "chain", "rope", "torus", "cylinder", "beam", "barrel", "sack", "crate"])
 const POSTS: [number, number, number, number, [number, number, number]][] = [
-  [3.05, 5.7, 2.3, 1.5, [4.7, 0.4, 5.46]], [2.25, 3.3, 1.8, 1.2, [3.2, 1.05, 2.6]], [1.9, -6.6, 1.6, 1.2, [4.6, 0.4, -9]], [8.45, -7.6, 2.7, 2, [5.9, 0.62, -8.75]], [8.45, -5, 2.2, 1.6, [7.9, 1, -4.6]],
+  [3.05, 5.7, 2.3, 1.5, [4.7, 0.4, 5.46]], [2.25, 3.3, 1.8, 1.2, [3.2, 1.05, 2.6]], [1.9, -6.6, 1.6, 1.2, [4.6, 0.4, -9]],
 ]
+// Two piles stood out in the river past the tug's far side, with a rope to the stern. A tug that casts off would go
+// through them, so they are left out, by where they stand.
+const IN_THE_WAY = 8.45
 
 export function dressBerth(set: LookSet) {
   const afloat = set.objects.some((o) => o.type === "riverboat")
   // What stands in for a part keeps that part's place and its random stream.
   const instead = (part: Part, type: string, more: Record<string, unknown> = {}) => {
-    const { at, yaw, id, materials, ...as } = part
-    return { type, ...(id ? { id } : {}), ...(at ? { at } : {}), ...(yaw === undefined ? {} : { yaw }), ...(materials ? { materials } : {}), as, ...more } as unknown as Part
+    const { at, yaw, id, materials, vessel, ...as } = part
+    return { type, ...(id ? { id } : {}), ...(vessel ? { vessel } : {}), ...(at ? { at } : {}), ...(yaw === undefined ? {} : { yaw }), ...(materials ? { materials } : {}), as, ...more } as unknown as Part
   }
   set.objects = (set.objects as Part[]).map((part) => {
+    if (part.type === "beam" && (part.from as number[])[0] === IN_THE_WAY) return { type: "berthHold" } as unknown as Part
     if (part.type === "riverboat") return instead(part, "berthTug")
     if (part.type === "pier") return instead(part, "berthPier", { length: part.length, width: part.width, depth: part.depth })
     if (part.type === "lantern") return instead(part, "berthLantern", { arm: 227 })
@@ -116,8 +120,13 @@ export function dressBerth(set: LookSet) {
     return { ...named, fine: true } as unknown as Part
   })
   const add = (part: Record<string, unknown>) => set.objects.push(part as unknown as Part)
-  POSTS.forEach(([x, z, top, at0, to], i) =>
-    add({ type: "berthPost", id: `berth-post-${i}`, at: [x, z], top, at0, ...(afloat ? { to: [to[0] - x, to[1], to[2] - z] } : { cut: i !== 1 && i !== 4 }) }))
+  // With the tug here a rope runs taut from each post, and once she has cast off the bow and stern ropes hang cut.
+  POSTS.forEach(([x, z, top, at0, to], i) => {
+    const cut = i !== 1
+    add({ type: "berthPost", id: `berth-post-${i}`, at: [x, z], top, at0, tied: afloat || cut })
+    if (afloat) add({ type: "berthMooring", id: `berth-rope-${i}`, vessel: "moored", at: [x, z], at0, to: [to[0] - x, to[1], to[2] - z] })
+    if (cut) add({ type: "berthMooring", id: `berth-cut-${i}`, ...(afloat ? { vessel: "cut" } : {}), at: [x, z], at0 })
+  })
   // Broad-leaved growth spilling down both banks to the water.
   const spill = { leaves: "berthIvy", leavesDark: "berthIvy" }
   for (const [id, area, count] of [["east", [15.7, 2, 18.4, 15], 90], ["east-far", [15.6, -26, 18, 2], 80], ["west", [-3.6, 1.4, -1, 8.4], 46], ["west-far", [-3, -26, -0.9, -8], 60]] as [string, number[], number][])
@@ -138,17 +147,26 @@ export function dressBerth(set: LookSet) {
     const [x, z] = [-3.2 - u * 7, 3 - v * 21]
     if (open(x, z)) add({ type: "berthBush", id: `berth-hill-${i}`, at: [x, rise(x, z) - 0.25, z], size: 1.3 + k * 1.2, fine: 2.6, ...(i % 3 ? { materials: spill } : {}) })
   }
-  // The bank's cut edge goes down to the water behind the same growth, set along the shore the ground is cut to.
-  const shore = (set.objects.find((o) => (o as Part).id === "ground") as unknown as { holes: [number, number][][] }).holes[0]
+  // Rushes along the reach she drifts down.
+  const down: [number, number, number, number][] = []
+  // The bank's cut edge goes down to the water behind the same growth, set along the shore the ground is cut to, whose
+  // points are x and minus z. A tug adrift passes a longer reach of it, and the growth is coarser there.
+  const shore = (set.objects.find((o) => (o as Part).id === "ground") as unknown as { holes: [number, number][][] }).holes[0].map(([x, y]) => [x, -y])
+  const reach = afloat ? 100 : 36
+  const NEAR = 36
   let run = 0
   shore.forEach(([x, z], i) => {
     const [x1, z1] = shore[(i + 1) % shore.length]
     const L = Math.hypot(x1 - x, z1 - z)
-    for (; run < L; run += 0.62) {
+    let step = 0.62
+    for (; run < L; run += step) {
       const [px, pz] = [x + ((x1 - x) * run) / L, z + ((z1 - z) * run) / L]
-      if (pz < -34 || pz > 36) continue
+      const far = pz > NEAR
+      step = far ? 1.3 : 0.62
+      if (pz < -34 || pz > reach) continue
       const k = Math.abs(Math.sin(px * 12.9 + pz * 78.2) * 43758.5) % 1
-      add({ type: "berthBush", id: `berth-brink-${Math.round(px * 100)},${Math.round(pz * 100)}`, at: [px + (k - 0.4) * 0.3, -0.98 + k * 0.16, pz], size: 0.9 + k * 0.4, fine: 1.8, materials: spill })
+      add({ type: "berthBush", id: `berth-brink-${Math.round(px * 100)},${Math.round(pz * 100)}`, at: [px + (k - 0.4) * 0.3, -0.98 + k * 0.16, pz], size: (0.9 + k * 0.4) * (far ? 1.7 : 1), fine: far ? 1 : 1.8, materials: spill })
+      if (far && pz < 88 && k < 0.18) down.push([Math.round((px + (px < 6 ? 0.8 : -0.8)) * 100) / 100, Math.round(pz * 100) / 100, 1.3, 20])
     }
     run -= L
   })
@@ -157,6 +175,7 @@ export function dressBerth(set: LookSet) {
     [0.4, 2.2, 0.6, 22], [-0.4, 0.8, 0.7, 26], [0.2, -3.6, 0.9, 40], [-0.2, -8.6, 1, 44], [1.5, 18, 1, 30], [0.4, -12.5, 1, 40],
     [16.6, 6, 1, 40], [16.4, 0, 1.1, 44], [16.8, 13, 1, 40], [16, -8, 1.2, 44], [16, -16, 1.2, 40],
   ] })
+  if (down.length) add({ type: "berthRushes", id: "berth-rushes-down", stands: down })
 }
 
 const WARM = "#ffb052"
@@ -202,7 +221,7 @@ const cabin = (door: { at: [number, number, number]; intensity: number }) => int
   fixtures: [{ kind: "overhead", at: [5.2, 2.3, -1.3], target: [5.2, 0, -1.25], color: "#ffd9a8", intensity: 52, distance: 7, angle: 80 }],
   lights: [{ at: [5.2, 2.05, -1.3], color: WARM, intensity: 5.5, distance: 5.5 }, { ...door, color: "#ffcf9a", distance: 5 }, { at: [5.2, 1.75, -3.1], color: "#ffe0bd", intensity: 7, distance: 3.4 },
     // Whoever watches the cabin from the thicket, in the blue of the mist.
-    { at: [-1.4, 2.4, -4.9], color: "#8fc4dc", intensity: 9, distance: 5 }],
+    { at: [-1.4, 2.4, -4.9], color: "#8fc4dc", intensity: 9, distance: 5, ashore: true }],
   bounce: 0.6,
 })
 // The cabin until December 27: paler, flatter planks, and a lamp that hung at the height of a face.
@@ -210,7 +229,7 @@ export const BERTH_BEFORE: Partial<Look> = {
   willowBerth: { ...MATERIALS, berthPanel: hewn("#a37e5c", { roughness: 0.66 }) },
   roomLights: [cabin({ at: [5.2, 1.9, 2.4], intensity: 7 })],
 }
-const lantern = { at: [2.44, 1.55, 4.86] as [number, number, number], color: WARM, intensity: 15, distance: 11 }
+const lantern = { at: [2.44, 1.55, 4.86] as [number, number, number], color: WARM, intensity: 15, distance: 11, ashore: true as const }
 
 export const BERTH_LOOKS: Record<string, Look> = {
   "realm-of-myr/mordava-river-pier": {

@@ -28,6 +28,7 @@ import { coatWeapon, resolveWeaponPoison } from "../sheet/poisons"
 import { resolveCrimeResponse } from "../sheet/crime"
 import { deriveSheet } from "../sheet/derive"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
+import { floorOf } from "../sheet/drift"
 import type { EncounterHazards } from "../sheet/hazards-state"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
@@ -523,6 +524,7 @@ export function createAdventure(ports: GmPorts) {
         mode: turn.mode,
         isFinalEncounter: turn.isFinalEncounter,
         sceneFacts: turn.sceneFacts,
+        drift: turn.drift,
       },
       sceneTurns: sceneTurnsOf(allTurns, turn, sameScene),
       character: { ...character, rollRequired: cast },
@@ -690,6 +692,7 @@ export function createAdventure(ports: GmPorts) {
           mode: turn.mode,
           isFinalEncounter: turn.isFinalEncounter,
           sceneFacts: turn.sceneFacts,
+          drift: turn.drift,
         },
         sceneTurns: sceneTurnsOf(allTurns, turn, sameScene),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
@@ -1189,7 +1192,7 @@ export function createAdventure(ports: GmPorts) {
     const summonerId = summon.master?.summonerId ?? summon.master?.id
     if (!summonerId) return { ok: false, reason: "This companion has no summoner to obey." }
     assertPlayerCharacterControl(userId, turn, summonerId)
-    const floor = await ports.content.floor?.(turn.encounterId)
+    const floor = await floorOf(ports.content, turn)
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId).catch(() => null)
     const rules = resolveDeathRules(plan?.playerDeath, adventure.difficulty)
     const lighting = await encounterLighting(adventure.settingId, adventure.planId, turn.encounterId)
@@ -1244,7 +1247,7 @@ export function createAdventure(ports: GmPorts) {
     const parsed = stepCommandSchema.parse(command)
     const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
     assertPlayerCharacterControl(userId, turn, characterId)
-    const floor = await ports.content.floor?.(turn.encounterId)
+    const floor = await floorOf(ports.content, turn)
     if (!floor) return { ok: false, reason: "There is no floor to walk here." }
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId).catch(() => null)
     const rules = resolveDeathRules(plan?.playerDeath, adventure.difficulty)

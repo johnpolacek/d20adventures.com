@@ -1,5 +1,6 @@
 import type { GmPorts } from "../ports"
 import { isHidden } from "../sheet/conditions"
+import { type Drift, floorOf } from "../sheet/drift"
 import { type ActiveHotspot, castHotspots, type ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
@@ -17,7 +18,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
   async function writeReply(args: {
     character: TurnCharacter
     playerInput: string
-    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; hotspots?: readonly ActiveHotspot[] }
+    turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; hotspots?: readonly ActiveHotspot[]; drift?: Drift }
     target?: ReplyTarget
     unheard?: string
   }): Promise<StoryBeat[]> {
@@ -39,7 +40,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
       .join("\n")
     // Where the hero stands, so a bare "waits" is not told in the wrong place: Thalbern, hidden in a thicket on the bank,
     // "waits where he stands in the cabin".
-    const floor = await Promise.resolve(ports.content.floor?.(args.turn.encounterId)).catch(() => undefined)
+    const floor = await floorOf(ports.content, args.turn).catch(() => undefined)
     const extras = floor && castHotspots(args.turn.hotspots, floor.cast, (id) => floor.places.some((p) => p.id === id))
     if (extras?.length) {
       scene.cast = [...scene.cast, ...extras.filter((h) => !scene.cast.some((c) => c.id === h.id)).map((h) => ({ id: h.id, name: h.label }))]

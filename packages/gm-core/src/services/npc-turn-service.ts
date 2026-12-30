@@ -3,6 +3,7 @@ import type { GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import { type DifficultyMode, difficultyTacticalNote, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
+import { floorOf } from "../sheet/drift"
 import {
   aiCompanionShouldAct,
   enterCombat,
@@ -380,7 +381,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // NPC turn processing
 
-    const rawFloor = await ports.content.floor?.(turn.encounterId)
+    const rawFloor = await floorOf(ports.content, turn)
     const advForFloor =
       rawFloor && ports.store?.getAdventure
         ? await ports.store.getAdventure({ adventureId: turn.adventureId }).catch(() => null)
@@ -691,7 +692,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
-        ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: context.rules?.playerDeath } })
+        ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await floorOf(ports.content, turn), rules: { playerDeath: context.rules?.playerDeath } })
         : { characters: ended, beats: [] }
       const beats = [...freshBeats, ...legendary.beats].map((b) => ({ ...b, by: { ...b.by, for: heroId, ...(focusId ? { focus: focusId } : {}) } }))
       const fights = hadCombatBeat(freshBeats) || harmedOther(characters, legendary.characters, npc.id)
@@ -1168,7 +1169,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)
       const legendary = ended.some((character) => legendaryActionsOf(character))
-        ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await ports.content.floor?.(turn.encounterId), rules: { playerDeath: rules?.playerDeath } })
+        ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await floorOf(ports.content, turn), rules: { playerDeath: rules?.playerDeath } })
         : { characters: ended, beats: [] }
       const turnPatch = buildNpcTurnUpdatePatch({
         turn,

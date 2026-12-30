@@ -4,6 +4,7 @@ import { checkBonus } from "../sheet/check"
 import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
 import { resolveDeathRules } from "../sheet/difficulty"
+import { floorOf } from "../sheet/drift"
 import { legendaryActionsAfter, legendaryActionsOf } from "../sheet/legendary-actions"
 import type { EncounterFloor } from "../sheet/placement"
 import { ordered } from "../sheet/reactions"
@@ -80,7 +81,7 @@ export function createLegendaryActionService(ports: GmPorts) {
     // The adventure's rules: with `playerDeath: false` a hero the blow would kill is left Stable instead.
     const adventure = await ports.store.getAdventure({ adventureId: turn.adventureId })
     const plan = adventure ? await ports.content.loadPlan(adventure.settingId, adventure.planId) : undefined
-    const acted = legendaryAfterTurn({ characters, endedId: heroId, floor: await ports.content.floor?.(turn.encounterId), rules: resolveDeathRules(plan?.playerDeath, adventure?.difficulty) })
+    const acted = legendaryAfterTurn({ characters, endedId: heroId, floor: await floorOf(ports.content, turn), rules: resolveDeathRules(plan?.playerDeath, adventure?.difficulty) })
     if (!acted.beats.length) return
     await ports.store.mergeTurn({ turnId, appendStory: acted.beats, patchCharacters: diffCharacters(characters, acted.characters), updatedAt: Date.now() })
   }

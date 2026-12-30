@@ -17,7 +17,7 @@ import type { PCTemplate } from "@d20/gm-core/types/character"
 import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { scenePlaces } from "./scenes-node"
-import { encounterFloor } from "./floor"
+import { encounterFloor, floorAt } from "./floor"
 import { stoodAt, watchSpots } from "./spot-watch"
 import type { Packs } from "./game"
 import { heroAdventure } from "./heroes"
@@ -275,7 +275,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
     const allTurns = await store.getTurns({ adventureId: adventure._id })
     const sceneTurns = sceneTurnsOf(allTurns, turn)
     const sceneStory = sceneTurns.flatMap((t) => t.story)
-    const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+    const floor = await floorAt(turn).catch(() => undefined)
     const visible = visibleForStanding(turn.characters, acting.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: adventure.knowledge })
     const standing = [floor ? standingWords(visible, floor) : undefined, encounter?.lighting ? lightingWords(encounter.lighting, visible) : undefined].filter(Boolean).join("\n") || undefined
     const sceneState = sceneStateNote({ sceneTurns, characters: turn.characters, sceneFacts: turn.sceneFacts }) || undefined
@@ -421,7 +421,7 @@ export async function runQuestion(
   const pack = packs?.[game.planId]
   const enc = pack?.artifacts.encounters[turn.encounterId]
   const manifest = pack?.artifacts.manifest
-  const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+  const floor = await floorAt(turn).catch(() => undefined)
   return askGM(llm, game, turn, job.characterId, JSON.parse(job.text), job.userId, previous, {
     floor,
     encounter: enc,

@@ -48,6 +48,8 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
   // Only send player-visible traversal links (never leak secret/hidden passages into client floor views).
   const ways = playersWays(floor, plan.rules)
   const links = ways.links.map((l) => ({ ...l, from: roundPoint(l.from), to: roundPoint(l.to) }))
+  // A boat that may cast off, so the page can put the bank where the turn has it (`adrift`).
+  const vessel = floor.vessel && { ...floor.vessel, outline: floor.vessel.outline.map(roundPoint), water: floor.vessel.water.map((ring) => ring.map(roundPoint)) }
   const lighting = lightings.find((light) => light === plan.lighting)
   return {
     encounterId,
@@ -63,5 +65,6 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
     ...(links.length ? { links } : {}),
     ...(ways.rules.length ? { rules: ways.rules } : {}),
     ...(lighting ? { lighting } : {}),
+    ...(vessel ? { vessel } : {}),
   }
 }

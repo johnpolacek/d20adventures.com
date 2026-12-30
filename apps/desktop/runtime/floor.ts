@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import { type Drift, floorOf } from "@d20/gm-core/sheet/drift"
 import { floorFromMetres } from "@d20/gm-core/sheet/placement"
 import { joinPlan, parseEncounterPlan, parseSetPlan } from "@d20/stage/spec/plan"
 import { stageRoots } from "./scenes-node"
@@ -15,6 +16,9 @@ function findSetPlan(plansDirs: readonly string[], setId: string) {
   }
   return undefined
 }
+
+/** The floor a turn is played on: its encounter's, with a boat that cast off as far away as it is by then. */
+export const floorAt = (turn: { encounterId: string; drift?: Drift }) => floorOf({ floor: encounterFloor }, turn)
 
 // An encounter's floor in the engine's feet, from the plan generated from its 3D set, as the adventure's package
 // carries it (stage/plans), a creator's first. Undefined when no package has a plan for it.

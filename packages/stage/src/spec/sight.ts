@@ -260,6 +260,24 @@ export function buildSight(buckets: Iterable<[THREE.Material, FlatBucket]>, mate
   return { x0, z0, w, d, bits }
 }
 
+// Fills `out` with what `own` holds and `other` over it, moved by `dx`, `dz` to the nearest cell. `laid` is what the last
+// call for the same three gave back, and nothing is done while it would lay them the same.
+export function layOver(out: Sight, own: Sight, other: Sight, dx: number, dz: number, laid = ""): string {
+  const i0 = Math.round((own.x0 - dx - other.x0) / CELL)
+  const j0 = Math.round((own.z0 - dz - other.z0) / CELL)
+  const key = `${i0},${j0}`
+  if (key === laid) return laid
+  out.bits.set(own.bits)
+  const from = Math.max(0, -i0)
+  const to = Math.min(own.w, other.w - i0)
+  for (let j = Math.max(0, -j0); j < Math.min(own.d, other.d - j0); j++) {
+    const row = j * own.w
+    const theirs = (j + j0) * other.w + i0
+    for (let i = from; i < to; i++) out.bits[row + i] |= other.bits[theirs + i]
+  }
+  return key
+}
+
 // Whether something solid is at a point.
 export function solidAt(s: Sight, x: number, y: number, z: number) {
   if (y < FLOOR) return false

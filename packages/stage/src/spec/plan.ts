@@ -213,6 +213,12 @@ export const planDropSchema = z
   .strict()
 export type PlanDrop = z.infer<typeof planDropSchema>
 
+// A boat that may cast off: what it is called, its outline on the water, the water as it lies without it, and a unit step
+// downstream and out from its berth. The engine moves everything outside the outline once it is adrift (gm-core
+// `sheet/drift.ts`), and the stage does too (src/bank.ts).
+export const vesselSchema = z.object({ name: z.string(), outline: z.array(pointSchema).min(3), water: waterSchema, down: pointSchema, out: pointSchema }).strict()
+export type Vessel = z.infer<typeof vesselSchema>
+
 // A set: what is solid, its doorways as a point just inside and one just outside, its labelled marks, its water
 // when it has any to swim in, its static ground hazards (fire, ice, rubble), elevated levels, vertical connectors,
 // traversable links (windows, railings, ropes, crawlspaces, gaps, doors), and drop-offs.
@@ -232,6 +238,7 @@ export const setPlanSchema = z
     connectors: z.array(levelConnectorSchema).optional(),
     links: z.array(traversalLinkSchema).optional(),
     drops: z.array(planDropSchema).optional(),
+    vessel: vesselSchema.optional(),
   })
   .strict()
 export type SetPlan = z.infer<typeof setPlanSchema>
@@ -278,6 +285,7 @@ export const floorPlanSchema = encounterPlanSchema
     connectors: z.array(levelConnectorSchema).optional(),
     links: z.array(traversalLinkSchema).optional(),
     drops: z.array(planDropSchema).optional(),
+    vessel: vesselSchema.optional(),
   })
   .strict()
 export type FloorPlan = z.infer<typeof floorPlanSchema>
@@ -303,5 +311,6 @@ export function joinPlan(encounter: EncounterPlan, set: SetPlan): FloorPlan {
     ...(set.connectors?.length ? { connectors: set.connectors } : {}),
     ...(set.links?.length ? { links: set.links } : {}),
     ...(set.drops?.length ? { drops: set.drops } : {}),
+    ...(set.vessel ? { vessel: set.vessel } : {}),
   })
 }

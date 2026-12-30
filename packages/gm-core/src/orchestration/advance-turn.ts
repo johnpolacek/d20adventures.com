@@ -19,6 +19,7 @@ import { afterFight } from "../sheet/ammunition"
 import { atRoundStart, isStable, stable } from "../sheet/death"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
+import { adrift, berthed, carried, carriedThings, driftOn } from "../sheet/drift"
 import { focusOn } from "../sheet/focus"
 import { awardHazardLoot, type HazardCharacter, hazardsWords, passiveScan } from "../sheet/hazards"
 import { settleFuse } from "../story/room-changes"
@@ -157,7 +158,9 @@ export function createAdvanceTurn(ports: GmPorts) {
 
     // Where everyone stands, for the narration prompt, in the engine's own words and the same on every host. None
     // when the encounter has no floor.
-    const floorNow = await ports.content.floor?.(turn.encounterId)
+    // A boat that has cast off lies as far from its berth as this turn has it.
+    const berth = await ports.content.floor?.(turn.encounterId)
+    const floorNow = berth && adrift(berth, turn.drift)
     const spatialContext = await ports.content.spatialContext(
       settingId,
       adventurePlanId,
@@ -216,7 +219,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
         }
       }
-      const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, openings })
+      const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
       const quietly = waitsOnAnswer(turn.story) && !packet.graph.rescue
       const quiet = quietly ? (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }), schema: quietProgressionSchema })).object : undefined
       const quietPatch =
@@ -380,6 +383,16 @@ export function createAdvanceTurn(ports: GmPorts) {
           nextWorldState = applyWorldEffects(nextWorldState, nextEncounter.onEnter)
         }
       }
+      // A boat whose flag is set goes on down the river as the round ends, and the bank with whoever stands on it falls
+      // behind (../sheet/drift). The next encounter finds everyone where the set draws them.
+      const cast = currentEncounter?.drift
+      const drift = isTransition || !berth?.vessel ? undefined : cast && evaluateCondition(nextWorldState, { flag: cast.flag }) ? driftOn(cast, berth.vessel, turn.drift) : turn.drift
+      const floorNext = berth && adrift(berth, drift)
+      const step = { x: (drift?.x ?? 0) - (turn.drift?.x ?? 0), y: (drift?.y ?? 0) - (turn.drift?.y ?? 0) }
+      const drifts = !isTransition && !!floorNow && !!floorNext && !!(step.x || step.y)
+      const lying = drifts
+        ? carriedThings({ hazards: adventure.hazards, worldObjects: adventure.worldObjects }, berth?.vessel, turn.encounterId, step)
+        : { hazards: adventure.hazards, worldObjects: adventure.worldObjects }
       const nextVariants = isTransition ? activeVariants(nextWorldState, nextEncounter.variants) : undefined
       // A new encounter puts everyone where its floor stages them. Within one, each stays where they stand.
       const floor = isTransition ? await ports.content.floor?.(nextEncounter.id) : undefined
@@ -393,7 +406,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const yields = new Set("yields" in llmResult ? (llmResult.yields ?? []) : [])
       const marked = (characters: TurnCharacter[]): TurnCharacter[] =>
         yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
-      const nextCharacters = isTransition
+      const cameOff = isTransition
         ? buildLocalWikiTurnCharacters({
             artifacts,
             encounter: nextEncounter,
@@ -415,6 +428,7 @@ export function createAdvanceTurn(ports: GmPorts) {
             .filter((character) => !isDead(character) && !character.fled)
             // Initiative was rolled as the encounter began. Every round keeps that order.
             .sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
+      const nextCharacters = drifts ? carried(cameOff, floorNow, floorNext, step) : cameOff
       if (fork?.payer && isTransition && nextEncounter.id === fork.next) {
         const payer = nextCharacters.find(c => c.id === fork.payer)
         if (payer?.sheet) payer.sheet = { ...payer.sheet, copper: (payer.sheet.copper ?? 0) - fork.price }
@@ -424,13 +438,14 @@ export function createAdvanceTurn(ports: GmPorts) {
       const rescuing = isTransition && (artifacts.manifest.rescue?.encounterId === nextEncounter.id || !!nextEncounter.revive)
       // Where the next encounter is on the same set, the scene goes on: those it stages where the last one did stay
       // where they stood.
-      const stayed = floor && floorNow && sameSet ? stayedFrom(turn.characters as TurnCharacter[], floorNow) : undefined
+      const stood = floorNow ? berthed(turn.characters as TurnCharacter[], floorNow, floor) : (turn.characters as TurnCharacter[])
+      const stayed = floor && berth && sameSet ? stayedFrom(stood, berth) : undefined
       const toldAway = forkMismatched ? undefined : (proposed as { moves?: ToldMove[] }).moves
       // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
-      const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNow, by: { step: "round" } })
+      const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
       const placed = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : (moved?.characters ?? nextCharacters)
       // Where the end of the round said each one is found as the scene goes on in the same place.
-      const arriving = floor && stayed ? applyOpening({ moves: toldAway, arriving: placed, before: turn.characters as TurnCharacter[], floor }) : placed
+      const arriving = floor && stayed ? applyOpening({ moves: toldAway, arriving: placed, before: stood, floor }) : placed
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
       const livingHeroesAfter = arriving.filter((character) => character.type === "pc" && !isDead(character))
       const recoveredBeats: StoryBeat[] = []
@@ -504,7 +519,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const beforeRound = isTransition && rest ? restedCharacters.filter((character) => !character.fled) : restedCharacters
       // Within the encounter, as the round ends, lasting spells and ground hazards do what they do at a turn's end or start
       // (Acid Arrow's burn, Spirit Guardians, fire/acid surfaces, timed surface decay), told after the round's story.
-      const settledHazards = settleFuse(turn.encounterId, adventure.hazards, nextSceneFacts)
+      const settledHazards = settleFuse(turn.encounterId, lying.hazards, nextSceneFacts)
       const turned = isTransition
         ? undefined
         : roundTurns({
@@ -646,7 +661,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         }
       }
       nextWorldState = syncRecruitedCompanionVitals(nextWorldState, characters)
-      const worldObjTick = adventure.worldObjects ? advanceWorldObjectsTime(adventure.worldObjects, deltaSeconds, nextClock.seconds) : undefined
+      const worldObjTick = lying.worldObjects ? advanceWorldObjectsTime(lying.worldObjects, deltaSeconds, nextClock.seconds) : undefined
       const nextWorldObjects = worldObjTick?.state
       const lootBeats = (step: "round" | "intro", { given, left }: { given: LootGiven[]; left: string[] }): StoryBeat[] => [
         ...given.map(({ character, name, text }): StoryBeat => ({ kind: "feature", by: { step, character }, character, name, text })),
@@ -721,6 +736,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
         ...(nextFocus ? { focus: nextFocus } : {}),
         ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
+        ...(drift ? { drift } : {}),
         adventurePatch,
         transition: adventurePatch.transition,
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
@@ -767,6 +783,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           ...(nextHotspots.length ? { hotspots: nextHotspots } : {}),
           focus: nextFocus,
           ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
+          drift,
           isFinalEncounter,
         },
       }

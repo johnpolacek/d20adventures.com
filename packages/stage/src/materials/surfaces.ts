@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { canvasTexture } from "../kit/geometry"
 import type { Rand } from "../kit/rng"
-import { CAVITY_FRAGMENT, ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
+import { BAKED, CAVITY_FRAGMENT, ensureCobbleTexture, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
 import { DEPTH_FADE_GLSL, sharedVfxDepthUniforms } from "../spell-vfx"
 import { wetKey, wetSurface, type WetSurface } from "./wetness"
 import { STAGE_COBBLE_PERIOD } from "./noise"
@@ -71,9 +71,10 @@ export function masonry(ctx: MaterialContext, name: string, o: MasonryOptions = 
   return stageMaterial(m, ctx.shared, `masonry${ground ? (roads ? "g" : "gs") : ""}${cobbles ? "c" : ""}${render ? "r" : ""}` + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
     if (cobbles) s.uniforms.tCobble = ctx.shared.cobbleMap
+    s.uniforms.uBank = ctx.shared.bank
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;")
-      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvMUV = uv; vMWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vMNormalW = normalize(mat3(modelMatrix) * objectNormal);")
+      .replace("#include <common>", `#include <common>\nvarying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;${BAKED}`)
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvMUV = uv; vMWorld = baked((modelMatrix * vec4(transformed, 1.0)).xyz); vMNormalW = normalize(mat3(modelMatrix) * objectNormal);")
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
@@ -335,9 +336,10 @@ export function wood(ctx: MaterialContext, name: string, o: WoodOptions = {}) {
   if (o.map) m.defines = { ...m.defines, WMAP: "" }
   return stageMaterial(m, ctx.shared, (o.map ? "woodmap" : "wood") + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
+    s.uniforms.uBank = ctx.shared.bank
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 grain; varying vec4 vGr; varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;")
-      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvGr = grain; vMUV = uv; vMWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vMNormalW = normalize(mat3(modelMatrix) * objectNormal);")
+      .replace("#include <common>", `#include <common>\nattribute vec4 grain; varying vec4 vGr; varying vec2 vMUV; varying vec3 vMWorld; varying vec3 vMNormalW;${BAKED}`)
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvGr = grain; vMUV = uv; vMWorld = baked((modelMatrix * vec4(transformed, 1.0)).xyz); vMNormalW = normalize(mat3(modelMatrix) * objectNormal);")
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",

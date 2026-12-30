@@ -5,6 +5,7 @@ import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
 import { isHidden } from "../sheet/conditions"
 import { type DifficultyMode, resolveDeathRules } from "../sheet/difficulty"
+import { type Drift, floorOf } from "../sheet/drift"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
@@ -320,11 +321,12 @@ export function createAiPcTurnService(ports: GmPorts) {
   const companionStanding = async (
     characters: TurnCharacter[],
     character: TurnCharacter,
-    encounterId: string,
+    turn: { encounterId: string; drift?: Drift },
     lighting?: Lighting,
     extra?: { encounter?: EncounterHazards; hazards?: HazardRuntimeState; worldObjects?: import("../sheet/world-objects").WorldObjectsState; worldState?: import("../story/world-state").WorldState; combat?: boolean; spotted?: ReadonlySet<string> }
   ) => {
-    const rawFloor = await Promise.resolve(ports.content.floor?.(encounterId)).catch(() => undefined)
+    const { encounterId } = turn
+    const rawFloor = await floorOf(ports.content, turn).catch(() => undefined)
     const visible = characters.filter((other) => other.id === character.id || other.type === "npc" || extra?.spotted?.has(other.id))
     const floor = rawFloor
       ? effectiveFloor(rawFloor, {
@@ -490,7 +492,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         knowledge: adventure.knowledge,
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
-        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn.encounterId, lighting, {
+        standing: await companionStanding(turn.characters as TurnCharacter[], character, turn, lighting, {
           encounter,
           hazards: currentHazards,
           worldObjects: liveAdv?.worldObjects,

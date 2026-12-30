@@ -86,7 +86,7 @@ export function loadPack(plan: string): Pack {
 // see a weapon drawn or a roll failed a round earlier, and missed most of the faults that undo one.
 // `scene` is the authored scene frozen when the round was kept, so a later edit to the content does not change what the
 // round is held to. Without it the judge reads the content as it stands now.
-export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"]; before?: StoryBeat[]; scene?: string }
+export type Round = { order: number; encounterId: string; sceneRound?: number; story: StoryBeat[]; characters: TurnRecord["characters"]; before?: StoryBeat[]; scene?: string; drift?: TurnRecord["drift"] }
 
 // A turn opens with the end of the round before it, told on the old scene. A round is its turn's own beats and the
 // end-of-round beats that open the next turn.
@@ -107,6 +107,7 @@ export function roundsOf(save: Save): Round[] {
       sceneRound,
       story: [...(t.story ?? []).slice(lead(t)), ...(next ? next.story!.slice(0, lead(next)) : [])] as StoryBeat[],
       characters: [...t.characters, ...(next?.characters ?? []).filter((c) => !t.characters.some((o) => o.id === c.id))],
+      ...(t.drift ? { drift: t.drift } : {}),
     }
   })
   return rounds.map((r, i) => (i > 0 && (r.sceneRound ?? 1) > 1 ? { ...r, before: rounds[i - 1].story } : r))

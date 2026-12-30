@@ -15,6 +15,7 @@ import type { CrimeRuntimeState } from "./story/crime-state"
 import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
+import type { Drift } from "./sheet/drift"
 import type { SceneFact } from "./story/scene-state"
 import type { SplitPartyState } from "./story/split-party"
 import type { WorldState } from "./story/world-state"
@@ -79,6 +80,8 @@ export type TurnRecord = {
   // Encounter-scoped publicly settled acts, postures, cues and escalations (./story/scene-state).
   roomChanges?: string[]
   sceneFacts?: SceneFact[]
+  // How far the bank has gone by since the encounter's boat cast off (./sheet/drift).
+  drift?: Drift
   updatedAt?: number
 }
 
@@ -136,6 +139,8 @@ export type NewTurn = {
   focus?: Focus
   // Encounter-scoped publicly settled scene facts carried into this turn (./story/scene-state).
   sceneFacts?: SceneFact[]
+  // How far the bank has gone by since the encounter's boat cast off (./sheet/drift).
+  drift?: Drift
 }
 
 export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {

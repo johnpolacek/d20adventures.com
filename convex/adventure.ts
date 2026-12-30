@@ -32,6 +32,7 @@ import {
   knowledgeValidator,
   merchantsStateValidator,
   partyPackValidator,
+  driftValidator,
   sceneFactsValidator,
   splitPartyValidator,
   storyValidator,
@@ -527,6 +528,8 @@ export const commitWikiTurnAdvance = serverMutation({
     focus: v.optional(focusValidator),
     // Encounter-scoped publicly settled scene facts opening the new turn.
     sceneFacts: v.optional(sceneFactsValidator),
+    // How far the bank has gone by since the encounter's boat cast off.
+    drift: v.optional(driftValidator),
     // What characters learned in the round, merged into the adventure's.
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
@@ -595,6 +598,7 @@ export const commitWikiTurnAdvance = serverMutation({
       ...(args.focus ? { focus: args.focus } : {}),
       ...roomChanges(args.nextEncounterId, args.hazards ?? adventure.hazards, args.expectedCurrentEncounterId),
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
+      ...(args.drift ? { drift: args.drift } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,
       transition: args.transition,

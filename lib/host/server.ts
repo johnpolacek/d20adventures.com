@@ -11,6 +11,7 @@ import { ART_KINDS, type ArtKind, hasAllArtKinds, isArtKind, missingArtKinds } f
 import { buildMidGameJoinCharacter } from "@d20/gm-core/host/mid-game-join"
 import { hostedStandingOrders } from "@d20/gm-core/host/orders"
 import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
+import { floorOf } from "@d20/gm-core/sheet/drift"
 import { inCombat, type ModeCharacter, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { applyOfferedRestSpells, spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
@@ -1283,7 +1284,7 @@ export async function prepareMidGameTurnCharacter(
   const turn = await convex.query(api.adventure.getTurnById, { turnId: adventure.currentTurnId }).catch(() => null)
   if (!turn) return undefined
   const [floor, runtime] = await Promise.all([
-    encounterFloor(turn.encounterId).catch(() => undefined),
+    floorOf({ floor: encounterFloor }, turn).catch(() => undefined),
     loadWikiAdventureRuntime(adventure.settingId, adventure.planId).catch(() => null),
   ])
   const encounterLevel = runtime?.artifacts.manifest.level ?? 1

@@ -9,6 +9,7 @@
 import { attacksOf } from "./attack"
 import type { InScene } from "./attack-roll"
 import { conditionsOf, isHidden } from "./conditions"
+import type { Drift, Vessel } from "./drift"
 import { examineOf, type ExamineOdds } from "./examine"
 import { type FloorCreature, type FloorMover, movementPreview } from "./floor-move"
 import { moveBudget, takeMove } from "./moves"
@@ -39,7 +40,7 @@ export type Aware = InScene & {
  * The floor as the players' side holds it. With `places`, as an encounter's own floor has them, and with the light there
  * and the encounter's authored `rules` on its ways across, less what is secret.
  */
-export type AwareFloor = Floor & { places?: readonly Place[]; lighting?: Lighting; rules?: readonly EncounterTraversalRule[] }
+export type AwareFloor = Floor & { places?: readonly Place[]; lighting?: Lighting; rules?: readonly EncounterTraversalRule[]; vessel?: Vessel; drift?: Drift }
 
 export type TurnFacts = {
   heroId: string

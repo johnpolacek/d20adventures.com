@@ -16,6 +16,7 @@ import { HandPropCoordinator } from "./hand-props"
 import { HeldFlames } from "./held-flames"
 import { pickInspectShot } from "./inspect-view"
 import { type BodyAct, type EffectEnd, type EffectEvent, type EffectKind, effectColor, Effects, type Element, type PropKind, propMesh, type Shot, type SoundCue, stereoPan } from "./effects"
+import { Bank, GLIDE, glideAt } from "./bank"
 import { GroundDrape } from "./ground-drape"
 import { buildGroundMarks, disposeGroundMarks, type GroundMark, type GroundPoint, updateGroundMarks } from "./ground-marks"
 import type { CrowdLibrary, CrowdLibraryMeta } from "./figures/cards"
@@ -511,6 +512,11 @@ export class Stage {
   private wet = -1
   private sinceWet = 0
   private extras: THREE.Object3D[] = []
+  // All that is ashore, where the set has a boat that can cast off.
+  private bank: Bank | null = null
+  // The bank on its way past the boat, and whoever is ashore and goes with it.
+  private gliding: { from: { x: number; z: number }; to: { x: number; z: number }; t: number; ride: Set<string>; done: () => void } | null = null
+  private sinceShade = 0
   private readonly air: Layer[] = []
   private readonly oldSparks: THREE.Mesh[] = []
   private readonly boats: ReturnType<typeof buoyancy>[] = []
@@ -830,9 +836,9 @@ export class Stage {
     // A staged tug is a playable floor (including Battle on the Boat).
     // Only an empty tug or a decorative skiff can move independently.
     const float = this.motion && !set.painted ? (staging?.cast.length ? "skiffs" : "all") : undefined
-    const built = buildSetGeometry(set, this.materials, { partition, float, roofs: !set.painted && !o.vr })
+    const built = buildSetGeometry(set, this.materials, { partition, float, roofs: !set.painted && !o.vr, bank: !set.painted })
     if (!set.painted) this.shared.fireBounce = bakeFireRadiance(built.anchors, set.life.embers?.sources, lampPools(set))
-    const edges = set.ground && !set.painted ? groundEdges(built.batch.entries(), set.materials, set.ground, this.tier === "mobile" ? 1024 : 2048) : null
+    const edges = set.ground && !set.painted ? groundEdges(built.bank ? [...built.batch.entries(), ...built.bank.batch.entries()] : built.batch.entries(), set.materials, set.ground, this.tier === "mobile" ? 1024 : 2048) : null
     if (set.ground && edges) {
       this.shared.ground = groundUniforms(set.ground, edges)
       for (const name of edges.feet) this.materials.get(name)!.userData.ground = "foot"
@@ -869,8 +875,14 @@ export class Stage {
       }
     }
     this.floor = new Floor(this.statics, set.materials)
+    if (built.bank) {
+      this.bank = new Bank(built.bank, built.sight, this.floor, set.materials, this.shared.bank)
+      this.world.add(this.bank.group)
+      this.statics.push(...this.bank.meshes)
+      this.sight = this.bank.sight
+    }
     this.litter = edges && scatterGround(set, edges, this.statics, this.floor, this.footprints, this.shared, rand.fork("ground"))
-    if (this.litter) this.world.add(this.litter.group)
+    if (this.litter) this.shore.add(this.litter.group)
     const water = this.statics.filter((m) => (m.material as THREE.Material).userData.mirror)
     if (water.length) {
       const level = Math.max(
@@ -886,8 +898,8 @@ export class Stage {
       this.mirror = new PlanarMirror(renderer, this.scene, this.shared, water, level, skip)
     }
     for (const e of built.extras) this.world.add(e)
-    this.extras = built.extras
-    if (set.land) this.disposables.push(land(this.world, this.shared, rand.fork("land"), set.land))
+    this.extras = [...built.extras, ...(built.bank?.extras ?? [])]
+    if (set.land) this.disposables.push(land(this.shore, this.shared, rand.fork("land"), set.land))
     this.plate = [...this.world.children]
     const backdrops = set.backdrops.map((b, i) => backdrop(this.world, (this.scene.fog as THREE.FogExp2).color, renderer.capabilities.getMaxAnisotropy(), b, i, this.lifecycle.signal))
     this.disposables.push(...backdrops)
@@ -1418,14 +1430,40 @@ export class Stage {
         } catch {
           // An unknown subject keeps the authored framing.
         }
+    if (this.bank?.adrift) for (const [k, s] of Object.entries(out)) if (this.stillView(k)) out[k] = this.afloat(s, this.viewsBank(k))
     this.shotsFor = { key, shots: out }
     return out
+  }
+  // A named view of a place, as its author framed it. One that frames someone finds them wherever they are.
+  private stillView(name: string) {
+    const own = this.staging?.shots[name]
+    return own ? ("position" in own ? own : undefined) : this.set.shots[name]
+  }
+  // Whether a named view looks at something ashore, so it is taken from beside it wherever the bank has got to.
+  private viewsBank(name: string) {
+    const view = this.stillView(name)
+    return !!view && this.wasAshore(view.target[0], view.target[2])
+  }
+  // A still view once the boat is adrift. One of the bank goes with the bank. One of the boat keeps by the boat, drawn in
+  // toward it when what the bank has brought there stands in the lens.
+  private afloat(s: ResolvedShot, ashore: boolean): ResolvedShot {
+    if (!this.bank?.adrift) return s
+    const { x, y } = this.bank.at
+    if (ashore) return { ...s, position: [s.position[0] + x, s.position[1], s.position[2] + y], target: [s.target[0] + x, s.target[1], s.target[2] + y] }
+    if (!this.wasAshore(s.position[0], s.position[2])) return s
+    const [from, to] = [V(...s.position), V(...s.target)]
+    for (let share = 0; share < 0.75; share += 0.05) {
+      const at = from.clone().lerp(to, share)
+      if (this.lensFree(at)) return { ...s, position: [at.x, at.y, at.z] }
+    }
+    return s
   }
   // A named shot, or an inline one (absolute, group or subject). Eased over 2.2 s unless instant or motion is off.
   // The camera follows whoever of its subjects walks, and anyone in `follow`.
   // `ease` shapes the glide, `move` keeps the camera moving once it arrives, and `impact` jolts it, now or as the next
   // blow lands on someone (see director.ts). A shot without a move lets the last one's tilt ease away. `light` gives
-  // someone the limelight a moment into the shot, and any shot lets the last one's light go.
+  // someone the limelight a moment into the shot, and any shot lets the last one's light go. An `ashore` shot is taken
+  // from the bank, and goes with it past a boat adrift.
   shot(
     which: string | StagingShot,
     {
@@ -1439,7 +1477,8 @@ export class Stage {
       take,
       planted = false,
       portrait = false,
-    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; light?: Limelight; take?: string; planted?: boolean; portrait?: boolean } = {}
+      ashore = false,
+    }: { instant?: boolean; duration?: number; follow?: string[]; ease?: Ease; move?: CameraMove; impact?: Impact; light?: Limelight; take?: string; planted?: boolean; portrait?: boolean; ashore?: boolean } = {}
   ) {
     let s: ResolvedShot | undefined
     const authored = typeof which === "string" ? this.staging?.shots[which] : which
@@ -1454,11 +1493,15 @@ export class Stage {
       s = undefined
     }
     if (!s) return false
+    if (typeof which === "string") {
+      ashore ||= this.viewsBank(which)
+      if (authored && "position" in authored) s = this.afloat(s, ashore)
+    }
     this.shotCount++
     this.rescue?.restore()
     this.rescue = undefined
     this.models.subjects = on
-    this.cam.asked = { which, follow, duration, ease, move, take, planted }
+    this.cam.asked = { which, follow, duration, ease, move, take, planted, ashore }
     this.lensTakenAt = this.castPlaces()
     this.cam.take = take ?? null
     this.cam.portrait = portrait
@@ -1554,8 +1597,8 @@ export class Stage {
     const behind = !inside && !this.moves.size && this.lensTakenAt !== this.castPlaces() && this.behindBody(p)
     if (!inside && !behind) return
     this.lensRetook = now
-    const { which, follow, duration, ease, move, take, planted } = this.cam.asked
-    this.shot(which, { follow, duration, ease, move, take, planted, portrait: this.cam.portrait })
+    const { which, follow, duration, ease, move, take, planted, ashore } = this.cam.asked
+    this.shot(which, { follow, duration, ease, move, take, planted, ashore, portrait: this.cam.portrait })
   }
   private castPlaces() {
     return this.cast.map((m) => `${m.x.toFixed(1)},${m.z.toFixed(1)},${m.ry.toFixed(1)},${this.isOnStage(m.id)},${!!m.body},${(m.back ?? 0).toFixed(0)}`).join(";")
@@ -2243,7 +2286,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const c = this.cast.find((m) => m.id === ref)
     if (c) return { x: c.x, z: c.z }
     const m = this.set.marks[ref]
-    if (m) return { x: m.at[0], z: m.at[1] }
+    if (m) return this.wasAshore(m.at[0], m.at[1]) ? { x: m.at[0] + this.shared.bank.value.x, z: m.at[1] + this.shared.bank.value.y } : { x: m.at[0], z: m.at[1] }
     throw new Error(`unknown cast member or mark "${ref}"`)
   }
   private member(id: string) {
@@ -2256,6 +2299,100 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     else if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
     c.x = x
     c.z = z
+  }
+
+  // ── A boat adrift (bank.ts) ──
+  /** What is ashore: scenery added to the set goes in here, so it goes by with the bank. The scene itself where there is no boat. */
+  get shore(): THREE.Object3D {
+    return this.bank?.group ?? this.scene
+  }
+  // Whether a point of the set as it was built is ashore.
+  private wasAshore(x: number, z: number) {
+    const hull = this.set.vessel?.outline
+    if (!hull || !this.bank) return false
+    let inside = false
+    for (let i = 0, j = hull.length - 1; i < hull.length; j = i++) {
+      const [[ax, az], [bx, bz]] = [hull[i], hull[j]]
+      if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside
+    }
+    return !inside
+  }
+  /** Whether a point on the stage is off the set's boat. Never, in a set that has none. */
+  isAshore(x: number, z: number) {
+    return this.wasAshore(x, z)
+  }
+  /** Whether the bank is on its way past the set's boat. */
+  get drifting() {
+    return this.gliding !== null
+  }
+  /**
+   * Takes the bank to `x`, `z` metres from where it was built, as the set's boat drifts: over some seconds, or at once.
+   * `ride` names whoever goes with it. Resolves when it is there. The camera goes along when all it frames ride, or when its
+   * shot was taken with `ashore`.
+   */
+  setDrift(to: { x: number; z: number }, { instant = false, ride = [] as readonly string[] } = {}): Promise<void> {
+    this.finishDrift()
+    if (!this.bank) return Promise.resolve()
+    const from = { x: this.bank.at.x, z: this.bank.at.y }
+    if (Math.hypot(to.x - from.x, to.z - from.z) < 1e-4) return Promise.resolve()
+    // Whoever goes with it was on their feet and is now carried, so a walk of theirs is over.
+    for (const id of ride) {
+      const m = this.moves.get(id)
+      if (!m) continue
+      this.moves.delete(id)
+      this.arrive(this.member(id), m)
+      m.resolve()
+    }
+    return new Promise((done) => {
+      this.gliding = { from, to: { ...to }, t: 0, ride: new Set(ride), done }
+      if (instant || !this.motion) this.finishDrift()
+    })
+  }
+  private finishDrift() {
+    const g = this.gliding
+    if (!g) return
+    this.gliding = null
+    this.carryBank(g.to, g.ride)
+    this.shadowCache.invalidate(this.sun)
+    g.done()
+  }
+  private carryBank(to: { x: number; z: number }, ride: ReadonlySet<string>) {
+    const bank = this.bank!
+    const [dx, dz] = [to.x - bank.at.x, to.z - bank.at.y]
+    this.magic.carryAftermath(dx, dz, (x, z) => this.isAshore(x, z))
+    bank.moveTo(to.x, to.z)
+    this.drape.forget()
+    this.shotsFor = null
+    this.light(this.lastRoomSample.lights, this.lastRoomSample.lightScale)
+    for (const c of this.cast) {
+      if (!ride.has(c.id)) continue
+      c.x += dx
+      c.z += dz
+    }
+    const { framed, asked, followed, transition: tr } = this.cam
+    for (const [id, was] of followed) if (ride.has(id)) [was.x, was.z] = [was.x + dx, was.z + dz]
+    if (this.cam.driving || this.cam.tripod || !(asked?.ashore || (framed.size && [...framed].every((id) => ride.has(id))))) return
+    const step = V(dx, 0, dz)
+    this.camera.position.add(step)
+    this.controls?.target.add(step)
+    if (tr) for (const at of [tr.from.pos, tr.to.pos, tr.from.target, tr.to.target]) at.add(step)
+  }
+  private stepBank(dt: number) {
+    const g = this.gliding
+    if (!g) return
+    g.t += dt
+    if (g.t >= GLIDE) {
+      this.finishDrift()
+      // The bank has come to where the camera stood, or gone from behind what it looked at.
+      const again = this.cam.asked
+      if (again && this.controls && !this.cam.driving && !this.cam.tripod && !this.lensFree(this.camera.position)) this.shot(again.which, { ...again, portrait: this.cam.portrait })
+      return
+    }
+    this.carryBank(glideAt(g.from, g.to, this.set.vessel!.down, g.t / GLIDE), g.ride)
+    // The bank's shadow is drawn once and kept, so it is drawn again a few times a second while it moves.
+    if ((this.sinceShade += dt) < 0.12) return
+    this.sinceShade = 0
+    this.shadowCache.invalidate(this.sun)
   }
 
   // Walk (or traverse via climb/vault/jump/drop/swim/crawl/fly) a cast member to a mark or point, facing the way they
@@ -2396,8 +2533,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       })
     })
   }
-  // Every walk in progress arrives at once (skipping a beat sequence).
+  // Every walk in progress arrives at once (skipping a beat sequence), and so does a bank going by.
   finishMoves() {
+    this.finishDrift()
     const moves = [...this.moves]
     this.moves.clear()
     for (const [id, m] of moves) {
@@ -2606,8 +2744,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     // they stand now, it is taken again with all director modifiers preserved.
     if (this.cam.followed.size || this.cam.tripod || this.curtain.cutting || this.cam.driving || !this.cam.asked || !this.controls) return
     if (!this.hides(tr ? tr.to.pos : this.camera.position, tr ? tr.to.target : this.controls.target)) return
-    const { which, follow, duration, ease, move, take, planted } = this.cam.asked
-    this.shot(which, { follow, duration, ease, move, take, planted, portrait: this.cam.portrait })
+    const { which, follow, duration, ease, move, take, planted, ashore } = this.cam.asked
+    this.shot(which, { follow, duration, ease, move, take, planted, ashore, portrait: this.cam.portrait })
   }
   // Share of standing height a figure currently holds: kneeling replaces crouch in models.ts and keeps the torso upright.
   private stanceScale(id: string) {
@@ -2968,6 +3106,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     if (this.motion) {
       this.stepMoves(dt)
+      this.stepBank(dt)
       if (this.effectListeners.size && (this.nextBreath -= dt) <= 0) {
         this.nextBreath = 14 + Math.random() * 12
         const resting = this.cast.filter(c => c.voice && !this.moves.has(c.id) && this.isOnStage(c.id) && !this.isDown(c.id))
@@ -3106,6 +3245,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.lampLevels[i] = (l?.intensity ?? 0) * k
       if (!l) return void (lamp.intensity = 0)
       lamp.position.set(...l.at)
+      if (l.ashore && this.bank) lamp.position.add(this.bank.group.position)
       lamp.color.set(l.color)
       lamp.distance = l.distance
       lamp.decay = l.decay
@@ -3135,7 +3275,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       return [p.points.map(([x, z]) => [x + ax, z + az] as [number, number])]
     })
     if (!this.waters.length) return
-    const { x, z } = this.camera.position
+    const x = this.camera.position.x - this.shared.bank.value.x
+    const z = this.camera.position.z - this.shared.bank.value.y
     let d = Infinity
     for (const poly of this.waters) {
       let inside = false
@@ -4236,6 +4377,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.raf = 0
     }
     // Walks in progress end where they are, so nothing awaiting them hangs on a disposed stage.
+    this.gliding?.done()
+    this.gliding = null
     for (const m of this.moves.values()) m.resolve()
     this.moves.clear()
     document.removeEventListener("visibilitychange", this.onVisibility)

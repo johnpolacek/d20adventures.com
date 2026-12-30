@@ -140,7 +140,7 @@ export const extrudePrim = defineBuilder(
   z
     .object({
       points: z.array(vec2).min(3).max(256),
-      holes: z.array(z.array(vec2).min(3).max(128)).max(16).default([]),
+      holes: z.array(z.array(vec2).min(3).max(256)).max(16).default([]),
       depth: size(500),
       bevel: num(0, 2).default(0),
       plane: z.enum(["xy", "xz"]).default("xy"),

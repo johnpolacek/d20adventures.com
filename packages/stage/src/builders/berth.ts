@@ -661,8 +661,9 @@ export const berthLantern = defineBuilder(z.object({ as: held, arm: num(-360, 36
   lamp(y, add([0, 1.97, 0], d, 0.42), 1, r)
   y.pour()
 })
+// `tied` winds the mooring rope about it. The rope from there to the boat is a `berthMooring`.
 export const berthPost = defineBuilder(
-  z.object({ as: held, top: size(6), to: vec3.optional(), at0: num(0, 6).default(1.4), cut: z.boolean().default(false) }).strict(),
+  z.object({ as: held, top: size(6), at0: num(0, 6).default(1.4), tied: z.boolean().default(false) }).strict(),
   (ctx, p) => {
     hold(ctx, p.as)
     const r = ctx.rand.fork("berth")
@@ -671,17 +672,24 @@ export const berthPost = defineBuilder(
     pole(y.of("berthPile"), [0.03, -0.64, 0], [0, p.top, 0], 0.15, 0.128, grey(1), r, { sides: 12, crook: 0.03 })
     turned(y.of("berthMoss"), [0, p.top - 0.09, 0], [[0.142, 0], [0.152, 0.06], [0.1, 0.13], [0, 0.15]], grey(0.85), { sides: 12 })
     timber(y.of("berthIron"), [-0.14, p.top - 0.3, 0], [0.14, p.top - 0.3, 0], 0.06, 0.28, UP, grey(1), r)
-    if (p.to || p.cut) turns(y, [0, p.at0 - 0.09, 0], 0.158, 0.022, 4, 0.045)
+    if (p.tied) turns(y, [0, p.at0 - 0.09, 0], 0.158, 0.022, 4, 0.045)
+    y.pour()
+  }
+)
+
+// A mooring rope from a post, taut to the boat at `to`. Without that it was cut through: an end left hanging, frayed.
+export const berthMooring = defineBuilder(
+  z.object({ to: vec3.optional(), at0: num(0, 6).default(1.4) }).strict(),
+  (ctx, p) => {
+    const r = ctx.rand.fork("berth")
     const soft = new Yard({ ...seen(ctx), rand: r })
     if (p.to) line(soft, [0.12, p.at0, 0.05], p.to, 0.024, 0.16, r)
-    // Cut through: an end left hanging, frayed.
-    if (p.cut) {
+    else {
       const e: P3 = [0.24, p.at0 - 0.95, 0.12]
       line(soft, [0.14, p.at0, 0.06], e, 0.024, -0.03, r)
       for (let k = 0; k < 6; k++) line(soft, e, add(e, [r(-0.06, 0.06), -r(0.08, 0.15), r(-0.06, 0.06)]), 0.006, 0, r, 1.2)
     }
     soft.pour()
-    y.pour()
   }
 )
 
@@ -980,4 +988,4 @@ const berthHold = defineBuilder(z.object({ as: held, show: z.string().max(80).op
   def.build({ ...ctx, rand: createRand(hashSeed("berth", p.show)), footprint: () => {}, circle: () => {}, anchor: () => {} }, def.params.parse(rest))
 })
 
-export const BERTH = { berthHold, berthTug, berthFittings, berthPier, berthLantern, berthPost, berthWillow, berthBush, berthCrate, berthRushes }
+export const BERTH = { berthHold, berthTug, berthFittings, berthPier, berthLantern, berthPost, berthMooring, berthWillow, berthBush, berthCrate, berthRushes }

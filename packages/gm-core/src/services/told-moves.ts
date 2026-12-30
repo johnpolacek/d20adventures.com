@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { type EncounterMode, modeOf } from "../sheet/encounter-mode"
 import { destinationOf, takeMove } from "../sheet/moves"
+import { berthed } from "../sheet/drift"
 import { type EncounterFloor, placeCharacters, spotWords } from "../sheet/placement"
 import type { Lighting } from "../sheet/sight"
 import { BASE_REACH, between, inWater, type Point } from "../sheet/space"
@@ -121,20 +122,22 @@ export const stayedFrom = (characters: readonly TurnCharacter[], floorNow: Encou
  * The same field for the end of a round. The game master may say where its telling leaves an NPC, and, for a way on that
  * opens in this same place, where each one there is found as it opens. The next scene's own staging stands where they
  * say nothing. It is part of the one call that ends the round.
+ *
+ * With a boat adrift, `floor` is as the drift has it and `berth` as the set draws it, which the next scene opens on.
  */
-export function roundMoves(args: { characters: readonly TurnCharacter[]; mode: EncounterMode; floor?: EncounterFloor; openings: readonly Opening[] }) {
+export function roundMoves(args: { characters: readonly TurnCharacter[]; mode: EncounterMode; floor?: EncounterFloor; berth?: EncounterFloor; openings: readonly Opening[] }) {
   const { floor, characters, openings } = args
   if (!floor) return undefined
   const here = characters.filter((character) => character.position && !isDead(character) && !hasFled(character) && !isAway(character))
   const told = toldMoves({ characters, rollerId: "", mode: args.mode, floor })
   if (!openings.length) return told
-  const before = stayedFrom(characters, floor)
   const goesOn = openings.map((opening) => {
-    const opens = positions(placeCharacters(here, opening.floor, before))
-    const lines = here.flatMap((character) => {
+    const back = berthed(here, floor, opening.floor)
+    const opens = positions(placeCharacters(back, opening.floor, stayedFrom(back, args.berth ?? floor)))
+    const lines = back.flatMap((character, i) => {
       const at = opens.get(character.id)
       if (!at) return []
-      const now = spotWords(character, floor) ?? "where they are"
+      const now = spotWords(here[i], floor) ?? "where they are"
       return [`${character.id} (${character.name}) ${between(at, character.position as Point) <= BASE_REACH ? `stays ${now}` : `stands ${now} and opens ${spotWords({ ...character, position: at }, opening.floor) ?? "elsewhere"}`}`]
     })
     return `- ${opening.id} (${opening.title}): ${lines.join("; ")}.`

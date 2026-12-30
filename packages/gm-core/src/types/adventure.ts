@@ -8,6 +8,7 @@ import type { AdventureClock } from "../sheet/time"
 import type { WorldObjectsState } from "../sheet/world-objects"
 import type { StoryBeat } from "../story/beats"
 import type { CrimeRuntimeState } from "../story/crime-state"
+import type { Drift } from "../sheet/drift"
 import type { SceneFact } from "../story/scene-state"
 import type { SplitPartyState } from "../story/split-party"
 import type { RollRequirement } from "../validations/roll-requirement-schema"
@@ -91,6 +92,8 @@ export interface Turn {
   focus?: Focus
   // Encounter-scoped publicly settled acts, postures, cues and escalations (../story/scene-state).
   sceneFacts?: SceneFact[]
+  // How far the bank has gone by since the encounter's boat cast off (../sheet/drift).
+  drift?: Drift
 }
 
 /** A reaction offer as the screens see it (../sheet/reactions `PendingReaction`, without `resume`). */

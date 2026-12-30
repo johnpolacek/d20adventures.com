@@ -1,4 +1,5 @@
 import { hasFled } from "../utils/turn-actors"
+import { type Drift, driftWords, type Vessel } from "./drift"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
 import {
   BASE_REACH,
@@ -51,6 +52,9 @@ export type EncounterFloor = Floor & {
   set?: string
   /** Another set sharing this exact physical floor and coordinates (e.g. a pier after the boat leaves). */
   sameAs?: string
+  /** The boat lying here that may cast off (./drift), and how far the bank has gone by on the floor of a turn when it has. */
+  vessel?: Vessel
+  drift?: Drift
 }
 
 type Metres = { x: number; z: number }
@@ -137,6 +141,8 @@ export type FloorPlanInMetres = {
   where?: string
   set?: string
   sameAs?: string
+  /** A boat that may cast off (./drift): what it is called, its outline, the water without it, and the ways it goes. */
+  vessel?: { name: string; outline: readonly Metres[]; water: readonly (readonly Metres[])[]; down: Metres; out: Metres }
 }
 
 /** Whether two encounter floors share the same physical ground and coordinate frame. */
@@ -277,6 +283,17 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
     ...(plan.where ? { where: plan.where } : {}),
     ...(plan.set ? { set: plan.set } : {}),
     ...(plan.sameAs ? { sameAs: plan.sameAs } : {}),
+    ...(plan.vessel
+      ? {
+          vessel: {
+            name: plan.vessel.name,
+            outline: plan.vessel.outline.map(inFeet),
+            water: plan.vessel.water.map((ring) => ring.map(inFeet)),
+            down: { x: plan.vessel.down.x, y: plan.vessel.down.z },
+            out: { x: plan.vessel.out.x, y: plan.vessel.out.z },
+          },
+        }
+      : {}),
     // A way round may pass by the named places: they are where the set means people to walk.
     waypoints: plan.places.map(inFeet),
   }
@@ -445,6 +462,7 @@ export function standingWords(
   const linkLines = floor.links?.length || floor.connectors?.length ? traversalPromptLines(floor) : []
   return [
     floor.where,
+    driftWords(floor),
     floor.places.length ? `Named places: ${floor.places.map((place) => place.label).join(", ")}.` : undefined,
     linkLines.length ? `Traversable openings, passages and routes (use these exact ids when choosing a route):\n${linkLines.join("\n")}` : undefined,
     `Where everyone stands, and how many feet each of the others is from them. One marked out of sight has something solid wholly between the two: neither can see the other, nor shoot or cast at them:\n${lines.join("\n")}`,

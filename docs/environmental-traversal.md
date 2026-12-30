@@ -143,7 +143,42 @@ traversal:
 
 ---
 
-## 3. Creative Movement (AI GM Adjudication)
+## 3. A Boat That Casts Off (`vessel` and `drift`)
+
+A moored boat can leave its berth during an encounter and go down the river, about a move a round. The scene stays with the boat, so the deck, the cabin and everyone aboard keep their places, and the bank slides past with whoever stands on it. A walk, a jump or a swim across the water is measured from where the bank is now.
+
+**The set** names the boat once (metres, `down` along the current and `out` away from the bank, both of length 1):
+
+```json
+"vessel": { "name": "the tug", "outline": [[2.4, -9.4], [8, -9.4], [8, 7.4], [2.4, 7.4]], "down": [0, 1], "out": [1, 0] }
+```
+
+- An object placed inside the outline is aboard and any other is ashore. Name it (`"vessel": "aboard"` or `"ashore"`) where that guess is wrong. A lamp on the bank takes `"ashore": true`.
+- `"moored"` is a rope that holds the boat. `"cut"` is what is left of it, drawn only once the boat has gone.
+- `pnpm stage:plans` fails when a footprint and the outline disagree about which side it is on.
+
+**The encounter** says when it goes, in its frontmatter:
+
+```yaml
+settableFlags:
+  - cargo.adrift
+drift:
+  flag: cargo.adrift
+  feet: 10
+  out: [6, 2]
+```
+
+- The GM sets the flag at the end of a round, when the story casts the boat off. The flag is a boolean in `adventure.md`. GM Notes say what sets it.
+- `feet` is how far it goes each round. `out` is how much of that is away from the bank, round by round, and then it runs straight down the current.
+- It stops after 12 rounds. `pnpm stage:plans` sails all of them and fails when the hull would touch a bank or a pier.
+- An optional shot named `cast-off` in the staging is held from the bank while the boat leaves.
+- The next scene finds the boat at its berth, unless that scene has a set of its own.
+
+The rules are in `packages/gm-core/src/sheet/drift.ts`. Try it at `/dev/pointing` with “Drift a Round”.
+
+---
+
+## 4. Creative Movement (AI GM Adjudication)
 
 Authors do **not** need to pre-author every creative improvisation. When a player proposes a novel traversal (stacking crates, throwing a rope over a beam, breaking weak boards, getting a boost from an ally, freezing water, using *Mage Hand* to unlatch a window, or transforming to fit a gap), the AI GM emits a structured `creativeTraversal` proposal.
 
@@ -158,7 +193,7 @@ Validated environmental modifications persist automatically into `adventure.worl
 
 ---
 
-## 4. Validating Your Adventure
+## 5. Validating Your Adventure
 
 Run these checks before committing any set or encounter traversal change:
 

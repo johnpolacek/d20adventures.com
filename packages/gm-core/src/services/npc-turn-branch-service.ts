@@ -5,6 +5,7 @@ import { followingRoll, type InScene } from "../sheet/attack-roll"
 import { checkBonus, resolveCheck } from "../sheet/check"
 import { classConcentrationModes, type Featured } from "../sheet/class-rules"
 import { saveFailedBy } from "../sheet/conditions"
+import { floorOf } from "../sheet/drift"
 import { costWhenCountered, reactionsToCast } from "../sheet/counterspell"
 import { afterHarm, killed } from "../sheet/death"
 import { d20sOf, replaying } from "../sheet/dice"
@@ -131,7 +132,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     let rollInfo: NpcRollInfo | undefined
     let effects: NpcTurnEffect[] | undefined
 
-    const floor = await ports.content.floor?.(args.turn.encounterId)
+    const floor = await floorOf(ports.content, args.turn)
     const lighting = args.encounterContext?.lighting
     const read =
       args.resume?.reading ??

@@ -9,6 +9,7 @@ import {
   merchantsStateValidator,
   partyPackValidator,
   pendingReactionValidator,
+  driftValidator,
   sceneFactsValidator,
   splitPartyValidator,
   storyValidator,
@@ -350,6 +351,7 @@ export default defineSchema({
     // Encounter-scoped publicly settled acts, postures, cues and escalations (packages/gm-core/src/story/scene-state.ts).
     roomChanges: v.optional(v.array(v.string())),
     sceneFacts: v.optional(sceneFactsValidator),
+    drift: v.optional(driftValidator),
     characters: v.array(
       v.object({
         id: v.string(),

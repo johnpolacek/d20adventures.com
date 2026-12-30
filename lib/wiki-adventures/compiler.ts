@@ -1,4 +1,5 @@
 import { sheetProblems } from "@d20/gm-core/sheet/derive"
+import { driftRuleSchema } from "@d20/gm-core/sheet/drift"
 import { lockDefSchema, pocketItemDefSchema, propDefSchema, puzzleDefSchema, secretDefSchema, trapDefSchema } from "@d20/gm-core/sheet/hazards-state"
 import { lootProblems, lootSchema } from "@d20/gm-core/sheet/loot"
 import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchants"
@@ -186,6 +187,8 @@ const commonFrontmatterSchema = z.object({
   traversal: z.array(z.unknown()).optional(),
   // Scene rule: anyone in the water must spend their next turn swimming to shore or climbing back aboard, and cannot cast or attack while in water.
   waterRecovery: z.boolean().optional(),
+  // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends.
+  drift: driftRuleSchema.optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -384,6 +387,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.traversal?.length ? { traversal: frontmatter.traversal.flatMap((entry) => encounterTraversalRuleSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.waterRecovery ? { waterRecovery: true as const } : {}),
+      ...(frontmatter.drift ? { drift: frontmatter.drift } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -1078,6 +1082,9 @@ function validateWorldStateReferences(
       if (!declaredFlags[flagId]) {
         pushError(encounter, `settableFlags references undeclared world flag "${flagId}". Declare it in adventure.md worldFlags.`)
       }
+    }
+    if (encounter.drift && !declaredFlags[encounter.drift.flag]) {
+      pushError(encounter, `drift waits on undeclared world flag "${encounter.drift.flag}". Declare it in adventure.md worldFlags.`)
     }
     for (const factionId of encounter.factionEffects ?? []) {
       if (!declaredFactions.has(factionId)) {

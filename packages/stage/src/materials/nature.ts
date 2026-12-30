@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { CAVITY_FRAGMENT, NOISE, NOISE_TEX, stageMaterial, WIND_GUST } from "./atmosphere"
+import { BAKED, CAVITY_FRAGMENT, NOISE, NOISE_TEX, type SharedUniforms, stageMaterial, WIND_GUST } from "./atmosphere"
 import { RAIN_SLOPE, wetKey, wetSurface, type WetSurface } from "./wetness"
 import type { MaterialContext } from "./surfaces"
 
@@ -14,10 +14,13 @@ vec3 nPerturb(vec3 sp, vec3 n, vec2 dh, float fd){
  return normalize(abs(det) * n - sign(det) * (dh.x * r1 + dh.y * r2));
 }`
 
-const WORLD_VERTEX = (s: THREE.WebGLProgramParametersWithUniforms) => {
+// With `shared` the pattern stays put on a bank that goes by a boat adrift. The water's does not: it goes with the boat.
+const WORLD_VERTEX = (s: THREE.WebGLProgramParametersWithUniforms, shared?: SharedUniforms) => {
+  const world = "(modelMatrix * vec4(transformed, 1.0)).xyz"
+  if (shared) s.uniforms.uBank = shared.bank
   s.vertexShader = s.vertexShader
-    .replace("#include <common>", "#include <common>\nvarying vec3 vNWorld; varying vec3 vNNormalW;")
-    .replace("#include <fog_vertex>", "#include <fog_vertex>\nvNWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vNNormalW = normalize(mat3(modelMatrix) * objectNormal);")
+    .replace("#include <common>", `#include <common>\nvarying vec3 vNWorld; varying vec3 vNNormalW;${shared ? BAKED : ""}`)
+    .replace("#include <fog_vertex>", `#include <fog_vertex>\nvNWorld = ${shared ? `baked(${world})` : world}; vNNormalW = normalize(mat3(modelMatrix) * objectNormal);`)
 }
 
 export interface RockOptions extends WetSurface {
@@ -53,7 +56,7 @@ export function rock(ctx: MaterialContext, name: string, o: RockOptions = {}) {
   m.userData.uniforms = u
   return stageMaterial(m, ctx.shared, "rock" + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
-    WORLD_VERTEX(s)
+    WORLD_VERTEX(s, ctx.shared)
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
@@ -184,7 +187,7 @@ export function meadow(ctx: MaterialContext, name: string, o: MeadowOptions = {}
   if (path || worn) m.defines = { ...(path ? { GPATH: path.length } : {}), ...(worn ? { GWORN: worn } : {}) }
   return stageMaterial(m, ctx.shared, `meadow${path ? `path${path.length}` : ""}${worn ? `worn${worn}` : ""}` + wetKey(o), (s) => {
     Object.assign(s.uniforms, u)
-    WORLD_VERTEX(s)
+    WORLD_VERTEX(s, ctx.shared)
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",

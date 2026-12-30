@@ -9,7 +9,7 @@ import { describeModel } from "./sessions.mjs"
 import { accountCommand, accountCommandSchema } from "./account"
 import { applyCharacterUpdates } from "./characters"
 import { feedbackCommand } from "./feedback"
-import { encounterFloor } from "./floor"
+import { floorAt } from "./floor"
 import { adventureList, type CatalogInfo, commandSchema, type GameCommand, game, type Packs, suggest, suggestCommandSchema, transitionsOf } from "./game"
 import { creationOptions, type HeroCommand, type HeroDraft, heroCommand, heroCommandSchema } from "./heroes"
 import { filesFetch, filesPlan } from "./files"
@@ -206,7 +206,7 @@ async function main() {
           const pack = packs[save.adventure.planId]
           const enc = pack?.artifacts.encounters[turn.encounterId]
           const manifest = pack?.artifacts.manifest
-          const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+          const floor = await floorAt(turn).catch(() => undefined)
           // Keep provider diagnostics, which can contain the question, out of native logs.
           const answer = await askGM(model.llm, save.adventure, turn, input.characterId, input.request, undefined, previous, {
             floor,

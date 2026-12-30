@@ -311,10 +311,11 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       floor={tacticsFloor}
       renderFloorPlan={
         liveFloor
-          ? ({ characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (
+          ? ({ drift, characters, activeId, canMove, fight, onMove, onStageMove, onCastSpell, onStageSpell, onClose }) => (
               <FloorPlanOverlay
                 portal={false}
                 floor={liveFloor}
+                drift={drift}
                 characters={characters as readonly FloorToken[]}
                 activeId={activeId}
                 fight={fight}

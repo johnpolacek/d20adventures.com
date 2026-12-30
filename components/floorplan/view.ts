@@ -3,6 +3,7 @@
 
 import type { AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
+import { adrift, type Drift, type Vessel } from "@d20/gm-core/sheet/drift"
 import type { ReachableArea } from "@d20/gm-core/sheet/floor-move"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import type { FloorLevel, LevelConnector, SetHazardKind } from "@d20/gm-core/sheet/space"
@@ -38,6 +39,8 @@ export type FloorView = {
   /** The encounter's rules on its ways across, less what is secret, and its light. */
   rules?: EncounterTraversalRule[]
   lighting?: Lighting
+  /** A boat lying here that may cast off and drift. */
+  vessel?: Vessel
 }
 
 /** A character as the plan reads one: a turn character fits it. */
@@ -66,6 +69,11 @@ export type FloorToken = {
 
 export type ViewBox = { x: number; y: number; w: number; h: number }
 
+/** The same floor with its boat as far off as a turn has it. */
+export function viewAdrift(view: FloorView, drift: Drift | undefined): FloorView {
+  return view.vessel && drift ? adrift({ ...view, doors: view.doors ?? [] }, drift) : view
+}
+
 /** Adapt a client `FloorView` to the rules engine's `Floor` geometry. */
 export function floorFromView(view: FloorView): AwareFloor {
   return {
@@ -78,6 +86,7 @@ export function floorFromView(view: FloorView): AwareFloor {
     ...(view.links?.length ? { links: view.links } : {}),
     ...(view.rules?.length ? { rules: view.rules } : {}),
     ...(view.lighting ? { lighting: view.lighting } : {}),
+    ...(view.vessel ? { vessel: view.vessel } : {}),
     waypoints: view.places.map((place) => place.at),
   }
 }

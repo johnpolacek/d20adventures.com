@@ -9,7 +9,7 @@ import type { Point } from "@d20/gm-core/sheet/space"
 import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
 import { nameOf, type StoryNames, scriptLine } from "@d20/gm-core/story/render"
 import { z } from "zod"
-import { encounterFloor } from "../runtime/floor"
+import { floorAt } from "../runtime/floor"
 import { schemaLlm } from "../runtime/llm"
 import { createSession, flushSessionCleanup } from "../runtime/sessions.mjs"
 import { newlyMisplaced, stoodAt } from "../runtime/spot-watch"
@@ -143,7 +143,7 @@ async function main() {
         before = turn
       }
     for (const round of roundsOf(save).filter((r) => inside(r.order))) {
-      const floor = await encounterFloor(round.encounterId)
+      const floor = await floorAt(round)
       if (floor) asked.push({ round, floor })
     }
   }

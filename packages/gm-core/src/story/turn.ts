@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { GmPorts } from "../ports"
 import type { Strike } from "../sheet/attack"
 import type { CheckResult } from "../sheet/check"
+import { floorOf } from "../sheet/drift"
 import type { ReactionTaken } from "../sheet/reactions"
 import type { ConcentrationLoss, ConcentrationSave } from "../sheet/spell-effects"
 import type { RoundFact } from "../sheet/spell-rounds"
@@ -40,7 +41,7 @@ export const storyOutputObject = z.object(beatsField)
 export async function sceneFor(ports: GmPorts, turn: Omit<StoryTurn, "story">): Promise<StoryScene> {
   let places = await ports.content.places?.(turn.encounterId).catch(() => undefined)
   if (!places?.length) {
-    const floor = await ports.content.floor?.(turn.encounterId).catch(() => undefined)
+    const floor = await floorOf(ports.content, turn).catch(() => undefined)
     places = floor?.places.map(({ id, label }) => ({ id, label }))
   }
   return {

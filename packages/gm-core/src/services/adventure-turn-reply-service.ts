@@ -5,6 +5,7 @@ import { diffCharacters } from "../story/merge-turn"
 import { takeAction } from "../sheet/actions"
 import { withCondition, withoutCondition } from "../sheet/conditions"
 import type { DeathRules } from "../sheet/death"
+import { type Drift, floorOf } from "../sheet/drift"
 import { choiceRule, type Featured } from "../sheet/class-rules"
 import type { ConditionEntry } from "../sheet/condition-entry"
 import { type ActiveHotspot, activeHotspots, type EncounterMode, type ModeCharacter, modeOf, type ReplyTarget } from "../sheet/encounter-mode"
@@ -105,6 +106,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       story: StoryBeat[]
       adventureId: string
       mode?: EncounterMode
+      drift?: Drift
       characters?: readonly {
         id: string
         name: string
@@ -186,7 +188,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       encounterIntro,
       present: args.turn.characters,
       ...(unmet.length ? { strangers: unmet } : {}),
-      floor: await ports.content.floor?.(args.turn.encounterId),
+      floor: await floorOf(ports.content, args.turn),
       encounterMode,
       ...(roundBudget !== undefined ? { roundBudget } : {}),
       ...(recentLongRest ? { recentLongRest } : {}),
@@ -308,7 +310,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       }
     }
     if (move) {
-      const rawFloorForMove = await ports.content.floor?.(turn.encounterId)
+      const rawFloorForMove = await floorOf(ports.content, turn)
       const advForMove = rawFloorForMove ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : undefined
       const floorForMove = rawFloorForMove
         ? effectiveFloor(rawFloorForMove, {
@@ -363,7 +365,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
           characters,
           actorId: args.characterId,
           bonus,
-          floor: async () => ports.content.floor?.(turn.encounterId),
+          floor: async () => floorOf(ports.content, turn),
           ask: (offer) => ordered(characters.find((character) => character.id === offer.to)?.standingOrders, offer.id, offer.matters),
           d20: rollD20,
           roll: rollDie,
@@ -388,7 +390,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     // Move-Attack-Move for turns with no pending roll/cast/feature: execute deferred post-action movement now.
     const afterBeats: StoryBeat[] = []
     if (moveAfter && !args.reading.roll && !args.reading.cast && !args.reading.feature) {
-      const floor = await ports.content.floor?.(turn.encounterId)
+      const floor = await floorOf(ports.content, turn)
       const afterMoved = heroMoveAfter({
         characters,
         moverId: args.characterId,

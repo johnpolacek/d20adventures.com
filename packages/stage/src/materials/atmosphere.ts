@@ -15,6 +15,15 @@ export function cloudShadowStrength(a: AtmosphereSpec, outdoors: number) {
   return sunlit(a) ? a.sky.clouds * outdoors : 0
 }
 
+// Where a corner of the set was built, for a material that takes its pattern from the world. The bank's meshes are moved
+// by exactly `uBank`, and are read as if they had never moved, or their moss would swim as they go by.
+export const BAKED = `
+uniform vec2 uBank;
+vec3 baked(vec3 at) {
+  vec2 off = abs(modelMatrix[3].xz - uBank);
+  return off.x + off.y < 1e-4 ? at - vec3(uBank.x, 0.0, uBank.y) : at;
+}`
+
 // Uniforms every Stage material shares: animation time, wind strength and the sun direction (world space).
 // One set per Stage instance, handed to each material factory.
 export interface SharedUniforms {
@@ -35,6 +44,8 @@ export interface SharedUniforms {
   sunTint: { value: THREE.Vector3 }
   // 1 warms the colour grade of painted figures (as the paint pass does); 0 keeps it neutral for moonlit sets.
   warmth: { value: number }
+  // How far the bank has gone by a boat adrift, in metres (bank.ts). What is on it keeps its grain: see `BAKED`.
+  bank: { value: THREE.Vector2 }
   // Metres from the camera before the haze begins.
   fogStart: { value: number }
   // Ground-hugging volumetric mist: x = peak density (0 off), y = floor world y, z = scale height (m), w = start (m).
@@ -69,6 +80,7 @@ export function createShared(): SharedUniforms {
     beforeMaterials: { value: false },
     sunTint: { value: new THREE.Vector3(1.45, 1.18, 0.86) },
     warmth: { value: 1 },
+    bank: { value: new THREE.Vector2() },
     fogStart: { value: 0 },
     groundMist: { value: new THREE.Vector4(0, 0, 3.5, 6) },
     groundMistColor: { value: new THREE.Color("#5c9cb4") },

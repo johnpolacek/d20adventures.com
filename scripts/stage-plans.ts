@@ -11,10 +11,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path"
 import { createStubLibrary } from "@d20/stage/materials/library"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
-import { type EncounterPlan, encounterPlanSchema, type FloorLevel, type LevelConnector, type PlanDrop, type PlanTraversalLink, type Point, type SetPlan, type Solid, setPlanSchema } from "@d20/stage/spec/plan"
+import { type EncounterPlan, encounterPlanSchema, type FloorLevel, joinPlan, type LevelConnector, type PlanDrop, type PlanTraversalLink, type Point, type SetPlan, type Solid, setPlanSchema } from "@d20/stage/spec/plan"
 import { resolveCast } from "@d20/stage/spec/resolve"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { doorways, onFootprint } from "@d20/stage/spec/walk"
+import { aboard, adrift, type Drift, type DriftRule, driftOn, ROUNDS_ADRIFT, type Vessel } from "@d20/gm-core/sheet/drift"
+import { floorFromMetres } from "@d20/gm-core/sheet/placement"
+import { FEET_PER_METRE, inWater, type Point as Feet, pointInPolygon, type Solid as SolidInFeet } from "@d20/gm-core/sheet/space"
 import type { EncounterTraversalRule } from "@d20/gm-core/sheet/traversal-types"
 import { SCENES } from "./repo-scenes"
 import { auditAdventureAndStagings } from "./stage-encounter-audit"
@@ -99,7 +102,7 @@ function mergeById<T extends { id: string }>(base: readonly T[], extra: readonly
 
 function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
   const set = parseSet(raw)
-  const built = buildSetGeometry(set, createStubLibrary(set.materials))
+  const built = buildSetGeometry(set, createStubLibrary(set.materials), { bank: true })
   const id = `${set.settingId}/${set.id}`
   const baseLocation = set.locationId && set.locationId !== set.id ? `${set.settingId}/${set.locationId}` : undefined
   const sameAs = baseLocation && knownSetIds.has(baseLocation) ? baseLocation : undefined
@@ -130,7 +133,23 @@ function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
   const box: [number, number, number, number] = spots.length
     ? [Math.min(...spots.map((p) => p[0])) - ROOM, Math.min(...spots.map((p) => p[1])) - ROOM, Math.max(...spots.map((p) => p[0])) + ROOM, Math.max(...spots.map((p) => p[1])) + ROOM]
     : [set.camera.min[0], set.camera.min[2], set.camera.max[0], set.camera.max[2]]
-  const water = waterRings(built.batch.entries(), set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
+  const { bank } = built
+  const rings = (buckets: Parameters<typeof waterRings>[0]) => waterRings(buckets, set.materials, box).map((ring) => ring.map(([x, z]) => pt(x, z)))
+  const water = rings(bank ? [...built.batch.entries(), ...bank.batch.entries()] : built.batch.entries())
+  // The set's boat, and the river as it lies with the boat gone, for one that casts off in play (gm-core `sheet/drift.ts`).
+  const boat = set.vessel
+  const vessel = boat && bank ? { name: boat.name, outline: boat.outline.map(([x, z]) => pt(x, z)), water: rings(bank.batch.entries()), down: pt(...boat.down), out: pt(...boat.out) } : undefined
+  if (vessel && bank) {
+    const inFeet = ({ x, z }: { x: number; z: number }): Feet => ({ x: x * FEET_PER_METRE, y: z * FEET_PER_METRE })
+    const hull: Vessel = { name: vessel.name, outline: vessel.outline.map(inFeet), water: vessel.water.map((ring) => ring.map(inFeet)), down: { x: 0, y: 0 }, out: { x: 0, y: 0 } }
+    // The rules tell what is aboard by the outline, and the stage by what each part of the set says. They must agree.
+    const astray = (what: string, all: readonly { x: number; z: number }[], ashore: readonly unknown[]) => {
+      const land = new Set(ashore)
+      for (const one of all) if (land.has(one) === aboard(hull, inFeet(one))) errors.push(`${id}: ${what} at (${round(one.x)}, ${round(one.z)}) is ${land.has(one) ? "ashore" : "aboard"} as built and not by the outline of ${vessel.name}`)
+    }
+    astray("a footprint", built.footprints, bank.footprints)
+    astray("an anchor", built.anchors, bank.anchors)
+  }
   const hazards = mergeById(extractSetHazards(set), set.traversal?.hazards)
   const extracted = extractSetLevels(set)
   const levels: FloorLevel[] = mergeById(extracted.levels, set.traversal?.levels)
@@ -152,9 +171,36 @@ function setPlan(raw: unknown, knownSetIds: ReadonlySet<string>) {
     ...(connectors.length ? { connectors } : {}),
     ...(links.length ? { links } : {}),
     ...(drops.length ? { drops } : {}),
+    ...(vessel ? { vessel } : {}),
   })
   // The exact footprints, for the checks below, so rounding cannot move anyone across an edge.
   return { set, plan, footprints: built.footprints }
+}
+
+const cornersOf = (solid: SolidInFeet): Feet[] => {
+  if (solid.kind === "circle") return [solid, ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: solid.x + Math.cos((k * Math.PI) / 4) * solid.radius, y: solid.y + Math.sin((k * Math.PI) / 4) * solid.radius }))]
+  const [c, s] = [Math.cos(solid.turn), Math.sin(solid.turn)]
+  return [-1, -0.5, 0, 0.5, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ x: solid.x + i * solid.halfWidth * c + j * solid.halfDepth * s, y: solid.y - i * solid.halfWidth * s + j * solid.halfDepth * c })))
+}
+
+// A boat adrift must have open water the whole way: no pile in her hull, and no bank under it.
+function runsAground(encounterId: string, rule: DriftRule, plan: EncounterPlan, set: SetPlan) {
+  const berth = floorFromMetres(joinPlan(plan, set))
+  const { vessel } = berth
+  if (!vessel) return void errors.push(`${encounterId}: it has a drift, and its set ${set.id} has no vessel`)
+  const sides = vessel.outline.flatMap((a, i) => {
+    const b = vessel.outline[(i + 1) % vessel.outline.length]
+    return [0, 0.25, 0.5, 0.75].map((t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }))
+  })
+  let drift: Drift | undefined
+  for (let round = 1; round <= ROUNDS_ADRIFT; round++) {
+    drift = driftOn(rule, vessel, drift)
+    const floor = adrift(berth, drift)
+    for (const solid of floor.solids) if (!aboard(vessel, solid) && cornersOf(solid).some((at) => pointInPolygon(vessel.outline, at))) errors.push(`${encounterId}: in round ${round} adrift ${vessel.name} runs into something solid at (${solid.x.toFixed(1)}, ${solid.y.toFixed(1)}) feet`)
+    const river = floor.water!.slice(0, -1)
+    const aground = sides.find((at) => !inWater(river, at))
+    if (aground) errors.push(`${encounterId}: in round ${round} adrift ${vessel.name} is aground at (${aground.x.toFixed(1)}, ${aground.y.toFixed(1)}) feet`)
+  }
 }
 
 const files = new Map<string, string>()
@@ -210,6 +256,8 @@ async function main() {
       lighting: authored.get(encounterId)?.lighting,
       rules: rulesOf(authored.get(encounterId)?.traversal),
     })
+    const drift = authored.get(encounterId)?.drift
+    if (drift) runsAground(encounterId, drift, plan, sp)
     encounterSets.set(encounterId, sp.id)
     files.set(`encounters/${encounterId}.json`, `${stringify(plan)}\n`)
   }

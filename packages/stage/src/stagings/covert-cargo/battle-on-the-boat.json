@@ -137,6 +137,20 @@
       "fov": 44,
       "label": "Thalbern"
     },
+    "cast-off": {
+      "position": [
+        -1.6,
+        2.6,
+        9.6
+      ],
+      "target": [
+        5.2,
+        1.2,
+        0
+      ],
+      "fov": 48,
+      "label": "The tug casts off"
+    },
     "fall": {
       "position": [
         6.3,

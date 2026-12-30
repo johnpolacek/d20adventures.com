@@ -154,6 +154,9 @@ export const knowledgeValidator = v.array(v.object({ id: v.string(), text: v.str
 // Encounter-scoped publicly settled acts, postures, cues and escalations (packages/gm-core/src/story/scene-state.ts).
 export const sceneFactsValidator = v.array(v.object({ id: v.string(), text: v.string() }))
 
+// How far the bank has gone by since an encounter's boat cast off, in feet (packages/gm-core/src/sheet/drift.ts).
+export const driftValidator = v.object({ x: v.number(), y: v.number(), rounds: v.number() })
+
 // Deterministic engine-owned world state (packages/gm-core/src/story/world-state.ts).
 export const npcAttitudeValidator = v.union(
   v.literal("hostile"),

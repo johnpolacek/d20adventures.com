@@ -34,6 +34,9 @@ function mockStage() {
   const turnRings: (string | null)[] = []
   const weapons: { id: string; weapon: string | null }[] = []
   let activeShot: string | null = null
+  // A boat whose hull ends at x = 2. The bank goes by when `arrive` is called.
+  const drifts: { to: unknown; opts?: { instant?: boolean; ride?: readonly string[] } }[] = []
+  let arrive: (() => void) | null = null
 
   const cast = [
     { id: "branka", name: "Branka", x: 0, y: 0, z: 0, ry: 0, height: 1.4 },
@@ -124,6 +127,22 @@ function mockStage() {
       turnRings.push(id)
     },
     overlook: () => null,
+    get drifting() {
+      return arrive !== null
+    },
+    isAshore: (x) => x < 2,
+    setDrift: (to, opts) => {
+      const was = drifts.at(-1)?.to as { x: number; z: number } | undefined
+      drifts.push({ to, opts })
+      for (const c of cast) if (opts?.ride?.includes(c.id)) [c.x, c.z] = [c.x + to.x - (was?.x ?? 0), c.z + to.z - (was?.z ?? 0)]
+      if (opts?.instant) return Promise.resolve()
+      return new Promise((done) => {
+        arrive = () => {
+          arrive = null
+          done()
+        }
+      })
+    },
     shot: (which, opts) => {
       shotsCalled.push({ which, opts })
       const next = typeof which === "string" ? which : null
@@ -140,7 +159,7 @@ function mockStage() {
     },
   }
 
-  return { stage, shotsCalled, placed, faced, looked, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
+  return { stage, drifts, arrive: () => arrive?.(), shotsCalled, placed, faced, looked, moved, sounds, effects, getClearedEffects: () => clearedEffects, turnRings, weapons, onStage, down, listeners }
 }
 
 function baseSnapshot(overrides: Partial<ChoreographySnapshot> = {}): ChoreographySnapshot {
@@ -1438,6 +1457,27 @@ test("no one is drawn anywhere the engine does not have them", async () => {
   }
 })
 
+test("moves made one after another are walked as one way, from where the figure has come to", () => {
+  const move = (path: { x: number; y: number; z?: number }[], more: object = {}) => ({ at: 0, from: path[0], to: path[path.length - 1], path, teleport: false, ...more })
+  const first = move([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }])
+  const leap = move([{ x: 10, y: 10 }, { x: 14, y: 10 }, { x: 20, y: 10 }], { segments: [{ fromIndex: 1, toIndex: 2, method: "jump" as const, peakZ: 5 }] })
+  const way = joinedWay([first, leap])
+  assert.equal(way.path.length, 5)
+  assert.equal(way.since, 2)
+  assert.deepEqual(way.segments?.map((s) => [s.fromIndex, s.toIndex]), [[3, 4]])
+  // Someone the engine set down elsewhere begins again there.
+  assert.equal(joinedWay([first, move([{ x: 40, y: 40 }, { x: 50, y: 40 }], { teleport: true })]).path.length, 2)
+
+  const path = way.path.map((p) => ({ x: p.x, z: p.y }))
+  const was = { x: 10, z: 10 }
+  assert.equal(pointReached(path, way.since, { x: 10, z: 10 }, was, false), 2)
+  // Still on the first leg as the second click comes, they finish it and go on.
+  assert.equal(pointReached(path, way.since, { x: 4, z: 0 }, was, true), 0)
+  assert.equal(pointReached(path, way.since, { x: 10, z: 6 }, was, true), 1)
+  // A single move is walked from its start, as ever.
+  assert.equal(pointReached(path, 0, { x: 0, z: 0 }, null, false), 0)
+})
+
 test("an orbiting introduction is taken once a paragraph, however often the story syncs or the cast shifts", () => {
   const { stage, shotsCalled } = mockStage()
   const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} })
@@ -1463,23 +1503,41 @@ test("an orbiting introduction is taken once a paragraph, however often the stor
   } finally {
     c.dispose()
   }
-test("moves made one after another are walked as one way, from where the figure has come to", () => {
-  const move = (path: { x: number; y: number; z?: number }[], more: object = {}) => ({ at: 0, from: path[0], to: path[path.length - 1], path, teleport: false, ...more })
-  const first = move([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }])
-  const leap = move([{ x: 10, y: 10 }, { x: 14, y: 10 }, { x: 20, y: 10 }], { segments: [{ fromIndex: 1, toIndex: 2, method: "jump" as const, peakZ: 5 }] })
-  const way = joinedWay([first, leap])
-  assert.equal(way.path.length, 5)
-  assert.equal(way.since, 2)
-  assert.deepEqual(way.segments?.map((s) => [s.fromIndex, s.toIndex]), [[3, 4]])
-  // Someone the engine set down elsewhere begins again there.
-  assert.equal(joinedWay([first, move([{ x: 40, y: 40 }, { x: 50, y: 40 }], { teleport: true })]).path.length, 2)
+})
 
-  const path = way.path.map((p) => ({ x: p.x, z: p.y }))
-  const was = { x: 10, z: 10 }
-  assert.equal(pointReached(path, way.since, { x: 10, z: 10 }, was, false), 2)
-  // Still on the first leg as the second click comes, they finish it and go on.
-  assert.equal(pointReached(path, way.since, { x: 4, z: 0 }, was, true), 0)
-  assert.equal(pointReached(path, way.since, { x: 10, z: 6 }, was, true), 1)
-  // A single move is walked from its start, as ever.
-  assert.equal(pointReached(path, 0, { x: 0, z: 0 }, null, false), 0)
+test("a boat that casts off carries the bank by: who is ashore goes with it, and no one walks till it rests", async () => {
+  const { stage, drifts, arrive, moved, placed, shotsCalled } = mockStage()
+  ;(stage.staging as unknown as { shots: Record<string, unknown> }).shots["cast-off"] = { position: [0, 2, 0], target: [4, 1, 4], fov: 45 }
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} })
+  const spot = (x: number, z: number) => ({ at: [x, z] as [number, number], since: null }) as unknown as ChoreographySnapshot["spots"] extends Map<string, infer S> ? S : never
+  const who = (id: string) => ({ character: id })
+  const at = (branka: [number, number], owlbear: [number, number]) => new Map([["branka", { ...spot(...branka), ...who("branka") }], ["owlbear", { ...spot(...owlbear), ...who("owlbear") }]])
+  const shown = (drift?: { x: number; y: number; rounds: number }) => ({ adventureId: "adv-1", encounterId: "enc-1", characters: [], ...(drift ? { drift } : {}) })
+  const feet = 0.3048
+  try {
+    c.sync(baseSnapshot({ shown: shown(), spots: at([0, 0], [4, 4]) }))
+    assert.equal(drifts.length, 0)
+    placed.length = 0
+    // The round ends and the line is cut: Branka is ashore, and the owlbear, aboard, has gone for her.
+    const drift = { x: -6, y: -8, rounds: 1 }
+    const next = { turnId: "t2", shown: shown(drift), spots: at([-6 * feet, -8 * feet], [0, 1]) }
+    c.sync(baseSnapshot(next))
+    assert.equal(drifts.length, 1)
+    assert.deepEqual(drifts[0].opts, { instant: false, ride: ["branka"] })
+    assert.deepEqual(shotsCalled.at(-1), { which: "cast-off", opts: { instant: true, planted: true, ashore: true } })
+    assert.equal(c.camera.phase, "cast_off")
+    assert.deepEqual([moved, placed], [[], []], "nobody walks or is put anywhere while the bank goes by")
+    c.sync(baseSnapshot(next))
+    assert.equal(drifts.length, 1)
+    arrive()
+    await new Promise((r) => setTimeout(r, 5))
+    assert.deepEqual(moved.map((m) => m.id), ["owlbear"], "the leap ashore waits for the bank")
+    // Back at the round before, the bank is simply where it was then.
+    c.requestRoundJump("t1", "end")
+    c.sync(baseSnapshot({ shown: shown(), spots: at([0, 0], [4, 4]) }))
+    assert.deepEqual([drifts.length, drifts[1].to, drifts[1].opts?.instant], [2, { x: 0, z: 0 }, true])
+    assert.deepEqual(placed.map((p) => [p.id, p.at]), [["branka", [0, 0]], ["owlbear", [4, 4]]])
+  } finally {
+    c.dispose()
+  }
 })

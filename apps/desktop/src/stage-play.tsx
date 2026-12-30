@@ -10,6 +10,7 @@ import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { canCommandSummon, castHotspots, inCombat, isHumanOwnedSummon, isHumanPc, isOpenSpotlight, pendingHumanPcs, type ReplyTarget, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import type { Aware, AwareFloor } from "@d20/gm-core/sheet/awareness"
+import { adrift, type Drift } from "@d20/gm-core/sheet/drift"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { SpellAimCreature, SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
@@ -367,6 +368,8 @@ export function StagePlay(props: {
   // Optional tactical top-down floor plan overlay for viewing positions and picking move destinations.
   renderFloorPlan?: (args: {
     encounterId: string
+    /** How far the scene's boat has drifted. */
+    drift?: Drift
     characters: readonly Character[]
     activeId?: string
     canMove: boolean
@@ -524,6 +527,8 @@ export function StagePlay(props: {
   const newTurn = turn !== undefined && playback.seen.turnId !== turn._id
   const closingNow = closing > 0 && (newTurn ? true : reading && paragraph < closing)
   const shown = closingNow ? before : turn
+  // The floor as the turn shown has it, with the bank as far off as its boat has drifted.
+  const floor = props.floor && adrift(props.floor, shown?.drift)
   const shownSeconds = save && shown ? stageSeconds(save.turns, shown, save.adventure.currentTurnId, save.adventure.clock?.seconds ?? 0) : 0
   // With no save, the stage shows the fallback encounter. Encounters without an authored scene play in story view.
   // In a game the scene holds the actual party, keyed by value so a reloaded save does not rebuild the stage. Each round
@@ -1873,6 +1878,7 @@ export function StagePlay(props: {
       shown,
       isSameTurnAsShown: shown === turn,
       priorCharacters: prior?.characters,
+      priorDrift: prior?.encounterId === shown?.encounterId ? prior?.drift : undefined,
       reading,
       paragraph,
       started,
@@ -2381,7 +2387,7 @@ export function StagePlay(props: {
   const characterOfCast = (castId: string) => toldCharacters.find((c) => c.id === castId || castOf(c.id) === castId)?.id
   const hoveredCharacter = fightLive && hoveredTarget?.kind === "cast" ? (characterOfCast(hoveredTarget.id) ?? null) : null
   const lensAsked = altHeld || revealPinned
-  const tactics = useTactics(toldCharacters as unknown as readonly Aware[], fightLive ? examiner?.id : null, props.floor, {
+  const tactics = useTactics(toldCharacters as unknown as readonly Aware[], fightLive ? examiner?.id : null, floor, {
     on: fightLive,
     // The floor's slower sums wait for the lens: a pointer passing over someone asks for none of them.
     walks: lensAsked || (replyTarget?.kind === "npc" && toldCharacters.some((c) => c.id === replyTarget.id)),
@@ -2391,7 +2397,7 @@ export function StagePlay(props: {
   // An area spell aimed on the floor plan, over whoever is looked at now: the ground it takes and who is in it.
   const aimKnown = tactics ? toldCharacters.filter((c) => c.id === examiner?.id || tactics.targets.some((t) => t.id === c.id)) : []
   const aimOver = tacticsFocus ? toldCharacters.find((c) => c.id === tacticsFocus && c.type === "npc")?.position : undefined
-  const spellAim = useSpellAim({ target: tactics ? replyTarget : null, heroId: examiner?.id, known: aimKnown as unknown as readonly SpellAimCreature[], floor: props.floor, over: aimOver })
+  const spellAim = useSpellAim({ target: tactics ? replyTarget : null, heroId: examiner?.id, known: aimKnown as unknown as readonly SpellAimCreature[], floor, over: aimOver })
   // The words the aim put in the reply box, so aiming again rewrites them and never what the player wrote.
   const aimText = useRef("")
   aimAtRef.current = (id) => {
@@ -3056,7 +3062,7 @@ export function StagePlay(props: {
   }, [stage, on, lensMarks, stroll, noticed])
   // On their turn a hero may walk and leap by pointing at the floor (./step-layer).
   const stepCast = cardActor ? castOf(cardActor.id) : undefined
-  const canStep = Boolean(on && stage && props.onStep && props.floor && turn && canClickToActRef.current && stepCast && stage.isOnStage(stepCast) && !stage.isDown(stepCast))
+  const canStep = Boolean(on && stage && props.onStep && floor && turn && canClickToActRef.current && stepCast && stage.isOnStage(stepCast) && !stage.isDown(stepCast))
   const jumping = canStep && jumpFor === cardActor?.id
   const sneaking = canStep && sneakFor === cardActor?.id
   const raised = canStep && raisedFor === cardActor?.id
@@ -3090,8 +3096,7 @@ export function StagePlay(props: {
   const foesOf = useRef<() => string[]>(() => [])
   foesOf.current = () => (combatMode ? toldCharacters.flatMap((c) => (c.type === "npc" && !isDead(c) && !hasFled(c) ? (castOf(c.id) ?? []) : [])) : [])
   useEffect(() => {
-    if (!raised || !stage || !stepCast || !props.floor) return
-    const floor = props.floor
+    if (!raised || !stage || !stepCast || !floor) return
     let timer: ReturnType<typeof setTimeout>
     const look = () => {
       if (stage.isWalking(stepCast)) timer = setTimeout(look, 150)
@@ -3104,7 +3109,7 @@ export function StagePlay(props: {
     // A step just taken is walked from the next frame on.
     timer = setTimeout(look, 60)
     return () => clearTimeout(timer)
-  }, [raised, jumping, stage, stepCast, stepSpot, props.floor])
+  }, [raised, jumping, stage, stepCast, stepSpot, floor])
   useEffect(() => {
     if (!raised) return
     return () => {
@@ -3855,10 +3860,10 @@ export function StagePlay(props: {
               onHover={lookAt}
             />
           )}
-          {canStep && stage && stepCast && cardActor && props.floor && (
+          {canStep && stage && stepCast && cardActor && floor && (
             <StepLayer
               stage={stage}
-              floor={props.floor}
+              floor={floor}
               heroId={cardActor.id}
               castId={stepCast}
               characters={toldCharacters as unknown as readonly Aware[]}
@@ -4366,6 +4371,7 @@ export function StagePlay(props: {
           </Presence>
           {on && open === "floor" && hasFloorPlan && shown && props.renderFloorPlan?.({
             encounterId: shown.encounterId,
+            drift: shown.drift,
             characters: shown.characters,
             activeId: actor?.id,
             canMove: Boolean(canClickToActRef.current && turn && actor),

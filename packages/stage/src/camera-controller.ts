@@ -31,6 +31,8 @@ export type AskedShot = {
   move?: CameraMove
   take?: string
   planted: boolean
+  // Taken from the bank, and carried off with it past a boat adrift.
+  ashore: boolean
 }
 
 export type CameraRig =

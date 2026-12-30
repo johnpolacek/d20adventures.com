@@ -36,6 +36,21 @@ test("the willow berth keeps every footprint, anchor, mark and camera of both pi
   }
 })
 
+test("the tug is built apart from her bank, and nothing of the bank goes with her", async () => {
+  const set = parseSet(await playedSet(await SETS[BOAT](), LOOKS[BOAT]))
+  const made = new Map<string, THREE.Material>()
+  const library = { get: (name: string) => made.get(name) ?? made.set(name, new THREE.MeshStandardMaterial({ name })).get(name) }
+  const { batch, bank } = buildSetGeometry(set, library as never, { bank: true })
+  const names = (b: typeof batch) => new Set([...b.entries()].map(([m]) => m.name))
+  const [aboard, ashore] = [names(batch), names(bank!.batch)]
+  for (const name of ["berthTar", "berthRoof", "berthFloor", "berthCrateWood"]) assert.ok(aboard.has(name) && !ashore.has(name), `${name} is aboard`)
+  for (const name of ["ground", "water", "berthBark", "berthReed", "berthPile", "bankStone"]) assert.ok(ashore.has(name) && !aboard.has(name), `${name} is ashore`)
+  // Nothing aboard reaches past the hull by more than a gangway's end or a lantern's arm. Her flag streams astern.
+  const [xs, zs] = [set.vessel!.outline.map((p) => p[0]), set.vessel!.outline.map((p) => p[1])]
+  for (const [m, b] of batch.entries()) if (m.name !== "berthFlag") assert.ok(b.minX > Math.min(...xs) - 0.6 && b.maxX < Math.max(...xs) + 0.6 && b.minZ > Math.min(...zs) - 1 && b.maxZ < Math.max(...zs) + 1.2, `${m.name} is over the hull: ${[b.minX, b.maxX, b.minZ, b.maxZ].map((n) => n.toFixed(2))}`)
+  assert.ok(bank!.moored.vertices > 0 && bank!.cut.vertices > 0)
+})
+
 test("the bank, the pier and the light match after the tug has gone", async () => {
   const [boat, empty] = await Promise.all([BOAT, EMPTY].map(async (key) => ({ look: LOOKS[key], set: await playedSet(await SETS[key](), LOOKS[key]) })))
   const land = (set: { objects: { type: string }[] }) => set.objects.filter((o) => /willow|rushes|Pier|Lantern/.test(o.type)).map((o) => ({ ...o, as: undefined }))

@@ -466,6 +466,10 @@ export class MagicLayer {
     }
   }
 
+  /** Carries what lies where `there` says by a step: a scorched bank going past a boat adrift. */
+  carryAftermath(dx: number, dz: number, there: (x: number, z: number) => boolean) {
+    for (const { root } of this.aftermaths) if (there(root.position.x, root.position.z)) root.position.set(root.position.x + dx, root.position.y, root.position.z + dz)
+  }
   get aftermathCount(): number {
     return this.aftermaths.length
   }

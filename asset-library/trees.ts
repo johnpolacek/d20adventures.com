@@ -697,7 +697,7 @@ export async function standTrees(stage: Stage, footprints: unknown, set: SetLike
   stage.world.traverse((m) => {
     if (m.name.startsWith(`static:${OWN}`) && !swap.keep?.some((k) => m.name.startsWith(`static:${OWN}${k}`))) m.visible = false
   })
-  stage.scene.add(group)
+  stage.shore.add(group)
 
   // What a near trunk carries: roots at its foot, dead branches low on it, a broken limb hung on it or leant on it.
   // Each is one geometry drawn once for every trunk. Nothing of it reaches where the set keeps clear.

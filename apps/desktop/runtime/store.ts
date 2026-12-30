@@ -625,6 +625,7 @@ export class LocalStore implements Store, Roster {
       ...(args.focus ? { focus: args.focus } : {}),
       ...roomChanges(args.nextEncounterId, args.hazards ?? state.adventure.hazards, args.expectedCurrentEncounterId),
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
+      ...(args.drift ? { drift: args.drift } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: patch,
       updatedAt: Date.now(),

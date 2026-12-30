@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import type { z } from "zod"
 import { BUILDERS } from "../builders"
 import type { Anchor, BuildCtx, Footprint } from "../builders/types"
 import type { PersonSeed } from "../figures/crowd"
@@ -28,11 +29,25 @@ export interface BuiltGeometry {
   footprints: Footprint[]
   anchors: Anchor[]
   placed: number
-  // What hides someone from a camera: the set's solid geometry, as built (see sight.ts).
+  // What hides someone from a camera: the set's solid geometry, as built (see sight.ts). With `bank`, what is aboard.
   sight: Sight
+  // All that is ashore, kept apart from the set's boat only when asked for (`bank: true`) and the set has one, so the
+  // stage can take it by (src/bank.ts). Its footprints and anchors are also in the lists above.
+  bank?: BuiltBank
   // Each placed object's own geometry, not its children's, kept only when asked for (`parts: true`): the check that
   // nothing floats (rest.ts) needs it, and the stage must not hold the arrays once they are on the GPU.
   parts: Part[]
+}
+
+export interface BuiltBank {
+  batch: Batch
+  // The ropes that hold the boat, and what is left of them once it casts off.
+  moored: Batch
+  cut: Batch
+  extras: THREE.Object3D[]
+  footprints: Footprint[]
+  anchors: Anchor[]
+  sight: Sight
 }
 
 export interface Part {
@@ -41,7 +56,10 @@ export interface Part {
   geos: { geo: THREE.BufferGeometry; material: THREE.Material }[]
 }
 
-const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials", "cutawayRoom"])
+const ENVELOPE_KEYS = new Set(["type", "id", "at", "yaw", "materials", "cutawayRoom", "vessel"])
+type Side = NonNullable<z.output<typeof objectEnvelope>["vessel"]>
+// How far past the cast's ground the bank is known, in metres, since it comes that far by as the boat goes.
+const GONE_BY = 40
 // A roof lies out over the walls of its room by about this much.
 const EAVES = 0.4
 // Open-frame builders the eye sees through (a barred cage is meant to show the beast inside it, not read as a solid wall).
@@ -50,8 +68,10 @@ const SEE_THROUGH_BUILDERS = new Set(["cage", "bkCage"])
 // Runs every object's builder into one Batch. Each object gets its own random stream (set seed + its path in the spec),
 // its frame (`at`, `yaw`, composed with any layout above it), and a material resolver: a role resolves through the
 // object's `materials` map (inherited by children), then the builder's role defaults, then the role name itself.
-export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition, float, roofs: apart = false }: { parts?: boolean; partition?: Partition; float?: "skiffs" | "all"; roofs?: boolean } = {}): BuiltGeometry {
+export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { parts: keepParts = false, partition, float, roofs: apart = false, bank: ashore = false }: { parts?: boolean; partition?: Partition; float?: "skiffs" | "all"; roofs?: boolean; bank?: boolean } = {}): BuiltGeometry {
   const batch = new Batch(keepParts, partition)
+  const hull = spec.vessel?.outline.map(([x, z]) => ({ x, z }))
+  const shore = hull && ashore ? { batch: new Batch(keepParts, partition), moored: new Batch(keepParts), cut: new Batch(keepParts), extras: [] as THREE.Object3D[], footprints: [] as Footprint[], anchors: [] as Anchor[] } : undefined
   const roofs = new Map<number, Batch>()
   const boats: BuiltGeometry["boats"] = []
   let boatVertices = 0
@@ -94,9 +114,18 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     const above = spec.rooms[room]?.cutaway?.above
     return above !== undefined && min.y >= above - 1e-4 ? room : null
   }
+  // Which side of the water a part is on: its own word, then what placed it, then where it stands.
+  const sideOf = (own: Side | undefined, above: Side | undefined, raw: Record<string, unknown>, frame: THREE.Matrix4): Side | undefined => {
+    if (!hull) return undefined
+    if (own ?? above) return own ?? above
+    const from = (raw.from ?? (raw.as as Record<string, unknown> | undefined)?.from) as number[] | undefined
+    if (!raw.at && !from) return "ashore"
+    const p = raw.at ? _v.setFromMatrixPosition(frame) : toWorld(frame, from![0], from![1], from![2])
+    return within(hull, p.x, p.z) ? "aboard" : "ashore"
+  }
   const lowestRoof = Math.min(...spec.rooms.map((r) => r.cutaway?.above ?? Infinity))
 
-  function place(raw: Record<string, unknown>, parent: THREE.Matrix4, rand: Rand, path: string, depth: number, inherited: Record<string, string>, under?: number | false) {
+  function place(raw: Record<string, unknown>, parent: THREE.Matrix4, rand: Rand, path: string, depth: number, inherited: Record<string, string>, under?: number | false, above?: Side) {
     if (depth > LIMITS.depth) throw new SetBuildError(path, `layouts nest deeper than ${LIMITS.depth}`)
     if (++placed > LIMITS.placed) throw new SetBuildError(path, `more than ${LIMITS.placed} objects placed`)
     const env = objectEnvelope.safeParse(raw)
@@ -110,6 +139,10 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     if (!params.success) throw new SetBuildError(`${path} (${o.type})`, params.error.issues.map((i) => `${i.path.join(".") || "params"}: ${i.message}`).join("; "))
     const at = o.at ? (o.at.length === 2 ? [o.at[0], 0, o.at[1]] : o.at) : [0, 0, 0]
     const frame = parent.clone().multiply(M4(at[0], at[1], at[2], (o.yaw ?? 0) * DEG))
+    const side = sideOf(o.vessel, above, raw, frame)
+    // A cut end is there only once the boat has cast off, which only a set built with its bank apart can show.
+    if (side === "cut" && !shore) return
+    const land = side && side !== "aboard" ? shore : undefined
     const overrides = o.materials ? { ...inherited, ...o.materials } : inherited
     const mat = (name: string) => {
       const m = library.get(name)
@@ -128,7 +161,7 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     // A part tagged for a room's roof goes into it whole. One set as high as the roof puts in what it has up there.
     const tag = o.cutawayRoom ?? under
     if (typeof tag === "number" && !spec.rooms[tag]?.cutaway) throw new SetBuildError(path, `cutawayRoom ${tag} names no room with a cutaway`)
-    const target = afloat ? new Batch() : apart && typeof tag === "number" ? roofBatch(tag) : batch
+    const target = afloat ? new Batch() : apart && typeof tag === "number" ? roofBatch(tag) : land ? land[side === "moored" || side === "cut" ? side : "batch"] : batch
     if (afloat) boats.push({ batch: target, pivot: new THREE.Vector3().setFromMatrixPosition(frame), skiff: o.type === "skiff" })
     const whole = target.framed(frame)
     const framed: Sink =
@@ -165,21 +198,26 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
         if (top !== undefined) fp.top = toWorld(frame, x, top, z).y
         if (height !== undefined) fp.height = standing(frame, x, z, height, ground)
         footprints.push(fp)
+        land?.footprints.push(fp)
       },
       circle: (x, z, r, height) => {
         const p = toWorld(frame, x, 0, z)
         const ground = p.y
-        footprints.push({ kind: "circle", x: p.x, z: p.z, r, ...(height === undefined ? {} : { height: standing(frame, x, z, height, ground) }) })
+        const fp: Footprint = { kind: "circle", x: p.x, z: p.z, r, ...(height === undefined ? {} : { height: standing(frame, x, z, height, ground) }) }
+        footprints.push(fp)
+        land?.footprints.push(fp)
       },
       anchor: (tag, x, y, z, meta) => {
         const p = toWorld(frame, x, y, z)
-        anchors.push(meta ? { tag, x: p.x, y: p.y, z: p.z, meta } : { tag, x: p.x, y: p.y, z: p.z })
+        const spot: Anchor = meta ? { tag, x: p.x, y: p.y, z: p.z, meta } : { tag, x: p.x, y: p.y, z: p.z }
+        anchors.push(spot)
+        land?.anchors.push(spot)
       },
       addObject: (obj) => {
         obj.applyMatrix4(frame)
-        extras.push(obj)
+        ;(land ?? { extras }).extras.push(obj)
       },
-      place: (child, local, r, label) => place(child, frame.clone().multiply(local), r, `${path}/${label}`, depth + 1, overrides, tag),
+      place: (child, local, r, label) => place(child, frame.clone().multiply(local), r, `${path}/${label}`, depth + 1, overrides, tag, side),
       blocked: (x, z) => {
         const p = toWorld(frame, x, 0, z)
         return isBlocked(p.x, p.z)
@@ -194,7 +232,8 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     if (afloat) boatVertices += target.vertices
     let roofVertices = 0
     for (const roof of roofs.values()) roofVertices += roof.vertices
-    if (batch.vertices + boatVertices + roofVertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
+    const landVertices = shore ? shore.batch.vertices + shore.moored.vertices + shore.cut.vertices : 0
+    if (batch.vertices + boatVertices + roofVertices + landVertices > LIMITS.vertices) throw new SetBuildError(path, `the set exceeds ${LIMITS.vertices.toLocaleString()} vertices`)
   }
 
   try {
@@ -210,7 +249,25 @@ export function buildSetGeometry(spec: SetSpec, library: MaterialLibrary, { part
     for (const boat of boats) yield* boat.batch.entries()
     for (const roof of roofs.values()) yield* roof.entries()
   }
-  return { batch, boats, roofs: [...roofs].map(([room, roof]) => ({ room, batch: roof })), extras, footprints, anchors, placed, parts, sight: buildSight(entries(), spec.materials, castGround(spec)) }
+  const ground = castGround(spec)
+  const bank = shore && { ...shore, sight: buildSight(shore.batch.entries(), spec.materials, goneBy(spec, ground)) }
+  return { batch, boats, roofs: [...roofs].map(([room, roof]) => ({ room, batch: roof })), extras, footprints, anchors, placed, parts, sight: buildSight(entries(), spec.materials, ground), ...(bank ? { bank } : {}) }
+}
+
+const within = (ring: readonly { x: number; z: number }[], x: number, z: number) => {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [a, b] = [ring[i], ring[j]]
+    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
+  }
+  return inside
+}
+
+// The cast's ground, and as much more of the bank as comes onto it while the boat goes out and down.
+function goneBy(spec: SetSpec, [x0, z0, x1, z1]: [number, number, number, number]): [number, number, number, number] {
+  const { down, out } = spec.vessel!
+  const [x, z] = [down[0] * GONE_BY + out[0] * 5, down[1] * GONE_BY + out[1] * 5]
+  return [x0 + Math.min(0, x), z0 + Math.min(0, z), x1 + Math.max(0, x), z1 + Math.max(0, z)]
 }
 
 // Where the cast can stand, with room for a camera about them: round the set's marks and what its own views look at,

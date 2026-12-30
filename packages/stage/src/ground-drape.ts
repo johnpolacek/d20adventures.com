@@ -15,6 +15,11 @@ export class GroundDrape {
   private known = new Map<number, number | null>()
   constructor(private floor: Pick<Floor, "sample">) {}
 
+  /** The ground has moved, so what was known of it is not. */
+  forget() {
+    this.known.clear()
+  }
+
   private height(ix: number, iz: number, step: number, y: number) {
     const band = Math.round(y / 0.1)
     const key = (((ix + 8192) * 16384 + iz + 8192) * 2048 + band + 1024) * 2 + (step > 0.05 ? 1 : 0)

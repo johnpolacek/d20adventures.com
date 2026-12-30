@@ -1,5 +1,6 @@
 import type { z } from "zod"
 import type { EncounterMode } from "../sheet/encounter-mode"
+import type { DriftRule } from "../sheet/drift"
 import type { LockDef, PocketItemDef, PropDef, PuzzleDef, SecretDef, TrapDef } from "../sheet/hazards-state"
 import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
@@ -250,6 +251,8 @@ export type RuntimeEncounter = {
   traversal?: EncounterTraversalRule[]
   // Scene rule: a creature in water must spend its turn swimming to shore or climbing back aboard, and cannot cast or attack while in water.
   waterRecovery?: true
+  // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends (../sheet/drift).
+  drift?: DriftRule
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

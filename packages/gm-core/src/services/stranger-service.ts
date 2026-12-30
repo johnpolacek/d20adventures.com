@@ -1,5 +1,6 @@
 import type { GmPorts } from "../ports"
 import { strangersNoticed } from "../sheet/strangers"
+import { floorOf } from "../sheet/drift"
 import type { TurnCharacter } from "../types/adventure"
 
 /**
@@ -21,7 +22,7 @@ export function createStrangerService(ports: GmPorts) {
       characters,
       turns: [...earlier, turn],
       knowledge: adventure.knowledge,
-      floor: await ports.content.floor?.(turn.encounterId),
+      floor: await floorOf(ports.content, turn),
       lighting: artifacts.encounters[turn.encounterId]?.lighting,
     })
     if (beats.length) await ports.store.mergeTurn({ turnId, appendStory: beats, updatedAt: Date.now() })

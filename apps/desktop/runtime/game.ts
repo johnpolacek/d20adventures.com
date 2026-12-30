@@ -33,7 +33,7 @@ import { z } from "zod"
 import { scenePlaces } from "./scenes-node"
 import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
 import { dropInEncounter, dropInFlags, dropInHeroes, dropInSchema, withRoad } from "./drop-in"
-import { encounterFloor } from "./floor"
+import { encounterFloor, floorAt } from "./floor"
 import { stoodAt, watchSpots } from "./spot-watch"
 import { checkProviderModel, desktopProviders, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
@@ -225,7 +225,7 @@ export async function suggestFor(save: Save, packs: Packs, llm: Llm, turn: Save[
   const encounter = pack?.artifacts.encounters[turn.encounterId]
   const sceneTurns = sceneTurnsOf(save.turns, turn)
   const sceneStory = sceneTurns.flatMap((t) => t.story)
-  const floor = await encounterFloor(turn.encounterId).catch(() => undefined)
+  const floor = await floorAt(turn).catch(() => undefined)
   const visible = visibleForStanding(turn.characters, actor.id, { strangers: manifest?.strangers, story: sceneStory, knowledge: save.adventure.knowledge })
   const standing = [floor ? standingWords(visible, floor) : undefined, encounter?.lighting ? lightingWords(encounter.lighting, visible) : undefined].filter(Boolean).join("\n") || undefined
   const sceneState = sceneStateNote({ sceneTurns, characters: turn.characters, sceneFacts: turn.sceneFacts }) || undefined

@@ -1,6 +1,7 @@
 import type { WeaponId } from "@d20/stage/figures/armory"
 import { spellDirection, spellSignature } from "@d20/gm-core/story/spell-visual"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
+import type { Drift } from "@d20/gm-core/sheet/drift"
 import { metres } from "@d20/gm-core/sheet/space"
 import type { BodyCue, ObjectKind, Ready, StoryBeat } from "@d20/gm-core/story/beats"
 import type { MoveSegment } from "@d20/gm-core/sheet/traversal-types"
@@ -43,6 +44,8 @@ export type CameraPhase =
   | { phase: "unframed" }
   | { phase: "preview" }
   | { phase: "establish_hold"; at: string; until: number }
+  // A boat seen from the bank as it casts off.
+  | { phase: "cast_off"; at: string; until: number }
   | { phase: "paragraph"; turnId: string | undefined; paragraph: number; sig: string | null }
   | { phase: "actor"; actorId: string }
   | { phase: "manual"; targetId: string | null }
@@ -161,9 +164,11 @@ export type ChoreographyParagraph = {
 
 export type ChoreographySnapshot = {
   turnId: string | undefined
-  shown: { adventureId: string; encounterId: string; mode?: "exploration" | "combat"; characters: ChoreographyCharacter[] } | undefined
+  shown: { adventureId: string; encounterId: string; mode?: "exploration" | "combat"; characters: ChoreographyCharacter[]; drift?: Drift } | undefined
   isSameTurnAsShown: boolean
   priorCharacters: ChoreographyCharacter[] | undefined
+  /** How far the bank had gone by at the end of the turn `priorCharacters` are from. */
+  priorDrift?: Drift
   reading: boolean
   paragraph: number
   started: boolean
@@ -248,6 +253,9 @@ export type ChoreographerStage = Pick<
   | "keepObject"
   | "moveCast"
   | "overlook"
+  | "drifting"
+  | "isAshore"
+  | "setDrift"
   | "onShotChange"
   | "placeCast"
   | "point"
@@ -478,6 +486,10 @@ function waitAbortable(ms: number, signal: AbortSignal): Promise<boolean> {
   })
 }
 
+// The staging's shot of its boat as she casts off, from the bank, and how long it is held, in milliseconds.
+const CAST_OFF = "cast-off"
+const CAST_OFF_HOLD = 6000
+
 // What the camera is on by hand while it is raised over a hero (`overlook`).
 const OVERLOOK = " overlook"
 
@@ -505,6 +517,9 @@ export class StageChoreographer {
   private pendingReplayTurnId: string | null = null
   private replayOpeningTurnId: string | null = null
   private openingFramedAt: string | null = null
+  // How far the bank has gone by a boat adrift, in metres, and the turn she cast off in, till the camera has seen it.
+  private drift = { x: 0, z: 0 }
+  private castingOff: string | undefined
   private lastPositionTurnId: string | null = null
   private lastPositionParagraph = -1
 
@@ -991,6 +1006,40 @@ export class StageChoreographer {
     }
   }
 
+  // Takes the bank to where the turn shown has it (gm-core `sheet/drift`). Whoever is ashore is carried along, so they
+  // are not seen to walk there. `atOnce` when the scene is taken up anywhere but where it was left.
+  private syncDrift(snap: ChoreographySnapshot, atOnce: boolean) {
+    const far = snap.shown?.drift
+    const to = { x: far ? metres(far.x) : 0, z: far ? metres(far.y) : 0 }
+    const step = { x: to.x - this.drift.x, z: to.z - this.drift.z }
+    if (Math.hypot(step.x, step.z) < 1e-6) return
+    const berthed = !this.drift.x && !this.drift.z
+    this.drift = to
+    const ride: string[] = []
+    for (const { id, x, z } of this.stage.cast) {
+      const spot = snap.spots.get(id)
+      const off = (dx: number, dz: number) => (spot ? Math.hypot(spot.at[0] - x - dx, spot.at[1] - z - dz) : Number.POSITIVE_INFINITY)
+      const there = off(step.x, step.z) < 0.03
+      if (!there && (off(0, 0) < 0.03 || !this.stage.isAshore(x, z))) continue
+      ride.push(id)
+      this.abortActor(id, there && spot ? (spot.y !== undefined ? `${spot.at[0]},${spot.at[1]},${spot.y}` : spot.at.join()) : `${x + step.x},${z + step.z}`)
+    }
+    const gone = this.stage.setDrift(to, { instant: atOnce, ride })
+    if (atOnce) return
+    if (berthed) this.castingOff = snap.turnId
+    void gone.then(() => {
+      if (!this.disposed && this.latest) this.sync(this.latest)
+    })
+  }
+
+  // Where someone stood at the end of the turn before, on the stage as this turn has it.
+  private wasAt(was: { x: number; y: number }, snap: ChoreographySnapshot): [number, number] {
+    const [x, z] = [metres(was.x), metres(was.y)]
+    const [now, then] = [snap.shown?.drift, snap.priorDrift]
+    if (!now || (now.x === then?.x && now.y === then?.y) || !this.stage.isAshore(x, z)) return [x, z]
+    return [x + metres(now.x - (then?.x ?? 0)), z + metres(now.y - (then?.y ?? 0))]
+  }
+
   private syncPositions(snap: ChoreographySnapshot) {
     if (!snap.shown) return
     const encounter = `${snap.shown.adventureId}:${snap.shown.encounterId}`
@@ -1019,11 +1068,13 @@ export class StageChoreographer {
       this.lastPositionParagraph = snap.paragraph
     }
 
+    this.syncDrift(snap, fresh || !!jump || rewound)
+
     const setOff: { id: string; go: (follow?: Follow, behind?: string) => void }[] = []
     for (const [id, { character, at: to, y, path, segments, since, walked, teleport, pace }] of snap.spots) {
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
-        const from: [number, number] = was ? [metres(was.x), metres(was.y)] : to
+        const from = was ? this.wasAt(was, snap) : to
         const fromY = was ? (was.z !== undefined ? metres(was.z) : undefined) : y
         const fromKey = fromY !== undefined ? `${from[0]},${from[1]},${fromY}` : from.join()
         this.abortActor(id, fromKey)
@@ -1075,6 +1126,9 @@ export class StageChoreographer {
         }
         continue
       }
+
+      // No one sets out across ground that is on the move. They go once the bank has come to rest.
+      if (this.stage.drifting && (this.stage.isAshore(curNow.x, curNow.z) || this.stage.isAshore(to[0], to[1]))) continue
 
       const wasAt = this.atKeyOf(id)?.split(",").map(Number)
       const reached = path && since ? pointReached(path, since, curNow, wasAt ? { x: wasAt[0], z: wasAt[1] } : null, this.actors.get(id)?.kind === "walking") : 0
@@ -1345,6 +1399,26 @@ export class StageChoreographer {
       }
     }
     if (!snap.focus) this.lastFocusKey = null
+    // A boat that casts off is seen from the bank, which it leaves behind, where the staging says from where.
+    const here = `${snap.turnId}:${snap.paragraph}`
+    if (this.castingOff && this.castingOff === snap.turnId) {
+      this.castingOff = undefined
+      if (this.stage.staging?.shots[CAST_OFF]) {
+        this.cancelEstablishHold()
+        this.stage.shot(CAST_OFF, { instant: true, planted: true, ashore: true })
+        this.lastShotSig = null
+        this.lastActorFrameKey = null
+        this.hasFramedLive = true
+        this.cameraPhase = { phase: "cast_off", at: here, until: Date.now() + CAST_OFF_HOLD }
+        const abort = new AbortController()
+        this.establishAbort = abort
+        void waitAbortable(CAST_OFF_HOLD + 30, abort.signal).then((ok) => {
+          if (ok && !this.disposed && this.latest) this.sync(this.latest)
+        })
+        return
+      }
+    }
+    if (this.cameraPhase.phase === "cast_off" && this.cameraPhase.until > Date.now() && (!snap.reading || this.cameraPhase.at === here)) return
     // A sync on the same paragraph while the focus shot is still moving, such as the narrator reaching its next
     // sentence, leaves it be. A new paragraph, or reading's end, frames as usual.
     const phase = this.cameraPhase

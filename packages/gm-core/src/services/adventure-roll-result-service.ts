@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { sideOf } from "../sheet/sides"
 import { type CrimeCharacter, recordWitnessedCrime, resolvePickpocketAfterRoll } from "../sheet/crime"
+import { type Drift, floorOf } from "../sheet/drift"
 import { awardHazardLoot, type HazardCharacter, type HazardRef, hazardsAfterRoll, hazardsAfterSpell } from "../sheet/hazards"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
 import { puzzleAfterRoll } from "../sheet/puzzles"
@@ -205,6 +206,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       mode?: "exploration" | "combat"
       isFinalEncounter?: boolean
       sceneFacts?: SceneFact[]
+      drift?: Drift
     }
     // Consecutive turns of this encounter up to and including `turn`, for engine-derived scene state.
     sceneTurns?: readonly { story: readonly StoryBeat[]; characters?: readonly TurnCharacter[] }[]
@@ -248,7 +250,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     // The hero's turn is over: a Legendary creature may act on it, told after the turn's own story (../sheet/legendary-actions).
     const afterTurn = async (done: { story: StoryBeat[]; characters: TurnCharacter[] }) => {
       if (!done.characters.some((character) => legendaryActionsOf(character))) return done
-      const acted = legendaryAfterTurn({ characters: done.characters, endedId: args.characterId, floor: await ports.content.floor?.(args.turn.encounterId), rules })
+      const acted = legendaryAfterTurn({ characters: done.characters, endedId: args.characterId, floor: await floorOf(ports.content, args.turn), rules })
       return { story: [...done.story, ...acted.beats], characters: acted.characters }
     }
     if (isDeathSaveRoll(required)) {
@@ -273,7 +275,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
     }
     let turnCharacters = args.turn.characters
     // The encounter's floor: what a hit moves is walked over it, and what the roll used up reads it.
-    const floor = await ports.content.floor?.(args.turn.encounterId)
+    const floor = await floorOf(ports.content, args.turn)
     let blow: Strike | undefined
     let stakeFacts: string[] = []
     let target: TurnCharacter | undefined

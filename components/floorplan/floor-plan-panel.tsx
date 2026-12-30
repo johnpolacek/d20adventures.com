@@ -8,6 +8,7 @@
 // confirms/dispatches the destination on click. With `onCastSpell` or `onStageSpell`, an Aim Spell toggle aims area or
 // point spells on the map with true-scale footprints, range clamping, wall checks, and friendly-fire warnings.
 
+import type { Drift } from "@d20/gm-core/sheet/drift"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { HazardRuntimeState } from "@d20/gm-core/sheet/hazards-state"
@@ -24,10 +25,12 @@ import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 import { findCurrentActor, isDown } from "@/lib/utils/turn-actors"
 import { FloorPlan, remainingSpeedOf, resolveAimableSpells } from "./floor-plan"
-import type { FloorToken, FloorView } from "./view"
+import { type FloorToken, type FloorView, viewAdrift } from "./view"
 
 export type PlanProps = {
   floor: FloorView
+  /** How far the floor's boat has drifted, on the turn shown. */
+  drift?: Drift
   characters: readonly FloorToken[]
   activeId?: string
   title?: string
@@ -126,7 +129,8 @@ function useTacticalModes(
 
 // `className`, `style` and `onAnimationEnd` go to the overlay itself, so a Presence around it can animate it in and out.
 export function FloorPlanOverlay({
-  floor,
+  floor: berthed,
+  drift,
   characters,
   activeId,
   title,
@@ -156,6 +160,7 @@ export function FloorPlanOverlay({
   style,
   onAnimationEnd,
 }: PlanProps & { onClose: () => void; portal?: boolean; className?: string; style?: CSSProperties; onAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void }) {
+  const floor = useMemo(() => viewAdrift(berthed, drift), [berthed, drift])
   const { canMove, canAim, speed, moveMode, aimMode, setMoveMode, setAimMode } = useTacticalModes({
     characters,
     activeId,
