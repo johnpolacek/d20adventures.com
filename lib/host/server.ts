@@ -38,7 +38,6 @@ import { canAnswerReaction, reactionGuardMessage } from "@d20/gm-core/sheet/reac
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { carryWorldState, influenceRollMode, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
-import { ConvexError } from "convex/values"
 import { NextResponse } from "next/server"
 import { ZodError } from "zod"
 import { api } from "@/convex/_generated/api"
@@ -815,17 +814,8 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
 
 // Commits a gear change with what it was worked out from, so a pack, merchant or hero changed by another table member
 // in between refuses it rather than being overwritten.
-async function commitGear(args: Parameters<typeof convex.mutation<typeof api.adventure.commitGearAndPack>>[1]) {
-  try {
-    await convex.mutation(api.adventure.commitGearAndPack, args)
-  } catch (error) {
-    const staleConvexError =
-      error instanceof ConvexError && typeof error.data === "object" && error.data !== null && (error.data as { code?: unknown }).code === "stale_gear_commit"
-    if (staleConvexError || (error instanceof Error && error.message.includes("Stale gear commit"))) {
-      throw new HostError(409, "Something changed while you were busy. Try again.")
-    }
-    throw error
-  }
+async function commitGear(args: Parameters<Store["commitGear"]>[0]) {
+  if (!(await serverStore.commitGear(args))) throw new HostError(409, "Something changed while you were busy. Try again.")
 }
 
 /**
@@ -1150,18 +1140,17 @@ async function applyHostedCrime(adventure: Doc<"adventures">, userId: string, in
     name: parsed.data.kind === "payFine" ? "Fine Paid" : "Bail Posted",
     text: `${actor.name}: ${res.fact}`,
   }
-  await serverStore.mergeTurn({
+  await commitGear({
+    adventureId: adventure._id,
     turnId: turn._id,
     patchCharacters: [{ id: actor.id, character: updatedActor }],
     appendStory: [beat],
-    updatedAt: Date.now(),
-  })
-  await serverStore.patchAdventure({
-    adventureId: adventure._id,
-    patch: {
-      crime: res.crime,
-      ...(res.partyPack ? { partyPack: res.partyPack } : {}),
-      updatedAt: Date.now(),
+    crime: res.crime,
+    ...(res.partyPack ? { partyPack: res.partyPack } : {}),
+    expected: {
+      crime: adventure.crime ?? null,
+      ...(res.partyPack ? { partyPack: adventure.partyPack ?? null } : {}),
+      characters: [{ id: actor.id, character: actor }],
     },
   })
   await serverStore.keepHero({ adventureId: adventure._id, characterId: actor.id, sheet: res.sheet })

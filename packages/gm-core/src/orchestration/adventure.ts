@@ -1,7 +1,7 @@
 import { BORINA, findReadingPayer, paidReading } from "../story/road"
 import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { assertGearControl, assertPlayerCharacterControl, createAdventureAccess } from "../access"
-import type { GmPorts, TurnLocks } from "../ports"
+import type { AdventureRecord, GmPorts, Store, TurnLocks } from "../ports"
 import { createAdventureFirstTurnService } from "../services/adventure-first-turn-service"
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "../services/adventure-roll-result-service"
 import { createAdventureTurnReplyService } from "../services/adventure-turn-reply-service"
@@ -97,6 +97,10 @@ export function createAdventure(ports: GmPorts) {
   }
   // The turn's commit: alone among the turn's writes on a host running parallel exploration (../ports `TurnLocks`).
   const commit = <T>(turnId: string, fn: () => Promise<T>) => (ports.locks ? ports.locks.commit(turnId, fn) : fn())
+  // Saves gear or coin that changed hands, all of it or none, and only while what it was worked out from still stands.
+  const saveGear = async (gear: Parameters<Store["commitGear"]>[0]): Promise<{ ok: true } | { ok: false; reason: string }> =>
+    (await commit(gear.turnId, () => ports.store.commitGear(gear))) ? { ok: true } : { ok: false, reason: "Something changed while you were busy. Try again." }
+  const gearOver = (adventure: AdventureRecord) => adventure.status === "completed" || adventure.endedAt !== undefined
   // The host's locks when this turn runs heroes' beats side by side, and none otherwise.
   const parallelLocks = (turn: { mode?: "exploration" | "combat"; characters: readonly unknown[] }, spotlight: SpotlightMode | undefined) =>
     ports.locks && isParallelExploration(turn as Parameters<typeof isParallelExploration>[0], spotlight) ? ports.locks : undefined
@@ -897,6 +901,7 @@ export function createAdventure(ports: GmPorts) {
     const actor = assertGearControl(userId, adventure, turn, characterId) as TurnCharacter
     if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
     if (actor.dead || actor.fled) return { ok: false, reason: "This hero cannot manage gear right now." }
+    if (gearOver(adventure)) return { ok: false, reason: "This adventure is complete." }
 
     const fighting = inCombat(turn)
     const characters = turn.characters as TurnCharacter[]
@@ -973,19 +978,17 @@ export function createAdventure(ports: GmPorts) {
       id,
       character: nextCharacters.find((c) => c.id === id)!,
     }))
-    await commit(turnId, async () => {
-      await ports.store.mergeTurn({
-        turnId,
-        patchCharacters,
-        updatedAt: Date.now(),
-      })
-      if (packChanged && nextPartyPack) {
-        await ports.store.patchAdventure({
-          adventureId: turn.adventureId,
-          patch: { partyPack: nextPartyPack, updatedAt: Date.now() },
-        })
-      }
+    const saved = await saveGear({
+      adventureId: turn.adventureId,
+      turnId,
+      patchCharacters,
+      ...(packChanged && nextPartyPack ? { partyPack: nextPartyPack } : {}),
+      expected: {
+        ...(packChanged ? { partyPack: adventure.partyPack ?? null } : {}),
+        characters: updatedHeroes.map(({ id }) => ({ id, character: characters.find((c) => c.id === id) ?? null })),
+      },
     })
+    if (!saved.ok) return saved
     for (const hero of updatedHeroes) {
       await ports.store.keepHero({ adventureId: turn.adventureId, characterId: hero.id, sheet: hero.sheet })
     }
@@ -1009,6 +1012,7 @@ export function createAdventure(ports: GmPorts) {
     const actor = assertGearControl(userId, adventure, turn, characterId) as TurnCharacter
     if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
     if (actor.dead || actor.fled) return { ok: false, reason: "This hero cannot trade right now." }
+    if (gearOver(adventure)) return { ok: false, reason: "This adventure is complete." }
 
     const fighting = inCombat(turn)
     if (fighting) return { ok: false, reason: "You cannot trade with a merchant while in combat." }
@@ -1040,13 +1044,15 @@ export function createAdventure(ports: GmPorts) {
         name: "Haggle",
         text: summary,
       }
-      await commit(turnId, async () => {
-        await ports.store.mergeTurn({ turnId, appendStory: [beat], updatedAt: Date.now() })
-        await ports.store.patchAdventure({
-          adventureId: turn.adventureId,
-          patch: { merchants: nextMerchants, updatedAt: Date.now() },
-        })
+      const saved = await saveGear({
+        adventureId: turn.adventureId,
+        turnId,
+        patchCharacters: [],
+        appendStory: [beat],
+        merchants: nextMerchants,
+        expected: { merchants: adventure.merchants ?? null },
       })
+      if (!saved.ok) return saved
       return { ok: true, summary, discountPct: res.discountPct, rollTotal }
     }
 
@@ -1066,18 +1072,16 @@ export function createAdventure(ports: GmPorts) {
       name: merchant.name,
       text: summary,
     }
-    await commit(turnId, async () => {
-      await ports.store.mergeTurn({
-        turnId,
-        patchCharacters: [{ id: actor.id, character: updatedActor }],
-        appendStory: [beat],
-        updatedAt: Date.now(),
-      })
-      await ports.store.patchAdventure({
-        adventureId: turn.adventureId,
-        patch: { partyPack: res.partyPack, merchants: nextMerchants, updatedAt: Date.now() },
-      })
+    const saved = await saveGear({
+      adventureId: turn.adventureId,
+      turnId,
+      patchCharacters: [{ id: actor.id, character: updatedActor }],
+      appendStory: [beat],
+      partyPack: res.partyPack,
+      merchants: nextMerchants,
+      expected: { partyPack: adventure.partyPack ?? null, merchants: adventure.merchants ?? null, characters: [{ id: actor.id, character: actor }] },
     })
+    if (!saved.ok) return saved
     await ports.store.keepHero({ adventureId: turn.adventureId, characterId: actor.id, sheet: res.hero })
     return { ok: true, summary }
   }
@@ -1096,6 +1100,7 @@ export function createAdventure(ports: GmPorts) {
     const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
     const actor = assertGearControl(userId, adventure, turn, parsed.characterId) as TurnCharacter
     if (!actor.sheet) return { ok: false, reason: "This hero has no rules sheet." }
+    if (gearOver(adventure)) return { ok: false, reason: "This adventure is complete." }
     const res = resolveCrimeResponse({
       incidentId: parsed.kind === "payFine" ? parsed.incidentId : undefined,
       action: parsed.kind === "payFine" ? "pay-fine" : "post-bail",
@@ -1113,22 +1118,20 @@ export function createAdventure(ports: GmPorts) {
       name: parsed.kind === "payFine" ? "Fine Paid" : "Bail Posted",
       text: `${actor.name}: ${res.fact}`,
     }
-    await commit(turnId, async () => {
-      await ports.store.mergeTurn({
-        turnId,
-        patchCharacters: [{ id: actor.id, character: updatedActor }],
-        appendStory: [beat],
-        updatedAt: Date.now(),
-      })
-      await ports.store.patchAdventure({
-        adventureId: turn.adventureId,
-        patch: {
-          crime: res.crime,
-          ...(res.partyPack ? { partyPack: res.partyPack } : {}),
-          updatedAt: Date.now(),
-        },
-      })
+    const saved = await saveGear({
+      adventureId: turn.adventureId,
+      turnId,
+      patchCharacters: [{ id: actor.id, character: updatedActor }],
+      appendStory: [beat],
+      crime: res.crime,
+      ...(res.partyPack ? { partyPack: res.partyPack } : {}),
+      expected: {
+        crime: adventure.crime ?? null,
+        ...(res.partyPack ? { partyPack: adventure.partyPack ?? null } : {}),
+        characters: [{ id: actor.id, character: actor }],
+      },
     })
+    if (!saved.ok) return saved
     await ports.store.keepHero({ adventureId: turn.adventureId, characterId: actor.id, sheet: res.sheet })
     return { ok: true, summary: res.fact, ...(res.transitionTo ? { transitionTo: res.transitionTo } : {}) }
   }

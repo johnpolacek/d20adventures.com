@@ -12,6 +12,7 @@ import type { AdventureClock } from "./sheet/time"
 import type { WorldObjectsState } from "./sheet/world-objects"
 import type { StoryBeat, StoryBy } from "./story/beats"
 import type { CrimeRuntimeState } from "./story/crime-state"
+import type { GearRead } from "./story/gear-commit"
 import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
@@ -88,6 +89,8 @@ export type TurnRecord = {
 export type AdventureRecord = {
   _id: string
   title: string
+  status?: "waitingForPlayers" | "active" | "completed"
+  endedAt?: number
   settingId: string
   planId: string
   ownerId: string
@@ -205,6 +208,19 @@ export interface Store {
       honour?: HonourState
     }
   }): Promise<unknown>
+  // Saves gear and coin that changed hands in one step: the heroes, the story's beat, and the adventure's Party Pack,
+  // merchants and crime. `expected` is what the change was worked out from. Returns false, with nothing saved, when any
+  // of it has changed since (story/gear-commit.ts).
+  commitGear(args: {
+    adventureId: string
+    turnId: string
+    patchCharacters: { id: string; character: TurnCharacter }[]
+    appendStory?: StoryBeat[]
+    partyPack?: PartyPack
+    merchants?: Record<string, MerchantRuntimeState>
+    crime?: CrimeRuntimeState
+    expected: GearRead
+  }): Promise<boolean>
   // A hero's rules sheet as a level left it, kept as the hero's own so the next adventure starts from it.
   keepHero(args: { adventureId: string; characterId: string; sheet: Sheet }): Promise<unknown>
   createTurn(args: NewTurn): Promise<string>

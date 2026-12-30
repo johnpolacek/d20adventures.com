@@ -118,6 +118,10 @@ function memoryGame() {
       writes.push("turns:mergeTurn")
       return handler(mergeTurn)({ db }, args)
     },
+    commitGear: async (args) => {
+      writes.push("adventure:commitGearAndPack")
+      return handler(commitGearAndPack)({ db }, args)
+    },
     commitWikiTurnAdvance: async (args) => {
       writes.push("adventure:commitWikiTurnAdvance")
       return handler(commitWikiTurnAdvance)({ db }, args)
@@ -1352,6 +1356,12 @@ async function hostedGuards() {
     () => call(commitGearAndPack, { db: gear.db }, { ...trade, patchCharacters: [{ id: "branka", character: hero }], expected: { characters: [{ id: "branka", character: { ...hero, hitPoints: 3 } }] } }),
     /changed/
   )
+  // A fine is paid with the coins that pay it, and a second one worked out from the same read is refused.
+  const fined = { incidents: [{ id: "one", status: "fined" }] }
+  await call(commitGearAndPack, { db: gear.db }, { ...trade, crime: fined, expected: { crime: null } })
+  assert.deepEqual(gear.records.get("adv").crime, fined)
+  await assert.rejects(() => call(commitGearAndPack, { db: gear.db }, { ...trade, crime: { incidents: [] }, expected: { crime: null } }), /changed/)
+  assert.deepEqual(gear.records.get("adv").crime, fined)
   // Without it, the commit lands as before.
   await call(commitGearAndPack, { db: gear.db }, { ...trade, partyPack: read })
   assert.equal(gear.records.get("adv").partyPack.coins.gp, 5)

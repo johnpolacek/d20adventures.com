@@ -97,6 +97,10 @@ export function remoteStore(post: HostPost): Store {
     patchAdventure: op("patchAdventure") as Store["patchAdventure"],
     commitWikiTurnAdvance: op("commitWikiTurnAdvance") as Store["commitWikiTurnAdvance"],
     keepHero: op("keepHero") as Store["keepHero"],
+    // The website saves a hosted table's gear and trades itself (lib/host/server.ts).
+    commitGear: async () => {
+      throw new Error("A hosted game's gear changes on the website.")
+    },
     createTurn: async () => {
       throw new Error("Hosted games play authored adventures only.")
     },

@@ -7,6 +7,7 @@ import { type DifficultyMode, type HonourState, isSingleSaveLocked } from "@d20/
 import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
+import { gearChanged } from "@d20/gm-core/story/gear-commit"
 import { mergeKnowledge } from "@d20/gm-core/story/knowledge"
 import { roomChanges } from "@d20/gm-core/story/room-changes"
 import { mergeWorldState } from "@d20/gm-core/story/world-state"
@@ -567,6 +568,17 @@ export class LocalStore implements Store, Roster {
     }
     this.save()
     return structuredClone(turn) as Awaited<ReturnType<Store["mergeTurn"]>>
+  }
+  async commitGear({ adventureId, turnId, patchCharacters, appendStory, partyPack, merchants, crime, expected }: Parameters<Store["commitGear"]>[0]) {
+    const turn = this.turn(turnId)
+    const adventure = this.state!.adventure
+    if (adventure._id !== adventureId) throw new Error("Adventure not found.")
+    if (gearChanged(adventure, turn, expected)) return false
+    const updatedAt = Date.now()
+    Object.assign(turn, mergeTurnFields(turn, { patchCharacters, appendStory, updatedAt }))
+    Object.assign(adventure, { ...(partyPack ? { partyPack } : {}), ...(merchants ? { merchants } : {}), ...(crime ? { crime } : {}), updatedAt })
+    this.save()
+    return true
   }
   async patchAdventure({ adventureId, patch }: Parameters<Store["patchAdventure"]>[0]) {
     if (!this.state || this.state.adventure._id !== adventureId) throw new Error("Adventure not found.")

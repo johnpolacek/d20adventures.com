@@ -205,3 +205,26 @@ test("desktop trade command executes buy, fixed-price lock, haggle, and sell aga
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("two heroes who put coins in the Party Pack at the same moment lose none", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-inv-"))
+  const store = new LocalStore(join(dir, "save.db"), transitionsOf(packs))
+  try {
+    const party = ["branka-stoneveil", "milos-radan"]
+    await game(store, packs, noLlm)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: [...party, "thalbern"].map((id) => ({ id, ai: false })) })
+    const turn = store.current()
+    for (const hero of turn.characters) if (hero.sheet && party.includes(hero.id)) hero.sheet.copper = 1000
+    store.save()
+    const deposit = (characterId: string) =>
+      game(store, packs, noLlm)({ kind: "inventory", turnId: turn._id, characterId, action: { kind: "transfer", op: { direction: "toParty", what: "copper", amount: 400 } } })
+    const answers = await Promise.allSettled(party.map(deposit))
+    const purses = store.current().characters.filter((c) => party.includes(c.id)).reduce((sum, c) => sum + (c.sheet?.copper ?? 0), 0)
+    const paidIn = answers.filter((answer) => answer.status === "fulfilled").length
+    assert.ok(paidIn >= 1)
+    assert.equal(store.state!.adventure.partyPack?.copper, paidIn * 400)
+    assert.equal(purses + paidIn * 400, 2000)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

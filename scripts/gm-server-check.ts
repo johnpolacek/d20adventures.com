@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
+import { ConvexError } from "convex/values"
 import { transformSync } from "esbuild"
 import { z } from "zod"
 import { adventurePatchValidator } from "../convex/lib/adventureTransitions"
@@ -171,6 +172,39 @@ async function hostedTurnChecks() {
   assert.deepEqual(ran, ["moveHero", "applyInventoryAction", "applyTradeAction"])
 }
 
+// A trade the database refuses as out of date is answered as one to try again. Any other failure is still an error.
+async function gearCommitChecks() {
+  let failure: unknown
+  const sent: any[] = []
+  const { serverStore } = load(
+    "lib/gm-server/store.ts",
+    {
+      "convex/values": { ConvexError },
+      "@d20/gm-core/sheet/poisons": {},
+      "@/convex/_generated/api": { api: { adventure: { commitGearAndPack: "commitGearAndPack" } } },
+      "@/lib/convex/server": {
+        convex: {
+          mutation: async (name: string, args: unknown) => {
+            assert.equal(name, "commitGearAndPack")
+            sent.push(args)
+            if (failure) throw failure
+          },
+        },
+      },
+      "@/lib/host/seats": {},
+      "@/lib/s3-utils": {},
+    },
+    []
+  )
+  const gear = { adventureId: "a1", turnId: "t1", patchCharacters: [], partyPack: { copper: 1 }, expected: { partyPack: null } }
+  assert.equal(await serverStore.commitGear(gear), true)
+  assert.deepEqual(JSON.parse(JSON.stringify(sent[0])), gear)
+  failure = new ConvexError({ code: "stale_gear_commit", message: "Stale" })
+  assert.equal(await serverStore.commitGear(gear), false)
+  failure = new Error("The database is down.")
+  await assert.rejects(serverStore.commitGear(gear), /database is down/)
+}
+
 // A hosted party that goes on to an adventure of strangers keeps the names it knows, written as that adventure starts.
 function continuationChecks() {
   assert.deepEqual((adventurePatchValidator.fields.knowledge as any)?.element, knowledgeValidator.element, "an adventure's start may write what its heroes know")
@@ -314,6 +348,7 @@ async function main() {
   await createAdventureChecks()
   await deferTurnChecks()
   await hostedTurnChecks()
+  await gearCommitChecks()
   continuationChecks()
   await deviceLinkChecks()
   await sponsorRefundChecks()

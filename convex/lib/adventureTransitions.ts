@@ -51,17 +51,6 @@ export async function assertCurrentTurn(ctx: MutationCtx, turn: Pick<Doc<"turns"
   if (!opts.sheetsOnly) assertAdventureActiveForAdvance(adventure)
 }
 
-/** Whether two stored values are the same, whatever order their fields come in. A field left undefined is absent. */
-export function sameValue(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
-  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => sameValue(item, b[i]))
-  const fields = (o: object) => Object.entries(o).filter(([, value]) => value !== undefined)
-  const left = fields(a)
-  const right = new Map(fields(b))
-  return left.length === right.size && left.every(([key, value]) => right.has(key) && sameValue(value, right.get(key)))
-}
-
 export const contentRefValidator = v.object({
   source: v.union(v.literal("published"), v.literal("preview")),
   settingId: v.string(),

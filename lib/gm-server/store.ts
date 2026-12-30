@@ -1,10 +1,14 @@
 import type { Store, TurnRecord } from "@d20/gm-core"
+import { ConvexError } from "convex/values"
 import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { convex } from "@/lib/convex/server"
 import { sheetId } from "@/lib/host/seats"
 import { readJsonFromS3, updateJsonOnS3 } from "@/lib/s3-utils"
+
+const staleGear = (error: unknown) =>
+  error instanceof ConvexError && typeof error.data === "object" && error.data !== null && (error.data as { code?: unknown }).code === "stale_gear_commit"
 
 /** Convex IDs are branded only at the host boundary. Documents remain unchanged. */
 export const serverStore: Store = {
@@ -27,6 +31,20 @@ export const serverStore: Store = {
       adventureId: adventureId as Id<"adventures">,
       patch: { ...patch, currentTurnId: patch.currentTurnId as Id<"turns"> | undefined },
     }),
+  commitGear: ({ adventureId, turnId, ...args }) =>
+    convex
+      .mutation(api.adventure.commitGearAndPack, {
+        ...args,
+        adventureId: adventureId as Id<"adventures">,
+        turnId: turnId as Id<"turns">,
+      })
+      .then(
+        () => true,
+        (error) => {
+          if (staleGear(error)) return false
+          throw error
+        }
+      ),
   // A hero is a file in their player's account. The levelled sheet is written over the one it holds, kept for the
   // adventures to come with no poison coating, which dries or is wiped by then.
   keepHero: async ({ adventureId, characterId, sheet }) => {

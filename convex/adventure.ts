@@ -5,6 +5,7 @@ import { partyNameSchema } from "../packages/gm-core/src/story/party-name"
 import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
+import { gearChanged } from "../packages/gm-core/src/story/gear-commit"
 import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
 import { roomChanges } from "../packages/gm-core/src/story/room-changes"
 import { mergeWorldState } from "../packages/gm-core/src/story/world-state"
@@ -21,7 +22,6 @@ import {
   generatedByValidator,
   hotspotValidator,
   insertTurn,
-  sameValue,
 } from "./lib/adventureTransitions"
 import { serverAction, serverMutation, serverQuery } from "./serverSecret"
 import {
@@ -846,7 +846,7 @@ export const nameParty = serverMutation({
 })
 
 // Atomic deterministic commit for inventory & merchant mutations: updates turn characters (and optional concise engine
-// narration beat) alongside the adventure's shared Party Pack and merchant runtime state in one Convex transaction.
+// narration beat) alongside the adventure's shared Party Pack, merchant and crime state in one Convex transaction.
 export const commitGearAndPack = serverMutation({
   args: {
     adventureId: v.id("adventures"),
@@ -855,13 +855,15 @@ export const commitGearAndPack = serverMutation({
     appendStory: v.optional(storyValidator),
     partyPack: v.optional(partyPackValidator),
     merchants: v.optional(merchantsStateValidator),
-    // What the caller read before working out its change: the Party Pack and merchants as they were (null for none),
-    // and the heroes it changed. Given, the commit is refused when any of it has changed since, so two trades worked
-    // out from one read never both land.
+    crime: v.optional(crimeRuntimeStateValidator),
+    // What the caller read before working out its change: the Party Pack, merchants and crime as they were (null for
+    // none), and the heroes it changed. Given, the commit is refused when any of it has changed since, so two trades
+    // worked out from one read never both land.
     expected: v.optional(
       v.object({
         partyPack: v.optional(v.any()),
         merchants: v.optional(v.any()),
+        crime: v.optional(v.any()),
         characters: v.optional(v.array(v.object({ id: v.string(), character: v.any() }))),
       })
     ),
@@ -875,18 +877,11 @@ export const commitGearAndPack = serverMutation({
     }
     const turn = await ctx.db.get(args.turnId)
     if (!turn || turn.adventureId !== args.adventureId) throw new Error("Turn not found")
-    const { expected } = args
-    if (expected) {
-      const changed =
-        (expected.partyPack !== undefined && !sameValue(adventure.partyPack ?? null, expected.partyPack)) ||
-        (expected.merchants !== undefined && !sameValue(adventure.merchants ?? null, expected.merchants)) ||
-        expected.characters?.some(({ id, character }) => !sameValue(turn.characters.find((c) => c.id === id) ?? null, character))
-      if (changed) {
-        throw new ConvexError({
-          code: "stale_gear_commit",
-          message: "Stale gear commit: the pack, a merchant or a hero changed since it was read",
-        })
-      }
+    if (args.expected && gearChanged(adventure, turn, args.expected)) {
+      throw new ConvexError({
+        code: "stale_gear_commit",
+        message: "Stale gear commit: the pack, a merchant, a fine or a hero changed since it was read",
+      })
     }
     const now = Date.now()
     const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], {
@@ -897,10 +892,11 @@ export const commitGearAndPack = serverMutation({
     if (Object.keys(fields).length) {
       await ctx.db.patch(args.turnId, fields as Partial<Doc<"turns">>)
     }
-    if (args.partyPack !== undefined || args.merchants !== undefined) {
+    if (args.partyPack !== undefined || args.merchants !== undefined || args.crime !== undefined) {
       await ctx.db.patch(args.adventureId, {
         ...(args.partyPack !== undefined ? { partyPack: args.partyPack } : {}),
         ...(args.merchants !== undefined ? { merchants: args.merchants } : {}),
+        ...(args.crime !== undefined ? { crime: args.crime } : {}),
         updatedAt: now,
       })
     }
