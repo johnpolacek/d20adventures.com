@@ -585,6 +585,8 @@ export function springTrap<T extends HazardCharacter>(args: {
 
 /**
  * Post-roll hazard resolution: updates lock/trap/secret state after a hero's check or trap-spring save resolves.
+ * Two heroes may be asked to roll at the same one. The first to settle it does so for both: a later roll changes
+ * nothing, and its loot and flags are given once.
  */
 export function hazardsAfterRoll<T extends HazardCharacter>(args: {
   encounterId: string
@@ -624,6 +626,8 @@ export function hazardsAfterRoll<T extends HazardCharacter>(args: {
   if (hazard.kind === "lock") {
     const lock = encounter.locks?.find((l) => l.id === hazard.id)
     if (!lock) return same
+    const status = lockStatusOf(state, encounterId, lock.id)
+    if (status !== "locked") return { ...same, facts: [`${lock.label} is already ${status}.`] }
     if (args.result.success) {
       const nextStatus = hazard.action === "force" ? "broken" : "unlocked"
       state.locks[hazardKey(encounterId, lock.id)] = nextStatus
@@ -648,6 +652,10 @@ export function hazardsAfterRoll<T extends HazardCharacter>(args: {
   if (hazard.kind === "trap") {
     const trap = encounter.traps?.find((t) => t.id === hazard.id)
     if (!trap) return same
+    const status = trapStatusOf(state, encounterId, trap)
+    if (hazard.action === "detect" ? status !== "hidden" : status === "disarmed" || status === "sprung") {
+      return { ...same, facts: [`${trap.label} is already ${status === "detected" ? "spotted" : status}.`] }
+    }
     if (hazard.action === "detect") {
       if (args.result.success) {
         state.traps[hazardKey(encounterId, trap.id)] = "detected"
@@ -702,6 +710,7 @@ export function hazardsAfterRoll<T extends HazardCharacter>(args: {
   if (hazard.kind === "secret") {
     const secret = encounter.secrets?.find((s) => s.id === hazard.id)
     if (!secret) return same
+    if (secretStatusOf(state, encounterId, secret.id) === "found") return { ...same, facts: [`${secret.label} has already been uncovered.`] }
     if (args.result.success) {
       state.secrets[hazardKey(encounterId, secret.id)] = "found"
       const worldEffects: WorldStateEffects = secret.revealsFlag ? { setFlags: { [secret.revealsFlag]: true } } : {}

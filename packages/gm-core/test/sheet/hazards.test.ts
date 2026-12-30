@@ -473,3 +473,58 @@ test("hazardsAfterRoll trap-spring reports that a guarded lock remains locked", 
   assert.equal(after.state.traps["thaddeus-blackthorns-private-chambers:desk-lightning-ward"], "sprung")
   assert.match(after.facts[0] ?? "", /remains locked until unlocked with a key, picked, or forced/)
 })
+
+test("a roll that lands after another hero settled the hazard changes nothing and gives nothing twice", () => {
+  const yeva = halflingRogue()
+  const wrenna = elfScout()
+  const encounter: EncounterHazards = {
+    locks: [{ id: "chest-lock", label: "Iron Chest", dc: 12, forceDc: 15, unlocksFlag: "chest.open", loot: [{ id: "chest-gold", copper: 500 }], witnessedBy: ["guard"] }],
+    traps: [
+      {
+        id: "dart-trap",
+        label: "Dart Trap",
+        hidden: true,
+        detectDc: 10,
+        detectSkills: ["perception"],
+        disarmDc: 12,
+        trigger: "tamper",
+        springOnFailedDisarm: true,
+        effect: { save: "dex", dc: 12, damage: { dice: "1d4", type: "piercing", halfOnSuccess: false } },
+      },
+    ],
+    secrets: [{ id: "loose-stone", label: "Loose Stone", detectDc: 10, detectSkills: ["investigation"], revealsFlag: "stone.found", revealsLoot: [{ id: "stone-gold", copper: 300 }], summary: "A purse behind the stone." }],
+  }
+  type Rolled = Parameters<typeof hazardsAfterRoll>[0]
+  const roll = (rollerId: string, hazard: Rolled["hazard"], success: boolean, state?: Rolled["state"]) =>
+    hazardsAfterRoll({ encounterId: "vault", encounter, hazard, characters: [yeva, wrenna], rollerId, result: { total: success ? 18 : 3, success }, state, d20: () => 2, roll: () => 4 })
+  const nothing = (after: ReturnType<typeof roll>, said: RegExp) => {
+    assert.deepEqual(after.loot, [])
+    assert.deepEqual(after.worldEffects, {})
+    assert.equal(after.alertGuard, false)
+    assert.equal(after.witnessedLock, undefined)
+    assert.deepEqual(after.characters, [yeva, wrenna])
+    assert.match(after.facts.join(" "), said)
+  }
+
+  // Both heroes were asked to roll at the chest while it was locked. The first opens it.
+  const picked = roll("yeva", { kind: "lock", id: "chest-lock", action: "pick" }, true)
+  assert.equal(picked.loot.length, 1)
+  for (const success of [true, false]) {
+    const second = roll("wrenna", { kind: "lock", id: "chest-lock", action: "force" }, success, picked.state)
+    nothing(second, /already unlocked/)
+    assert.equal(lockStatusOf(second.state, "vault", "chest-lock"), "unlocked")
+  }
+
+  const found = roll("yeva", { kind: "secret", id: "loose-stone", action: "detect" }, true)
+  assert.equal(found.loot.length, 1)
+  for (const success of [true, false]) nothing(roll("wrenna", { kind: "secret", id: "loose-stone", action: "detect" }, success, found.state), /already been uncovered/)
+
+  // A trap once disarmed is not armed again by a late search, nor sprung by a late slip.
+  const detected = roll("yeva", { kind: "trap", id: "dart-trap", action: "detect" }, true)
+  const disarmed = roll("yeva", { kind: "trap", id: "dart-trap", action: "disarm" }, true, detected.state)
+  for (const [action, success] of [["detect", true], ["detect", false], ["disarm", true], ["disarm", false]] as const) {
+    const late = roll("wrenna", { kind: "trap", id: "dart-trap", action }, success, disarmed.state)
+    nothing(late, /already disarmed/)
+    assert.equal(trapStatusOf(late.state, "vault", encounter.traps![0]), "disarmed")
+  }
+})
