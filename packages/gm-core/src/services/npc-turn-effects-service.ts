@@ -1,20 +1,6 @@
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
-import type { StoryBeat } from "../story/beats"
-import { withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { takesTurn } from "../utils/turn-actors"
-
-export function buildNpcTurnUpdatePatch(args: { turn: { story: StoryBeat[] }; beatsToAppend: StoryBeat[]; updatedCharacters: TurnCharacter[] }): {
-  story: StoryBeat[]
-  characters: TurnCharacter[]
-  updatedAt: number
-} {
-  return {
-    ...withStory(args.turn, args.beatsToAppend),
-    characters: args.updatedCharacters,
-    updatedAt: Date.now(),
-  }
-}
 
 export function buildDeadCharacterCompletion(args: { characters: TurnCharacter[] }): {
   deadCharacters: TurnCharacter[]

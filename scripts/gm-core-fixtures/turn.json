@@ -2706,7 +2706,7 @@
   "writes": [
     "adventure:submitReply",
     "turns:mergeTurn",
-    "turns:updateTurn",
+    "turns:mergeTurn",
     "adventure:commitWikiTurnAdvance"
   ]
 }

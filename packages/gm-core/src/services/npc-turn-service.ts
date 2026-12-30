@@ -56,7 +56,7 @@ import { createAiPcTurnService } from "./ai-pc-turn-service"
 import { createExitCheck } from "./exit-check-service"
 import { legendaryAfterTurn } from "./legendary-action-service"
 import { createNpcTurnBranchService, handleSkipPassNpcTurn, leavesForGood, type NpcRollInfo, type NpcTurnBranchResult } from "./npc-turn-branch-service"
-import { buildDeadCharacterCompletion, buildNpcTurnUpdatePatch } from "./npc-turn-effects-service"
+import { buildDeadCharacterCompletion } from "./npc-turn-effects-service"
 import { partyNameNote } from "../story/party-name"
 import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, isNpcOwnBeat, npcWays } from "./npc-turn-generation-service"
 import { buildNpcInitiativeOrder, findEncounterInPlan, resolvePlanContextForEncounter } from "./npc-turn-intent-service"
@@ -764,7 +764,7 @@ export function createNpcTurnService(ports: GmPorts) {
           npc.id,
           { surprised: ambush }
         )
-        await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+        await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: diffCharacters(merged.characters as TurnCharacter[], started.characters), updatedAt: Date.now() })
         return true
       })
       if (stopped) return
@@ -914,13 +914,12 @@ export function createNpcTurnService(ports: GmPorts) {
           })
         ) {
           console.log("[LLM DM] A way out is met: the round ends before", char.name)
-          await ports.store.updateTurn({
+          const cast = now.characters as TurnCharacter[]
+          await ports.store.mergeTurn({
             turnId: now._id,
-            patch: {
-              characters: (now.characters as TurnCharacter[]).map((c) => (slotOf(c).phase === "complete" ? c : applySlotEvent(c, { type: "complete" }))),
-              ...(now.reaction ? { reaction: null } : {}),
-              updatedAt: Date.now(),
-            },
+            patchCharacters: diffCharacters(cast, cast.map((c) => (slotOf(c).phase === "complete" ? c : applySlotEvent(c, { type: "complete" })))),
+            ...(now.reaction ? { reaction: null } : {}),
+            updatedAt: Date.now(),
           })
           break
         }
@@ -944,7 +943,7 @@ export function createNpcTurnService(ports: GmPorts) {
             console.log("[LLM] AI companion unaddressed in exploration, staying quiet:", ai.name)
             await ports.store.mergeTurn({
               turnId,
-              patchCharacters: [{ id: ai.id, character: applySlotEvent(ai, { type: "complete" }) }],
+              patchCharacters: [{ id: ai.id, character: applySlotEvent(ai, { type: "complete" }), was: ai }],
               updatedAt: Date.now(),
             })
             continue
@@ -985,7 +984,7 @@ export function createNpcTurnService(ports: GmPorts) {
             const cast = afterAi.characters as TurnCharacter[]
             const owed = reopenNpcs(cast).filter((c) => c.type === "npc" && slotOf(c).phase === "pending" && owedToCompanion(c, afterAi.story, cast))
             if (owed.length) {
-              await ports.store.mergeTurn({ turnId, patchCharacters: owed.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+              await ports.store.mergeTurn({ turnId, patchCharacters: diffCharacters(cast, owed), updatedAt: Date.now() })
               queue = [...owed, ...queue.filter((c) => !owed.some((o) => o.id === c.id))]
             }
           }
@@ -1008,13 +1007,7 @@ export function createNpcTurnService(ports: GmPorts) {
         }
         // In Open Spotlight exploration, an uncommanded familiar/summon stays quietly beside its owner rather than
         // being auto-played by the NPC LLM or blocking the round.
-        await ports.store.updateTurn({
-          turnId,
-          patch: {
-            characters: latestChars.map((c) => (c.id === char.id && slotOf(c).phase !== "complete" ? applySlotEvent(c, { type: "complete" }) : c)),
-            updatedAt: Date.now(),
-          },
-        })
+        await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: char.id, character: applySlotEvent(char, { type: "complete" }), was: char }], updatedAt: Date.now() })
         continue
       }
 
@@ -1025,10 +1018,7 @@ export function createNpcTurnService(ports: GmPorts) {
         if (heroesOut) continue
         const proactive = "proactive" in char && !!char.proactive && !latest.story.some((b) => b.by.step === "npc" && b.by.character === char.id)
         if (!proactive && !owedToCompanion(char, latest.story, latest.characters as TurnCharacter[])) {
-          await ports.store.updateTurn({
-            turnId,
-            patch: { characters: (latest.characters as TurnCharacter[]).map((c) => (c.id === char.id && slotOf(c).phase !== "complete" ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() },
-          })
+          await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: char.id, character: applySlotEvent(char, { type: "complete" }), was: char }], updatedAt: Date.now() })
           continue
         }
       }
@@ -1069,7 +1059,7 @@ export function createNpcTurnService(ports: GmPorts) {
       const npc = characters.find((c) => c.id === char.id && c.type === "npc" && slotOf(c).phase === "pending" && !c.hasReplied && takesTurn(c) && !hasFled(c))
       if (!npc) {
         if (turn.reaction?.npc === char.id) {
-          await ports.store.updateTurn({ turnId: turn._id, patch: { reaction: null, updatedAt: Date.now() } })
+          await ports.store.mergeTurn({ turnId: turn._id, reaction: null, updatedAt: Date.now() })
         }
         console.log(
           "[LLM DM] NPC already processed or no longer eligible",
@@ -1129,10 +1119,7 @@ export function createNpcTurnService(ports: GmPorts) {
         })
       ) {
         console.log("[LLM DM] NPC reactive/unaddressed, skipping:", npc.name)
-        await ports.store.updateTurn({
-          turnId: turn._id,
-          patch: { characters: characters.map((c) => (c.id === npc.id ? applySlotEvent(c, { type: "complete" }) : c)), updatedAt: Date.now() },
-        })
+        await ports.store.mergeTurn({ turnId: turn._id, patchCharacters: [{ id: npc.id, character: applySlotEvent(npc, { type: "complete" }), was: npc }], updatedAt: Date.now() })
         continue
       }
 
@@ -1175,19 +1162,18 @@ export function createNpcTurnService(ports: GmPorts) {
         if (error instanceof ReactionPending) {
           // The turn has written nothing. The offer is kept on the turn for the player to see and answer.
           console.log("[LLM DM] A reaction is offered, the round waits:", error.text)
-          await ports.store.updateTurn({
+          await ports.store.mergeTurn({
             turnId: turn._id,
-            patch: {
-              reaction: {
-                status: "offered" as const,
-                offer: error.offer,
-                text: error.text,
-                expiresAt: Date.now() + REACTION_WAIT,
-                npc: npc.id,
-                resume: { action: error.resume.action, reading: error.resume.reading, dice: error.resume.dice, answers: error.resume.answers },
-              },
-              updatedAt: Date.now(),
+            actor: npc.id,
+            reaction: {
+              status: "offered" as const,
+              offer: error.offer,
+              text: error.text,
+              expiresAt: Date.now() + REACTION_WAIT,
+              npc: npc.id,
+              resume: { action: error.resume.action, reading: error.resume.reading, dice: error.resume.dice, answers: error.resume.answers },
             },
+            updatedAt: Date.now(),
           })
           break
         }
@@ -1219,28 +1205,22 @@ export function createNpcTurnService(ports: GmPorts) {
       const legendary = ended.some((character) => legendaryActionsOf(character))
         ? legendaryAfterTurn({ characters: ended, endedId: npc.id, floor: await floorOf(ports.content, turn), rules: { playerDeath: rules?.playerDeath } })
         : { characters: ended, beats: [] }
-      const turnPatch = buildNpcTurnUpdatePatch({
-        turn,
-        beatsToAppend: [...freshBeats, ...legendary.beats],
-        updatedCharacters: legendary.characters,
-      })
       const startedCombat =
         !inCombat(turn) && (hadCombatBeat(freshBeats) || harmedOther(characters, legendary.characters, npc.id))
           ? enterCombat(
-              turnPatch.characters,
+              legendary.characters,
               (c, ctx) => rollInitiative(c, rollD20(), rollD20(), ctx),
               npc.id,
-              { surprised: surprisedByAmbush(turnPatch.characters, npc.id) }
+              { surprised: surprisedByAmbush(legendary.characters, npc.id) }
             )
           : undefined
-      const patched = startedCombat ? { ...turnPatch, mode: startedCombat.mode, characters: startedCombat.characters } : turnPatch
 
       console.log(
         `[NPC:${npcRequestId}] Updating turn in database`,
         JSON.stringify(
           {
             turnId: turn._id.toString(),
-            beats: patched.story.length,
+            beats: turn.story.length + freshBeats.length + legendary.beats.length,
             updatedCharacterCount: result.updatedCharacters.length,
           },
           null,
@@ -1248,12 +1228,20 @@ export function createNpcTurnService(ports: GmPorts) {
         )
       )
 
-      await ports.store.updateTurn({
+      // Merged, never written whole: the NPC thought for many seconds, and players may have moved gear, joined or
+      // answered meanwhile. A turn another run of the round has already played is left as it told it.
+      const saved = await ports.store.mergeTurn({
         turnId: turn._id,
+        actor: npc.id,
+        appendStory: [...freshBeats, ...legendary.beats],
+        patchCharacters: diffCharacters(characters, startedCombat?.characters ?? legendary.characters),
+        ...(startedCombat ? { mode: startedCombat.mode } : {}),
         // The reaction the turn waited on is answered and done.
-        patch: resume ? { ...patched, reaction: null } : patched,
+        ...(resume ? { reaction: null } : {}),
+        updatedAt: Date.now(),
       })
-      if (adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(patched.characters)) {
+      const cast = saved.characters as TurnCharacter[]
+      if (adventure.difficulty === "honour" && !adventure.honour?.failed && isPartyWiped(cast)) {
         const failedHonour = recordHonourWipe(adventure.difficulty, adventure.honour, { encounterId: turn.encounterId, turnOrder: turn.order })
         if (failedHonour) {
           adventure.honour = failedHonour
@@ -1263,7 +1251,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
       if (startedCombat) {
         scoped = false
-        queue = buildOrder(startedCombat.characters)
+        queue = buildOrder(cast)
       }
 
       processedNpcCount++
@@ -1306,13 +1294,11 @@ export function createNpcTurnService(ports: GmPorts) {
           )
         }
 
-        await ports.store.updateTurn({
+        await ports.store.mergeTurn({
           turnId: finalTurnState._id,
-          patch: {
-            ...(deadCharacterCompletion.hasChanges ? { characters: deadCharacterCompletion.updatedCharacters } : {}),
-            ...(orphanReaction ? { reaction: null } : {}),
-            updatedAt: Date.now(),
-          },
+          patchCharacters: diffCharacters(finalTurnState.characters as TurnCharacter[], deadCharacterCompletion.updatedCharacters),
+          ...(orphanReaction ? { reaction: null } : {}),
+          updatedAt: Date.now(),
         })
       }
     }

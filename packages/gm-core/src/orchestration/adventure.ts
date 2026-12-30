@@ -118,7 +118,7 @@ export function createAdventure(ports: GmPorts) {
       undefined,
       { surprised: ambush }
     )
-    await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: started.characters.map((c) => ({ id: c.id, character: c })), updatedAt: Date.now() })
+    await ports.store.mergeTurn({ turnId, mode: started.mode, patchCharacters: diffCharacters(latest.characters as TurnCharacter[], started.characters), updatedAt: Date.now() })
     return true
   }
 

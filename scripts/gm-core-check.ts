@@ -1178,6 +1178,72 @@ async function fleeDrawsAttack() {
   if (struck) assert.ok(bandit.fled || bandit.hitPoints === 0, "the bandit is gone or down")
 }
 
+// A monster thinks for many seconds. What players do meanwhile stands beside what it did: coins moved to the Party
+// Pack stay moved, a friend who joined stays, and a second run of the same monster's turn is not told twice.
+async function slowMonsterKeepsTheTable() {
+  const start = () => {
+    const game = memoryGame()
+    const branka = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", "utf8")).sheet
+    const turn = game.records.get("turn-1")
+    turn.mode = "combat"
+    turn.characters = [
+      { id: "branka", name: "Branka", type: "pc", userId: "fixture-player", sheet: { ...branka, copper: 900 }, hitPoints: 12, initiative: 20, isComplete: true, hasReplied: true },
+      { id: "bandit", name: "Bandit", type: "npc", statBlock: "bandit", hitPoints: 11, initiative: 5, isComplete: false, hasReplied: false },
+    ]
+    return game
+  }
+  const thinks = (game: ReturnType<typeof memoryGame>, meanwhile: () => Promise<void> | void) => {
+    let first = true
+    game.ports.llm.generateObject = (async (args: { schema: z.ZodTypeAny }) => {
+      if (first) {
+        first = false
+        await meanwhile()
+      }
+      return {
+        object: args.schema.parse({
+          actionSummary: "The bandit yields.",
+          actionType: "yield",
+          beats: [{ kind: "action", who: "bandit", text: "The bandit hands Branka a brass key." }],
+          effects: [{ targetId: "branka", equipmentToAdd: [{ name: "Brass Key" }] }],
+        }),
+      }
+    }) as GmPorts["llm"]["generateObject"]
+  }
+  const handed = (game: ReturnType<typeof memoryGame>) => game.records.get("turn-1").story.filter((beat: { text?: string }) => beat.text?.includes("brass key")).length
+
+  const game = start()
+  const elsewhere = { kind: "narration", by: { step: "reply", character: "branka" }, text: "Branka stows her coins." }
+  thinks(game, () => {
+    const turn = game.records.get("turn-1")
+    turn.characters.find((c: { id: string }) => c.id === "branka").sheet.copper = 0
+    turn.characters.push({ id: "milos", name: "Milos", type: "pc", userId: "u2", hitPoints: 9, initiative: 1, isComplete: true, hasReplied: true })
+    turn.story.push(clone(elsewhere))
+  })
+  await createGmCore(game.ports).processNpcTurnsAfterCurrent("turn-1")
+  const after = game.records.get("turn-1")
+  const branka = after.characters.find((c: { id: string }) => c.id === "branka")
+  assert.equal(handed(game), 1)
+  assert.ok(JSON.stringify(branka).includes("Brass Key"), "the monster's own change to the hero lands")
+  assert.equal(branka.sheet.copper, 0, "coins moved while it thought stay moved")
+  assert.ok(after.characters.some((c: { id: string }) => c.id === "milos"), "a hero who joined while it thought stays")
+  assert.ok(after.story.some((beat: { text?: string }) => beat.text === elsewhere.text), "what was told while it thought stays")
+  assert.ok(!game.writes.includes("turns:updateTurn"), "the turn is never written whole")
+
+  // Continue pressed in two tabs: the second run finishes the bandit's turn while the first still thinks.
+  const twice = start()
+  thinks(twice, () => createGmCore(twice.ports).processNpcTurnsAfterCurrent("turn-1"))
+  await createGmCore(twice.ports).processNpcTurnsAfterCurrent("turn-1")
+  assert.equal(handed(twice), 1, "one turn is told once")
+
+  // The round ended while it thought: the turn it belonged to is left as it was told.
+  const gone = start()
+  thinks(gone, () => {
+    gone.records.get("fixture-adventure").currentTurnId = "turn-2"
+  })
+  await createGmCore(gone.ports).processNpcTurnsAfterCurrent("turn-1").catch(() => undefined)
+  assert.equal(handed(gone), 0, "a turn the game has left is not written")
+}
+
 // A hero's standing orders, a level taken, and an AI companion's roll each merge only the characters they changed. A
 // beat another hero commits meanwhile, as in parallel exploration, is kept.
 async function heroWritesMerge() {
@@ -1525,6 +1591,7 @@ async function main() {
     await reactionReadFresh()
     await castKeepsTurn()
     await fleeDrawsAttack()
+    await slowMonsterKeepsTheTable()
     await heroWritesMerge()
     await phase0Guards()
     await hostedGuards()

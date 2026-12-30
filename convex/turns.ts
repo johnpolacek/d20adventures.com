@@ -27,7 +27,11 @@ export const updateTurn = serverMutation({
     }),
   },
   handler: async (ctx, args) => {
+    const turn = await ctx.db.get(args.turnId)
+    if (!turn) throw new Error("Turn not found")
     const { reaction, focus, ...patch } = args.patch
+    // Only the turn the game is on, so one that thought too long never rewrites a round already past.
+    await assertCurrentTurn(ctx, turn, { sheetsOnly: !patch.story && !patch.mode && !reaction && !focus })
     await ctx.db.patch(args.turnId, {
       ...patch,
       ...(reaction === undefined ? {} : { reaction: reaction ?? undefined }),
@@ -43,7 +47,8 @@ export const mergeTurn = serverMutation({
   args: {
     turnId: v.id("turns"),
     appendStory: v.optional(storyValidator),
-    patchCharacters: v.optional(v.array(v.object({ id: v.string(), character: v.any() }))),
+    patchCharacters: v.optional(v.array(v.object({ id: v.string(), character: v.any(), was: v.optional(v.any()) }))),
+    actor: v.optional(v.string()),
     mode: v.optional(v.union(v.literal("exploration"), v.literal("combat"))),
     focus: v.optional(v.object({ set: v.optional(v.union(focusValidator, v.null())), pullIn: v.optional(v.string()) })),
     reaction: v.optional(v.union(pendingReactionValidator, v.null())),

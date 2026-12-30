@@ -33,6 +33,32 @@ test("a merge sets a focus moment keeping who it pulled in, pulls a hero in, and
   assert.equal("focus" in cleared && cleared.focus, undefined)
 })
 
-test("diffCharacters names only the characters that changed", () => {
-  assert.deepEqual(diffCharacters(turn.characters, [{ id: "branka", hp: 10 }, { id: "milos", hp: 5 }, { id: "dmitri", hp: 12 }]), [{ id: "milos", character: { id: "milos", hp: 5 } }])
+test("diffCharacters names only the characters that changed, with each as it was", () => {
+  const after = [{ id: "branka", hp: 10 }, { id: "milos", hp: 5 }, { id: "dmitri", hp: 12 }, { id: "wolf", hp: 5 }]
+  assert.deepEqual(diffCharacters(turn.characters, after), [
+    { id: "milos", character: { id: "milos", hp: 5 }, was: { id: "milos", hp: 8 } },
+    { id: "wolf", character: { id: "wolf", hp: 5 } },
+  ])
+})
+
+test("a slow beat writes only what it changed, over what a player did meanwhile", () => {
+  type Hero = { id: string; hp: number; rollRequired?: object; orders?: string; sheet?: { copper: number; armor?: string; pack?: string[] } }
+  const read: Hero[] = [
+    { id: "branka", hp: 10, rollRequired: { dc: 12 }, sheet: { copper: 900, armor: "chain-mail" } },
+    { id: "milos", hp: 8 },
+  ]
+  // The bandit's blow, worked out from the turn as read: it wounds Branka, rusts her armor and spends her roll.
+  const blow = diffCharacters(read, [{ id: "branka", hp: 4, sheet: { copper: 900 } }, { id: "milos", hp: 3 }])
+  // Meanwhile her coins went to the Party Pack, she left standing orders, and Milos left the table.
+  const now: Hero[] = [{ id: "branka", hp: 10, rollRequired: { dc: 12 }, orders: "never", sheet: { copper: 0, armor: "chain-mail", pack: ["rope"] } }]
+  const merged = mergeTurnFields({ story: [], characters: now }, { patchCharacters: blow })
+  assert.deepEqual(merged.characters, [{ id: "branka", hp: 4, orders: "never", sheet: { copper: 0, pack: ["rope"] } }])
+})
+
+test("a turn already taken is not merged again", () => {
+  const bandit = { id: "bandit", hp: 11, isComplete: true }
+  const taken = { story: ["The bandit strikes."], characters: [bandit, { id: "branka", hp: 4 }] }
+  const again = { actor: "bandit", appendStory: ["The bandit strikes."], patchCharacters: [{ id: "branka", character: { id: "branka", hp: -2 } }], updatedAt: 5 }
+  assert.deepEqual(mergeTurnFields(taken, again), {})
+  assert.equal(mergeTurnFields({ ...taken, characters: [{ ...bandit, isComplete: false }] }, again).story?.length, 2)
 })

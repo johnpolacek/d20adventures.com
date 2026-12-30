@@ -7,11 +7,19 @@
 
 import type { EncounterMode } from "../sheet/encounter-mode"
 import { type Focus, pullIn } from "../sheet/focus"
+import { slotOf, type TurnSlotFlags } from "../sheet/turn-slot"
+import { sameValue } from "./gear-commit"
+
+/** `was` is the character as the beat read it, left out for one the beat brought in. */
+export type CharacterPatch<Character> = { id: string; character: Character; was?: Character }
 
 export type TurnMerge<Beat, Character extends { id: string }, Reaction> = {
   appendStory?: readonly Beat[]
-  // Each replaces the character of its id, or joins the cast when there is none.
-  patchCharacters?: readonly { id: string; character: Character }[]
+  // Each replaces the character of its id, or joins the cast when there is none. With `was`, only the fields the beat
+  // changed are written, so what a player did to the character meanwhile is kept, and one who has left stays gone.
+  patchCharacters?: readonly CharacterPatch<Character>[]
+  // The NPC whose turn this is, read as still to take it. Taken since, by another run of the round, nothing is merged.
+  actor?: string
   // One way only: a merge can start combat, never end it.
   mode?: EncounterMode
   // `set` starts a focus moment (null clears it), keeping who the one already going has pulled in. `pullIn` then adds
@@ -29,18 +37,42 @@ export type MergeableTurn<Beat, Character extends { id: string }, Reaction> = {
   reaction?: Reaction
 }
 
+/**
+ * What changed from `was` to `next`, written over `now`. A sheet is merged field by field too, so a wound to a hero never
+ * puts back the coins they moved. Where both changed the same field, `next` stands.
+ */
+function changesOnto<T extends object>(now: T, was: T, next: T): T {
+  const [current, before, after] = [now, was, next] as Record<string, unknown>[]
+  const out = { ...current }
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (sameValue(before[key], after[key])) continue
+    if (key === "sheet" && current.sheet && before.sheet && after.sheet) out.sheet = changesOnto(current.sheet, before.sheet, after.sheet)
+    else if (after[key] === undefined) delete out[key]
+    else out[key] = after[key]
+  }
+  return out as T
+}
+
 /** The fields a merge changes on `turn`, each present only when it changes. `undefined` focus or reaction clears it. */
 export function mergeTurnFields<Beat, Character extends { id: string }, Reaction>(
   turn: MergeableTurn<Beat, Character, Reaction>,
   merge: TurnMerge<Beat, Character, Reaction>
 ): { story?: Beat[]; characters?: Character[]; mode?: EncounterMode; focus?: Focus | undefined; reaction?: Reaction | undefined; updatedAt?: number } {
   const out: ReturnType<typeof mergeTurnFields<Beat, Character, Reaction>> = {}
+  const actor = merge.actor === undefined ? undefined : turn.characters.find((c) => c.id === merge.actor)
+  if (actor && slotOf(actor as TurnSlotFlags).phase === "complete") return out
   if (merge.appendStory?.length) out.story = [...turn.story, ...merge.appendStory]
   if (merge.patchCharacters?.length) {
-    const byId = new Map(merge.patchCharacters.map((p) => [p.id, p.character]))
+    const byId = new Map(merge.patchCharacters.map((p) => [p.id, p]))
     // One the beat brought in, such as a creature a spell summons, joins the cast.
     const present = new Set(turn.characters.map((c) => c.id))
-    out.characters = [...turn.characters.map((c) => byId.get(c.id) ?? c), ...merge.patchCharacters.filter((p) => !present.has(p.id)).map((p) => p.character)]
+    out.characters = [
+      ...turn.characters.map((c) => {
+        const patch = byId.get(c.id)
+        return !patch ? c : patch.was ? changesOnto(c, patch.was, patch.character) : patch.character
+      }),
+      ...merge.patchCharacters.filter((p) => !present.has(p.id) && !p.was).map((p) => p.character),
+    ]
   }
   if (merge.mode === "combat" && turn.mode !== "combat") {
     out.mode = "combat"
@@ -62,10 +94,15 @@ export function mergeTurnFields<Beat, Character extends { id: string }, Reaction
 }
 
 /**
- * The characters a merge should patch: those in `after` that differ from `before`. Compared by value, so a character
- * rebuilt with the same fields is left alone and never overwrites another hero's change to it.
+ * The characters a merge should patch: those in `after` that differ from `before`, the cast as the turn held it when it
+ * was read. Compared by value, so a character rebuilt with the same fields is left alone and never overwrites another
+ * hero's change to it.
  */
-export function diffCharacters<Character extends { id: string }>(before: readonly Character[], after: readonly Character[]): { id: string; character: Character }[] {
-  const prior = new Map(before.map((c) => [c.id, JSON.stringify(c)]))
-  return after.filter((c) => prior.get(c.id) !== JSON.stringify(c)).map((c) => ({ id: c.id, character: c }))
+export function diffCharacters<Character extends { id: string }>(before: readonly Character[], after: readonly Character[]): CharacterPatch<Character>[] {
+  const prior = new Map(before.map((c) => [c.id, c]))
+  return after.flatMap((character) => {
+    const was = prior.get(character.id)
+    if (!was) return [{ id: character.id, character }]
+    return JSON.stringify(was) === JSON.stringify(character) ? [] : [{ id: character.id, character, was }]
+  })
 }

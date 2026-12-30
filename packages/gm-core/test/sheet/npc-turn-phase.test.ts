@@ -157,7 +157,7 @@ test("processNpcTurnsAfterCurrent hoists a reaction holder ahead of a dying hero
   const after = getTurn()
   // Resumed from saved reaction state without calling the LLM and cleared the reaction cleanly.
   assert.equal(llmCalls, 0)
-  assert.equal(after.reaction, null)
+  assert.equal(after.reaction ?? null, null)
   const bandit = (after.characters as TurnCharacter[]).find((c) => c.id === "bandit")
   assert.equal(bandit?.isComplete, true)
 })
