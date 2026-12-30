@@ -94,6 +94,8 @@ export interface CameraKeyTracker {
   setFilter: (filter: CameraKeyFilter | null) => void
   /** Clears any currently held keys (e.g. when a scene pauses or switches mode). */
   clear: () => void
+  /** Whether a camera key is held down now. */
+  readonly held: boolean
   /** Advances a free orbit/fly camera from the currently held keys. Returns true if the camera moved. */
   stepOrbit: (camera: THREE.Camera, controls: CameraKeysControlsLike, dt: number) => boolean
   /** Advances a fixed-point tripod camera from the currently held keys. Returns true if the camera moved. */
@@ -344,6 +346,9 @@ export function createCameraKeyTracker(options: CameraKeyTrackerOptions = {}): C
     clear() {
       fast = false
       held.clear()
+    },
+    get held() {
+      return held.size > 0
     },
     stepOrbit(camera, controls, dt) {
       if (!held.size) return false

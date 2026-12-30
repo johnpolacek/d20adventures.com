@@ -153,6 +153,7 @@ function mockStage() {
       return true
     },
     shotSettled: () => Promise.resolve(),
+    steered: false,
     react: () => {},
     sound: (cue, actor) => {
       sounds.push({ cue, actor })
@@ -1537,6 +1538,142 @@ test("a boat that casts off carries the bank by: who is ashore goes with it, and
     c.sync(baseSnapshot({ shown: shown(), spots: at([0, 0], [4, 4]) }))
     assert.deepEqual([drifts.length, drifts[1].to, drifts[1].opts?.instant], [2, { x: 0, z: 0 }, true])
     assert.deepEqual(placed.map((p) => [p.id, p.at]), [["branka", [0, 0]], ["owlbear", [4, 4]]])
+  } finally {
+    c.dispose()
+  }
+})
+
+const quiet = (): ChoreographerCallbacks => ({ onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} })
+
+test("a turn told again brings back who came on in its first words, and lets them come on again", async () => {
+  for (const again of ["replay", "jump"] as const) {
+    const { stage, moved, placed } = mockStage()
+    const c = new StageChoreographer(stage, quiet())
+    const snap = baseSnapshot({
+      cues: [{ cast: "owlbear", from: "trees", speed: 2.4, sneak: false, here: false, at: 0, s: 0 }],
+      spots: new Map([["owlbear", { character: "owlbear", at: [3, 3] }]]),
+    })
+    try {
+      c.sync(snap)
+      await tick()
+      assert.deepEqual(moved.map((m) => m.to), [[3, 3]])
+      // Without a replay, the same words do not bring them on twice.
+      c.sync(snap)
+      await tick()
+      assert.equal(moved.length, 1)
+
+      const before = placed.length
+      if (again === "replay") c.replayTurn("t1")
+      else c.requestRoundJump("t1", "start")
+      c.sync(snap)
+      await tick()
+      assert.deepEqual(placed[before], { id: "owlbear", at: [8, 8] }, again)
+      assert.deepEqual(moved.map((m) => m.to), [[3, 3], [3, 3]], again)
+    } finally {
+      c.dispose()
+    }
+  }
+})
+
+test("a turn told again stands whoever ran off or fell in its first words back up, to do it again", async () => {
+  const { stage, moved, onStage, down } = mockStage()
+  const c = new StageChoreographer(stage, quiet(), { timers: { fallMs: 5 } })
+  const ran = baseSnapshot({ exits: new Map([["owlbear", { run: true, speed: 2.4, at: 0, s: 0, to: "trees" }]]) })
+  try {
+    c.sync(ran)
+    await tick()
+    assert.ok(!onStage.has("owlbear"))
+    c.replayTurn("t1")
+    c.sync(ran)
+    assert.ok(onStage.has("owlbear"), "they are back to run off again")
+    assert.equal(c.actorState("owlbear").kind, "exiting")
+    await tick()
+    assert.ok(!onStage.has("owlbear"))
+    assert.equal(moved.filter((m) => m.id === "owlbear").length, 2)
+
+    const fell = baseSnapshot({ turnId: "t2", exits: new Map([["owlbear", { run: false, speed: 2.4, at: 0, s: 0 }]]) })
+    onStage.add("owlbear")
+    c.sync(fell)
+    await new Promise((r) => setTimeout(r, 15))
+    assert.ok(down.has("owlbear"))
+    c.replayTurn("t2")
+    c.sync(fell)
+    assert.ok(!down.has("owlbear"))
+    await new Promise((r) => setTimeout(r, 15))
+    assert.ok(down.has("owlbear"))
+
+    // Going to a turn's end shows how it ended, with no one getting up.
+    c.replayTurn("t2")
+    c.requestRoundJump("t2", "end")
+    c.sync(fell)
+    assert.ok(down.has("owlbear"))
+  } finally {
+    c.dispose()
+  }
+})
+
+test("someone arriving does not take the camera from the player, or from the take being shown", async () => {
+  const at = (z: number) => new Map([["branka", { character: "branka", at: [0, z] as [number, number], walked: true as const }]])
+  const arrive = async (before: (c: StageChoreographer, stage: ReturnType<typeof mockStage>["stage"]) => void) => {
+    const { stage, shotsCalled } = mockStage()
+    const move = stage.moveCast
+    let land = () => {}
+    stage.moveCast = (id, to, how) => new Promise<void>((done) => { land = () => void move(id, to, how).then(done) })
+    const c = new StageChoreographer(stage, quiet())
+    try {
+      c.sync(baseSnapshot({ spots: at(0) }))
+      c.sync(baseSnapshot({ paragraph: 1, spots: at(6), text: ["", ""], paragraphs: [{ text: "", beats: [] }, { text: "", beats: [] }] }))
+      before(c, stage)
+      const shots = shotsCalled.length
+      land()
+      await tick()
+      assert.equal(stage.castAt("branka").z, 6)
+      return shotsCalled.length - shots
+    } finally {
+      c.dispose()
+    }
+  }
+  assert.equal(await arrive(() => {}), 1, "the camera settles on who it followed")
+  assert.equal(await arrive((c) => c.selectShot("opening")), 0, "a view the player picked is kept")
+  assert.equal(await arrive((_, stage) => { Object.assign(stage, { steered: true }) }), 0, "and so is one they turned to")
+})
+
+test("a player's own view holds while the people in the paragraph move", () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(stage, quiet())
+  const snap = baseSnapshot({ beatsView: { pair: ["branka", "owlbear"] }, openingAt: -1 })
+  try {
+    c.sync(snap)
+    c.selectShot("opening")
+    const shots = shotsCalled.length
+    stage.placeCast("owlbear", [6, 1])
+    c.sync(snap)
+    assert.equal(shotsCalled.length, shots)
+    // The next paragraph is framed as usual.
+    c.sync({ ...snap, paragraph: 1, text: ["", ""], paragraphs: [{ text: "", beats: [] }, { text: "", beats: [] }] })
+    assert.equal(shotsCalled.length, shots + 1)
+  } finally {
+    c.dispose()
+  }
+})
+
+test("a thief read past while still creeping up goes back to where they stood", async () => {
+  const { stage, moved } = mockStage()
+  const branka = stage.cast.find((m) => m.id === "branka")!
+  const owlbear = stage.cast.find((m) => m.id === "owlbear")!
+  Object.assign(owlbear, { x: 0, z: 2 })
+  // The creep is slow, and is part of the way there when the reader moves on.
+  stage.moveCast = async (id, to) => {
+    moved.push({ id, to: to as [number, number] })
+    if (moved.length === 1) Object.assign(branka, { x: 0, z: 0.5 })
+  }
+  const c = new StageChoreographer(stage, quiet())
+  const plan = { moment: { kind: "theft", thief: "branka", mark: "owlbear", part: "try" }, side: 1, variant: 0 } as unknown as ChoreographySnapshot["plan"]
+  try {
+    c.sync(baseSnapshot({ plan }))
+    assert.deepEqual(moved, [{ id: "branka", to: [0, 1.4] }])
+    c.sync(baseSnapshot({ paragraph: 1, text: ["", ""], paragraphs: [{ text: "", beats: [] }, { text: "", beats: [] }] }))
+    assert.deepEqual(moved.at(-1), { id: "branka", to: [0, 0] })
   } finally {
     c.dispose()
   }

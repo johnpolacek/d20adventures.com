@@ -238,6 +238,7 @@ test("StageChoreographer applies facing before camera, frames close conversation
       return true
     },
     shotSettled: () => Promise.resolve(),
+    steered: false,
     react: () => {},
     sound: () => {},
   }

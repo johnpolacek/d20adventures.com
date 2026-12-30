@@ -273,12 +273,20 @@ export type ChoreographerStage = Pick<
   | "setTurn"
   | "shot"
   | "shotSettled"
+  | "steered"
   | "sound"
   | "react"
 >
 
 // How near a thief stands to the pocket they pick, in metres.
 const CREEP = 0.6
+
+/** How far a point lies off the straight way between two others, in metres. */
+function offWay(p: { x: number; z: number }, [ax, az]: [number, number], [bx, bz]: [number, number]): number {
+  const [dx, dz] = [bx - ax, bz - az]
+  const t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)))
+  return Math.hypot(p.x - ax - dx * t, p.z - az - dz * t)
+}
 
 export function entrancePace(pace: "prowl" | "stroll" | keyof typeof PACE | undefined): number | undefined {
   return pace === "prowl" ? PROWL : pace === "stroll" ? STROLL : pace ? PACE[pace] : undefined
@@ -507,6 +515,8 @@ export class StageChoreographer {
   private entered = new Set<string>()
   private ran = new Set<string>()
   private strolled = new Set<string>()
+  // The paragraph last framed on whoever its beats show, not by a take, an entrance or an exit.
+  private viewFramedAt: string | null = null
   private heroFalls = new Map<string, AbortController>()
   // Entrances that hold the story while their figure prowls in. Each is told ended once, however it ends.
   private prowling = new Set<string>()
@@ -667,6 +677,7 @@ export class StageChoreographer {
     if (this.disposed) return
     this.latest = snap
 
+    this.tellAgain(snap)
     this.syncTurnRing(snap.ringedCastId)
     this.syncEquipment(snap.readied, snap.guarding, snap.inHand)
     this.syncEntrances(snap)
@@ -744,6 +755,28 @@ export class StageChoreographer {
 
   private toCome(snap: ChoreographySnapshot, at: number, s: number): boolean {
     return snap.reading && at >= 0 && (snap.paragraph < at || (snap.paragraph === at && snap.heard < s))
+  }
+
+  // A turn told again from its start: whoever comes on, leaves, falls or strolls in its opening words does it again.
+  // Those of later words need no help, since they are still to come.
+  private tellAgain(snap: ChoreographySnapshot) {
+    if (!snap.reading || !snap.shown || !snap.turnId) return
+    const jump = this.pendingJump?.turnId === snap.turnId ? this.pendingJump : null
+    if (jump ? jump.where !== "start" || !snap.isSameTurnAsShown : this.pendingReplayTurnId !== snap.turnId) return
+    for (const e of snap.cues) this.entered.delete(`${e.cast}:${e.at}`)
+    for (const [id, e] of snap.exits) if (e.at >= 0) this.bringBack(snap, id)
+    for (const w of snap.walks) this.strolled.delete(w.cast)
+  }
+
+  /** Stands someone who has left or fallen back where they were before it. */
+  private bringBack(snap: ChoreographySnapshot, id: string) {
+    const home = this.stage.staging?.cast.find((c) => c.id === id)
+    const at = snap.spots.get(id)?.at ?? home?.at
+    const cur = this.actors.get(id)
+    if (cur && (cur.kind === "exiting" || cur.kind === "falling")) this.abortActor(id)
+    if ((this.ran.delete(id) || this.stage.isDown(id)) && at) this.stage.placeCast(id, at, home?.facing)
+    this.stage.setOnStage(id, true)
+    this.stage.setDown(id, false)
   }
 
   private syncTurnRing(ringedCastId: string | null) {
@@ -873,12 +906,7 @@ export class StageChoreographer {
     for (const [id, e] of snap.exits) {
       const home = this.stage.staging?.cast.find((c) => c.id === id)
       if (this.toCome(snap, e.at, e.s)) {
-        const at = snap.spots.get(id)?.at ?? home?.at
-        const cur = this.actors.get(id)
-        if (cur && (cur.kind === "exiting" || cur.kind === "falling")) this.abortActor(id)
-        if ((this.ran.delete(id) || this.stage.isDown(id)) && at) this.stage.placeCast(id, at, home?.facing)
-        this.stage.setOnStage(id, true)
-        this.stage.setDown(id, false)
+        this.bringBack(snap, id)
       } else if (!e.run) {
         if (!this.reached(snap, e.at, e.s)) {
           if (this.actors.get(id)?.kind === "falling") this.abortActor(id)
@@ -1070,8 +1098,21 @@ export class StageChoreographer {
 
     this.syncDrift(snap, fresh || !!jump || rewound)
 
+    // Coming on, leaving or strolling as this turn tells it, so they are not stood anywhere till they are done.
+    const onCue = (id: string) => {
+      const cur = this.actors.get(id)
+      if (cur?.kind === "entering") return snap.cues.some((e) => `${e.cast}:${e.at}` === cur.key)
+      if (cur?.kind === "strolling") return snap.reading && snap.walks.some((w) => w.cast === id)
+      return cur?.kind === "exiting" && snap.exits.has(id)
+    }
     const setOff: { id: string; go: (follow?: Follow, behind?: string) => void }[] = []
     for (const [id, { character, at: to, y, path, segments, since, walked, teleport, pace }] of snap.spots) {
+      const key = y !== undefined ? `${to[0]},${to[1]},${y}` : to.join()
+      if ((rewound || jump?.where === "start") && onCue(id)) {
+        const cur = this.actors.get(id)
+        if (cur) this.actors.set(id, { ...cur, atKey: key })
+        continue
+      }
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
         const from = was ? this.wasAt(was, snap) : to
@@ -1082,7 +1123,6 @@ export class StageChoreographer {
         if (!cued && this.stage.isOnStage(id)) this.stage.placeCast(id, from, undefined, fromY)
         continue
       }
-      const key = y !== undefined ? `${to[0]},${to[1]},${y}` : to.join()
       if (this.atKeyOf(id) === key) continue
       const cued = snap.cues.some((e) => e.cast === id && e.here && (this.toCome(snap, e.at, e.s) || this.reached(snap, e.at, e.s)))
       if (fresh || !this.stage.isOnStage(id) || cued) {
@@ -1167,8 +1207,10 @@ export class StageChoreographer {
         const now = this.stage.castAt(id)
         const offVert = y !== undefined && Math.abs(y - (now.y ?? 0)) > 0.05
         if (Math.hypot(to[0] - now.x, to[1] - now.z) > 0.05 || offVert) this.stage.placeCast(id, to, undefined, y)
+        // Only where the camera was on them for their walk: not off a take, nor out of the player's own hands.
         const latest = this.latest
-        const view = latest?.reading ? latest.beatsView : null
+        const framed = latest?.reading && this.cameraPhase.phase === "paragraph" && !this.stage.steered && this.viewFramedAt === `${latest.turnId}:${latest.paragraph}`
+        const view = framed ? latest.beatsView : null
         if (view && (("subject" in view && view.subject === id) || ("pair" in view && view.pair.includes(id)))) {
           const shot = shotFor(this.stage, view, latest?.heroes ?? [])
           if (shot) this.stage.shot(shot, { follow: "pair" in view ? view.pair : [] })
@@ -1522,6 +1564,9 @@ export class StageChoreographer {
     }
 
     const frameParagraph = (current: ChoreographySnapshot, isCut: boolean, isPreview: boolean, didArrive: boolean, minDuration = 0) => {
+      const framedAt = `${current.turnId}:${current.paragraph}`
+      const again = this.viewFramedAt === framedAt && this.lastShotSig !== null
+      this.viewFramedAt = null
       const rawTake = current.plan ? compose(current.plan, composeCtx()) : null
       const take =
         rawTake && minDuration > 0
@@ -1547,6 +1592,9 @@ export class StageChoreographer {
         if (!isPreview) this.cameraPhase = { phase: "paragraph", turnId: current.turnId, paragraph: current.paragraph, sig: this.lastShotSig }
         return
       }
+      this.viewFramedAt = framedAt
+      // The view moves with the people in it. A player who has looked elsewhere since keeps what they are looking at.
+      if (again && (this.cameraPhase.phase === "manual" || this.stage.steered)) return
       const shot = shotFor(this.stage, view, current.heroes)
       if (shot) runShot(current, shot, null, isCut, isPreview, "pair" in view ? view.pair : [], minDuration)
     }
@@ -1674,8 +1722,10 @@ export class StageChoreographer {
       this.theft = null
       for (const id of [was.thief, was.mark]) if (this.stage.isOnStage(id)) this.stage.handTo(id, null)
       const now = this.stage.isOnStage(was.thief) ? this.stage.castAt(was.thief) : null
-      // Only from where the creep left them: a walk since then is the rules' own.
-      if (now && was.near && this.actors.get(was.thief)?.kind !== "walking" && Math.hypot(now.x - was.near[0], now.z - was.near[1]) < 0.3) void this.stage.moveCast(was.thief, was.home)
+      // Only from the way the creep took them, part of it or all. Anywhere else, or on the move, is the rules' own doing.
+      const still = (this.actors.get(was.thief)?.kind ?? "idle") === "idle"
+      const crept = now && Math.hypot(now.x - was.home[0], now.z - was.home[1]) > 0.02
+      if (crept && was.near && still && offWay(now, was.home, was.near) < 0.3) void this.stage.moveCast(was.thief, was.home)
     }
     if (!m || !this.stage.isOnStage(m.thief) || !this.stage.isOnStage(m.mark)) return
     const a = this.stage.castAt(m.thief)

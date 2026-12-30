@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { stepCameraKeys, stepTripodKeys, type CameraKeysControlsLike } from "./camera-keys"
+import { createCameraKeyTracker, stepCameraKeys, stepTripodKeys, type CameraKeysControlsLike } from "./camera-keys"
 
 function makeRig(
   pos: [number, number, number],
@@ -137,4 +137,31 @@ test("stepTripodKeys maps turn, tilt, and zoom cleanly for painted tripod camera
   assert.ok(zooms[0] < 1)
 
   assert.equal(stepTripodKeys(handlers, new Set(["ArrowLeft"]), 0.5, { horizontalArrows: false }), false)
+})
+
+test("the camera is in the player's hands only while a key is down", () => {
+  const page = Object.getOwnPropertyDescriptor(globalThis, "window")
+  const target = new EventTarget()
+  Object.defineProperty(globalThis, "window", { configurable: true, value: target })
+  const press = (type: string, code: string) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code }))
+  let started = 0
+  const keys = createCameraKeyTracker({ onStart: () => started++ })
+  try {
+    assert.equal(keys.held, false)
+    press("keydown", "KeyW")
+    press("keydown", "KeyD")
+    assert.equal(keys.held, true)
+    assert.equal(started, 1)
+    press("keyup", "KeyW")
+    assert.equal(keys.held, true)
+    press("keyup", "KeyD")
+    assert.equal(keys.held, false)
+    press("keydown", "KeyW")
+    keys.clear()
+    assert.equal(keys.held, false)
+  } finally {
+    keys.dispose()
+    if (page) Object.defineProperty(globalThis, "window", page)
+    else Reflect.deleteProperty(globalThis, "window")
+  }
 })

@@ -1080,7 +1080,7 @@ export class Stage {
         horizontalArrows: () => (this.cameraKeyFilter?.horizontalArrows ? this.cameraKeyFilter.horizontalArrows() : true),
         onStart: () => {
           if (this.cam.tripod) this.cam.onLookStart(() => this.finishShot())
-          else this.controls?.dispatchEvent({ type: "start" } as never)
+          else this.takeCamera()
         },
       })
     }
@@ -1114,13 +1114,19 @@ export class Stage {
     c.zoomSpeed = 0.8
     c.addEventListener("start", () => {
       this.orbiting = true
-      this.cam.portrait = false
-      this.combatCamera.clear()
-      this.cam.onOrbitStart()
-      c.minPolarAngle = 0
+      this.takeCamera()
     })
     c.addEventListener("end", () => { this.orbiting = false })
     this.controls = c
+  }
+
+  // The player takes the camera, by dragging or with the keys. Only a drag has an end of its own, so only a drag sets
+  // `orbiting`. The keys are asked whether one is still held.
+  private takeCamera() {
+    this.cam.portrait = false
+    this.combatCamera.clear()
+    this.cam.onOrbitStart()
+    if (this.controls) this.controls.minPolarAngle = 0
   }
 
   /** Configures when built-in keyboard camera controls respond (e.g. pause under overlays, or yield ←/→ while reading). */
@@ -1795,6 +1801,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     return this.cam.settling || this.curtain.active
   }
   // Resolves when the current camera move has finished.
+  /** Whether the player has turned or moved the camera themselves since the last shot was taken. */
+  get steered(): boolean {
+    return this.cam.motion.kind === "driving" || this.cam.motion.kind === "userLook"
+  }
   shotSettled() {
     return this.cam.shotSettled()
   }
@@ -2123,7 +2133,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       kick += j.punch * PUNCH_ZOOM * (t < PUNCH_RISE ? t / PUNCH_RISE : Math.exp(-(t - PUNCH_RISE) / (LEGACY_DECAY * 0.8)))
     }
     this.jolts.length = write
-    if (this.motion && !this.cam.tripod && !this.orbiting) {
+    if (this.motion && !this.cam.tripod && !this.orbiting && !this.cameraKeys?.held) {
       this.combatCamera.step(dt, this.camera)
       yaw += this.combatCamera.yaw
       pitch += this.combatCamera.pitch
@@ -3174,7 +3184,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       }
     } else {
       if (this.controls && this.cameraKeys?.stepOrbit(this.camera, this.controls, dt) && !this.cam.driving) {
-        this.controls.dispatchEvent({ type: "start" } as never)
+        this.takeCamera()
       }
       this.controls?.update()
       if (!this.cam.driving) this.constrain()
