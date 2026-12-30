@@ -15,7 +15,7 @@ import type { Lighting } from "../sheet/sight"
 import { inWater } from "../sheet/space"
 import { settleConcentration } from "../sheet/spell-effects"
 import type { TraversalLink } from "../sheet/traversal-types"
-import { moveBeats, type StoryBeat } from "../story/beats"
+import { moveBeats, type Pace, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
 import { reactionBeat, attackBeat, concentrationBeat, concentrationEndedBeat } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
@@ -48,6 +48,8 @@ export function heroMove(args: {
   rules?: DeathRules
   lighting?: Lighting
   turn?: Pick<Turn, "mode" | "story" | "characters">
+  /** How they go, where the story has no words for it: a step taken quietly. */
+  pace?: Pace
 }): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true; hazards?: HazardRuntimeState } {
   const { characters, moverId, move, by } = args
   const went = moveWithReactions({
@@ -120,7 +122,7 @@ export function heroMove(args: {
     d20: rollD20,
   })
   const beats: StoryBeat[] = [
-    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined, move.segments, move.faces),
+    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : args.pace, move.segments, move.faces),
     ...(went.dragged ?? []).flatMap((drag) => moveBeats(by, drag.id, drag.path)),
     ...fallBeats,
   ]

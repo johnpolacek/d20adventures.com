@@ -18,6 +18,7 @@ export type GroundMark =
   | { kind: "steps"; path: GroundPoint[]; color: string; /** Metres along the path where the colour changes: the end of a walk, the start of a Dash. */ turnAt?: number; after?: string; opacity?: number }
   | { kind: "edge"; segments: [GroundPoint, GroundPoint][]; color: string; opacity?: number }
   | { kind: "spot"; at: GroundPoint; color: string; radius?: number }
+  | { /** The way through the air of a leap, in dots: up from `from` to `peak`, the height of the floor there and all, and down on `to`. */ kind: "arc"; from: GroundPoint; to: GroundPoint; peak: number; color: string; opacity?: number }
   | {
       /**
        * The ground an area of effect takes, in metres, drawn to the edge the rules measure. A circle lies about `at`.
@@ -570,6 +571,42 @@ function splitPathAt(path: readonly GroundPoint[], turnAt: number): [GroundPoint
   return [before, after]
 }
 
+// How far apart the dots of a leap lie, in metres.
+const DOT_GAP = 0.2
+/** Where a leap is at `t` of its way, 0 to 1: level over the ground, and up and down as a thrown thing goes. */
+export function leapPoint(mark: Pick<Extract<GroundMark, { kind: "arc" }>, "from" | "to" | "peak">, t: number): { x: number; y: number; z: number } {
+  const { from, to } = mark
+  const [low, high] = [from.y ?? 0, to.y ?? 0]
+  // A curve through both ends whose top is at the peak: the one control point's height that gives it.
+  const top = Math.max(mark.peak, low + 0.3, high + 0.3)
+  const [a, b] = [top - low, top - high]
+  const middle = low + a + Math.sqrt(a * b)
+  return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t, y: (1 - t) ** 2 * low + 2 * t * (1 - t) * middle + t * t * high }
+}
+function leapArc(mark: Extract<GroundMark, { kind: "arc" }>): THREE.Object3D {
+  const points: THREE.Vector3[] = []
+  const at = (t: number) => {
+    const p = leapPoint(mark, t)
+    return new THREE.Vector3(p.x, p.y, p.z)
+  }
+  let last = at(0)
+  let carry = DOT_GAP / 2
+  for (let i = 1; i <= 64; i++) {
+    const next = at(i / 64)
+    const length = next.distanceTo(last)
+    for (; carry <= length; carry += DOT_GAP) points.push(last.clone().lerp(next, carry / length))
+    carry -= length
+    last = next
+  }
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 8, 6), material(mark.color, mark.opacity ?? 0.95), points.length)
+  points.forEach((point, i) => dots.setMatrixAt(i, new THREE.Matrix4().setPosition(point)))
+  dots.name = "leap-arc"
+  dots.frustumCulled = false
+  dots.renderOrder = 3
+  dots.raycast = () => {}
+  return dots
+}
+
 /** The marks as one group of flat shapes, to be added to the stage's world. With `drape`, the unit rings follow the ground. */
 export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDrape): THREE.Group {
   const group = new THREE.Group()
@@ -615,6 +652,8 @@ export function buildGroundMarks(marks: readonly GroundMark[], drape?: GroundDra
       group.add(mesh)
     } else if (mark.kind === "spot") {
       group.add(flat(new THREE.Mesh(new THREE.CircleGeometry(mark.radius ?? 0.09, 20), material(mark.color, 0.9)), mark.at))
+    } else if (mark.kind === "arc") {
+      group.add(leapArc(mark))
     } else if (mark.kind === "steps") {
       const baseOpacity = mark.opacity ?? 0.85
       // Smooth glowing path spline on the floor, changing colour cleanly where normal movement ends and Dash begins.
@@ -736,6 +775,7 @@ export function disposeGroundMarks(group: THREE.Group) {
     const mesh = o as THREE.Mesh
     mesh.geometry?.dispose()
     ;(mesh.material as THREE.Material | undefined)?.dispose()
+    if (o instanceof THREE.InstancedMesh) o.dispose()
   })
   group.userData.ringMaterials = []
   group.userData.fading = []

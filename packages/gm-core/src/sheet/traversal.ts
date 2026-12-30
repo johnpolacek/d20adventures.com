@@ -24,6 +24,7 @@ import {
 } from "./space"
 import {
   type EncounterTraversalRule,
+  encounterTraversalRuleSchema,
   type TraversalAnimation,
   type TraversalCostSpec,
   type TraversalDynamicState,
@@ -453,6 +454,17 @@ export function effectiveFloor<F extends Floor>(floor: F, ctx: EffectiveFloorCon
 /** Whether a `TraversalLink` is visible to a player (never leaks `hidden` or `removed` links). */
 export function isLinkVisibleToPlayer(link: TraversalLink): boolean {
   return link.state !== "hidden" && link.state !== "removed"
+}
+
+/**
+ * The ways across a floor that players may know of, and the encounter's rules on them, for a page: no secret passage,
+ * nor any rule that would tell of one. The page puts the two together with the game's state, as the engine does
+ * (`effectiveFloor`).
+ */
+export function playersWays(floor: Floor, authored: readonly unknown[] = []): { links: TraversalLink[]; rules: EncounterTraversalRule[] } {
+  const rules = authored.flatMap((rule) => encounterTraversalRuleSchema.safeParse(rule).data ?? [])
+  const secret = new Set(effectiveFloor(floor, { encounter: { traversal: rules } }).links?.flatMap((link) => (isLinkVisibleToPlayer(link) ? [] : [link.id])))
+  return { links: visibleTraversalLinks(floor).filter((link) => !secret.has(link.id)), rules: rules.filter((rule) => !rule.secretId && rule.state !== "hidden") }
 }
 
 /** Return all links visible to players (hiding secret passages and removed ropes/bridges). */

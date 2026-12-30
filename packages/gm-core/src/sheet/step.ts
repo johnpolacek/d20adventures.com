@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
+import { type Aware, type AwareFloor, knownTo } from "./awareness"
 import { cannotMove, isHidden } from "./conditions"
 import { bonusActionsOf, bonusRuleFor, usable } from "./features"
 import type { HazardRuntimeState } from "./hazards-state"
@@ -7,10 +8,13 @@ import { type Moved, mayHide, moveBudget, onlookers, takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { areEnemies } from "./sides"
 import type { Lighting } from "./sight"
-import { between, inWater, type Point, solidAt, spanThrough } from "./space"
+import { between, inWater, type Point, solidAt, spanThrough, surfaceElevationAt } from "./space"
 import { standable, standSpot } from "./stand-spot"
 import { activeSurfaces } from "./surface-reactions"
+import { effectiveFloor, type EffectiveFloorContext } from "./traversal"
 import { threatsAlong, type TraversalCreature, type TraversalMover, type TraversalSolveResult } from "./traversal-solver"
+
+export { inWater } from "./space"
 
 /**
  * A step a player takes by pointing at the scene, as in Baldur's Gate 3: walk here, jump there, go quietly. No game
@@ -51,7 +55,37 @@ export type Step =
       dangers: string[]
       quiet?: Quiet
     }
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; /** They stand there now. */ here?: true }
+
+/**
+ * The spot a player points at, as the engine reads it: up on the level it lies on, else on the ground, where a low thing
+ * under it is jumped onto. `height` is how high the scene stands there, in feet.
+ */
+export function pointedAt(floor: Pick<EncounterFloor, "levels">, at: { x: number; y: number }, height: number): Point {
+  const level = surfaceElevationAt(floor, { ...at, z: Math.max(0, height) })
+  return level > 0 ? { ...at, z: level } : { x: at.x, y: at.y }
+}
+
+/**
+ * What any step of a hero's would come to, from what their player may know: the page's own floor, with the encounter's
+ * rules and the game's state on it as the engine puts them, and nobody the hero has not noticed. The engine decides again
+ * when the step is taken.
+ */
+export function stepper(args: {
+  floor: AwareFloor
+  hero: Stepping
+  others: readonly Stepping[]
+  fight: boolean
+  encounterId?: string
+  game?: Pick<EffectiveFloorContext, "hazards" | "worldObjects" | "worldState">
+}): { floor: EncounterFloor; step: (command: StepCommand) => Step } {
+  const { hero, encounterId, fight, game } = args
+  const others = args.others.filter((other) => knownTo(hero as unknown as Aware, other as unknown as Aware))
+  const { rules, lighting, ...bare } = args.floor
+  const ground: EncounterFloor = { places: [], cast: [], party: [], spare: [], ...bare } as EncounterFloor
+  const floor = effectiveFloor(ground, { encounterId, characters: [hero, ...others], ...game, ...(rules ? { encounter: { traversal: rules } } : {}) })
+  return { floor, step: (command) => stepOf({ floor, hero, others, command, fight, ...(lighting ? { lighting } : {}), ...(game?.hazards ? { hazards: game.hazards } : {}), ...(encounterId ? { encounterId } : {}) }) }
+}
 
 type StepArgs = {
   floor: EncounterFloor
@@ -110,6 +144,11 @@ function dangersAlong(args: StepArgs, path: readonly Point[]): string[] {
     for (const surface of surfaces) if (spanThrough(surface.shape, path[index], to) || solidAt([surface.shape], to)) found.add(surface.label)
     if (inWater(floor.water, to)) found.add("Water")
   })
+  const end = path[path.length - 1]
+  if (found.has("Water") && end && !end.z && inWater(floor.water, end)) {
+    found.delete("Water")
+    found.add("Ends in the Water")
+  }
   return [...found]
 }
 
@@ -141,7 +180,7 @@ export function stepOf(args: StepArgs): Step {
     const wet = inWater(floor.water, goal)
     const standing = others.flatMap((other) => (other.position && !isAway(other) && !isDead(other) ? [other.position] : []))
     if (!wet && !(standable(floor, goal) && standing.every((other) => between(other, goal) >= THERE))) goal = standSpot({ floor, to: goal, walker: from, others: standing }) ?? goal
-    if (between(from, goal) < 1) return no("Already there.")
+    if (between(from, goal) < 1) return { ok: false, reason: "Already there.", here: true }
     // Round by land when there is a way, and into the water only when there is none.
     const walk = (allowSwim: boolean) => {
       told.length = 0

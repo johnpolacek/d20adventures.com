@@ -63,4 +63,9 @@ test("resolveStageShortcut raises the Tactics Lens with T only in a fight and un
   assert.equal(resolveStageShortcut(base({ key: "t" })), null)
   assert.equal(resolveStageShortcut(base({ key: "t", fight: true, open: "journal" })), null)
   assert.equal(resolveStageShortcut(base({ key: "t", fight: true, hidden: true })), null)
+  // The ways a hero goes by pointing answer only while they may move.
+  for (const [key, kind] of [["v", "toggle-move"], ["f", "toggle-jump"], ["g", "toggle-sneak"]] as const) {
+    assert.deepEqual(resolveStageShortcut(base({ key, canStep: true })), { kind })
+    assert.equal(resolveStageShortcut(base({ key })), null)
+  }
 })

@@ -16,6 +16,7 @@ import type { EncounterFloor, Place } from "./placement"
 import { canReact } from "./reactions"
 import { sameSide } from "./sides"
 import type { Lighting } from "./sight"
+import type { EncounterTraversalRule } from "./traversal-types"
 import { type Cover, coverBetween, feetBetween, type Floor, placedOf, type Point, speedOf } from "./space"
 import type { Concentration, SpellEffect, TurnEffect } from "./turn-effect"
 import { conditionWord, spellWord } from "../utils/condition-label"
@@ -34,8 +35,11 @@ export type Aware = InScene & {
   turnEffects?: readonly TurnEffect[]
 }
 
-/** The floor as the players' side holds it. With `places`, as an encounter's own floor has them. */
-export type AwareFloor = Floor & { places?: readonly Place[] }
+/**
+ * The floor as the players' side holds it. With `places`, as an encounter's own floor has them, and with the light there
+ * and the encounter's authored `rules` on its ways across, less what is secret.
+ */
+export type AwareFloor = Floor & { places?: readonly Place[]; lighting?: Lighting; rules?: readonly EncounterTraversalRule[] }
 
 export type TurnFacts = {
   heroId: string

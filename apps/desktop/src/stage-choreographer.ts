@@ -20,6 +20,9 @@ import { type CastFacingGoal, conversationalActorShot, facingGoalKey, MAX_ACTION
 // per-cast ActorChoreographyState machines with AbortController cancellation.
 
 export const PACE = { walk: 1.2, hurry: 2.4, sprint: 4.5, sneak: 0.5 } as const
+// The metres of sneaking gone at that slow pace, and the pace of a longer way, in metres a second.
+const SNEAK_SLOWLY = 4
+const CREEP_ON = 1.1
 export const STROLL = 0.6
 export const PROWL = 0.5
 export const REVEAL_BEAT = 1400
@@ -105,6 +108,8 @@ export type SpotInfo = {
   path?: readonly SpotWaypoint[]
   /** Per-leg traversal metadata (`climb`, `vault`, `jump`, `drop`, `swim`, `crawl`, `fly`) matching `path`. */
   segments?: readonly MoveSegment[]
+  /** Where the latest move begins in `path`, when moves made one after another are walked as one way. */
+  since?: number
   walked?: true
   teleport?: true
   pace?: keyof typeof PACE
@@ -242,6 +247,7 @@ export type ChoreographerStage = Pick<
   | "isOnStage"
   | "keepObject"
   | "moveCast"
+  | "overlook"
   | "onShotChange"
   | "placeCast"
   | "point"
@@ -347,6 +353,52 @@ export function moveTrails(paragraphs: readonly ChoreographyParagraph[]): Map<st
   return out
 }
 
+type WayPoint = { x: number; y: number; z?: number }
+const gapOf = (a: WayPoint, b: WayPoint) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0))
+
+/**
+ * The moves come so far as one way to walk. A hero sent on by one click after another goes on from where the last one
+ * left them, so a figure still on its way, or a turn played back, goes through every point and never cuts across a wall.
+ * `since` is where the latest move begins.
+ */
+export function joinedWay(moves: readonly TrailMove[]): Pick<TrailMove, "path" | "segments"> & { since: number } {
+  const path: WayPoint[] = []
+  const segments: MoveSegment[] = []
+  let since = 0
+  for (const [i, move] of moves.entries()) {
+    const last = path.at(-1)
+    if (move.teleport || !last || moves[i - 1].teleport || !move.path.length || gapOf(last, move.path[0]) > 0.35) {
+      path.length = 0
+      segments.length = 0
+    }
+    since = Math.max(0, path.length - 1)
+    for (const segment of move.segments ?? []) segments.push({ ...segment, fromIndex: segment.fromIndex + since, toIndex: segment.toIndex + since })
+    path.push(...(path.length ? move.path.slice(1) : move.path))
+  }
+  return { path, since, ...(segments.length ? { segments } : {}) }
+}
+
+/**
+ * Which point of a joined way a figure has come to, so it sets off for the next. One who stands where an earlier move
+ * left them (`was`) goes on from there, and one still walking goes on along the leg they are on.
+ */
+export function pointReached(path: readonly SpotWaypoint[], since: number, now: { x: number; y?: number; z: number }, was: { x: number; z: number } | null, walking: boolean): number {
+  if (!since) return 0
+  let left = -1
+  for (let i = path.length - 2; was && i >= 0 && left < 0; i--) if (Math.hypot(path[i].x - was.x, path[i].z - was.z) < 0.05) left = i
+  if (left < 0) return since
+  if (!walking) return left
+  let best = { leg: left, far: Number.POSITIVE_INFINITY }
+  for (let i = 0; i < left; i++) {
+    const [a, b] = [path[i], path[i + 1]]
+    const [dx, dz] = [b.x - a.x, b.z - a.z]
+    const t = Math.max(0, Math.min(1, ((now.x - a.x) * dx + (now.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
+    const far = Math.hypot(a.x + dx * t - now.x, a.z + dz * t - now.z)
+    if (far <= best.far + 0.01) best = { leg: i, far }
+  }
+  return best.leg
+}
+
 const keptLow = (c: ChoreographyCharacter) => isHidden(c as never) || c.rollRequired?.rollType === "Hide (Stealth)"
 
 function alive(shot: StagingShot | string, turn: number): StagingShot | string {
@@ -425,6 +477,9 @@ function waitAbortable(ms: number, signal: AbortSignal): Promise<boolean> {
     signal.addEventListener("abort", onAbort, { once: true })
   })
 }
+
+// What the camera is on by hand while it is raised over a hero (`overlook`).
+const OVERLOOK = " overlook"
 
 export class StageChoreographer {
   private disposed = false
@@ -573,6 +628,23 @@ export class StageChoreographer {
     this.cancelEstablishHold()
     this.stage.shot(viewId)
     this.cameraPhase = { phase: "manual", targetId: null }
+  }
+
+  /** Lifts the camera over a hero for picking where they go, toward what they may go to. False when nowhere sees them. */
+  overlook(castId: string, toward: Parameters<Stage["overlook"]>[1]): boolean {
+    const shot = this.disposed ? null : this.stage.overlook(castId, toward)
+    if (!shot) return false
+    this.cancelEstablishHold()
+    this.stage.shot(shot, { duration: 1100, follow: [castId] })
+    this.cameraPhase = { phase: "manual", targetId: OVERLOOK }
+    return true
+  }
+
+  /** Brings the camera back down to whoever is to act, unless the player has picked another view since. */
+  endOverlook() {
+    if (this.disposed || this.cameraPhase.phase !== "manual" || this.cameraPhase.targetId !== OVERLOOK) return
+    this.lastActorFrameKey = null
+    if (this.latest) this.sync(this.latest)
   }
 
   /** Synchronizes every stage choreography subsystem from the current render snapshot. */
@@ -948,7 +1020,7 @@ export class StageChoreographer {
     }
 
     const setOff: { id: string; go: (follow?: Follow, behind?: string) => void }[] = []
-    for (const [id, { character, at: to, y, path, segments, walked, teleport, pace }] of snap.spots) {
+    for (const [id, { character, at: to, y, path, segments, since, walked, teleport, pace }] of snap.spots) {
       if (jump) {
         const was = jump.where === "start" ? snap.priorCharacters?.find((c) => c.id === character)?.position : undefined
         const from: [number, number] = was ? [metres(was.x), metres(was.y)] : to
@@ -1004,6 +1076,8 @@ export class StageChoreographer {
         continue
       }
 
+      const wasAt = this.atKeyOf(id)?.split(",").map(Number)
+      const reached = path && since ? pointReached(path, since, curNow, wasAt ? { x: wasAt[0], z: wasAt[1] } : null, this.actors.get(id)?.kind === "walking") : 0
       this.strolled.add(id)
       const abort = new AbortController()
       this.setActor(id, { kind: "walking", atKey: key, abort })
@@ -1012,7 +1086,8 @@ export class StageChoreographer {
         // never re-route through Stage.route() or silently detour around a climbed window/obstacle.
         const points: WalkPoint[] =
           path && path.length >= 2
-            ? path.slice(1).map((p, i) => {
+            ? path.slice(reached + 1).map((p, n) => {
+                const i = n + reached
                 const seg = segments?.find((s) => s.fromIndex <= i && s.toIndex >= i + 1)
                 return {
                   ...p,
@@ -1022,13 +1097,16 @@ export class StageChoreographer {
                 }
               })
             : this.stage.route(id, { x: to[0], z: to[1] }, Number.POSITIVE_INFINITY).map((p) => ({ ...p, ...(y !== undefined ? { y } : {}) }))
+        // A few quiet steps are taken slowly, and a longer way at a creep that gets there.
+        const far = points.reduce((sum, p, i) => sum + Math.hypot(p.x - (points[i - 1] ?? curNow).x, p.z - (points[i - 1] ?? curNow).z), 0)
+        const speed = pace && (pace === "sneak" && far > SNEAK_SLOWLY ? CREEP_ON : PACE[pace])
         // The camera frames whoever goes first by the way they are about to go. The stage turns their body there.
         const first = points.find((p) => Math.hypot(p.x - curNow.x, p.z - curNow.z) > 0.05)
         if (first && !follow?.delay) this.stage.faceCast(id, [first.x, first.z])
         const arrived = await this.walkThrough(
           id,
           points,
-          { ...(pace ? { speed: PACE[pace], pace: pace === "sneak" ? "sneak" : undefined } : {}), ...(follow?.delay ? follow : {}) },
+          { ...(speed ? { speed, pace: pace === "sneak" ? "sneak" : undefined } : {}), ...(follow?.delay ? follow : {}) },
           () => !abort.signal.aborted
         )
         if (!arrived) return

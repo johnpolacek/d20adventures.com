@@ -54,7 +54,7 @@ function samplePathAnchor(path: readonly GroundPoint[], limit?: number): GroundP
 }
 
 /** The way through `points` from `from`, in short steps, so it climbs a gangway with the floor and does not cut through it. */
-function floorPath(stage: Stage, from: GroundPoint, points: readonly { x: number; z: number }[]): GroundPoint[] {
+export function floorPath(stage: Stage, from: GroundPoint, points: readonly { x: number; z: number }[]): GroundPoint[] {
   const path: GroundPoint[] = [from]
   for (const to of points) {
     const start = path[path.length - 1]

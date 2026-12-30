@@ -246,7 +246,8 @@ export const partySlotSchema = z.object({ id: z.string(), x: z.number(), z: z.nu
 export type PartySlot = z.infer<typeof partySlotSchema>
 
 // An encounter on its set: where each of the cast starts, the party's slots in order, and spare spots for heroes beyond
-// them.
+// them. `rules` are the encounter's authored rules on its ways across (its `traversal:`) and `lighting` its light, so a
+// page can work out a move as the engine will (gm-core `playersWays` leaves out what is secret).
 export const encounterPlanSchema = z
   .object({
     encounterId: z.string(),
@@ -256,6 +257,8 @@ export const encounterPlanSchema = z
     cast: z.array(planCastSchema),
     party: z.array(partySlotSchema),
     spare: z.array(pointSchema),
+    lighting: z.string().optional(),
+    rules: z.array(z.record(z.string(), z.unknown())).optional(),
   })
   .strict()
 export type EncounterPlan = z.infer<typeof encounterPlanSchema>

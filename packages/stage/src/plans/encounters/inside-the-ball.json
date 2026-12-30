@@ -20,5 +20,6 @@
     { "id": "bidder-young-noble", "name": "A young nobleman in a feathered mask", "x": -1.8, "z": -7.6 }
   ],
   "party": [{ "id": "branka-stoneveil", "x": -1.3, "z": 5 }, { "id": "1749159962941", "x": -0.4, "z": 5.4 }, { "id": "1749307435667", "x": 0.5, "z": 5 }, { "id": "milos-radan", "x": 1.4, "z": 5.4 }],
-  "spare": [{ "x": 2.3, "z": 5 }]
+  "spare": [{ "x": 2.3, "z": 5 }],
+  "lighting": "bright"
 }

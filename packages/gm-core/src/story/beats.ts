@@ -43,6 +43,8 @@ export interface StoryBy {
   for?: string
   /** The focus moment this beat belongs to, so every player's camera and narration follow it, even on replay. */
   focus?: string
+  /** Of a step taken by pointing at the scene (../services/hero-step): seen as it is made, so nobody reads it again. */
+  pointed?: true
 }
 
 // An arrival from a place off stage. Where the character then stands is the engine's to say, never the story's.

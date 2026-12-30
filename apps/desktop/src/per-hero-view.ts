@@ -66,6 +66,14 @@ export function isRelevantParagraph(
   })
 }
 
+/**
+ * Whether a paragraph is only a step someone took by pointing at the scene: it was seen as it was made, and its rolls
+ * were shown beside the hero, so it is not read out. A blow struck at them on the way is.
+ */
+export function isPointedStep(beats: readonly StoryBeat[]): boolean {
+  return beats.length > 0 && beats.every((b) => b.by.pointed && (b.kind === "move" || b.kind === "feature" || (b.kind === "roll" && !b.attack && !b.harm?.length)))
+}
+
 /** Whether this player watches their own heroes: a hosted table in Open Spotlight where they play some heroes, not all. */
 export function perHeroView(openSpotlight: boolean, mine: ReadonlySet<string>, humanHeroes: readonly string[]): boolean {
   return openSpotlight && mine.size > 0 && humanHeroes.some((id) => !mine.has(id))

@@ -20,6 +20,8 @@ export interface ShortcutContext {
   shotCount: number
   /** A fight the Tactics Lens can read is on screen. */
   fight?: boolean
+  /** A hero may move by pointing at the scene. */
+  canStep?: boolean
 }
 
 export type StageShortcutAction =
@@ -33,6 +35,9 @@ export type StageShortcutAction =
   | { kind: "step-next" }
   | { kind: "leave-roll" }
   | { kind: "toggle-tactics" }
+  | { kind: "toggle-move" }
+  | { kind: "toggle-jump" }
+  | { kind: "toggle-sneak" }
 
 export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "Ctrl / ⌘ + Enter", label: "Send your action (Enter starts a new line)" },
@@ -46,6 +51,10 @@ export const STAGE_SHORTCUTS: readonly { keys: string; label: string }[] = [
   { keys: "1–9", label: "Switch camera view" },
   { keys: "Alt", label: "Hold to reveal stage labels" },
   { keys: "T", label: "Tactics: distances, reach and cover (in a fight)" },
+  { keys: "Click", label: "Walk there (on your turn)" },
+  { keys: "V", label: "Move: look down on where you can go" },
+  { keys: "F", label: "Jump: pick a spot or a window" },
+  { keys: "G", label: "Sneak: move unseen" },
   { keys: "J", label: "Journal" },
   { keys: "M", label: "City map" },
   { keys: "I", label: "Inventory" },
@@ -87,6 +96,9 @@ export function resolveStageShortcut(ctx: ShortcutContext): StageShortcutAction 
   }
 
   if (lower === "t" && ctx.fight) return { kind: "toggle-tactics" }
+  if (lower === "v" && ctx.canStep) return { kind: "toggle-move" }
+  if (lower === "f" && ctx.canStep) return { kind: "toggle-jump" }
+  if (lower === "g" && ctx.canStep) return { kind: "toggle-sneak" }
 
   if (ctx.key === "ArrowLeft" && ctx.reading) return { kind: "step-back" }
   if (ctx.key === "ArrowRight" && ctx.reading) return { kind: "step-next" }

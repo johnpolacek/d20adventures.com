@@ -2,6 +2,8 @@
 
 Owner decision, 2026-11-28: no real-time free roam. Play stays scene by scene, as at the table. From BG3 we take the feel of a place you can poke at, not its walking. Combat keeps strict initiative. Outside a fight, play should feel free.
 
+Changed by the owner, 2026-12-29: a hero may now move, jump and sneak by pointing at the ground, in a fight and out of one. Only on that player's turn, in the scene as staged, and only as far as the rules allow. The rest stands: no real-time roaming, no walking between scenes, and anything but a move is still typed. See “Moving by Pointing” below.
+
 ## Why Not Free Roam
 
 - BG3 is turn-based in combat too. Its free roam is exploration, and it has no game master, so walking and clicking is the only way to explore.
@@ -18,7 +20,16 @@ Owner decision, 2026-11-28: no real-time free roam. Play stays scene by scene, a
 - `inFight()` (`sheet/level-owed.ts`) says a fight is on from the round's attacks and the foes left standing.
 - A scene ends mid-round once its way out is met (`exit-check-service.ts`).
 - The player can drag to orbit the camera. A drag cancels the director's move (`camera-controller.ts`).
-- A set's plan has `places` (labelled marks), `doors` and `solids` (`packages/stage/src/spec/plan.ts`). Nothing on the stage can be clicked.
+- A set's plan has `places` (labelled marks), `doors` and `solids` (`packages/stage/src/spec/plan.ts`).
+
+## Moving by Pointing
+
+- Why: a player saw a way along the bank and through a middle window of the tug, and no words would take the hero there.
+- Move (V), Jump (F) and Sneak (G) stand over the reply box on a hero's turn. Each lifts the camera over the hero's shoulder. Hovering shows the way, its feet and its dangers, and a click takes it. On a touch screen the first tap shows and the second goes.
+- Jump marks every open window near the hero. One out of reach is dim and says why.
+- A step costs no GM call. In a fight it spends movement and leaves the Action. The turn stays the player's, and the GM reads where the hero now stands with their next words.
+- One function decides a step, `stepOf` in `packages/gm-core/src/sheet/step.ts`. The screen previews with it and the server moves with it (`services/hero-step.ts`), so nothing can be clicked that the rules refuse.
+- Drawn by `apps/desktop/src/step-layer.tsx` and `packages/ui/src/stage/steps.tsx`. Try it with no GM at `/dev/pointing`, and `?mode=free` out of a fight.
 
 ## The Parts
 

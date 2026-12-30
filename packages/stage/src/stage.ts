@@ -82,7 +82,7 @@ import {
   WALK_PACE,
   wrapAngle,
 } from "./traversal-motion"
-import { figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, solidAt, viewCost } from "./spec/sight"
+import { clearLine, figurePoints, inRoom, type Lens, roomAt, roomContaining, type Seen, type Sight, CELL as SIGHT_CELL, solidAt, viewCost } from "./spec/sight"
 import { type StagingShot, type StagingSpec, stagingSpecSchema } from "./spec/staging"
 import { served } from "./served"
 import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseTick, SHADOW_MOVING_LAYER, type ShadowCache } from "./three-kit"
@@ -238,6 +238,18 @@ export async function createStage(o: StageOptions): Promise<Stage> {
 const PEOPLE_STILL = true
 // How tall someone crouched is, of their height standing; kneeling keeps the torso upright so the head sits higher.
 const LOW = 0.6
+/** Whose marks lie on the floor: the scene's own, or what the pointer shows. */
+type GroundLayer = "scene" | "pointer"
+// How far a pointer reaches for the floor, and in what strides, in metres.
+const PICK_FAR = 70
+// The raised view a move is picked from: how steep and how far off, best first, each swung round until it sees. How many
+// of the best are drawn to be sure of them.
+const OVERLOOK_ARMS = [[44, 10], [52, 8], [34, 9], [44, 6.5], [30, 6], [24, 4.5], [38, 3.4], [18, 3.2], [22, 2.2]] as const
+const OVERLOOK_SWINGS = [0, 22, -22, 45, -45, 70, -70, 100, -100, 140, -140, 180]
+const OVERLOOK_GOALS = 8
+const OVERLOOK_TRIED = 6
+const OVERLOOK_FOV = 46
+const PICK_STEP = 0.1
 const KNEEL_LOW = 0.76
 // A painted set's drift: on arriving at a point the camera starts a little off it (see driftIn) and a touch wide, and over these
 // seconds comes to rest, easing all the way. It ends this much closer than the view it was given, never wider, so a
@@ -2337,7 +2349,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       sy,
       sz,
       tx: p.x,
-      ty: y,
+      // One who leaps comes down on the floor that is there, a deck or a cabin's, not on the level they left.
+      ty: y ?? (leaps && c.figure ? this.landingHeight(p, sy) : undefined),
       tz: p.z,
       way,
       plan,
@@ -3056,7 +3069,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.pipeline.impact.reducedMotion = !this.motion || this.tier === "mobile"
     this.scenery?.update(this.motion ? dt : 0)
     this.pipeline.impact.update(this.motion ? held : 0, this.camera)
-    if (this.groundMarks) updateGroundMarks(this.groundMarks, this.motion ? this.shared.time.value : 0)
+    for (const laid of this.groundMarks.values()) updateGroundMarks(laid, this.motion ? this.shared.time.value : 0)
     this.drawShoved(held, dt, () => {
       this.standees.update(held, this.camera)
       this.rescue?.restore()
@@ -3474,14 +3487,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private hotspots = new Map<string, { spec: StageHotspot; hit: THREE.Mesh; anchor: THREE.Vector3 }>()
   private hoverHalo: { mesh: THREE.Mesh; texture: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
   private suppressHoverHalo = false
-  private groundMarks: THREE.Group | null = null
+  private groundMarks = new Map<GroundLayer, THREE.Group>()
   private drape: GroundDrape
-  /** Lays marks on the floor in place of any laid before (./ground-marks): rings, footsteps, the edge of a walk. None lifts them. */
-  setGroundMarks(marks: readonly GroundMark[]) {
-    if (this.groundMarks) {
-      this.world.remove(this.groundMarks)
-      disposeGroundMarks(this.groundMarks)
-      this.groundMarks = null
+  /**
+   * Lays marks on the floor in place of any laid before (./ground-marks): rings, footsteps, the edge of a walk. None
+   * lifts them. What the pointer shows is a layer of its own, laid many times a second over whatever else is there.
+   */
+  setGroundMarks(marks: readonly GroundMark[], layer: GroundLayer = "scene") {
+    const laid = this.groundMarks.get(layer)
+    if (laid) {
+      this.world.remove(laid)
+      disposeGroundMarks(laid)
+      this.groundMarks.delete(layer)
+    }
+    if (layer === "pointer") {
+      if (marks.length) this.layMarks(marks, layer)
+      return
     }
     const hasActive = marks.some((m) => m.kind === "ring" && m.role === "active")
     const hasTargeted = marks.some((m) => m.kind === "ring" && m.role === "targeted")
@@ -3489,8 +3510,18 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.suppressHoverHalo = hasTargeted
     if (hasTargeted && this.hoverHalo) this.hoverHalo.mesh.visible = false
     if (!marks.length) return
-    this.groundMarks = buildGroundMarks(marks, this.drape)
-    this.world.add(this.groundMarks)
+    this.layMarks(marks, layer)
+  }
+  private layMarks(marks: readonly GroundMark[], layer: GroundLayer) {
+    const group = buildGroundMarks(marks, this.drape)
+    this.groundMarks.set(layer, group)
+    // The way being picked shows through whatever grows or stands over it, or reeds would hide where it ends.
+    if (layer === "pointer") group.traverse((o) => void ((o as THREE.Mesh).isMesh && (((o as THREE.Mesh).material as THREE.Material).depthTest = false)))
+    this.world.add(group)
+  }
+  /** How high one stands who comes down at a point out of the air, from a floor at `from`: a deck above the bank, a cabin's boards under its roof. */
+  landingHeight(at: { x: number; z: number }, from = 0): number {
+    return this.floor?.sample(at.x, at.z, from + 1.2, 0.1, 4)?.y ?? from
   }
   /** How high the floor stands at a point, in metres, as a figure walking there from `from` would find it: up a gangway, onto a deck. */
   floorHeight(from: GroundPoint, to: { x: number; z: number }): number {
@@ -3503,6 +3534,98 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.ray.setFromCamera(ndc, this.camera)
     const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -floor), new THREE.Vector3())
     return hit && hit.distanceTo(this.camera.position) < 400 ? { x: hit.x, z: hit.z } : null
+  }
+  /**
+   * The floor under a canvas point (CSS px), whatever it is that is stood on there: a deck, a crate's lid, the bank, or
+   * the water where there is nothing else. A wall or a hull gives the foot of it. Null past the edge of the set.
+   * Ground laid as a picture has no floor of its own and is stood on at 0, so `wet` says which of it is open water.
+   */
+  pickFloor(x: number, y: number, wet?: (at: { x: number; z: number }) => boolean): { x: number; y: number; z: number } | null {
+    const ndc = new THREE.Vector2((x / this.canvas.clientWidth) * 2 - 1, -(y / this.canvas.clientHeight) * 2 + 1)
+    this.ray.setFromCamera(ndc, this.camera)
+    const { origin, direction } = this.ray.ray
+    const { x0, z0, w, d } = this.sight
+    const inside = (px: number, pz: number) => px >= x0 && pz >= z0 && px <= x0 + w * SIGHT_CELL && pz <= z0 + d * SIGHT_CELL
+    const water = this.mirror?.level ?? 0
+    let [px, py, pz] = [origin.x, origin.y, origin.z]
+    for (let far = 0; far < PICK_FAR; far += PICK_STEP) {
+      const nx = px + direction.x * PICK_STEP
+      const ny = py + direction.y * PICK_STEP
+      const nz = pz + direction.z * PICK_STEP
+      // The floor crossed in this step, looked for from the step's higher end down.
+      const top = Math.max(py, ny)
+      const hit = this.floor?.sample(nx, nz, top, 0.02, Math.abs(ny - py) + 0.03)
+      if (hit) return { x: nx, y: hit.y, z: nz }
+      if (wet && py > 0 && ny <= 0 && inside(nx, nz) && !wet({ x: nx, z: nz }) && !this.floor?.sample(nx, nz, 0, 0, 8)) return { x: nx, y: 0, z: nz }
+      if (far > 0.6 && solidAt(this.sight, nx, ny, nz)) {
+        const foot = this.floor?.sample(px, pz, py, 0.05, py + 4)
+        return foot ? { x: px, y: foot.y, z: pz } : inside(px, pz) ? { x: px, y: water, z: pz } : null
+      }
+      if (ny <= water && direction.y < 0) return inside(nx, nz) ? { x: nx, y: water, z: nz } : null
+      ;[px, py, pz] = [nx, ny, nz]
+    }
+    return null
+  }
+  /**
+   * A view from above and behind someone, for picking where they go: over their shoulder toward what they may go to
+   * (`toward`), as high as what is overhead allows, from wherever the most of it and of them is seen. With nothing to
+   * go to, it looks the way they face. Null when nowhere sees them, as in a crawlway.
+   */
+  overlook(id: string, toward: readonly { x: number; y: number; z: number }[] = []): StagingShot | null {
+    const c = this.cast.find((m) => m.id === id)
+    if (!c) return null
+    const floor = c.y ?? 0
+    const goals = toward.slice(0, OVERLOOK_GOALS)
+    const mean = goals.reduce((sum, p) => ({ x: sum.x + p.x / goals.length, z: sum.z + p.z / goals.length }), { x: 0, z: 0 })
+    const way = goals.length ? Math.atan2(mean.x - c.x, mean.z - c.z) : c.ry
+    const lean = goals.length ? Math.min(Math.hypot(mean.x - c.x, mean.z - c.z) * 0.4, 3) : 1.2
+    const target: [number, number, number] = [c.x + Math.sin(way) * lean, floor + 0.7, c.z + Math.cos(way) * lean]
+    const { min, max } = this.set.camera
+    const room = roomContaining(this.set.rooms, [{ x: c.x, z: c.z, y: floor + 0.5 }])
+    const figures: Seen[] = [this.seenAs(c), ...goals.map((p) => ({ x: p.x, y: p.y - 0.15, z: p.z, height: 0.3 }))]
+    const views: { lens: Lens; cost: number }[] = []
+    for (const [rise, far] of OVERLOOK_ARMS)
+      for (const swing of OVERLOOK_SWINGS) {
+        const tilt = THREE.MathUtils.degToRad(rise)
+        const bearing = way + Math.PI + THREE.MathUtils.degToRad(swing)
+        const flat = Math.cos(tilt) * far
+        const position: [number, number, number] = [target[0] + Math.sin(bearing) * flat, target[1] + Math.sin(tilt) * far, target[2] + Math.cos(bearing) * flat]
+        if (position.some((v, i) => v < min[i] || v > max[i])) continue
+        if (!roomAt(this.sight, ...position, 0.35) || (room && position[1] < room[4] && !inRoom(position, room))) continue
+        const lens = { position, target, fov: this.lens(OVERLOOK_FOV), aspect: this.camera.aspect }
+        const self = viewCost(this.sight, lens, figures.slice(0, 1))
+        const all = goals.length ? viewCost(this.sight, lens, figures.slice(1)) : { hidden: 0, out: 0 }
+        const strays = Math.abs(swing) / 90 + Math.abs(rise - OVERLOOK_ARMS[0][0]) / 45 + Math.abs(far - OVERLOOK_ARMS[0][1]) / 14
+        views.push({ lens, cost: (self.hidden + self.out) * 5 + (all.hidden + all.out) * 2 + self.cover * 2 + strays })
+      }
+    views.sort((a, b) => a.cost - b.cost)
+    // What a look stands in the set, such as trees in leaf, is only known once drawn.
+    let best: { lens: Lens; cost: number } | null = null
+    for (const view of views.slice(0, OVERLOOK_TRIED)) {
+      const real = this.drawn(view.lens, figures.slice(0, 1))
+      const cost = real ? view.cost + real.hidden * 5 + real.cover * 4 : view.cost
+      if (!best || cost < best.cost) best = { lens: view.lens, cost }
+      if (real && real.hidden < 0.1 && real.cover < 0.1) break
+    }
+    return best && { position: [...best.lens.position], target, fov: OVERLOOK_FOV }
+  }
+  /** Whether nothing solid stands between the camera and a point: a window on the near side of a hull, and not the far one. */
+  inPlainView(p: { x: number; y: number; z: number }) {
+    const c = this.camera.position
+    return clearLine(this.sight, [c.x, c.y, c.z], [p.x, p.y, p.z], 0.45)
+  }
+  /** Whether the camera, as it stands now, has lost someone: behind a wall, or out of the picture. */
+  losesSight(id: string) {
+    const c = this.cast.find((m) => m.id === id)
+    const target = this.controls?.target
+    if (!c || !target) return false
+    const { x, y, z } = this.camera.position
+    const v = viewCost(this.sight, { position: [x, y, z], target: [target.x, target.y, target.z], fov: this.camera.fov, aspect: this.camera.aspect }, [this.seenAs(c)])
+    return v.hidden > 0.4 || v.out > 0.4
+  }
+  /** Whether a cast member is on their way somewhere. */
+  isWalking(id: string) {
+    return this.moves.has(id)
   }
   // How far a cast member can walk toward a point in a straight line: stops at the first solid footprint or at `budget`
   // metres. Returns where they would stop, the distance walked, and whether something or the budget cut it short.
@@ -4129,6 +4252,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     }
     this.hotspots.clear()
     this.setGroundMarks([])
+    this.setGroundMarks([], "pointer")
     if (this.hoverHalo) {
       this.hoverHalo.mesh.geometry.dispose()
       this.hoverHalo.mat.dispose()

@@ -189,6 +189,7 @@ test("StageChoreographer applies facing before camera, frames close conversation
       return { x: c.x, y: c.y ?? 0, z: c.z, ry: c.ry, height: c.height }
     },
     circleOn: () => {},
+    overlook: () => null,
     bodyCue: () => {},
     setStaffLights: () => {},
     clearEffects: () => {},

@@ -1,11 +1,13 @@
 // The floor plan as the site draws it, in the engine's feet, and the pure sums behind the drawing. No React here, so a
 // script can check the view box and the rect rotation without a browser.
 
+import type { AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import type { ReachableArea } from "@d20/gm-core/sheet/floor-move"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
-import type { Floor, FloorLevel, LevelConnector, SetHazardKind } from "@d20/gm-core/sheet/space"
-import type { TraversalLink } from "@d20/gm-core/sheet/traversal-types"
+import type { FloorLevel, LevelConnector, SetHazardKind } from "@d20/gm-core/sheet/space"
+import type { Lighting } from "@d20/gm-core/sheet/sight"
+import type { EncounterTraversalRule, TraversalLink } from "@d20/gm-core/sheet/traversal-types"
 import type { SpellEffect, TurnEffect } from "@d20/gm-core/sheet/turn-effect"
 import type { Size } from "@d20/srd"
 
@@ -33,6 +35,9 @@ export type FloorView = {
   levels?: FloorLevel[]
   connectors?: LevelConnector[]
   links?: TraversalLink[]
+  /** The encounter's rules on its ways across, less what is secret, and its light. */
+  rules?: EncounterTraversalRule[]
+  lighting?: Lighting
 }
 
 /** A character as the plan reads one: a turn character fits it. */
@@ -62,7 +67,7 @@ export type FloorToken = {
 export type ViewBox = { x: number; y: number; w: number; h: number }
 
 /** Adapt a client `FloorView` to the rules engine's `Floor` geometry. */
-export function floorFromView(view: FloorView): Floor {
+export function floorFromView(view: FloorView): AwareFloor {
   return {
     solids: view.solids,
     doors: view.doors ?? [],
@@ -71,6 +76,8 @@ export function floorFromView(view: FloorView): Floor {
     ...(view.levels?.length ? { levels: view.levels } : {}),
     ...(view.connectors?.length ? { connectors: view.connectors } : {}),
     ...(view.links?.length ? { links: view.links } : {}),
+    ...(view.rules?.length ? { rules: view.rules } : {}),
+    ...(view.lighting ? { lighting: view.lighting } : {}),
     waypoints: view.places.map((place) => place.at),
   }
 }

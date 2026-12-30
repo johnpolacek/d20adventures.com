@@ -17,5 +17,7 @@
     { "id": "1749307435667", "x": -0.2, "z": -11.6 },
     { "id": "milos-radan", "x": 0.9, "z": -9.8 }
   ],
-  "spare": [{ "x": -0.9, "z": -12.2 }]
+  "spare": [{ "x": -0.9, "z": -12.2 }],
+  "lighting": "dim",
+  "rules": [{ "linkId": "sliding-wine-rack", "lockId": "vault-lock", "propId": "drakovan-vault-door", "secretId": "hidden-alcove-latch" }]
 }

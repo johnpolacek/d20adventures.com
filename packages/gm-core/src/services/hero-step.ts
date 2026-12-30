@@ -83,7 +83,7 @@ export function takeStep(args: {
 }): Taken {
   const { heroId, step, floor, lighting } = args
   const { move, quiet } = step
-  const by: StoryBy = { step: "reply", character: heroId }
+  const by: StoryBy = { step: "reply", character: heroId, pointed: true }
   let characters = args.characters
   const beats: StoryBeat[] = []
   const hides = (): void => {
@@ -111,7 +111,7 @@ export function takeStep(args: {
     return { characters: failed.characters, beats: [...beats, ...failed.beats], ...(failed.stopped ? { stopped: true as const } : {}) }
   }
   // Companions stay where they are while the hero goes quietly, and come along on an open walk.
-  const went = heroMove({ ...base, characters, move, ...(quiet ? {} : { turn: args.turn }) })
+  const went = heroMove({ ...base, characters, move, ...(quiet ? { pace: "sneak" as const } : { turn: args.turn }) })
   characters = went.characters
   beats.push(...went.beats)
   const hazards = went.hazards ? { hazards: went.hazards } : {}

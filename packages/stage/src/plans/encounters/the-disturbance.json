@@ -13,5 +13,21 @@
     { "id": "thalbern", "name": "Thalbern", "x": -1.4, "z": -6.4 }
   ],
   "party": [{ "id": "lyra", "x": 5, "z": 0.15 }, { "id": "poppen", "x": -5, "z": 4.3 }, { "id": "thalbern", "x": -1.4, "z": -6.4 }],
-  "spare": []
+  "spare": [],
+  "lighting": "dim",
+  "rules": [
+    {
+      "id": "pier-undercrawl",
+      "label": "Beneath the Pier Planks",
+      "kind": "crawlspace",
+      "from": "reeds",
+      "to": "pierEnd",
+      "maxSize": "Small",
+      "methods": ["crawl", "squeeze"],
+      "cost": { "kind": "crawl" },
+      "state": "open",
+      "cover": "three-quarters",
+      "animation": "crawl"
+    }
+  ]
 }

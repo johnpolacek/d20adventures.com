@@ -7,7 +7,9 @@ import { stageEffects } from "./stage-effects"
 import { storyMoments } from "./moments"
 import { test } from "node:test"
 import {
+  joinedWay,
   moveTrails,
+  pointReached,
   PACE,
   StageChoreographer,
   type ChoreographerCallbacks,
@@ -121,6 +123,7 @@ function mockStage() {
     setTurn: (id) => {
       turnRings.push(id)
     },
+    overlook: () => null,
     shot: (which, opts) => {
       shotsCalled.push({ which, opts })
       const next = typeof which === "string" ? which : null
@@ -1460,4 +1463,23 @@ test("an orbiting introduction is taken once a paragraph, however often the stor
   } finally {
     c.dispose()
   }
+test("moves made one after another are walked as one way, from where the figure has come to", () => {
+  const move = (path: { x: number; y: number; z?: number }[], more: object = {}) => ({ at: 0, from: path[0], to: path[path.length - 1], path, teleport: false, ...more })
+  const first = move([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }])
+  const leap = move([{ x: 10, y: 10 }, { x: 14, y: 10 }, { x: 20, y: 10 }], { segments: [{ fromIndex: 1, toIndex: 2, method: "jump" as const, peakZ: 5 }] })
+  const way = joinedWay([first, leap])
+  assert.equal(way.path.length, 5)
+  assert.equal(way.since, 2)
+  assert.deepEqual(way.segments?.map((s) => [s.fromIndex, s.toIndex]), [[3, 4]])
+  // Someone the engine set down elsewhere begins again there.
+  assert.equal(joinedWay([first, move([{ x: 40, y: 40 }, { x: 50, y: 40 }], { teleport: true })]).path.length, 2)
+
+  const path = way.path.map((p) => ({ x: p.x, z: p.y }))
+  const was = { x: 10, z: 10 }
+  assert.equal(pointReached(path, way.since, { x: 10, z: 10 }, was, false), 2)
+  // Still on the first leg as the second click comes, they finish it and go on.
+  assert.equal(pointReached(path, way.since, { x: 4, z: 0 }, was, true), 0)
+  assert.equal(pointReached(path, way.since, { x: 10, z: 6 }, was, true), 1)
+  // A single move is walked from its start, as ever.
+  assert.equal(pointReached(path, 0, { x: 0, z: 0 }, null, false), 0)
 })

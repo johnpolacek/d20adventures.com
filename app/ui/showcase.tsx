@@ -29,6 +29,7 @@ import { HeroSelectDemo } from "./hero-select-demo"
 import { ExamineDemo } from "./examine-demo"
 import { MomentsDemo } from "./moments-demo"
 import { NarratorDemo } from "./narrator-demo"
+import { StepsDemo } from "./steps-demo"
 import { TacticsDemo } from "./tactics-demo"
 import {
   Activity as PenActivity,
@@ -1440,6 +1441,7 @@ const tiles: Tile[] = [
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },
   { name: "Examine", full: true, demo: <ExamineDemo /> },
   { name: "Tactics Lens", full: true, demo: <TacticsDemo /> },
+  { name: "Moving By Pointing", full: true, demo: <StepsDemo /> },
   { name: "Stage Moments", full: true, demo: <MomentsDemo /> },
   { name: "Narrator Offer", full: true, demo: <NarratorDemo /> },
   { name: "Colors", full: true, demo: <ColorsDemo /> },

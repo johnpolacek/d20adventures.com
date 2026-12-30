@@ -1,7 +1,8 @@
 "use server"
 
 import { floorFromMetres } from "@d20/gm-core/sheet/placement"
-import { isLinkVisibleToPlayer, normalizeFloorLinks } from "@d20/gm-core/sheet/traversal"
+import { lightings } from "@d20/gm-core/sheet/sight"
+import { playersWays } from "@d20/gm-core/sheet/traversal"
 import { resolveFloorPlan } from "@/lib/gm-server/floor-plan"
 import type { FloorHazard, FloorPoint, FloorSolid, FloorView } from "./view"
 
@@ -45,9 +46,9 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
     ? floor.connectors.map((c) => ({ id: c.id, kind: c.kind, from: roundPoint(c.from), to: roundPoint(c.to) }))
     : undefined
   // Only send player-visible traversal links (never leak secret/hidden passages into client floor views).
-  const links = normalizeFloorLinks(floor)
-    .filter(isLinkVisibleToPlayer)
-    .map((l) => ({ ...l, from: roundPoint(l.from), to: roundPoint(l.to) }))
+  const ways = playersWays(floor, plan.rules)
+  const links = ways.links.map((l) => ({ ...l, from: roundPoint(l.from), to: roundPoint(l.to) }))
+  const lighting = lightings.find((light) => light === plan.lighting)
   return {
     encounterId,
     title: plan.title,
@@ -60,5 +61,7 @@ export async function loadFloorView(encounterId: string): Promise<FloorView | nu
     ...(levels ? { levels } : {}),
     ...(connectors ? { connectors } : {}),
     ...(links.length ? { links } : {}),
+    ...(ways.rules.length ? { rules: ways.rules } : {}),
+    ...(lighting ? { lighting } : {}),
   }
 }

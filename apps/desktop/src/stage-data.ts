@@ -120,16 +120,18 @@ function loadFloor(adventure: string, encounterId: string): Promise<AwareFloor |
   return (floors[`${adventure}/${encounterId}`] ??= (async () => {
     const { address, ids } = await creatorIds()
     const base = ids.includes(adventure) ? `${address}/creator/${adventure}/stage/plans` : `/adventures/${adventure}/stage/plans`
-    const [{ joinPlan, parseEncounterPlan, parseSetPlan }, { floorFromMetres }, { isLinkVisibleToPlayer, normalizeFloorLinks }] = await Promise.all([
+    const [{ joinPlan, parseEncounterPlan, parseSetPlan }, { floorFromMetres }, { playersWays }, { lightings }] = await Promise.all([
       import("@d20/stage/spec/plan"),
       import("@d20/gm-core/sheet/placement"),
       import("@d20/gm-core/sheet/traversal"),
+      import("@d20/gm-core/sheet/sight"),
     ])
     const encounter = parseEncounterPlan(await get(`${base}/encounters/${encounterId}.json`))
     const floor = floorFromMetres(joinPlan(encounter, parseSetPlan(await get(`${base}/sets/${encounter.set.replace("/", "-")}.json`))))
-    const links = normalizeFloorLinks(floor).filter(isLinkVisibleToPlayer)
+    const { links, rules } = playersWays(floor, encounter.rules)
+    const lighting = lightings.find((light) => light === encounter.lighting)
     const { links: _all, cast: _cast, party: _party, spare: _spare, ...rest } = floor
-    return { ...rest, ...(links.length ? { links } : {}) }
+    return { ...rest, ...(links.length ? { links } : {}), ...(rules.length ? { rules } : {}), ...(lighting ? { lighting } : {}) }
   })().catch(() => null))
 }
 

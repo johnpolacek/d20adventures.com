@@ -116,7 +116,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
     }
   }, [work?.failed])
   const act = async (action: Parameters<typeof queueHostedAction>[0]) => {
-    const immediate = action.kind === "nameParty" || action.kind === "inventory"
+    const immediate = action.kind === "nameParty" || action.kind === "inventory" || action.kind === "step"
     if (!immediate) setMutation({ kind: "acting" })
     setError(null)
     try {

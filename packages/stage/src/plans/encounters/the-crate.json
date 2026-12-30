@@ -9,5 +9,6 @@
     { "id": "thalbern", "name": "Thalbern", "x": 5.2, "z": 2.2 }
   ],
   "party": [{ "id": "lyra", "x": 4.65, "z": -0.2 }, { "id": "poppen", "x": 6.2, "z": 0 }, { "id": "thalbern", "x": 5.2, "z": 2.2 }],
-  "spare": []
+  "spare": [],
+  "lighting": "dim"
 }

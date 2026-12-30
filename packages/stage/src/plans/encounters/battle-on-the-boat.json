@@ -11,5 +11,16 @@
     { "id": "thalbern", "name": "Thalbern", "x": -1.4, "z": -6.4 }
   ],
   "party": [{ "id": "lyra", "x": 4.85, "z": 0.75 }, { "id": "poppen", "x": -5, "z": 4.3 }, { "id": "thalbern", "x": -1.4, "z": -6.4 }],
-  "spare": []
+  "spare": [],
+  "lighting": "dim",
+  "rules": [
+    {
+      "matchKind": "window",
+      "cost": { "kind": "all-movement" },
+      "check": null,
+      "cover": "half",
+      "shoveThrough": "over the low rail and into the river"
+    },
+    { "linkId": "door-1", "label": "Main Cabin Door", "guardBlockable": true }
+  ]
 }

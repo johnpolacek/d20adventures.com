@@ -7,7 +7,7 @@ import type { MaterialSpec } from "./set"
 // triangle is marked into a grid of cells a hand wide, each a column of slices of height, so a sight line is tested
 // against what the lens will see. Built once with the set, without a GPU, so `stage:check` sees what the stage does.
 
-const CELL = 0.25
+export const CELL = 0.25
 const SLICE = 0.25
 const SLICES = 24
 // Lower than this is ground cover and the ground itself.

@@ -83,6 +83,7 @@ import { featureView, type RollView, rollView } from "@d20/ui/stage/roll-view"
 import { type Bark, Barks, Bubbles, Plate } from "@d20/ui/stage/stage-dialogue"
 import { passedOver, passedWords, standingOf } from "@d20/ui/stage/standing"
 import { type TipId, TipCard, Tour, TOUR_UNVOICED, useTip, useTour } from "@d20/ui/stage/tips"
+import { StepBar } from "@d20/ui/stage/steps"
 import { TurnStrip } from "@d20/ui/stage/tactics"
 import { Mending, mendSound, prepareLinen } from "@d20/ui/stage/mending"
 import { contact, healingGlow, mendings, recoveredAt, wrapsAfter } from "./mending"
@@ -124,6 +125,7 @@ import { continueKeyOf, watchPaused, type WatchMark } from "./continue-key"
 import {
   type Aim,
   entrancePace,
+  joinedWay,
   moveTrails,
   PACE,
   StageChoreographer,
@@ -140,10 +142,11 @@ import { useSceneStats } from "./scene-stats"
 import type { GraphicsTier, InputSource, PlaybackSpeed } from "@d20/gm-core/telemetry"
 import { GM_USAGE_LIMIT } from "../runtime/usage-limit.mjs"
 import { ListenBanner, ListenStrip, ListenVoteCard } from "./listen-controls"
-import { isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
+import { isPointedStep, isRelevantParagraph, listenableHeroes, perHeroView, resolveCameraActor } from "./per-hero-view"
 import { forAdventure, type JournalSeen, journalSeen, journalUnread, livePanel, type Panel, partyMenu, type PerAdventure, readJournal, recentStory, replyKey, stageSeconds } from "./stage-play-state"
 import { resolveStageShortcut, STAGE_SHORTCUTS } from "./stage-shortcuts"
 import { adventureOf, castIdFor, partyScene, portraitFor, sceneFor } from "./scenes"
+import { stepGoals, StepLayer, type StepPointer } from "./step-layer"
 import { noticedSpot, TacticsLayer, useSpellAim, walkPreview } from "./tactics-layer"
 import { CombatCallouts, type CombatCalloutItem } from "@d20/ui/stage/combat-callouts"
 import { extractCombatCallouts, type StagedCallout } from "./combat-callouts"
@@ -864,11 +867,13 @@ export function StagePlay(props: {
   const toldBeats = useMemo(() => turn?.story ?? [], [told])
   const text = useMemo(() => paragraphs.map((p) => p.text), [paragraphs])
   // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread
-  // unless this player opted to Listen In on that hero's non-private conversation (`activeListeningTo`).
-  const relevant = useMemo(
-    () => (perHero && turn ? paragraphs.map((p) => isRelevantParagraph(p.beats, myHeroes, inCombat(turn), activeListeningTo)) : undefined),
-    [perHero, paragraphs, myHeroes, turn?.mode, activeListeningTo]
-  )
+  // unless this player opted to Listen In on that hero's non-private conversation (`activeListeningTo`). A step taken by
+  // pointing at the scene is read by nobody.
+  const relevant = useMemo(() => {
+    const pointed = paragraphs.map((p) => isPointedStep(p.beats))
+    if (!turn || (!perHero && !pointed.includes(true))) return undefined
+    return paragraphs.map((p, i) => !pointed[i] && (!perHero || isRelevantParagraph(p.beats, myHeroes, inCombat(turn), activeListeningTo)))
+  }, [perHero, paragraphs, myHeroes, turn?.mode, activeListeningTo])
   // The rounds that can be read again, in order: each earlier one with a story, then the round in play.
   const rounds = useMemo(() => {
     if (!save || !live) return []
@@ -1238,7 +1243,11 @@ export function StagePlay(props: {
   // The walks the engine made this turn, by character, each at the paragraph it is read in (story/beats `MoveBeat`), and
   // its pace: the story's for the mover in that paragraph, else in the same step, else the engine's, a hurry for a Dash.
   // A walk in the story leaves a Dash a hurry.
-  const trails = useMemo(() => (shown === turn ? moveTrails(paragraphs) : new Map<string, TrailMove[]>()), [shown, turn, paragraphs])
+  // Steps taken before the turn has any words are walked at once.
+  const trails = useMemo(
+    () => (shown === turn ? moveTrails(paragraphs.length ? paragraphs : [{ text: "", beats: [...(turn?.story ?? [])] }]) : new Map<string, TrailMove[]>()),
+    [shown, turn, paragraphs]
+  )
   // Where the engine has each character, in the stage's metres, by cast id, with the character it stands for, as far as
   // the story has been read: one the turn walks stands where they started until the paragraph of each walk, so the
   // Owlbear waits at the tree line while Thalbern shoots and closes on him on its own turn. `walked` marks one whose
@@ -1253,15 +1262,15 @@ export function StagePlay(props: {
       const done = moves.filter((m) => !toCome(m.at, 0))
       const last = done[done.length - 1]
       const at = done.length === moves.length ? c.position : (last?.to ?? moves[0].from)
-      const path = last?.path?.length
-        ? last.path.map((pt) => ({ x: metres(pt.x), z: metres(pt.y), ...(pt.z !== undefined ? { y: metres(pt.z) } : {}) }))
-        : undefined
+      const way = last?.path?.length ? joinedWay(done) : undefined
+      const path = way?.path.map((pt) => ({ x: metres(pt.x), z: metres(pt.y), ...(pt.z !== undefined ? { y: metres(pt.z) } : {}) }))
       out.set(id, {
         character: c.id,
         at: [metres(at.x), metres(at.y)],
         ...(at.z !== undefined ? { y: metres(at.z) } : {}),
         ...(path ? { path } : {}),
-        ...(last?.segments?.length ? { segments: last.segments } : {}),
+        ...(way?.segments?.length ? { segments: way.segments } : {}),
+        ...(way?.since ? { since: way.since } : {}),
         ...(moves.length ? { walked: true as const } : {}),
         ...(last?.teleport ? { teleport: true as const } : {}),
         ...(last?.pace ? { pace: last.pace } : {}),
@@ -2051,6 +2060,13 @@ export function StagePlay(props: {
   // A reply being written is kept while a past round is read.
   const [replyTarget, setReplyTarget] = useState<CardTarget | null>(null)
   const [hoveredTarget, setHoveredTarget] = useState<PickedTarget | null>(null)
+  // Moving by pointing at the floor (./step-layer): the hero the camera is raised over, the one a leap is being picked
+  // for, and the one going quietly.
+  const [raisedFor, setRaisedFor] = useState<string | null>(null)
+  const [jumpFor, setJumpFor] = useState<string | null>(null)
+  const [sneakFor, setSneakFor] = useState<string | null>(null)
+  const [stepping, setStepping] = useState(false)
+  const stepPointer = useRef<StepPointer | null>(null)
   const [altHeld, setAltHeld] = useState(false)
   const [revealPinned, setRevealPinned] = useState(false)
   // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
@@ -2295,7 +2311,11 @@ export function StagePlay(props: {
       hoverRaf = requestAnimationFrame(() => {
         hoverRaf = 0
         const r = el.getBoundingClientRect()
-        const hit = stage.pickTarget(lastX - r.left, lastY - r.top)
+        // With nobody and nothing under the pointer it is the floor, and a leap being picked goes to the floor alone.
+        const steps = stepPointer.current
+        const hit = steps?.picking ? null : stage.pickTarget(lastX - r.left, lastY - r.top)
+        if (hit) steps?.leave()
+        else steps?.hover(lastX - r.left, lastY - r.top)
         const nextKey = hit ? `${hit.kind}:${hit.id}` : ""
         if (nextKey === hoverKey) return
         hoverKey = nextKey
@@ -2308,6 +2328,7 @@ export function StagePlay(props: {
         cancelAnimationFrame(hoverRaf)
         hoverRaf = 0
       }
+      stepPointer.current?.leave()
       if (!hoverKey) return
       hoverKey = ""
       el.style.cursor = ""
@@ -2316,8 +2337,10 @@ export function StagePlay(props: {
     const pu = (e: PointerEvent) => {
       if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return
       const r = el.getBoundingClientRect()
-      const hit = stage.pickTarget(e.clientX - r.left, e.clientY - r.top)
+      const steps = stepPointer.current
+      const hit = steps?.picking ? null : stage.pickTarget(e.clientX - r.left, e.clientY - r.top)
       if (hit) applyStageClick(hit)
+      else if (!e.button) steps?.press(e.clientX - r.left, e.clientY - r.top, e.pointerType === "touch")
     }
     el.addEventListener("pointerdown", pd)
     el.addEventListener("pointermove", pm)
@@ -2412,6 +2435,12 @@ export function StagePlay(props: {
     fight: boolean
     toggleTactics: () => void
     dropTarget: () => void
+    /** Leaves off picking a leap, then the view from above. False when neither is on. */
+    lower: () => boolean
+    canStep: boolean
+    toggleMove: () => void
+    toggleJump: () => void
+    toggleSneak: () => void
   }>({
     hidden: false,
     hasMap: false,
@@ -2426,6 +2455,11 @@ export function StagePlay(props: {
     fight: false,
     toggleTactics: () => {},
     dropTarget: () => {},
+    lower: () => false,
+    canStep: false,
+    toggleMove: () => {},
+    toggleJump: () => {},
+    toggleSneak: () => {},
   })
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -2451,6 +2485,7 @@ export function StagePlay(props: {
         canContinueRoll: cur.canContinueRoll,
         shotCount: shots.length,
         fight: cur.fight,
+        canStep: cur.canStep,
       })
       if (!action) return
       switch (action.kind) {
@@ -2459,6 +2494,7 @@ export function StagePlay(props: {
             setHidden(false)
             return
           }
+          if (!openRef.current && cur.lower()) return
           setOpen(null)
           setCardId(null)
           setExamineId(null)
@@ -2479,6 +2515,7 @@ export function StagePlay(props: {
         case "shot": {
           const view = shots[action.index]
           if (view) choreographerRef.current?.selectShot(view)
+          setRaisedFor(null)
           return
         }
         case "advance":
@@ -2503,6 +2540,15 @@ export function StagePlay(props: {
           return
         case "toggle-tactics":
           cur.toggleTactics()
+          return
+        case "toggle-move":
+          cur.toggleMove()
+          return
+        case "toggle-jump":
+          cur.toggleJump()
+          return
+        case "toggle-sneak":
+          cur.toggleSneak()
           return
       }
     }
@@ -3008,6 +3054,64 @@ export function StagePlay(props: {
     stage.setGroundMarks(marks)
     return () => stage.setGroundMarks([])
   }, [stage, on, lensMarks, stroll, noticed])
+  // On their turn a hero may walk and leap by pointing at the floor (./step-layer).
+  const stepCast = cardActor ? castOf(cardActor.id) : undefined
+  const canStep = Boolean(on && stage && props.onStep && props.floor && turn && canClickToActRef.current && stepCast && stage.isOnStage(stepCast) && !stage.isDown(stepCast))
+  const jumping = canStep && jumpFor === cardActor?.id
+  const sneaking = canStep && sneakFor === cardActor?.id
+  const raised = canStep && raisedFor === cardActor?.id
+  const raise = () => setRaisedFor(cardActor?.id ?? null)
+  const toggleMove = () => {
+    if (raised) setJumpFor(null)
+    setRaisedFor(raised ? null : (cardActor?.id ?? null))
+  }
+  const toggleJump = () => {
+    if (!jumping) raise()
+    setJumpFor(jumping ? null : (cardActor?.id ?? null))
+  }
+  const toggleSneak = () => {
+    if (!sneaking) raise()
+    setSneakFor(sneaking ? null : (cardActor?.id ?? null))
+  }
+  const takeStep = async (command: StepCommand) => {
+    if (!turn || !cardActor || !props.onStep || stepping) return
+    setStepping(true)
+    setJumpFor(null)
+    try {
+      await props.onStep(turn._id, cardActor.id, command)
+    } finally {
+      setStepping(false)
+    }
+  }
+  // The view from above, taken again wherever they come to stand, and let go when they are done with it.
+  const stepFrom = stepCast && toldCharacters.find((c) => c.id === cardActor?.id)?.position
+  const stepSpot = stepFrom ? `${stepFrom.x},${stepFrom.y},${stepFrom.z ?? 0}` : ""
+  const lookedFor = useRef("")
+  const foesOf = useRef<() => string[]>(() => [])
+  foesOf.current = () => (combatMode ? toldCharacters.flatMap((c) => (c.type === "npc" && !isDead(c) && !hasFled(c) ? (castOf(c.id) ?? []) : [])) : [])
+  useEffect(() => {
+    if (!raised || !stage || !stepCast || !props.floor) return
+    const floor = props.floor
+    let timer: ReturnType<typeof setTimeout>
+    const look = () => {
+      if (stage.isWalking(stepCast)) timer = setTimeout(look, 150)
+      // The same view goes along with them, turned as the player has it, for as long as it shows them.
+      else if (lookedFor.current !== `${stepCast} ${jumping}` || stage.losesSight(stepCast)) {
+        lookedFor.current = `${stepCast} ${jumping}`
+        choreographerRef.current?.overlook(stepCast, stepGoals(stage, floor, stepCast, foesOf.current(), jumping))
+      }
+    }
+    // A step just taken is walked from the next frame on.
+    timer = setTimeout(look, 60)
+    return () => clearTimeout(timer)
+  }, [raised, jumping, stage, stepCast, stepSpot, props.floor])
+  useEffect(() => {
+    if (!raised) return
+    return () => {
+      lookedFor.current = ""
+      choreographerRef.current?.endOverlook()
+    }
+  }, [raised])
   const recovered = care ? recoveredAt(care, elapsed) : 0
   const gain = care ? recovered - care.from : 0
   const outcome = !care ? "" : patients.length > 1 ? patients.map(p => p.name).join(" · ")
@@ -3118,6 +3222,15 @@ export function StagePlay(props: {
     dropTarget: () => {
       if (tacticsChosen) setReplyTarget(null)
     },
+    lower: () => {
+      if (jumping) setJumpFor(null)
+      else if (raised) setRaisedFor(null)
+      return jumping || raised
+    },
+    canStep,
+    toggleMove,
+    toggleJump,
+    toggleSneak,
   }
   // The story's own time in a headset. The panel's Continue is timed by a page animation, and a headset stops those while
   // it shows a scene, so the story stood at its first paragraph and nobody came on.
@@ -3565,7 +3678,10 @@ export function StagePlay(props: {
       }}
       views={stage ? Object.entries(stage.shots).map(([id, s]) => ({ id, label: s.label ?? id })) : []}
       activeView={activeShot}
-      onView={(id) => choreographerRef.current?.selectShot(id)}
+      onView={(id) => {
+        choreographerRef.current?.selectShot(id)
+        setRaisedFor(null)
+      }}
       bottomLeft={
         <>
           <JournalTrigger open={open === "journal"} unread={journalUnreadAny} compact={compact} onClick={() => setOpen(open === "journal" ? null : "journal")} />
@@ -3739,6 +3855,24 @@ export function StagePlay(props: {
               onHover={lookAt}
             />
           )}
+          {canStep && stage && stepCast && cardActor && props.floor && (
+            <StepLayer
+              stage={stage}
+              floor={props.floor}
+              heroId={cardActor.id}
+              castId={stepCast}
+              characters={toldCharacters as unknown as readonly Aware[]}
+              fight={Boolean(combatMode)}
+              encounterId={shown?.encounterId}
+              game={save.adventure}
+              story={toldBeats}
+              jump={jumping}
+              sneak={sneaking}
+              compact={compact}
+              pointer={stepPointer}
+              onStep={(command) => void takeStep(command)}
+            />
+          )}
           {on && stage && stageLabels.length > 0 && (
             <StageHotspots
               dockHeight={dockHeight}
@@ -3895,6 +4029,7 @@ export function StagePlay(props: {
                 )}
               </div>
             </Presence>
+            {canStep && <StepBar move={raised} jump={jumping} sneak={sneaking} disabled={stepping} compact={compact} onMove={toggleMove} onJump={toggleJump} onSneak={toggleSneak} />}
             {on && !past && !ended && !busy && !reading && !held && !activeCombatSummon && mySummons.length > 0 && (
               <>
                 {mySummons.map((s) => (

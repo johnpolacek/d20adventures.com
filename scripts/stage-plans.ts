@@ -15,6 +15,7 @@ import { type EncounterPlan, encounterPlanSchema, type FloorLevel, type LevelCon
 import { resolveCast } from "@d20/stage/spec/resolve"
 import { stagingSpecSchema } from "@d20/stage/spec/staging"
 import { doorways, onFootprint } from "@d20/stage/spec/walk"
+import type { EncounterTraversalRule } from "@d20/gm-core/sheet/traversal-types"
 import { SCENES } from "./repo-scenes"
 import { auditAdventureAndStagings } from "./stage-encounter-audit"
 import { extractSetHazards } from "./stage-hazards"
@@ -162,6 +163,10 @@ const errors: string[] = []
 const sets = new Map<unknown, ReturnType<typeof setPlan>>()
 const setFiles = new Map<string, unknown>()
 const encounterSets = new Map<string, string>()
+// The encounter's authored rules on its ways across, without their notes, which are the GM's.
+function rulesOf(rules: readonly EncounterTraversalRule[] | undefined) {
+  return rules?.length ? rules.map(({ note: _note, ...rule }) => rule) : undefined
+}
 
 async function main() {
   const knownSetIds = new Set(
@@ -170,6 +175,8 @@ async function main() {
       return `${raw.settingId}/${raw.id}`
     })
   )
+  const adventures = getAllLocalWikiAdventures().map((def) => loadLocalWikiAdventureRuntime(def.settingId, def.planId).artifacts)
+  const authored = new Map(adventures.flatMap((artifacts) => Object.entries(artifacts.encounters)))
   for (const [encounterId, scene] of Object.entries(SCENES).sort(([a], [b]) => a.localeCompare(b))) {
     let built = sets.get(scene.set)
     if (!built) {
@@ -200,6 +207,8 @@ async function main() {
       cast: cast.map((c) => ({ id: c.id, name: c.name, ...pt(c.x, c.z), raised: c.y ? round(c.y) : undefined, ...(c.seated ? { seated: true as const } : {}) })),
       party: party.map((c) => ({ id: c.id, ...pt(c.x, c.z), ...(c.y ? { raised: round(c.y) } : {}) })),
       spare: (scene.spare ?? []).map(([x, z]) => pt(x, z)),
+      lighting: authored.get(encounterId)?.lighting,
+      rules: rulesOf(authored.get(encounterId)?.traversal),
     })
     encounterSets.set(encounterId, sp.id)
     files.set(`encounters/${encounterId}.json`, `${stringify(plan)}\n`)
@@ -212,8 +221,7 @@ async function main() {
   const stagingsByEncounter = new Map(
     Object.entries(SCENES).map(([id, scene]) => [id, stagingSpecSchema.parse(scene.staging)] as const)
   )
-  for (const def of getAllLocalWikiAdventures()) {
-    const { artifacts } = loadLocalWikiAdventureRuntime(def.settingId, def.planId)
+  for (const artifacts of adventures) {
     for (const finding of auditAdventureAndStagings(artifacts, stagingsByEncounter)) {
       errors.push(finding.message)
     }
