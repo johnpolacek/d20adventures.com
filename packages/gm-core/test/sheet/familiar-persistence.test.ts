@@ -281,7 +281,7 @@ test("familiar pocket-dimension dismissal persists across scenes and recall plac
   assert.equal(placedNext.find((c) => c.id === famId)?.position, undefined, "dismissed familiar stays off floor until recalled")
 
   // Recalling brings it back beside Lyra and lets it act again.
-  const recalled = recallSummon(placedNext, famId, testFloor.solids)
+  const recalled = recallSummon(placedNext, famId, testFloor)
   assert.equal(recalled.problem, undefined)
   assert.match(recalled.fact ?? "", /recalls/)
   const back = recalled.characters.find((c) => c.id === famId)!

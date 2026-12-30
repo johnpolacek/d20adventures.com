@@ -12,7 +12,7 @@
     { "id": "vera-azimov", "name": "Vera Azimov", "x": -1.35, "z": -2 },
     { "id": "rae-the-scarred", "name": "A scarred young woman", "x": 0.7, "z": -0.6 },
     { "id": "mizrith-the-cackler", "name": "A cackling peddler", "x": 5.6, "z": -12.65 },
-    { "id": "vesk-the-fence", "name": "An oily vendor", "x": -9.2, "z": -23.08 }
+    { "id": "vesk-the-fence", "name": "An oily vendor", "x": -9.2, "z": -23.08, "seated": true }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": 0.95, "z": 3.8 },

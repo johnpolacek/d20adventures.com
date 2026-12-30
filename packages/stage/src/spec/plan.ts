@@ -236,8 +236,9 @@ export const setPlanSchema = z
   .strict()
 export type SetPlan = z.infer<typeof setPlanSchema>
 
-// `raised` is a cast member's height above the ground when it starts standing on something (a roof, a balcony).
-export const planCastSchema = z.object({ id: z.string(), name: z.string(), x: z.number(), z: z.number(), raised: z.number().optional() }).strict()
+// `raised` is a cast member's height above the ground when it starts standing on something (a roof, a balcony). One
+// `seated` keeps their seat until they leave it of their own accord.
+export const planCastSchema = z.object({ id: z.string(), name: z.string(), x: z.number(), z: z.number(), raised: z.number().optional(), seated: z.literal(true).optional() }).strict()
 export type PlanCast = z.infer<typeof planCastSchema>
 
 // A party slot: the cast member whose place a hero takes, and where it stands. A premade hero keeps its own slot.

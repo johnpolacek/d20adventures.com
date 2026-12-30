@@ -307,7 +307,7 @@ export function wildCompanion<T extends Featured & { type: string; initiative?: 
       },
     ],
     d20: args.d20,
-    solids: args.floor?.solids,
+    floor: args.floor,
   })
   return {
     characters: joined.characters,

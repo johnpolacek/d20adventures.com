@@ -113,7 +113,10 @@ export function resolveCastFacings(args: ResolveFacingsArgs): Map<string, CastFa
     if (beat.kind === "move") {
       const mover = castOf(beat.character)
       if (!mover || !byId.has(mover)) return
-      goals.set(mover, { body: null, gaze: null, fromStory: false })
+      // They turn to whoever or whatever they came to stand by, until the story turns them to something else.
+      const by = beat.faces ? castOf(beat.faces) : undefined
+      const faces = by && by !== mover && activeOnStage(by) && !isHiddenCast(by) ? by : beat.faces && hasMark?.(beat.faces) ? beat.faces : null
+      goals.set(mover, { body: faces, gaze: faces, fromStory: !!faces })
       return
     }
 

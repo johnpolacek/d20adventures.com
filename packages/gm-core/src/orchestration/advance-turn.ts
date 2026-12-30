@@ -44,6 +44,7 @@ import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
 import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } from "../services/exit-check-service"
+import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -206,6 +207,16 @@ export function createAdvanceTurn(ports: GmPorts) {
       // never shown (`roundEnd` below). So the GM is asked only the way on and what was learned, a third of the wait. The
       // facts must still be recorded: without them Wollandora gave her whole briefing again in The Midnight Summons. Should
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
+      // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
+      const openings: Opening[] = []
+      if (floorNow) {
+        for (const way of packet.graph.legalTransitions) {
+          const next = artifacts.encounters[way.toEncounterId]
+          const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
+          if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
+        }
+      }
+      const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, openings })
       const quietly = waitsOnAnswer(turn.story) && !packet.graph.rescue
       const quiet = quietly ? (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }), schema: quietProgressionSchema })).object : undefined
       const quietPatch =
@@ -229,7 +240,12 @@ export function createAdvanceTurn(ports: GmPorts) {
               sceneFacts: quiet.sceneFacts,
               clearSceneFacts: quiet.clearSceneFacts,
             }
-          : (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene), schema: wikiEncounterProgressionSchema })).object
+          : (
+              await generateObject({
+                prompt: `${buildWikiEncounterProgressionPrompt(packet, scene)}${whereabouts?.words ?? ""}`,
+                schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
+              })
+            ).object
       // A reading is never permission to travel. Keep typed votes across rounds and
       // settle the single fare in the same atomic commit as the destination. Preserve
       // beats when the GM agrees on the destination and always keep adventurePatch.
@@ -408,10 +424,13 @@ export function createAdvanceTurn(ports: GmPorts) {
       const rescuing = isTransition && (artifacts.manifest.rescue?.encounterId === nextEncounter.id || !!nextEncounter.revive)
       // Where the next encounter is on the same set, the scene goes on: those it stages where the last one did stay
       // where they stood.
-      const positions = (characters: readonly TurnCharacter[]) => new Map(characters.flatMap((character) => (character.position ? [[character.id, character.position] as const] : [])))
-      const stayed =
-        floor && floorNow && sameSet ? { staged: positions(placeCharacters(turn.characters as TurnCharacter[], floorNow)), standing: positions(turn.characters as TurnCharacter[]) } : undefined
-      const arriving = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : nextCharacters
+      const stayed = floor && floorNow && sameSet ? stayedFrom(turn.characters as TurnCharacter[], floorNow) : undefined
+      const toldAway = forkMismatched ? undefined : (proposed as { moves?: ToldMove[] }).moves
+      // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
+      const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNow, by: { step: "round" } })
+      const placed = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : (moved?.characters ?? nextCharacters)
+      // Where the end of the round said each one is found as the scene goes on in the same place.
+      const arriving = floor && stayed ? applyOpening({ moves: toldAway, arriving: placed, before: turn.characters as TurnCharacter[], floor }) : placed
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
       const livingHeroesAfter = arriving.filter((character) => character.type === "pc" && !isDead(character))
       const recoveredBeats: StoryBeat[] = []
@@ -637,6 +656,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? told.filter((b) => quietly && b.kind === "action" && b.private) : told
       const story = [
         ...roundEnd,
+        ...(moved?.beats ?? []),
         ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
         ...lootBeats("round", leaving),

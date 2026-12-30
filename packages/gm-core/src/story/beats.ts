@@ -179,6 +179,8 @@ export type MoveBeat = {
   segments?: MoveSegment[]
   teleport?: true
   pace?: Pace
+  /** Who or what they turn to as they stop, by id: the crate they came to look into, the guard they keep from the door. */
+  faces?: string
 }
 export type StoryBeat = NarrationBeat | ActionBeat | LineBeat | RollBeat | ReplyBeat | FeatureBeat | MoveBeat
 // The beats with words, every kind but a move.
@@ -191,7 +193,8 @@ export const moveBeats = (
   walked: readonly { x: number; y: number; z?: number }[],
   teleport?: boolean,
   pace?: Pace,
-  segments?: readonly MoveSegment[]
+  segments?: readonly MoveSegment[],
+  faces?: string
 ): MoveBeat[] => {
   if (walked.length <= 1 || !walked.some((at) => at.x !== walked[0].x || at.y !== walked[0].y || (at.z ?? 0) !== (walked[0].z ?? 0))) {
     return []
@@ -206,6 +209,7 @@ export const moveBeats = (
       ...(clipped?.length && !teleport ? { segments: clipped } : {}),
       ...(teleport ? { teleport: true as const } : {}),
       ...(pace && !teleport ? { pace } : {}),
+      ...(faces ? { faces } : {}),
     },
   ]
 }
@@ -300,6 +304,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     segments: z.array(moveSegmentSchema).optional(),
     teleport: z.literal(true).optional(),
     pace: z.enum(PACES).optional(),
+    faces: id.optional(),
   }),
 ])
 export const storySchema = z.array(storyBeatSchema)

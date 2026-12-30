@@ -17,12 +17,14 @@ import {
   PLAYTEST_PERSONA_IDS,
   type PlaytestDiceMode,
   type PlaytestPersona,
+  type MisplacedFault,
 } from "@d20/gm-core/playtest"
 import { difficultyModeSchema, type DifficultyMode } from "@d20/gm-core/sheet/difficulty"
 import { isHumanPc, isOpenSpotlight, isParallelExploration, pendingHumanPcs, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isFocusGathering } from "@d20/gm-core/sheet/focus"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
 import { autoChoices } from "@d20/gm-core/sheet/milestone"
+import { misplacedLine } from "@d20/gm-core/sheet/misplaced"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
@@ -47,6 +49,7 @@ import { planCosts, usageGate } from "./usage-gate"
 //   continues that added nothing to the story, the dead waits
 //   the hero's health and any level owed, at each turn and at the end
 //   lines an NPC said twice, and near repeats, for GM notes that say "once"
+//   anyone left standing in something solid, in the water, over a drop or on someone's feet
 // Each GM call also goes to gm-trace.jsonl (D20_GM_TRACE), with its tokens.
 // The engine's own logging goes to engine.log.
 // pnpm --dir apps/desktop playtest <plan> [<plan> ...] [--jobs 2] [--out dir] [--plans file] [--parallel] [--effort low]
@@ -183,6 +186,8 @@ type Summary = {
   // Each hero's health at the end, with the party.
   party?: Record<string, number | undefined>
   repeats: { speaker: string; text: string; turns: number[] }[]
+  // Whom an action left standing in something solid, in the water, over a drop or on someone's feet.
+  misplaced: MisplacedFault[]
   // What the game ruled out of a hero's move, told in the story: a spell they do not know, an attack out of reach.
   rulings: { turn: number; who: string; name: string; text: string }[]
   // Spoken lines attributed to a living PC outside their own reply step, dropped by cleanStory.
@@ -240,7 +245,9 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   const storyLength = () => store.state!.turns.reduce((n, t) => n + t.story.length, 0)
   const metering = meter()
   const cleanStats = { pcLineHijacks: 0, stageDrops: 0, stageDropDetails: [] as string[] }
+  const placed: MisplacedFault[] = []
   const storyMeter: GmMeter = {
+    misplaced: (spots, at) => void placed.push(...spots.map((spot) => ({ encounterId: at.encounterId, turn: at.order, line: misplacedLine(spot) }))),
     storyClean(stats, by) {
       cleanStats.pcLineHijacks += stats.pcLineHijacks
       cleanStats.stageDrops += stats.stageDrops
@@ -624,6 +631,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
       ended,
       cleanStats: { pcLineHijacks: cleanStats.pcLineHijacks, stageDrops: cleanStats.stageDrops, drops: cleanStats.stageDropDetails },
       deadContinues,
+      misplaced: placed,
       plannedLimit: maxOpt !== undefined,
       errors,
       judged: judgedRounds?.map((j) => ("verdict" in j ? { order: j.order, encounterId: j.encounterId, verdict: j.verdict } : { order: j.order, encounterId: j.encounterId, error: j.error })),
@@ -663,6 +671,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     hero,
     party: partyEnd,
     repeats: repeatsOf(turns),
+    misplaced: placed,
     rulings: turns.flatMap((t) =>
       (t.story as { kind: string; name?: string; text?: string; character?: string; by?: { step?: string } }[])
         .filter((b) => b.kind === "feature" && b.by?.step === "reply" && b.name && !/ casts | uses /.test(b.text ?? ""))
@@ -766,6 +775,7 @@ function print(s: Summary) {
     console.log(`systems: clock=${sy.clockSeconds}s, worldObjects=${sy.worldObjects}, splitParty=${sy.splitPartyActive}, companions=${sy.companions}, approvals=${sy.approvals}, spells=[${sy.spellsCast.join(", ")}]`)
   }
   for (const r of s.repeats) console.log(`REPEAT ${r.speaker} in turns ${r.turns.join(" and ")}: "${r.text}"`)
+  for (const m of s.misplaced ?? []) console.log(`MISPLACED turn ${m.turn} ${m.encounterId}: ${m.line}`)
   for (const r of s.rulings ?? []) console.log(`RULING turn ${r.turn} ${r.who} ${r.name}: ${r.text}`)
   for (const v of s.deadNpcViolations ?? []) console.log(`DEAD_NPC turn ${v.turn} ${v.detail}`)
   for (const f of s.worldFaults ?? []) console.log(`WORLD ${f}`)

@@ -4,6 +4,7 @@ import { rollInitiative } from "../sheet/initiative"
 import { raisedTo } from "../sheet/milestone"
 import type { EncounterFloor } from "../sheet/placement"
 import { type Point, standingRoom } from "../sheet/space"
+import { standSpot } from "../sheet/stand-spot"
 import { slotFlags } from "../sheet/turn-slot"
 import type { TurnCharacter } from "../types/adventure"
 import type { PCTemplate } from "../types/character"
@@ -18,7 +19,7 @@ function isFreeSpot(candidate: Point, occupied: readonly Point[]): boolean {
 
 /**
  * Picks a safe entry-point position beside the party for a hero joining an active encounter.
- * Prefers unused party/spare floor spots; otherwise uses `standingRoom` around the living party
+ * Prefers unused party/spare floor spots; otherwise uses `standSpot` around the living party
  * anchored toward the encounter's entry point so the hero never overlaps a wall or another actor.
  */
 export function safeMidGameEntryPosition(
@@ -41,7 +42,7 @@ export function safeMidGameEntryPosition(
     }
     const entry = floor.party[0]?.at ?? floor.spare[0] ?? livingParty[0] ?? { x: 0, y: 0 }
     const anchor = livingParty[0] ?? entry
-    const room = standingRoom(floor.solids, occupied, anchor, entry)
+    const room = standSpot({ floor, to: entry, walker: anchor, others: occupied }) ?? standingRoom(floor.solids, occupied, anchor, entry)
     return { x: room.x, y: room.y }
   }
 

@@ -141,6 +141,7 @@ export const storyValidator = v.array(
       ),
       teleport: v.optional(v.literal(true)),
       pace: v.optional(oneOf(PACES)),
+      faces: v.optional(v.string()),
     })
   )
 )

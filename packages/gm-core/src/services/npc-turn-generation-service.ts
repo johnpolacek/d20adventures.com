@@ -8,6 +8,7 @@ import type { EncounterFloor } from "../sheet/placement"
 import { aidPotions } from "../sheet/item-use"
 import { sidesWords } from "../sheet/sides"
 import { between, feetBetween } from "../sheet/space"
+import { STANCES } from "../sheet/stand-spot"
 import { spellWords } from "../sheet/spells"
 import { statBlockLines } from "../sheet/stat-block-actions"
 import { authoredText } from "../story/authored"
@@ -36,6 +37,8 @@ const npcActionSchema = z.object({
   ...beatsField,
   actionType: z.enum(NPC_ACTIONS).default("other"),
   moveTo: z.string().max(80).optional().describe("Where the NPC goes this turn: the id of a place or of someone here. Left out when it stays where it is"),
+  stance: z.enum(STANCES).optional().catch(undefined).describe('How it stands to "moveTo" when that matters: "beside" it, "behind" it, in its "doorway", "blocking" the way to it, or "between" it and "against"'),
+  against: z.string().max(80).optional().describe('Who or what "stance" is against, by id: whom it blocks, whom it hides from, or the other of the two it stands between'),
   effects: z
     .array(
       z.object({
@@ -377,7 +380,7 @@ ${
 }
 ${
   args.ways
-    ? `\nIf ${args.npc.name} goes anywhere this turn, set "moveTo" to where it goes: ${args.ways.words}. It walks up to ${args.ways.feet} feet toward it and stops there, so tell it going no farther. For one that leaves, "moveTo" is the way it goes. Leave "moveTo" out when it stays where it is.\n`
+    ? `\nIf ${args.npc.name} goes anywhere this turn, set "moveTo" to where it goes: ${args.ways.words}. It walks up to ${args.ways.feet} feet toward it and stops there, so tell it going no farther. For one that leaves, "moveTo" is the way it goes. Leave "moveTo" out when it stays where it is. When it matters how it stands there, "stance" says so: "behind" a crate or a friend, in a "doorway", "blocking" the way to a door or a person, or "between" two of them, with "against" the id of the one it blocks, hides from or stands before. The game finds the exact spot. One who bars a door goes to the door and blocks it: do not tell it standing in a way it has not gone to.\n`
     : ""
 }
 ${
@@ -509,6 +512,11 @@ export function createNpcTurnGenerationService(ports: GmPorts) {
               .enum(ways as [string, ...string[]])
               .optional()
               .describe(npcActionSchema.shape.moveTo.description ?? ""),
+            against: z
+              .enum(ways as [string, ...string[]])
+              .optional()
+              .catch(undefined)
+              .describe(npcActionSchema.shape.against.description ?? ""),
           }
         : {}),
       ...(searches ? { actionType: z.enum([...NPC_ACTIONS, "search"]).default("other") } : {}),

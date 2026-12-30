@@ -10,7 +10,7 @@
     { "id": "milos-radan", "name": "Milos Radan", "x": -1.55, "z": 2.95 },
     { "id": "bram", "name": "Bram", "x": -0.8, "z": -2.3 },
     { "id": "elara", "name": "Elara Antonov", "x": -1.85, "z": 3.85 },
-    { "id": "patron-farmer", "name": "An old farmer", "x": -1.65, "z": -0.42 }
+    { "id": "patron-farmer", "name": "An old farmer", "x": -1.65, "z": -0.42, "seated": true }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -3.4, "z": 2.85 },

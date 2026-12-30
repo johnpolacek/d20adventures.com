@@ -331,3 +331,24 @@ test("StageChoreographer applies facing before camera, frames close conversation
 
   c.dispose()
 })
+
+test("one who walks up to a crate or a person turns to it, and to nothing they did not come for", () => {
+  const facing = (faces?: string) =>
+    resolveCastFacings({
+      cast: gatesCast(),
+      paragraphs: [{ text: "Lyra crosses to it.", beats: [{ kind: "move", by: by("reply", "lyra"), character: "lyra", path: [{ x: 0, y: 0 }, { x: 5, y: 0 }], ...(faces ? { faces } : {}) }] }],
+      reading: false,
+      paragraph: 0,
+      heard: Number.POSITIVE_INFINITY,
+      castOf: (id) => (gatesCast().some((member) => member.id === id) ? id : undefined),
+      isOnStage: () => true,
+      isDown: () => false,
+      isHiddenCast: () => false,
+      sameRoom: () => true,
+      hasMark: (id) => id === "crate",
+    }).get("lyra")
+  assert.equal(facing("crate")?.body, "crate")
+  assert.equal(facing("thalbern")?.gaze, "thalbern")
+  assert.equal(facing("nowhere")?.body, null)
+  assert.equal(facing()?.body, null)
+})

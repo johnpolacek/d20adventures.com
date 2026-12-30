@@ -27,7 +27,8 @@ import { moveBudget, takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { areEnemies, sameSide } from "./sides"
 import type { Lighting } from "./sight"
-import { BASE_REACH, between, feetBetween, type Point, speedOf, standingRoom, walkOver } from "./space"
+import { BASE_REACH, between, feetBetween, type Floor, type Point, speedOf, standingRoom, walkOver } from "./space"
+import { besideOne } from "./stand-spot"
 import { settleConcentration, spellEffectsAtEncounterEnd } from "./spell-effects"
 import type { Summon } from "./spell-rules"
 import { blockActionsOf, blockActionWords, resolveBlockAction } from "./stat-block-actions"
@@ -122,7 +123,7 @@ export function withSummoned<T extends Joined>(args: {
   spell: string
   summons: readonly Summon[]
   d20: () => number
-  solids?: Parameters<typeof standingRoom>[0]
+  floor?: Floor
 }): { characters: T[]; facts: string[] } {
   const caster = args.characters.find((character) => character.id === args.casterId)
   if (!caster || !args.summons.length) return { characters: [...args.characters], facts: [] }
@@ -137,7 +138,7 @@ export function withSummoned<T extends Joined>(args: {
     if (!block) continue
     const from = characters.find((character) => character.id === summon.beside)?.position ?? caster.position
     const taken = characters.flatMap((character) => (character.position ? [character.position] : []))
-    const position = from ? standingRoom(args.solids ?? [], taken, from, from) : undefined
+    const position = from ? (args.floor ? besideOne(args.floor, from, taken) : standingRoom([], taken, from, from)) : undefined
     const companionKind = summon.companionKind ?? defaults.companionKind
     const persistsAcrossScenes = summon.persistsAcrossScenes ?? defaults.persistsAcrossScenes
     const expiresOnLongRest = summon.expiresOnLongRest ?? defaults.expiresOnLongRest
@@ -324,7 +325,7 @@ export function dismissSummon<T extends Joined>(
 export function recallSummon<T extends Joined>(
   characters: readonly T[],
   summonId: string,
-  solids?: Parameters<typeof standingRoom>[0]
+  floor?: Floor
 ): { characters: T[]; fact?: string; problem?: string } {
   const summon = characters.find((character) => character.id === summonId)
   const meta = summon ? summonMetaOf(summon) : undefined
@@ -336,7 +337,7 @@ export function recallSummon<T extends Joined>(
     return { characters: [...characters], problem: "Its summoner is not here to recall it." }
   }
   const taken = characters.flatMap((character) => (character.id !== summon.id && character.position && !isDead(character) && !character.fled ? [character.position] : []))
-  const position = summoner.position ? standingRoom(solids ?? [], taken, summoner.position, summoner.position) : undefined
+  const position = summoner.position ? (floor ? besideOne(floor, summoner.position, taken) : standingRoom([], taken, summoner.position, summoner.position)) : undefined
   const { dismissed: _, ...activeMaster } = summon.master!
   const next = characters.map((character) =>
     character.id === summon.id
@@ -676,7 +677,7 @@ export function resolveSummonCommand<T extends Joined>(args: {
 
   const command = args.command
   if (command.kind === "recall") {
-    const recalled = recallSummon(args.characters, summon.id, args.floor?.solids)
+    const recalled = recallSummon(args.characters, summon.id, args.floor)
     if (recalled.problem) return { ok: false, problem: recalled.problem }
     const fact = recalled.fact ?? `${summon.name} returns from its pocket dimension.`
     return {

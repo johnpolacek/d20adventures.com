@@ -65,11 +65,13 @@ import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { d20sFor, rollD20, rollDie } from "../utils/game-utils"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
+import { modeOf } from "../sheet/encounter-mode"
 import { hasFled, isDead, isDown, isHumanOwnedSummon, takesTurn } from "../utils/turn-actors"
 import { DEATH_SAVE, isAttackRoll, isCastRoll, isDeathSaveRoll, isFeatureRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
 import { gmNotesWithRules } from "../wiki-adventures/player-safety"
 import { heroMove, heroMoveAfter } from "./hero-move"
 import { legendaryAfterTurn } from "./legendary-action-service"
+import { applyToldMoves, type ToldMove, toldMoves } from "./told-moves"
 
 export function getEncounterInstructionsFromPlan(plan: AdventurePlan, encounterId: string): string {
   for (const section of plan.sections) {
@@ -733,6 +735,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
             by,
             rules,
             lighting: args.lighting,
+            turn: args.turn,
           })
           turnCharacters = traversed.characters
           rolls = [...rolls, ...traversed.beats]
@@ -808,6 +811,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
             by,
             rules,
             lighting: args.lighting,
+            turn: args.turn,
           })
         : undefined
     if (freed) {
@@ -1054,6 +1058,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         by,
         rules,
         lighting: args.lighting,
+        turn: args.turn,
       })
       turnCharacters = retreated.characters
       rolls = [...rolls, ...retreated.beats]
@@ -1158,18 +1163,22 @@ export function createAdventureRollResultService(ports: GmPorts) {
     })
 
     try {
-      const schema = canYield.length ? storyOutputObject.extend({ yields: z.array(z.string()).optional() }) : storyOutputObject
+      // Where the telling may leave someone. An attack and a spell move no one but by their own rules.
+      const places = isAttackRoll(required) || isCastRoll(required) ? undefined : toldMoves({ characters: turnCharacters, rollerId: args.characterId, mode: modeOf(args.turn), floor })
+      const schema = storyOutputObject.extend({ ...(canYield.length ? { yields: z.array(z.string()).optional() } : {}), ...(places?.field ?? {}) })
       const prompt = canYield.length
         ? `${rollOutcomePrompt}\nIf this success makes a foe surrender now, include their id in "yields". Only a surrender allowed by the encounter and shown in these beats counts. Eligible foes: ${canYield.map((c) => `${c.id} (${c.name})`).join(", ")}.`
         : rollOutcomePrompt
-      const { object } = await generateObject({ prompt, schema })
+      const { object } = await generateObject({ prompt: `${prompt}${places?.words ?? ""}`, schema })
       if ("yields" in object && Array.isArray(object.yields)) {
         const yielded = new Set(object.yields)
         turnCharacters = turnCharacters.map((c) => canYield.includes(c) && yielded.has(c.id) ? { ...c, yielded: true as const } : c)
       }
       const outcome = cleanStoryMetered(object.beats, scene, by, ports.meter).filter((b) => !("text" in b) || sanitizeRollOutcome(b.text))
       const stagedCast = rolls.some((beat) => beat.kind === "feature" && beat.spell && beat.character === args.characterId)
-      added = [...rolls, ...(stagedCast ? withoutCastEffect(outcome, args.characterId) : outcome)]
+      const went = places ? applyToldMoves({ moves: (object as { moves?: ToldMove[] }).moves, characters: turnCharacters, rollerId: args.characterId, turn: args.turn, floor, by, lighting: args.lighting }) : undefined
+      if (went) turnCharacters = went.characters
+      added = [...rolls, ...(stagedCast ? withoutCastEffect(outcome, args.characterId) : outcome), ...(went?.beats ?? [])]
     } catch (error) {
       console.error("[resolvePlayerRollResult] Error generating roll outcome:", error)
     }

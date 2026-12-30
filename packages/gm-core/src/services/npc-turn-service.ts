@@ -500,7 +500,9 @@ export function createNpcTurnService(ports: GmPorts) {
             floor,
             mover: npc as Parameters<typeof takeMove>[0]["mover"],
             others: others as Parameters<typeof takeMove>[0]["others"],
-            ask: actionResult.moveTo ? { to: actionResult.moveTo } : { away: awayFrom },
+            ask: actionResult.moveTo
+              ? { to: actionResult.moveTo, ...(actionResult.stance ? { stance: actionResult.stance, ...(actionResult.against ? { other: actionResult.against } : {}) } : {}) }
+              : { away: awayFrom },
             dash: actionResult.actionType === "flee",
           })
         : undefined

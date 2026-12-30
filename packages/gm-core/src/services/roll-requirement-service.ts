@@ -22,9 +22,10 @@ import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-ri
 import { itemCastingWords, menuId } from "../sheet/item-use"
 import { itemBonusParts, itemName, itemWords } from "../sheet/items"
 import { ROOM_SPOTS } from "../sheet/room"
+import { STANCES } from "../sheet/stand-spot"
 import { decodeMoveTarget } from "../sheet/floor-move"
 import { decodeSpellAimTarget } from "../sheet/floor-spell-aim"
-import { type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
+import { destinationOf, type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
 import { type RestKind, restRefused } from "../sheet/rest"
@@ -162,6 +163,12 @@ const rollPickSchema = z.object({
     .enum(ROOM_SPOTS)
     .optional()
     .describe('A spot within a room they go to: a corner, against a wall, its far side or its middle. "moveTo" names the place whose room, left out for the room they are in'),
+  moveStance: z
+    .enum(STANCES)
+    .optional()
+    .catch(undefined)
+    .describe('How they stand to "moveTo" when their words say: "beside" it, "behind" it, in its "doorway", "blocking" the way to it, or "between" it and "moveAgainst"'),
+  moveAgainst: z.string().max(80).optional().describe('Who or what "moveStance" is against: whom they hide behind a thing from, whom they block, or the other of the two they stand between. An id from Where Things Are'),
   moveFeet: z.number().min(0).max(240).optional().describe("How far they go, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10"),
   moveMethod: z
     .enum(["walk", "climb", "vault", "jump", "drop", "crawl", "squeeze", "swim", "fly"])
@@ -201,6 +208,7 @@ const rollPickSchema = z.object({
     .enum(ROOM_SPOTS)
     .optional()
     .describe('Move-Attack-Move: a spot within a room they move to AFTER they act ("corner", "wall", "far side", "middle")'),
+  moveAfterStance: z.enum(STANCES).optional().catch(undefined).describe('Move-Attack-Move: how they stand to "moveAfterTo", as "moveStance"'),
   moveAfterFeet: z.number().min(0).max(240).optional().describe("Move-Attack-Move: how far they move AFTER they act, when they do not use all remaining Speed"),
   cover: z
     .enum(["half", "three-quarters", "total"])
@@ -962,6 +970,7 @@ ${
     ? `12) MOVING: a character can move before they act ("moveTo"/"moveAway") and also split their movement to move AFTER they act ("moveAfterTo"/"moveAfterAway") using whatever Speed remains (Move-Attack-Move). "moveTo" / "moveAfterTo" is the id of a place or of someone here, from Where Things Are. "moveAway" / "moveAfterAway" is instead the id of someone they back straight away from. Leave them out when they stay where they are. "moveFeet" / "moveAfterFeet" is how far, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10.
    - Example of split movement: "I rush up to Barok, slash him, and duck back behind the crate" → melee attack closes with Barok (or "moveTo" Barok), and "moveAfterTo" is the crate (or "moveAfterAway" is Barok). Use "moveAfter*" ONLY when the player explicitly moves after acting (retreating, falling back, repositioning after an attack or spell).
    - "moveSpot" / "moveAfterSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" / "moveAfterTo" is the place whose room it is, left out for the room they stand in, and "moveAway" / "moveAfterAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
+   - "moveStance" / "moveAfterStance" says how they stand to what they go to, whenever the words say it: "behind" the crate or a friend, in its "doorway", "blocking" the way to a door or a person, "between" two of them, or "beside". "moveAgainst" is the other one: the guard they hide behind the crate from, the man they keep from the door, the second of the two they step between. Stepping between Lyra and Silas is "moveTo" Lyra, "moveStance" "between", "moveAgainst" Silas. The game finds the exact spot, so never pick another place because it is nearer the one meant.
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
    - A place they only watch, study or listen to from where they are is not where they go. When the words keep them in place, such as staying seated or watching from the table, set "staysPut": true and leave the move out.
    - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash". When a character spends their whole turn rushing, climbing, or hurrying to reach someone or somewhere farther than ${moveBudget(mover, others)} feet away (with no attack, spell, or other action), set "check" to "dash" so they can cover twice their Speed.
@@ -1063,7 +1072,7 @@ Action: "${action}"
     try {
       // The roller's own attacks, spells and Bonus Actions are menus for this read: the game master takes an id off
       // the list. The site's model once made up a weapon id, and once wrote its thinking into one.
-      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway" | "moveVia" | "moveAfterTo" | "moveAfterAway", ids: string[]) =>
+      const menu = (key: "weapon" | "spell" | "bonus" | "moveTo" | "moveAway" | "moveAgainst" | "moveVia" | "moveAfterTo" | "moveAfterAway", ids: string[]) =>
         ids.length
           ? z
               .enum(ids as [string, ...string[]])
@@ -1229,6 +1238,7 @@ Action: "${action}"
                 "moveAway",
                 others.flatMap((other) => (other.position ? [other.id] : []))
               ),
+              moveAgainst: menu("moveAgainst", [...floor.places.map((place) => place.id), ...others.flatMap((other) => (other.position ? [other.id] : []))]),
               ...(visibleViaChoices.length ? { moveVia: menu("moveVia", visibleViaChoices) } : {}),
               moveAfterTo: menu("moveAfterTo", [...floor.places.map((place) => place.id), ...others.flatMap((other) => (other.position ? [other.id] : []))]),
               moveAfterAway: menu(
@@ -1462,6 +1472,7 @@ Action: "${action}"
               away: mark ? undefined : pick.moveAway?.trim() || undefined,
               feet: pick.moveFeet,
               ...(pick.moveSpot ? { spot: pick.moveSpot } : {}),
+              ...(pick.moveStance && !mark ? { stance: pick.moveStance, ...(pick.moveAgainst?.trim() ? { other: pick.moveAgainst.trim() } : {}) } : {}),
               ...(pick.jumpKind ? { jump: pick.jumpKind, running: pick.jumpRunning } : {}),
               ...(routeConstraint ? { constraint: routeConstraint } : {}),
               ...(pick.stanceChange === "stay-prone" ? { crawling: true } : {}),
@@ -1622,7 +1633,7 @@ Action: "${action}"
         const reaches = (move: Moved | undefined) =>
           attackReach({ distance: feetBetween(move ? { ...activeMover, position: move.at } : activeMover, target) ?? 0, reach: close.reach }) !== "out"
         if (reaches(walked)) return walked
-        const { to: _friend, ...rest } = ask
+        const { to: _friend, stance: _stance, other: _other, ...rest } = ask
         const onward = walkFor(rest, close)
         return onward && reaches(onward) ? onward : walked
       }
@@ -1642,7 +1653,7 @@ Action: "${action}"
             ? onFloor.find((o) => o.id === ask.to)
             : undefined
         const destPlace = !targetActor && ask.to ? floor.places.find((p) => p.id === ask.to) : undefined
-        const destPoint = ask.at ?? targetActor?.position ?? destPlace?.at
+        const destPoint = ask.at ?? targetActor?.position ?? (destPlace && (destinationOf({ floor, mover: activeMover, others: onFloor, ask, place: destPlace }) ?? destPlace.at))
         if (!destPoint) return undefined
         const prev = previewMovementAction({
           floor,
@@ -1729,6 +1740,7 @@ Action: "${action}"
           ...(afterAway ? { away: afterAway } : {}),
           ...(pick.moveAfterFeet !== undefined ? { feet: pick.moveAfterFeet } : {}),
           ...(afterSpot ? { spot: afterSpot } : {}),
+          ...(pick.moveAfterStance ? { stance: pick.moveAfterStance } : {}),
           ...(dash ? { dash: true as const } : {}),
           ...(disengagedAfter ? { disengaged: true as const } : {}),
           ...(outOfFight ? { fight: false as const } : {}),

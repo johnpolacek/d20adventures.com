@@ -61,6 +61,7 @@ type Summary = {
   calls?: Record<string, Kind>
   deadContinues?: number
   repeats?: { speaker: string; text: string; turns: number[] }[]
+  misplaced?: { encounterId: string; turn: number; line: string }[]
   rulings?: unknown[]
   pcLineHijacks?: number
   stageDrops?: number
@@ -86,6 +87,7 @@ type Card = {
   calls: Record<string, Kind>
   deadContinues: number
   repeats: number
+  misplaced: number
   rulings: number
   pcLineHijacks: number
   stageDrops: number
@@ -128,6 +130,7 @@ type Card = {
     adjudication?: PlaytestAdjudication
     worldFaults?: string[]
     repeats: string[]
+    misplaced?: string[]
     repeatRecords?: RepeatFault[]
     errors: string[]
   }[]
@@ -196,6 +199,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
     calls: {},
     deadContinues: 0,
     repeats: 0,
+    misplaced: 0,
     rulings: 0,
     pcLineHijacks: 0,
     stageDrops: 0,
@@ -234,6 +238,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
       card.ended[ended] = (card.ended[ended] ?? 0) + 1
       for (const [k, v] of Object.entries(s.calls ?? {})) add(card.calls, k, v)
       card.deadContinues += s.deadContinues ?? 0
+      card.misplaced += s.misplaced?.length ?? 0
       card.rulings += s.rulings?.length ?? 0
       card.pcLineHijacks += s.pcLineHijacks ?? 0
       card.stageDrops += s.stageDrops ?? 0
@@ -275,6 +280,7 @@ function score(label: string, out: string, plans: string[], runs: number, ends: 
         worldFaults,
         repeats: repeats.map((x) => `${x.speaker}: ${x.text}`),
         repeatRecords: repeats,
+        misplaced: (s.misplaced ?? []).map((m) => `turn ${m.turn} ${m.encounterId}: ${m.line}`),
         errors: s.errors ?? [],
       })
     }
@@ -338,6 +344,7 @@ function table(cards: Card[]) {
     if (cards.some((c) => c.waits?.[kind])) row(`felt wait: ${kind} median / p90`, (c) => (c.waits?.[kind] ? `${c.waits[kind].median}s / ${c.waits[kind].p90}s` : "-"))
   row("dead continues", (c) => String(c.deadContinues))
   row("REPEAT lines", (c) => String(c.repeats))
+  row("misplaced figures", (c) => String(c.misplaced ?? "-"))
   row("rulings", (c) => String(c.rulings))
   row("PC line hijacks", (c) => String(c.pcLineHijacks ?? "-"))
   row("stage drops", (c) => String(c.stageDrops ?? "-"))
@@ -360,6 +367,7 @@ function detail(card: Card) {
   for (const e of card.each) {
     console.log(`${e.pass === undefined ? "" : e.pass ? "pass " : "FAIL "}${e.plan} run ${e.run}: ${e.ended}${e.minutes ? ` in ${e.minutes} min` : ""}, ${e.dead ?? "?"} dead`)
     for (const r of e.repeats) console.log(`  REPEAT ${r}`)
+    for (const m of e.misplaced ?? []) console.log(`  MISPLACED ${m}`)
     for (const v of e.deadNpcViolations ?? []) console.log(`  DEAD_NPC ${v}`)
     for (const f of e.worldFaults ?? []) console.log(`  WORLD ${f}`)
     for (const x of e.errors) console.log(`  ERROR ${x.slice(0, 160)}`)

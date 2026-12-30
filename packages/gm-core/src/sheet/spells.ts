@@ -1559,7 +1559,7 @@ export function castSpell<T extends Castee>(args: {
   // The creatures the spell brings into the encounter, on its caster's side (./spell-rules `summons`, ./summoned).
   const called = args.again ? undefined : rule?.summons?.(context)
   if (called?.length) {
-    const joined = withSummoned({ characters, casterId: caster.id, spell: spell.id, summons: called, d20: args.d20, solids: args.floor?.solids })
+    const joined = withSummoned({ characters, casterId: caster.id, spell: spell.id, summons: called, d20: args.d20, floor: args.floor })
     characters = joined.characters
     facts.push(...joined.facts)
   }

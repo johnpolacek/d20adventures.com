@@ -144,6 +144,8 @@ export type TraversalSolveOptions = {
   destination: Point
   /** Stop this many feet from `destination` (e.g. 5 ft melee reach + size offsets). */
   stopShort?: number
+  /** `destination` is a spot already found clear to stand at (./stand-spot), and is gone to as it is. */
+  settled?: boolean
   /** Target creature id being approached (excluded from blocking `crowd` so we can close to its reach). */
   targetId?: string
   /** Remaining movement budget before Dash. Defaults to mover's remaining Speed this turn. */
@@ -1378,6 +1380,8 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
   }
 
   const env = buildSolverEnv(args)
+  // A spot already found clear is gone to as it is. Any other goal is approached (`resolveApproachGoals`).
+  const goalsFrom = (start: Point, allowSwim: boolean) => (args.settled ? [args.destination] : resolveApproachGoals(env, start, args.destination, stopShort, allowSwim))
   const allowSwimExplicit =
     constraint.allowSwim === false
       ? false
@@ -1448,7 +1452,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     }
 
     // 1. Try unconstrained dry route.
-    const dryGoals = resolveApproachGoals(env, from, args.destination, stopShort, false)
+    const dryGoals = goalsFrom(from, false)
     const dryRoute = findShortestGraphRoute({
       env,
       mover: args.mover,
@@ -1689,7 +1693,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
         let afterCost = 0
         let finalGoal = exit
         if (!alreadyInReachAtExit && !destinationIsPortal && between(exit, args.destination) > 0.5) {
-          const exitGoals = resolveApproachGoals(env, exit, args.destination, stopShort, usedSwimApproach)
+          const exitGoals = goalsFrom(exit, usedSwimApproach)
           const maxAfterCost = Number.isFinite(bestCompleteCost) ? Math.max(5, bestCompleteCost - approachCost) : undefined
           let afterRoute = findShortestGraphRoute({
             env,
@@ -1715,7 +1719,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
               mover: args.mover,
               others: args.others,
               from: exit,
-              goals: resolveApproachGoals(env, exit, args.destination, stopShort, true),
+              goals: goalsFrom(exit, true),
               baseSpeed,
               budgetForAllMovement: Number.POSITIVE_INFINITY,
               isDash: false,
@@ -1854,7 +1858,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
   }
 
   // --- FLEXIBLE ROUTE SOLVER (destination only, no explicit portal constraint) ---
-  const goalsDry = resolveApproachGoals(env, from, args.destination, stopShort, allowSwimExplicit)
+  const goalsDry = goalsFrom(from, allowSwimExplicit)
   const avoidDrops = !flying && constraint.method !== "drop" && constraint.method !== "jump"
   let planned = findShortestGraphRoute({
     env,
@@ -1894,7 +1898,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
 
   // If no dry route exists (e.g. target is across a river with no bridge or gangway), fall back to swimming.
   if (!planned && !allowSwimExplicit && env.water) {
-    const goalsWet = resolveApproachGoals(env, from, args.destination, stopShort, true)
+    const goalsWet = goalsFrom(from, true)
     planned = findShortestGraphRoute({
       env,
       mover: args.mover,

@@ -1306,6 +1306,33 @@
               "maxLength": 80
             }
           },
+          "moveStance": {
+            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, or \"between\" it and \"moveAgainst\"",
+            "type": "string",
+            "enum": [
+              "beside",
+              "behind",
+              "doorway",
+              "blocking",
+              "between"
+            ]
+          },
+          "moveAgainst": {
+            "description": "Who or what \"moveStance\" is against: whom they hide behind a thing from, whom they block, or the other of the two they stand between. An id from Where Things Are",
+            "type": "string",
+            "maxLength": 80
+          },
+          "moveAfterStance": {
+            "description": "Move-Attack-Move: how they stand to \"moveAfterTo\", as \"moveStance\"",
+            "type": "string",
+            "enum": [
+              "beside",
+              "behind",
+              "doorway",
+              "blocking",
+              "between"
+            ]
+          },
           "harm": {
             "description": "For a check or a save whose outcome would itself wound or heal someone, or give or end a condition. Empty for most rolls, and for every attack",
             "maxItems": 4,
@@ -1911,6 +1938,22 @@
             "type": "string",
             "maxLength": 80
           },
+          "stance": {
+            "description": "How it stands to \"moveTo\" when that matters: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, or \"between\" it and \"against\"",
+            "type": "string",
+            "enum": [
+              "beside",
+              "behind",
+              "doorway",
+              "blocking",
+              "between"
+            ]
+          },
+          "against": {
+            "description": "Who or what \"stance\" is against, by id: whom it blocks, whom it hides from, or the other of the two it stands between",
+            "type": "string",
+            "maxLength": 80
+          },
           "effects": {
             "type": "array",
             "items": {
@@ -2142,6 +2185,33 @@
               "type": "string",
               "maxLength": 80
             }
+          },
+          "moveStance": {
+            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, or \"between\" it and \"moveAgainst\"",
+            "type": "string",
+            "enum": [
+              "beside",
+              "behind",
+              "doorway",
+              "blocking",
+              "between"
+            ]
+          },
+          "moveAgainst": {
+            "description": "Who or what \"moveStance\" is against: whom they hide behind a thing from, whom they block, or the other of the two they stand between. An id from Where Things Are",
+            "type": "string",
+            "maxLength": 80
+          },
+          "moveAfterStance": {
+            "description": "Move-Attack-Move: how they stand to \"moveAfterTo\", as \"moveStance\"",
+            "type": "string",
+            "enum": [
+              "beside",
+              "behind",
+              "doorway",
+              "blocking",
+              "between"
+            ]
           },
           "harm": {
             "description": "For a check or a save whose outcome would itself wound or heal someone, or give or end a condition. Empty for most rolls, and for every attack",

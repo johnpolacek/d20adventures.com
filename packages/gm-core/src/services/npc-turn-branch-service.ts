@@ -190,7 +190,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       })
       updatedCharacters = went.characters.map(afterHarm)
       leaving.push(
-        ...moveBeats(npcStep(args.npc), args.npc.id, went.walked, reading.move.teleport, reading.move.dash ? "hurry" : undefined, reading.move.segments),
+        ...moveBeats(npcStep(args.npc), args.npc.id, went.walked, reading.move.teleport, reading.move.dash ? "hurry" : undefined, reading.move.segments, reading.move.faces),
         ...(went.dragged ?? []).flatMap((drag) => moveBeats(npcStep(args.npc), drag.id, drag.path))
       )
       for (const made of went.attacks) {

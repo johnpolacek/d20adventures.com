@@ -67,8 +67,6 @@ function mockStage() {
     faceCast: (id, to) => {
       faced.push({ id, to })
     },
-    // No floor to read, as in a set without one: the height asked from comes back.
-    floorHeight: (from) => from.y ?? 0,
     lookCast: (id, to) => {
       looked.push({ id, to })
     },
@@ -1316,12 +1314,12 @@ test("a rescue keeps the hero down through the binding and resets when skipped o
   }
 })
 
-// ── Companions who come along behind a hero (formation.ts) ──
+// ── Companions the engine walks along behind a hero (gm-core sheet/companions.ts) ──
 
 const tick = () => new Promise((r) => setTimeout(r, 5))
 const LEADS = "thalbern"
-const moveBeat = (character: string, step: "reply" | "npc" = "reply") =>
-  ({ kind: "move" as const, by: { step, character }, character, path: [{ x: 0, y: 0 }, { x: 0, y: 20 }] }) as ChoreographyParagraph["beats"][number]
+const moveBeat = (character: string) =>
+  ({ kind: "move" as const, by: { step: "reply" as const, character: LEADS }, character, path: [{ x: 0, y: 0 }, { x: 0, y: 20 }] }) as ChoreographyParagraph["beats"][number]
 
 // Three heroes and an innkeeper, with a walk for Thalbern in paragraph 1.
 function partyStage() {
@@ -1348,8 +1346,8 @@ function partyStage() {
   const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError: (m) => errors.push(m) })
   const heroes = [LEADS, "branka", "lyra"]
   const start: Record<string, [number, number]> = { [LEADS]: [0, 0], branka: [1.5, 0], lyra: [-1.5, 0], innkeeper: [9, 9] }
-  type Extra = Partial<ChoreographySnapshot> & { at?: Record<string, [number, number]>; mode?: "exploration" | "combat"; who?: Record<string, object>; pace?: keyof typeof PACE }
-  const snap = ({ at = {}, mode = "exploration", who = {}, pace, ...over }: Extra = {}) =>
+  type Extra = Partial<ChoreographySnapshot> & { at?: Record<string, [number, number]> }
+  const snap = ({ at = {}, ...over }: Extra = {}) =>
     baseSnapshot({
       heroes,
       actorId: LEADS,
@@ -1358,51 +1356,42 @@ function partyStage() {
       shown: {
         adventureId: "adv-1",
         encounterId: "enc-1",
-        mode,
-        characters: Object.keys(start).map((id) => ({ id, name: id, type: id === "innkeeper" ? ("npc" as const) : ("pc" as const), hitPoints: 10, maxHitPoints: 10, ...who[id] })),
+        mode: "exploration",
+        characters: Object.keys(start).map((id) => ({ id, name: id, type: id === "innkeeper" ? ("npc" as const) : ("pc" as const), hitPoints: 10, maxHitPoints: 10 })),
       },
       paragraphs: [
         { text: "The inn is quiet.", beats: [] },
-        { text: "Thalbern crosses the room.", beats: [moveBeat(LEADS)] },
+        { text: "Thalbern crosses the room.", beats: [LEADS, "branka", "lyra"].map((id) => moveBeat(id)) },
         { text: "The fire cracks.", beats: [] },
       ],
-      spots: new Map(Object.entries({ ...start, ...at }).map(([id, to]) => [id, { character: id, at: to, ...(id === LEADS ? { walked: true as const, ...(pace ? { pace } : {}) } : {}) }])),
+      spots: new Map(Object.entries({ ...start, ...at }).map(([id, to]) => [id, { character: id, at: to, ...(id === "innkeeper" ? {} : { walked: true as const }) }])),
       ...over,
     })
-  const followers = () => [...new Set(calls.map((m) => m.id))].filter((id) => id !== LEADS).sort()
   const here = (id: string) => {
     const { x, z } = stage.castAt(id)
     return [x, z]
   }
-  return { ...mock, stage, c, calls, errors, snap, followers, here, start }
+  return { ...mock, stage, c, calls, errors, snap, here, start }
 }
-const AWAY = { [LEADS]: [0, 6] as [number, number] }
+// Where the engine has the party once they have crossed the room.
+const AWAY: Record<string, [number, number]> = { [LEADS]: [0, 6], branka: [0.95, 4.7], lyra: [-0.95, 4.5] }
 
-test("the idle party comes along behind a hero who walks over 2.5 m outside a fight, and looks to them", async () => {
-  const { c, calls, snap, followers, here, faced, errors } = partyStage()
+test("a party the engine walks sets off one behind another, and stands where the engine has them", async () => {
+  const { c, calls, snap, here, faced, errors } = partyStage()
   try {
     c.sync(snap())
-    c.sync(snap({ paragraph: 1, at: AWAY, pace: "hurry" }))
+    c.sync(snap({ paragraph: 1, at: AWAY }))
     assert.equal(calls[0].id, LEADS, "the hero sets off first")
     assert.equal(calls[0].how.delay, undefined)
-    assert.equal(c.actorState("branka").kind, "walking")
     await tick()
-    assert.deepEqual(followers(), ["branka", "lyra"])
     for (const id of ["branka", "lyra"]) {
       const { how } = calls.find((m) => m.id === id)!
-      assert.ok(how.delay! >= 0.22 && how.delay! <= 0.55)
-      assert.ok(how.tempo! >= 0.95 && how.tempo! <= 1.05)
-      assert.equal(how.speed, PACE.hurry)
-      const [x, z] = here(id)
-      const d = Math.hypot(x, z - 6)
-      assert.ok(d >= 1.35 && d <= 2.35 && z < 6, `${id} stands ${d} m off`)
-      assert.equal(c.actorState(id).kind, "idle")
+      assert.ok(how.delay! >= 0.18 && how.delay! <= 0.45)
+      assert.deepEqual(here(id), AWAY[id])
       // The innkeeper is within hearing, so the party looks where the hero would.
       assert.deepEqual(faced.findLast((f) => f.id === id)?.to, "innkeeper")
     }
-    // Syncing again, or reading on, sends no one anywhere.
     const before = calls.length
-    c.sync(snap({ paragraph: 1, at: AWAY }))
     c.sync(snap({ paragraph: 2, at: AWAY }))
     await tick()
     assert.equal(calls.length, before)
@@ -1419,191 +1408,28 @@ test("with no one else to look at, companions turn to where the hero stands", as
     c.sync(snap())
     c.sync(snap({ paragraph: 1, at: AWAY }))
     await tick()
-    for (const id of ["branka", "lyra"]) assert.deepEqual(faced.findLast((f) => f.id === id)?.to, [0, 6])
+    for (const id of ["branka", "lyra"]) assert.deepEqual(faced.findLast((f) => f.id === id)?.to, AWAY[LEADS])
   } finally {
     c.dispose()
   }
 })
 
-test("no one follows a short walk, a sneak, a climb, a fight, or a walk the party makes together", async () => {
-  const climb = new Map([[LEADS, { character: LEADS, at: [0, 6] as [number, number], walked: true as const, path: [{ x: 0, z: 0 }, { x: 0, z: 6 }], segments: [{ fromIndex: 0, toIndex: 1, method: "climb" as const }] }]])
-  const both = [{ text: "The inn is quiet.", beats: [] }, { text: "They go.", beats: [moveBeat(LEADS), moveBeat("branka", "npc")] }]
-  const cases: [string, Parameters<ReturnType<typeof partyStage>["snap"]>[0]][] = [
-    ["short", { at: { [LEADS]: [0, 2.4] } }],
-    ["sneak", { at: AWAY, pace: "sneak" }],
-    ["hidden leader", { at: AWAY, who: { [LEADS]: { rollRequired: { rollType: "Hide (Stealth)" } } } }],
-    ["climb", { spots: climb }],
-    ["combat mode", { at: AWAY, mode: "combat" }],
-    ["on guard", { at: AWAY, guarding: '["branka"]' }],
-    ["two with moves of their own", { at: AWAY, paragraphs: both }],
-  ]
-  for (const [name, over] of cases) {
-    const { c, snap, followers, calls } = partyStage()
-    try {
-      c.sync(snap())
-      c.sync(snap({ ...over, paragraph: 1 }))
-      await tick()
-      assert.deepEqual(calls.map((m) => m.id).slice(0, 1), [LEADS], `${name}: the hero still walks`)
-      assert.deepEqual(followers(), [], name)
-    } finally {
-      c.dispose()
-    }
-  }
-})
-
-test("a companion with a walk or an action of their own, or who is not free to go, stays", async () => {
-  const later = [{ text: "The inn is quiet.", beats: [] }, { text: "Thalbern goes.", beats: [moveBeat(LEADS)] }, { text: "Branka goes to the bar.", beats: [moveBeat("branka", "npc")] }]
-  const acts = [{ text: "The inn is quiet.", beats: [] }, { text: "Thalbern goes. Branka reads.", beats: [moveBeat(LEADS), { kind: "action" as const, actor: "branka", text: "Branka reads.", by: { step: "npc" as const, character: "branka" } }] }]
-  const cases: [string, Parameters<ReturnType<typeof partyStage>["snap"]>[0]][] = [
-    ["a walk to come", { paragraphs: later }],
-    ["an action here", { paragraphs: acts }],
-    ["hidden", { who: { branka: { rollRequired: { rollType: "Hide (Stealth)" } } } }],
-    ["a roll to make", { who: { branka: { rollRequired: { rollType: "Perception" } } } }],
-    ["down", { who: { branka: { hitPoints: 0 } } }],
-    ["dead", { who: { branka: { hitPoints: 0, dead: true } } }],
-    ["fled", { who: { branka: { fled: true } } }],
-    ["held fast", { who: { branka: { conditions: [{ id: "restrained" }] } } }],
-    ["leaving", { exits: new Map([["branka", { run: true, speed: 1, at: 2, s: 0 }]]) }],
-  ]
-  for (const [name, over] of cases) {
-    const { c, snap, followers } = partyStage()
-    try {
-      c.sync(snap())
-      c.sync(snap({ at: AWAY, ...over, paragraph: 1 }))
-      await tick()
-      assert.deepEqual(followers(), ["lyra"], name)
-    } finally {
-      c.dispose()
-    }
-  }
-  for (const how of ["offstage", "seated"] as const) {
-    const { c, snap, followers, onStage, stage } = partyStage()
-    if (how === "offstage") onStage.delete("branka")
-    else (stage.staging as { cast: object[] }).cast = [{ id: "branka", at: [1.5, 0], facing: 0, seated: true }]
-    try {
-      c.sync(snap())
-      c.sync(snap({ at: AWAY, paragraph: 1 }))
-      await tick()
-      assert.deepEqual(followers(), ["lyra"], how)
-    } finally {
-      c.dispose()
-    }
-  }
-})
-
-test("stepping back returns the companions, and reading on brings them along again", async () => {
-  const { c, snap, here, calls, start } = partyStage()
+test("no one is drawn anywhere the engine does not have them", async () => {
+  const { c, calls, snap, here, start } = partyStage()
   try {
     c.sync(snap())
+    c.sync(snap({ paragraph: 1, at: { [LEADS]: [0, 6] } }))
+    await tick()
+    assert.deepEqual([...new Set(calls.map((m) => m.id))], [LEADS])
+    assert.deepEqual([here("branka"), here("lyra")], [start.branka, start.lyra])
+    // Stepping back puts the party where the engine had them, and reading on walks them again.
     c.sync(snap({ paragraph: 1, at: AWAY }))
     await tick()
-    const there = ["branka", "lyra"].map(here)
     c.sync(snap({ paragraph: 0 }))
-    for (const id of ["branka", "lyra"]) assert.deepEqual(here(id), start[id])
-    calls.length = 0
+    assert.deepEqual([here(LEADS), here("branka"), here("lyra")], [start[LEADS], start.branka, start.lyra])
     c.sync(snap({ paragraph: 1, at: AWAY }))
     await tick()
-    assert.deepEqual(["branka", "lyra"].map(here), there, "the same places as before")
-    // A replay, and a jump to the round's start, put them back too.
-    c.replayTurn("t1")
-    c.sync(snap({ paragraph: 0 }))
-    for (const id of ["branka", "lyra"]) assert.deepEqual(here(id), start[id])
-    c.sync(snap({ paragraph: 1, at: AWAY }))
-    await tick()
-    c.requestRoundJump("t1", "end")
-    c.sync(snap({ paragraph: 1, at: AWAY }))
-    for (const id of ["branka", "lyra"]) assert.deepEqual(here(id), start[id])
-  } finally {
-    c.dispose()
-  }
-})
-
-test("a follow cut off half way stops there, on a step back or when the stage goes", async () => {
-  for (const how of ["back", "dispose"] as const) {
-    const { c, snap, stage, here, start, faced } = partyStage()
-    const arrive: (() => void)[] = []
-    const asked: string[] = []
-    stage.moveCast = (id) => {
-      asked.push(id)
-      return new Promise<void>((resolve) => arrive.push(resolve))
-    }
-    c.sync(snap())
-    c.sync(snap({ paragraph: 1, at: AWAY }))
-    assert.equal(c.actorState("branka").kind, "walking")
-    // The story does not wait on them.
-    c.sync(snap({ paragraph: 2, at: AWAY }))
-    assert.equal(asked.length, 3)
-    if (how === "back") c.sync(snap({ paragraph: 0 }))
-    else c.dispose()
-    const turned = faced.length
-    for (const f of arrive) f()
-    await tick()
-    assert.equal(asked.length, 3, "no walk goes on")
-    assert.equal(faced.length, turned, "no one turns on an arrival that never was")
-    assert.equal(c.actorState("branka").kind, "idle")
-    if (how === "back") assert.deepEqual(here("branka"), start.branka)
-    c.dispose()
-  }
-})
-
-test("when a fight starts, companions go back to where the engine has them", async () => {
-  const { c, snap, here, start } = partyStage()
-  try {
-    c.sync(snap())
-    c.sync(snap({ paragraph: 1, at: AWAY }))
-    await tick()
-    assert.notDeepEqual(here("branka"), start.branka)
-    c.sync(snap({ turnId: "t2", paragraph: 0, at: AWAY, mode: "combat", paragraphs: [{ text: "Blades come out.", beats: [] }] }))
-    await tick()
-    for (const id of ["branka", "lyra"]) assert.deepEqual(here(id), start[id])
-  } finally {
-    c.dispose()
-  }
-})
-
-test("a companion drawn off walks on from where they stand, not from where the engine's way began", async () => {
-  const { c, snap, calls, here } = partyStage()
-  try {
-    c.sync(snap())
-    c.sync(snap({ paragraph: 1, at: AWAY }))
-    await tick()
-    calls.length = 0
-    const own = snap({ turnId: "t2", paragraph: 0, at: AWAY, paragraphs: [{ text: "Branka goes to the bar.", beats: [moveBeat("branka")] }], actorCastId: "branka" })
-    own.spots.set("branka", { character: "branka", at: [4, 6], walked: true, path: [{ x: 1.5, z: 0 }, { x: 1.5, z: 3 }, { x: 4, z: 6 }] })
-    c.sync(own)
-    await tick()
-    assert.deepEqual(calls.filter((m) => m.id === "branka").map((m) => m.to), [[4, 6]])
-    assert.deepEqual(here("branka"), [4, 6])
-  } finally {
-    c.dispose()
-  }
-})
-
-test("companions keep out of walls and off the water, and go round by the leader's way when the straight one is shut", async () => {
-  // A wall along x = 0.4 past z = 2, and water past x = -1.2 there. The floor is at 0.
-  const { c, snap, stage, calls, here } = partyStage()
-  stage.route = (id, to, _budget, start) => {
-    const from = start ?? stage.castAt(id)
-    for (let t = 0; t <= 1; t += 0.02) {
-      const x = from.x + (to.x - from.x) * t
-      const z = from.z + (to.z - from.z) * t
-      if (Math.abs(x - 0.4) < 0.05 && z > 2) return [{ x, z }]
-    }
-    return [{ x: to.x, z: to.z }]
-  }
-  stage.floorHeight = (from, to) => (to.x < -1.2 && to.z > 2 ? (from.y ?? 0) : Math.abs(from.y ?? 0) <= 0.26 ? 0 : (from.y ?? 0))
-  // Branka is behind the wall from where the hero is going.
-  const start = { branka: [1.5, 3] as [number, number] }
-  try {
-    c.sync(snap({ at: start }))
-    c.sync(snap({ paragraph: 1, at: { ...start, ...AWAY } }))
-    await tick()
-    const went = calls.filter((m) => m.id !== LEADS)
-    assert.ok(went.length > 0, "someone found room")
-    for (const { to } of went) assert.ok(!(to[1] > 2 && (to[0] < -1.2 || to[0] > 0.1)), `stood at ${to}`)
-    const branka = calls.filter((m) => m.id === "branka").map((m) => m.to)
-    assert.deepEqual(branka[0], [0, 0], "round by the way the leader went")
-    assert.ok(here("branka")[0] < 0.4)
+    assert.deepEqual([here(LEADS), here("branka"), here("lyra")], [AWAY[LEADS], AWAY.branka, AWAY.lyra])
   } finally {
     c.dispose()
   }

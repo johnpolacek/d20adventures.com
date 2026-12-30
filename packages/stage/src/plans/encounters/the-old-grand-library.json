@@ -10,8 +10,8 @@
     { "id": "milos-radan", "name": "Milos Radan", "x": 0.95, "z": 7.75 },
     { "id": "sister-danica", "name": "Sister Danica", "x": -0.3, "z": 5.9 },
     { "id": "eldrin-varokich", "name": "The Archivist", "x": 1.6, "z": -16.6 },
-    { "id": "reader-scholar", "name": "An old scholar", "x": 0.85, "z": -5.9 },
-    { "id": "reader-acolyte", "name": "A young acolyte", "x": -0.85, "z": 4.6 }
+    { "id": "reader-scholar", "name": "An old scholar", "x": 0.85, "z": -5.9, "seated": true },
+    { "id": "reader-acolyte", "name": "A young acolyte", "x": -0.85, "z": 4.6, "seated": true }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -0.95, "z": 7.75 },

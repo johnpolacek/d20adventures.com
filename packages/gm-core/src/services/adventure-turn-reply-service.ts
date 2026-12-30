@@ -341,6 +341,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         by: { step: "reply", character: args.characterId },
         rules: args.rules,
         lighting: args.lighting,
+        turn,
       })
       characters = went.characters
       leaving.push(...went.beats)
@@ -396,6 +397,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         by: { step: "reply", character: args.characterId },
         rules: args.rules,
         lighting: args.lighting,
+        turn,
       })
       characters = afterMoved.characters
       afterBeats.push(...afterMoved.beats)

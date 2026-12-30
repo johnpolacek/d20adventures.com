@@ -2,6 +2,7 @@ import { damageTypeIdSchema, skillIdSchema } from "@d20/srd"
 import { z } from "zod"
 import { checkSchema, rollModes } from "../sheet/check"
 import { ROOM_SPOTS } from "../sheet/room"
+import { STANCES } from "../sheet/stand-spot"
 import { stakeSchema } from "../sheet/stakes"
 import { moveSegmentSchema, traversalFailSpecSchema } from "../sheet/traversal-types"
 import { surfaceRegionSchema } from "../sheet/hazards-state"
@@ -15,6 +16,7 @@ export const moveAfterSchema = z.object({
   away: z.string().optional(),
   feet: z.number().optional(),
   spot: z.enum(ROOM_SPOTS).optional(),
+  stance: z.enum(STANCES).optional(),
   dash: z.literal(true).optional(),
   disengaged: z.literal(true).optional(),
   fight: z.literal(false).optional(),

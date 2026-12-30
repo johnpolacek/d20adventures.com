@@ -22,6 +22,7 @@
     "eval:check": "tsx scripts/eval-check.ts",
     "failure:sample": "tsx scripts/failure-sample.ts",
     "judge:labels": "tsx scripts/judge-labels.ts",
+    "placement:check": "tsx scripts/placement-check.ts",
     "playtest": "tsx scripts/playtest.ts",
     "playtest:live": "tsx scripts/playtest-live.ts",
     "playtest:sweep": "tsx scripts/playtest-sweep.ts",

@@ -9,7 +9,7 @@ import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { type JumpKind, resolveJump } from "./jump"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
-import { sameSide } from "./sides"
+import { areEnemies, sameSide } from "./sides"
 import { blindsightReaches, type Lighting, lightAt, seesThrough, type SightCreature } from "./sight"
 import { movesThroughLarger } from "./species-traits"
 import {
@@ -17,6 +17,7 @@ import {
   between,
   type Crowd,
   climbOf,
+  edgeGap,
   flySpeedOf,
   heightAt,
   heightOf,
@@ -40,6 +41,7 @@ import {
   walkOver,
 } from "./space"
 import { activeSurfaces, frozenWaterShapes, pointInSurface, surfaceRoughGround } from "./surface-reactions"
+import { ON_TOP, type Stance, standable, standSpot } from "./stand-spot"
 import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover } from "./traversal-solver"
 import type { MoveSegment, RouteConstraint } from "./traversal-types"
 import type { TurnEffect } from "./turn-effect"
@@ -54,6 +56,10 @@ export type MoveAsk = {
   away?: string
   feet?: number
   spot?: RoomSpot
+  /** How they stand to what `to` names (./stand-spot `Stance`): behind the crate, in its doorway, between it and `other`. */
+  stance?: Stance
+  /** Who or what the stance is taken against, by id: the guard one hides behind a crate from, the hero kept from a door. */
+  other?: string
   jump?: JumpKind
   running?: boolean
   at?: Point
@@ -98,6 +104,8 @@ export type Moved = {
   crawling?: boolean
   fellFeet?: number
   checksRequired?: TraversalCheckRequired[]
+  /** Who or what they turn to as they stop, by id. */
+  faces?: string
 }
 
 type Mover = Afflicted & Standing & { id?: string; turnEffects?: readonly TurnEffect[]; movementUsed?: number }
@@ -169,6 +177,41 @@ function stepOutsideFire(target: Point, from: Point, fires: readonly Solid[]): P
 }
 
 /**
+ * The spot a move to a place, or to stand some way to someone, ends at (./stand-spot `standSpot`). None for a plain
+ * walk up to someone, which ends within reach of them, for one who means to get on top of a thing, or where there is
+ * no room: the walk then goes for the mark itself.
+ */
+export function destinationOf(args: { floor: EncounterFloor; mover: Mover; others: readonly Other[]; ask: MoveAsk; place?: Place }): Point | undefined {
+  const { floor, mover, ask, place } = args
+  const from = mover.position
+  const method = ask.constraint?.method
+  if (!from || ask.at || ask.jump || ask.flying || ask.altitude !== undefined || method === "climb" || method === "vault" || method === "jump" || method === "drop" || method === "fly") return undefined
+  const here = args.others.filter((other) => other.id !== mover.id && other.position && !isAway(other))
+  const at = (id: string | undefined) => (id ? (here.find((other) => other.id === id)?.position ?? floor.places.find((entry) => entry.id === id)?.at) : undefined)
+  const someone = !place && ask.stance && ask.stance !== "beside" ? here.find((other) => other.id === ask.to)?.position : undefined
+  const to = place?.at ?? someone
+  // A goal in the water is swum to.
+  if (!to || inWater(floor.water, to)) return undefined
+  // Behind a thing or a friend, with no one named to be behind it from, is out of the way of the nearest enemy.
+  const enemy =
+    ask.stance === "behind" && !ask.other
+      ? here
+          .filter((other) => areEnemies(mover, other) && !isDown(other) && !isDead(other) && other.position !== someone)
+          .sort((a, b) => between(a.position as Point, to) - between(b.position as Point, to))[0]?.position
+      : undefined
+  const other = at(ask.other) ?? enemy
+  return standSpot({
+    floor,
+    to,
+    walker: from,
+    others: here.filter((entry) => !isDead(entry) && entry.position !== someone).map((entry) => entry.position as Point),
+    ...(ask.stance ? { stance: ask.stance } : {}),
+    ...(other ? { other } : {}),
+    ...(someone ? { creature: true } : {}),
+  })
+}
+
+/**
  * The feet a character can still move this turn: their Speed, less 10 when Slowed and half when they stood from Prone
  * as the turn began or are dragging a Grappled creature, twice with Dash, less any feet already spent this turn (`movementUsed`), and none for one who
  * cannot move.
@@ -200,7 +243,60 @@ export const moveBudget = (mover: Mover, others: readonly Other[] = [], dash = f
  * move reaches it and one may hide there (`hidingCover`), and else into the nearest cover their move reaches
  * (`coverToHide`). None when no cover is in reach, or they are in cover already: `mayHide` tells which.
  */
-export function takeMove(args: {
+export function takeMove(args: MoveArgs): Moved | undefined {
+  const from = args.mover.position
+  if (!from) return undefined
+  // One who stands on a crate steps down off it as they go.
+  const level = heightAt(from) > 0 && perch(args.floor.solids, from) !== undefined
+  const mover = level ? { ...args.mover, position: { x: from.x, y: from.y } } : args.mover
+  const moved = footing({ ...args, mover }, moveTaken({ ...args, mover }))
+  const { to, other } = args.ask ?? {}
+  // Beside a thing one looks at it, and in someone's way one looks at them.
+  const thing = args.floor.places.find((place) => place.id === to && !!solidAt(args.floor.solids, place.at))
+  const faces = other ?? thing?.id
+  return moved && faces ? { ...moved, faces } : moved
+}
+
+// The top of the low thing under a point, for one who stands on it or would: a crate, a table, a rail.
+const perch = (solids: readonly Solid[], at: Point): number | undefined => {
+  const top = solidAt(solids, { x: at.x, y: at.y })?.top
+  return top !== undefined && (!heightAt(at) || Math.abs(heightAt(at) - top) < 0.5) ? top : undefined
+}
+
+// A move that ends in something solid is put right: one who meant to climb or jump up stands on top of it, and anyone
+// else, as one whose feet ran out half way over a rail, stops at its edge. One whose feet ran out on someone's toes
+// stops a step before them (SRD 5.2.1, Moving around Other Creatures: no one ends a move in another's space).
+function footing(args: MoveArgs, moved: Moved | undefined): Moved | undefined {
+  const start = args.mover.position
+  if (!moved || !start || moved.teleport || heightAt(moved.at) > 0) return moved
+  const others = args.others.flatMap((other) => (other.position && !isAway(other) && !isDead(other) && heightAt(other.position) < BASE_REACH ? [other.position] : []))
+  const taken = (at: Point) => !!solidAt(args.floor.solids, at) || others.some((other) => between(other, at) < ON_TOP)
+  if (!taken(moved.at)) return moved
+  const method = args.ask?.constraint?.method
+  const top = perch(args.floor.solids, moved.at)
+  if (top !== undefined && (method === "climb" || method === "jump" || method === "vault" || args.ask?.jump)) {
+    const at = rounded({ ...moved.at, z: top })
+    return { ...moved, at, path: [...moved.path.slice(0, -1), at] }
+  }
+  const way = [start, ...moved.path]
+  for (let leg = way.length - 1; leg > 0; leg--) {
+    const [a, b] = [way[leg - 1], way[leg]]
+    const steps = Math.max(1, Math.ceil(between(a, b) * 2))
+    for (let step = steps - 1; step >= 0; step--) {
+      const at = rounded({ x: a.x + ((b.x - a.x) * step) / steps, y: a.y + ((b.y - a.y) * step) / steps })
+      if (taken(at)) continue
+      const path = [...way.slice(1, leg), at]
+      const feet = Math.round(path.reduce((sum, point, index) => sum + between(index ? path[index - 1] : start, point), 0))
+      if (feet < 1) return undefined
+      const { segments, usedLinkIds: _links, ...rest } = moved
+      const kept = (segments ?? []).filter((segment) => segment.fromIndex < leg).map((segment) => (segment.toIndex < leg ? segment : { fromIndex: segment.fromIndex, toIndex: leg, method: "walk" as const }))
+      return { ...rest, at, feet, path, ...(kept.length ? { segments: kept } : {}) }
+    }
+  }
+  return undefined
+}
+
+type MoveArgs = {
   floor: EncounterFloor
   mover: Mover
   others: readonly Other[]
@@ -212,7 +308,9 @@ export function takeMove(args: {
   lighting?: Lighting
   hazards?: Partial<HazardRuntimeState>
   encounterId?: string
-}): Moved | undefined {
+}
+
+function moveTaken(args: MoveArgs): Moved | undefined {
   const from = args.mover.position
   if (!from) return undefined
   const ask = args.ask ?? {}
@@ -259,7 +357,13 @@ export function takeMove(args: {
     )
   const walker = { size: sizeOf(args.mover), nimble: movesThroughLarger(args.mover) }
   const someone = (id: string | undefined) => (id ? args.others.find((other) => other.id === id && other.position) : undefined)
-  const place = spotPlace(floor, ask, args.mover, args.others) ?? (ask.to ? args.floor.places.find((entry) => entry.id === ask.to) : undefined)
+  const named = spotPlace(floor, ask, args.mover, args.others) ?? (ask.to ? args.floor.places.find((entry) => entry.id === ask.to) : undefined)
+  // Where they come to stand by it (./stand-spot): beside a crate and not in it, and in a doorway someone else is near.
+  // One who means to climb, jump or fly there goes to the mark itself.
+  const stood = destinationOf({ floor: walkFloor, mover: args.mover, others: args.others, ask: args.hide && named && !standable(floor, named.at) ? { stance: "behind", ...ask } : ask, ...(named ? { place: named } : {}) })
+  const place = stood ? { id: named?.id ?? ask.to ?? "", label: named?.label ?? "", at: stood } : named
+  // Those near the spot found were already left room, so the walk does not look for another beside it.
+  const crowding = stood ? standing.filter((other) => between(other, stood) >= BASE_REACH) : standing
   if (args.hide) {
     const size = sizeOf(args.mover)
     const watchers = args.others.filter((other) => args.hide?.from.includes(other.id) && other.position && !isAway(other))
@@ -267,7 +371,7 @@ export function takeMove(args: {
     const areas = floorAreas(everyone)
     // The place or map coordinate named, when the move gets them all the way there and it hides them: the story said they hide there.
     const hideDest = ask.at ? stepOutsideFire(ask.at, from, skirtShapes) : place ? stepOutsideFire(place.at, from, skirtShapes) : undefined
-    const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
+    const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
     const reached =
       there &&
       there.used >= 0.5 &&
@@ -345,6 +449,7 @@ export function takeMove(args: {
         others: args.others as readonly TraversalCreature[],
         destination: dest,
         stopShort,
+        ...(stood && place && !ask.at ? { settled: true } : {}),
         ...(targetId ? { targetId } : {}),
         budget,
         constraint: ask.constraint
@@ -395,7 +500,7 @@ export function takeMove(args: {
     walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: true, frozen }, walker, crowd: crowd() })
   } else if (place) {
     const dest = stepOutsideFire(place.at, from, skirtShapes)
-    walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
+    walked = walk(walkFloor, from, dest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
   } else if (toward?.position) {
     const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
     const targetInFire = staticFires.some((fire) => pointInSurface(padFireSolid(fire), toward.position))
@@ -416,20 +521,10 @@ export function takeMove(args: {
 // What hides one who crouches behind it: a solid thing at least half as tall as they stand, or a wall to the ceiling.
 const hidesCrouched = (solid: Solid, size: Size): boolean => solid.top === undefined || solid.top >= heightOf(size) / 2
 
-// Feet from a point to a solid thing's edge, 0 on it.
-function toEdge(solid: Solid, point: Point): number {
-  if (solid.kind === "circle") return Math.max(0, between(solid, point) - solid.radius)
-  const dx = point.x - solid.x
-  const dy = point.y - solid.y
-  const cos = Math.cos(solid.turn)
-  const sin = Math.sin(solid.turn)
-  return Math.hypot(Math.max(0, Math.abs(dx * cos - dy * sin) - solid.halfWidth), Math.max(0, Math.abs(dx * sin + dy * cos) - solid.halfDepth))
-}
-
 // Whether a solid thing blocks line of sight between a viewer and a crouched hider at `spot`.
 const solidBlocks = (solids: readonly Solid[], viewer: Point, spot: Point, size: Size): boolean =>
   solids.some((solid) => {
-    if (toEdge(solid, viewer) === 0 || !hidesCrouched(solid, size)) return false
+    if (edgeGap(solid, viewer) === 0 || !hidesCrouched(solid, size)) return false
     const span = spanThrough(solid, viewer, spot)
     return !!span && (solid.top === undefined || solid.top >= heightOf(size) || span[0] >= 0.5)
   })
@@ -475,11 +570,11 @@ export function hidingCover(args: {
       return !seesThrough(enemy, at, everyone, lighting)
     })
     if (heavySpot && unseenByAll) return true
-    return floor.solids.some((solid) => hidesCrouched(solid, size) && toEdge(solid, at) <= BASE_REACH) && unseenByAll
+    return floor.solids.some((solid) => hidesCrouched(solid, size) && edgeGap(solid, at) <= BASE_REACH) && unseenByAll
   }
   if (sightBlocked(areas, at, at)) return true
   if (lighting === "dark" && args.enemies.length === 0) return true
-  return floor.solids.some((solid) => hidesCrouched(solid, size) && toEdge(solid, at) <= BASE_REACH) && args.enemies.every((enemy) => outOfSight(floor.solids, areas, enemy, at, size))
+  return floor.solids.some((solid) => hidesCrouched(solid, size) && edgeGap(solid, at) <= BASE_REACH) && args.enemies.every((enemy) => outOfSight(floor.solids, areas, enemy, at, size))
 }
 
 /**
@@ -533,7 +628,7 @@ export function coverToHide(args: {
   swims?: boolean
 }): { at: Point; used: number; path: Point[] } | undefined {
   const { floor, from, size, budget } = args
-  const hiding = floor.solids.filter((solid) => hidesCrouched(solid, size) && toEdge(solid, from) <= budget)
+  const hiding = floor.solids.filter((solid) => hidesCrouched(solid, size) && edgeGap(solid, from) <= budget)
   const covered = (spot: Point) =>
     hidingCover({ floor, at: spot, size, enemies: args.enemies, watchers: args.watchers, everyone: args.everyone, lighting: args.lighting, areas: args.areas })
   if (covered(from)) return undefined

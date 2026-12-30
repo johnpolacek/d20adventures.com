@@ -4,6 +4,7 @@ import { classConcentrationModes } from "../sheet/class-rules"
 import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
 import { resolveFall } from "../sheet/falling"
+import { companionMoves } from "../sheet/companions"
 import type { HazardRuntimeState } from "../sheet/hazards-state"
 import type { Moved } from "../sheet/moves"
 import { takeMove } from "../sheet/moves"
@@ -14,7 +15,7 @@ import { settleConcentration } from "../sheet/spell-effects"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
 import { reactionBeat, attackBeat, concentrationBeat, concentrationEndedBeat } from "../story/turn"
-import type { TurnCharacter } from "../types/adventure"
+import type { Turn, TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
 import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import type { MoveAfter } from "../validations/roll-requirement-schema"
@@ -25,6 +26,8 @@ import type { MoveAfter } from "../validations/roll-requirement-schema"
  * walk. A caster the blows hurt saves to keep Concentration. One who took the Disengage action draws no attack, and
  * neither does a move while no fight is on (`fight: false`). `stopped` says a blow dropped the hero as they moved: the
  * rest of their turn is lost, and the story says so.
+ *
+ * Outside a fight, the companions who stood with the hero come along behind (../sheet/companions), given the `turn`.
  *
  * Made before the action as a reply is read (./adventure-turn-reply-service), and after it when a check broke the grapple
  * that held the hero (./adventure-roll-result-service): Lyra, held by Reinhard, breaks free and climbs out the window.
@@ -41,6 +44,7 @@ export function heroMove(args: {
   by: StoryBeat["by"]
   rules?: DeathRules
   lighting?: Lighting
+  turn?: Pick<Turn, "mode" | "story" | "characters">
 }): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true; hazards?: HazardRuntimeState } {
   const { characters, moverId, move, by } = args
   const went = moveWithReactions({
@@ -108,7 +112,7 @@ export function heroMove(args: {
     d20: rollD20,
   })
   const beats: StoryBeat[] = [
-    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined, move.segments),
+    ...moveBeats(by, moverId, went.walked, move.teleport, move.dash ? "hurry" : undefined, move.segments, move.faces),
     ...(went.dragged ?? []).flatMap((drag) => moveBeats(by, drag.id, drag.path)),
     ...fallBeats,
   ]
@@ -143,7 +147,24 @@ export function heroMove(args: {
     beats.push(concentrationEndedBeat(by, loss, names))
   }
   facts.push(...kept.facts)
-  if (!went.stopped) return { characters: kept.characters, beats, facts, ...(went.hazards ? { hazards: went.hazards } : {}) }
+  if (!went.stopped) {
+    const along =
+      args.turn && args.fight === false
+        ? companionMoves({ characters: kept.characters, heroId: moverId, walked: went.walked, move, turn: args.turn, floor: args.floor, lighting: args.lighting, hazards: args.hazards, encounterId: args.encounterId })
+        : []
+    const came = new Map(along.map((entry) => [entry.id, entry.move.at]))
+    const walks = along.flatMap(({ id, move }) => {
+      const start = kept.characters.find((character) => character.id === id)?.position
+      return start ? moveBeats(by, id, [start, ...move.path], false, undefined, move.segments) : []
+    })
+    return {
+      characters: came.size ? kept.characters.map((character) => (came.has(character.id) ? { ...character, position: came.get(character.id) } : character)) : kept.characters,
+      // Beside the hero's own walk, so the stage sets the party off together.
+      beats: walks.length ? [...beats.slice(0, 1), ...walks, ...beats.slice(1)] : beats,
+      facts,
+      ...(went.hazards ? { hazards: went.hazards } : {}),
+    }
+  }
   // A hero the blow dropped does nothing more this turn: what they meant to do is lost. The story says so, or the
   // action they set out on would simply vanish from it.
   const dropped = [...went.attacks].reverse().find((made) => made.blow.hitPoints.after === 0)
@@ -181,6 +202,7 @@ export function heroMoveAfter(args: {
   by: StoryBeat["by"]
   rules?: DeathRules
   lighting?: Lighting
+  turn?: Pick<Turn, "mode" | "story" | "characters">
 }): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; moved?: Moved; stopped?: true; hazards?: HazardRuntimeState } {
   const { characters, moverId, moveAfter, floor, hazards, encounterId, by, rules, lighting } = args
   if (!floor) return { characters, beats: [], facts: [] }
@@ -198,6 +220,7 @@ export function heroMoveAfter(args: {
       ...(moveAfter.away ? { away: moveAfter.away } : {}),
       ...(moveAfter.feet !== undefined ? { feet: moveAfter.feet } : {}),
       ...(moveAfter.spot ? { spot: moveAfter.spot } : {}),
+      ...(moveAfter.stance ? { stance: moveAfter.stance } : {}),
     },
     dash: moveAfter.dash,
     ...(moveAfter.extra ? { extra: moveAfter.extra } : {}),
@@ -218,6 +241,7 @@ export function heroMoveAfter(args: {
     by,
     rules,
     lighting,
+    turn: args.turn,
   })
   return { ...went, moved }
 }

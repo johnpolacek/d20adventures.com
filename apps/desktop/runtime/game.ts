@@ -33,6 +33,7 @@ import { scenePlaces } from "./scenes-node"
 import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
 import { dropInEncounter, dropInFlags, dropInHeroes, dropInSchema, withRoad } from "./drop-in"
 import { encounterFloor } from "./floor"
+import { stoodAt, watchSpots } from "./spot-watch"
 import { checkProviderModel, desktopProviders, gmModelSchema, partyFor, writeArrivals } from "./heroes"
 import type { LocalStore, Save } from "./store"
 import { activeVariants, applyIntroVariants, applyWorldEffects, evaluateCondition, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
@@ -342,7 +343,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     return { core, autonomous }
   }
-  return async (input: GameCommand) => {
+  const play = async (input: GameCommand) => {
     const command = commandSchema.parse(input)
     if (command.kind === "load") return store.state
     if (command.kind === "resume") {
@@ -638,5 +639,13 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       }
     }
     return store.state
+  }
+  if (!opts?.meter?.misplaced) return play
+  // Where everyone stands is read after each action, so a figure in a crate is caught as it happens.
+  return async (input: GameCommand) => {
+    const before = stoodAt(store.state?.turns.at(-1))
+    const state = await play(input)
+    await watchSpots(opts.meter, before, state?.turns.at(-1))
+    return state
   }
 }

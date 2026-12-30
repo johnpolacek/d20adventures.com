@@ -693,6 +693,16 @@ export const inSolid = (solid: Solid, point: Point): boolean => {
 
 const onSolid = inSolid
 
+/** Feet from a point to a solid thing's edge, 0 on it. */
+export function edgeGap(solid: Solid, point: Point): number {
+  if (solid.kind === "circle") return Math.max(0, between(solid, point) - solid.radius)
+  const dx = point.x - solid.x
+  const dy = point.y - solid.y
+  const cos = Math.cos(solid.turn)
+  const sin = Math.sin(solid.turn)
+  return Math.hypot(Math.max(0, Math.abs(dx * cos - dy * sin) - solid.halfWidth), Math.max(0, Math.abs(dx * sin + dy * cos) - solid.halfDepth))
+}
+
 /** The solid thing a point is on, if any: where no one can stand or walk. */
 export const solidAt = (solids: readonly Solid[], point: Point): Solid | undefined => solids.find((solid) => onSolid(solid, point))
 

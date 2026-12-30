@@ -17,10 +17,9 @@ import {
   type SetHazard,
   type SetHazardKind,
   type Solid,
-  solidAt,
   type Standing,
-  standingRoom,
 } from "./space"
+import { besideOne, standable, standSpot } from "./stand-spot"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 import { traversalPromptLines } from "./traversal"
 import type { TraversalAnimation, TraversalCheckSpec, TraversalDynamicState, TraversalFailSpec, TraversalKind, TraversalLink, TraversalMethod, TraversalSize } from "./traversal-types"
@@ -35,7 +34,7 @@ export type Place = {
 }
 
 /** One of the cast as the encounter stages them: who, and where they start. */
-export type Staged = { id: string; name?: string; at: Point }
+export type Staged = { id: string; name?: string; at: Point; /** They start in a seat, and leave it only of their own accord. */ seated?: true }
 
 /**
  * An encounter's floor as the engine reads it, in feet: its solid things and doorways, its water to swim in, its named
@@ -132,7 +131,7 @@ export type FloorPlanInMetres = {
   links?: readonly TraversalLinkInMetres[]
   /** Drop-offs / pits / gunwale edges in metres. */
   drops?: readonly DropInMetres[]
-  cast: readonly ({ id: string; name?: string; raised?: number } & Metres)[]
+  cast: readonly ({ id: string; name?: string; raised?: number; seated?: true } & Metres)[]
   party: readonly ({ id: string; raised?: number } & Metres)[]
   spare: readonly Metres[]
   where?: string
@@ -265,7 +264,7 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
     solids: plan.solids.map(solidFromMetres),
     doors: plan.doors.map(([inside, outside]) => [inFeet(inside), inFeet(outside)] as const),
     places: plan.places.map((place) => ({ id: place.id, label: place.label, at: inFeet(place), ...(place.obscured ? { obscured: true as const } : {}) })),
-    cast: plan.cast.map((member) => ({ id: member.id, ...(member.name ? { name: member.name } : {}), at: inFeet(member) })),
+    cast: plan.cast.map((member) => ({ id: member.id, ...(member.name ? { name: member.name } : {}), at: inFeet(member), ...(member.seated ? { seated: true as const } : {}) })),
     party: plan.party.map((slot) => ({ id: slot.id, at: inFeet(slot) })),
     spare: plan.spare.map(inFeet),
     ...(plan.water?.length ? { water: plan.water.map((ring) => ring.map(inFeet)) } : {}),
@@ -285,8 +284,8 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
 
 type Placeable = { dead?: boolean; id: string; name: string; type?: string; position?: Point; master?: { id: string; summonerId?: string; side?: "party" | "foe" | "none"; summoned?: true; dismissed?: true } }
 
-// The staged cast member who stands for a character: by id, or by first name where an older staging names its cast so.
-const stagedFor = (cast: readonly Staged[], character: Placeable): Staged | undefined =>
+/** The staged cast member who stands for a character: by id, or by first name where an older staging names its cast so. */
+export const stagedFor = (cast: readonly Staged[], character: Pick<Placeable, "id" | "name">): Staged | undefined =>
   cast.find((member) => member.id === character.id) ?? cast.find((member) => member.id === character.name.split(" ")[0].toLowerCase())
 
 /**
@@ -315,7 +314,7 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
   const spots = [...free.map((slot) => slot.at), ...floor.spare]
   for (const hero of unseated) {
     const taken = [...placed.values()]
-    const spot = spots.shift() ?? standingRoom(floor.solids, taken, taken[0] ?? { x: 0, y: 0 }, taken[0] ?? floor.party[0]?.at ?? { x: 0, y: 0 })
+    const spot = spots.shift() ?? besideOne(floor, taken[0] ?? floor.party[0]?.at ?? { x: 0, y: 0 }, taken)
     placed.set(hero.id, spot)
   }
   for (const npc of characters) {
@@ -329,11 +328,11 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     if (called.master?.dismissed) continue
     const summonerId = called.master?.summoned ? (called.master.summonerId ?? called.master.id) : undefined
     const by = summonerId ? placed.get(summonerId) : undefined
-    if (by && !placed.has(called.id)) placed.set(called.id, standingRoom(floor.solids, [...placed.values()], by, by))
+    if (by && !placed.has(called.id)) placed.set(called.id, besideOne(floor, by, [...placed.values()]))
   }
   // Whether a point is no longer standable on the new floor (for example, a boat deck that is now open river).
   // Raised perches (rooftops, balconies) stand above the ground solid they rest on.
-  const invalid = (point: Point) => !(point.z && point.z > 0) && (inWater(floor.water, point) || solidAt(floor.solids, point))
+  const invalid = (point: Point) => !standable(floor, point)
   // Whether this encounter stages someone more than a space from where the last one did.
   const restaged = (id: string) => {
     const now = placed.get(id)
@@ -350,25 +349,43 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
   // Open (non-obscured) dry named places on the new floor, used when a hero who had boarded a vanished structure
   // (such as the departing tug) needs to land ashore in the open rather than teleporting back to a Turn-1 hiding bush.
   const openShorePlaces = floor.places.filter((place) => !place.obscured && !invalid(place.at))
-  const claimed: Point[] = []
+  const gone = (character: T) => Boolean(character.master?.dismissed || (character.type === "pc" && character.dead))
+  // Where one who stays in the scene stood as the last one ended. None for one this encounter puts somewhere.
+  const stayedAt = (character: T): Point | undefined => {
+    const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
+    return gone(character) || !placed.has(character.id) || restaged(character.id) || (isPartyBound && partyMoved) ? undefined : before?.standing.get(character.id)
+  }
+  // Those who stay where they stood are settled first, then those this encounter stages, who leave them room, and last
+  // those whose footing is gone, who leave room for everyone.
+  const settled = new Map<string, Point>()
+  // One still at the spot they are staged at keeps it, whatever it is: a chair is something solid.
+  const atMark = (character: T, stood: Point) => between(stood, placed.get(character.id) as Point) < 0.5
+  const kept: Point[] = []
+  const stays = characters.filter((character) => {
+    const stood = stayedAt(character)
+    if (stood && (atMark(character, stood) || !invalid(stood))) {
+      settled.set(character.id, stood)
+      if (!atMark(character, stood)) kept.push(stood)
+    }
+    return !!stood
+  })
+  for (const character of characters) {
+    const staged = gone(character) || stays.includes(character) ? undefined : placed.get(character.id)
+    if (staged) settled.set(character.id, kept.length && !invalid(staged) ? (standSpot({ floor, to: staged, walker: staged, others: kept }) ?? staged) : staged)
+  }
+  for (const character of stays) {
+    if (settled.has(character.id)) continue
+    const stood = stayedAt(character) as Point
+    const others = [...settled.values()]
+    // One who stood on something solid steps off it. One whose floor is gone, as a boat's is once it casts off, comes
+    // ashore at the nearest open place.
+    const beside = inWater(floor.water, stood) ? undefined : standSpot({ floor, to: stood, walker: stood, others })
+    const ashore = () => [...openShorePlaces].sort((a, b) => between(a.at, stood) - between(b.at, stood)).map((place) => standSpot({ floor, to: place.at, walker: stood, others })).find((spot) => spot)
+    settled.set(character.id, beside ?? ashore() ?? (placed.get(character.id) as Point))
+  }
   return characters.map((character) => {
     const { position: _, ...rest } = character
-    if (character.master?.dismissed || (character.type === "pc" && character.dead)) return rest as T
-    const staged = placed.get(character.id)
-    const stood = before?.standing.get(character.id)
-    const isPartyBound = character.type === "pc" || Boolean(character.master?.summoned && character.master.side === "party")
-    let at: Point | undefined
-    if (staged && stood && !invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved)) {
-      at = stood
-    } else if (staged && stood && invalid(stood) && !restaged(character.id) && !(isPartyBound && partyMoved) && openShorePlaces.length) {
-      const taken = [...placed.values(), ...claimed]
-      const ordered = [...openShorePlaces].sort((a, b) => between(a.at, stood) - between(b.at, stood))
-      const dry = ordered.map((place) => standingRoom(floor.solids, taken, stood, place.at)).find((spot) => !invalid(spot))
-      at = dry ?? staged
-    } else {
-      at = staged
-    }
-    if (at) claimed.push(at)
+    const at = settled.get(character.id)
     return (at ? { ...rest, position: { x: at.x, y: at.y, ...(at.z ? { z: at.z } : {}) } } : rest) as T
   })
 }

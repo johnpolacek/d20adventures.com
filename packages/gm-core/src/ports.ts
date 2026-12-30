@@ -3,6 +3,7 @@ import type { Focus } from "./sheet/focus"
 import type { z } from "zod"
 import type { ActiveHotspot, EncounterMode, SpotlightMode } from "./sheet/encounter-mode"
 import type { HazardRuntimeState } from "./sheet/hazards-state"
+import type { Misplaced } from "./sheet/misplaced"
 import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
 import type { PendingReaction } from "./sheet/reactions"
@@ -260,6 +261,8 @@ export interface TurnLocks {
 
 export interface GmMeter {
   storyClean?(stats: StoryCleanStats, by: StoryBy): void
+  /** Whom an action left standing where no one should (./sheet/misplaced). The host reads it after each action. */
+  misplaced?(spots: readonly Misplaced[], at: { turnId: string; order: number; encounterId: string }): void
 }
 
 /** Each game runtime owns its ports. There is no process-wide provider state. */

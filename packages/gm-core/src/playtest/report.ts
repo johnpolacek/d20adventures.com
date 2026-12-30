@@ -122,6 +122,8 @@ export interface PlaytestReport {
     deadNpcViolations: number
     pcLineHijacks: number
     stageDrops: number
+    /** How often someone was left standing where no one should (../sheet/misplaced). */
+    misplaced?: number
     repeats: number
     deadContinues: number
     errors: number
@@ -462,6 +464,9 @@ function classifyJudgeFinding(finding: JudgeFindingInput, contentGap: string | n
 
 export type ContinueLocation = { encounterId: string; turn: number }
 
+/** Someone an action left standing where no one should, in words (../sheet/misplaced `misplacedLine`). */
+export type MisplacedFault = { encounterId: string; turn: number; line: string }
+
 /** Capture the source before the runtime mutates the save. Quiet companions still need the host to advance. */
 export function continueLocation(turn: TurnRecord, previous?: TurnRecord): ContinueLocation | undefined {
   if (waitsOnAnswer(turn.story)) return undefined
@@ -485,6 +490,7 @@ export interface BuildReportInput {
   ended: string
   cleanStats?: StoryCleanStats & { drops?: string[] }
   deadContinues?: ContinueLocation[]
+  misplaced?: readonly MisplacedFault[]
   plannedLimit?: boolean
   errors?: string[]
   judged?: readonly JudgeRoundInput[]
@@ -616,6 +622,20 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       encounterId: turns.at(-1)?.encounterId ?? input.artifacts.manifest.startEncounterId,
       summary: `${input.cleanStats!.stageDrops} invalid stage reference(s) (place/who/to/sound/effect) dropped by cleanStory.`,
       suggestedAction: "Check encounter hotspot/place ids against the 3D set marks and staging JSON.",
+    })
+  }
+
+  for (const spot of input.misplaced ?? []) {
+    findings.push({
+      id: nextId(),
+      bucket: "engine-schema",
+      severity: "major",
+      source: "deterministic",
+      kind: "misplaced",
+      encounterId: spot.encounterId,
+      turn: spot.turn,
+      summary: `${spot.line}.`,
+      suggestedAction: "Find the move or placement that put them there. Every spot should come from sheet/stand-spot.ts.",
     })
   }
 
@@ -764,6 +784,7 @@ export function buildPlaytestReport(input: BuildReportInput): PlaytestReport {
       deadNpcViolations: deadNpc.length,
       pcLineHijacks: input.cleanStats?.pcLineHijacks ?? 0,
       stageDrops: input.cleanStats?.stageDrops ?? 0,
+      misplaced: input.misplaced?.length ?? 0,
       repeats: repeats.length,
       deadContinues: input.deadContinues?.length ?? 0,
       errors: realErrors.length,

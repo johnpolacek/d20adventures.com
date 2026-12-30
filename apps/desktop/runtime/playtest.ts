@@ -18,6 +18,7 @@ import {
   type EncounterPatch,
   type EncounterPlaytestReport,
   type JudgeRoundInput,
+  type MisplacedFault,
   type PatchPreview,
   type PlaytestDiceMode,
   type PlaytestPersona,
@@ -25,6 +26,7 @@ import {
   type PlaytestReport,
 } from "@d20/gm-core/playtest"
 import { isHumanPc, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
+import { misplacedLine } from "@d20/gm-core/sheet/misplaced"
 import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
 import { namesMetBefore } from "@d20/gm-core/story/names"
@@ -267,7 +269,7 @@ async function runHeadlessLoop(opts: {
   playerLlm: Llm
   stopWhenLeavesEncounter?: string
   maxRoundsInEncounter?: number
-}): Promise<{ ended: string; deadContinues: ContinueLocation[]; errors: string[]; cleanStats: { pcLineHijacks: number; stageDrops: number; drops: string[] } }> {
+}): Promise<{ ended: string; deadContinues: ContinueLocation[]; errors: string[]; misplaced: MisplacedFault[]; cleanStats: { pcLineHijacks: number; stageDrops: number; drops: string[] } }> {
   const { store, packs, adventureId, persona, diceMode, maxSteps, heroId, gmLlm, playerLlm } = opts
   const errors: string[] = []
   const deadContinues: ContinueLocation[] = []
@@ -275,7 +277,9 @@ async function runHeadlessLoop(opts: {
   const recentReplies: string[] = []
   const encounterRounds: Record<string, number> = {}
   const cleanStats = { pcLineHijacks: 0, stageDrops: 0, drops: [] as string[] }
+  const placed: MisplacedFault[] = []
   const storyMeter: GmMeter = {
+    misplaced: (spots, at) => void placed.push(...spots.map((spot) => ({ encounterId: at.encounterId, turn: at.order, line: misplacedLine(spot) }))),
     storyClean(stats, by) {
       cleanStats.pcLineHijacks += stats.pcLineHijacks
       cleanStats.stageDrops += stats.stageDrops
@@ -378,7 +382,7 @@ async function runHeadlessLoop(opts: {
       }
     }
   }
-  return { ended, deadContinues, errors, cleanStats }
+  return { ended, deadContinues, errors, misplaced: placed, cleanStats }
 }
 
 export async function playtestCommand(command: PlaytestCommand, deps: PlaytestDeps): Promise<PlaytestResponse> {
@@ -462,6 +466,7 @@ export async function playtestCommand(command: PlaytestCommand, deps: PlaytestDe
         personaId: persona.id,
         ended: loop.ended,
         cleanStats: loop.cleanStats,
+        misplaced: loop.misplaced,
         deadContinues: loop.deadContinues,
         plannedLimit: command.maxTurns !== undefined,
         errors: loop.errors,
@@ -617,6 +622,7 @@ export async function playtestCommand(command: PlaytestCommand, deps: PlaytestDe
       personaId,
       ended: loop.ended,
       cleanStats: loop.cleanStats,
+      misplaced: loop.misplaced,
       deadContinues: loop.deadContinues,
       errors: loop.errors,
       judged,

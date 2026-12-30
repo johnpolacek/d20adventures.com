@@ -17,6 +17,7 @@ import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventures/plan-view"
 import { scenePlaces } from "./scenes-node"
 import { encounterFloor } from "./floor"
+import { stoodAt, watchSpots } from "./spot-watch"
 import type { Packs } from "./game"
 import { heroAdventure } from "./heroes"
 import { cacheHeroFigureLocally, type LocalFigureBundle } from "./local-figures"
@@ -774,7 +775,10 @@ export async function hostLoop(opts: {
       if (job.turnId && closed.has(job.turnId) && (job.kind === "reply" || job.kind === "skip" || job.kind === "roll")) {
         throw new Error("The party moved on from this scene before this action ran.")
       }
+      const now = async () => (opts.meter?.misplaced && job.turnId ? await opts.store.getTurn({ turnId: job.turnId }) : null)
+      const before = stoodAt(await now())
       const suggestions = await runHostJob(job, opts.store, opts.packs, opts.llm, locks, opts.meter)
+      await watchSpots(opts.meter, before, await now())
       result = { suggestions }
     } catch (error) {
       result = { error: error instanceof Error ? error.message : "The GM could not finish this action." }

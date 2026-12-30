@@ -197,7 +197,7 @@ async function main() {
       set: sp.id,
       location: scene.location,
       where: scene.where,
-      cast: cast.map((c) => ({ id: c.id, name: c.name, ...pt(c.x, c.z), raised: c.y ? round(c.y) : undefined })),
+      cast: cast.map((c) => ({ id: c.id, name: c.name, ...pt(c.x, c.z), raised: c.y ? round(c.y) : undefined, ...(c.seated ? { seated: true as const } : {}) })),
       party: party.map((c) => ({ id: c.id, ...pt(c.x, c.z), ...(c.y ? { raised: round(c.y) } : {}) })),
       spare: (scene.spare ?? []).map(([x, z]) => pt(x, z)),
     })
