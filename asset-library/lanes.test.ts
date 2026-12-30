@@ -5,7 +5,7 @@ import * as THREE from "three"
 import { SETS } from "@d20/stage/sets"
 import { buildSetGeometry, parseSet } from "@d20/stage/spec/build"
 import { alternativeFor, libraryLook } from "./alternatives"
-import { AMBUSH_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
+import { AMBUSH_DEC_28, NIGHT_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
 import { KORDAVOS_EARLIER, LOOKS } from "./looks"
 import { EARLIER_LOOKS } from "./looks-earlier"
 import { playedLook, playedSet } from "./play"
@@ -13,8 +13,8 @@ import { playedLook, playedSet } from "./play"
 const STREETS = ["waterfront", "night-lanes", "ambush-lanes", "lower-districts"].map((id) => `realm-of-myr/kordavos-${id}`)
 const lanes = async (set: string) => playedLook(set)!
 
-test("the ambush and the waterfront still build as they stood on December 28", () => {
-  for (const [set, look, place] of [["realm-of-myr/kordavos-ambush-lanes", AMBUSH_DEC_28, "lanes-dec-28"], ["realm-of-myr/kordavos-waterfront", SHORE_DEC_28, "lanes-dec-28"]] as const) {
+test("the ambush, the night lanes and the waterfront still build as they stood on December 28", () => {
+  for (const [set, look, place] of [["realm-of-myr/kordavos-ambush-lanes", AMBUSH_DEC_28, "lanes-dec-28"], ["realm-of-myr/kordavos-night-lanes", NIGHT_DEC_28, "lanes-dec-28"], ["realm-of-myr/kordavos-waterfront", SHORE_DEC_28, "lanes-dec-28"]] as const) {
     assert.equal(EARLIER_LOOKS[set][0].made, "2026-12-28")
     assert.equal(EARLIER_LOOKS[set][0].look, look)
     assert.equal(look.made!.place, place)

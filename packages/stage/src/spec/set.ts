@@ -510,7 +510,7 @@ export const setSpecSchema = z
         // `gain` dims the whole painted sky, clouds and sun glow included: below 1 for dusk and night. `clouds` thins the
         // cumulus, and `stars` fades in a star field for night. `moon` draws a crisp moon of that radius in degrees at the
         // sun's disc, in place of the soft sun.
-        sky: z.object({ horizon: color, mid: color, zenith: color, gain: num(0, 2).default(1), clouds: unit.default(1), stars: unit.default(0), moon: num(0, 10).default(0) }).strict(),
+        sky: z.object({ horizon: color, mid: color, zenith: color, gain: num(0, 2).default(1), clouds: unit.default(1), stars: unit.default(0), moon: num(0, 10).default(0), night: unit.optional() }).strict(),
         // `color` sets mist apart from the sky: pale mist glowing between dark trees on a moonlit night.
         // `start` keeps the near ground clear: haze builds only beyond it, in metres, as in a painting's aerial depth.
         // `ground` adds a volumetric low-lying mist layer that hugs `level` (e.g. a river) and thins with `height`,

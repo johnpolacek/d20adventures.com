@@ -241,7 +241,7 @@ function lightAt(y: Yard, f: Face, q: Hole, r: Rand, fine: number, o: { lit: boo
 }
 const RUST: P3 = [1.35, 1.2, 1.16]
 // A planked door under a round head, on long iron straps, a ring to pull it by. `leaves` meet in the middle.
-function doorAt(y: Yard, f: Face, a: Arch, r: Rand, fine: number, tone: P3, leaves = 1, deep = 0.3) {
+function doorAt(y: Yard, f: Face, a: Arch, r: Rand, fine: number, tone: P3, leaves = 1, deep = 0.3, forged = false) {
   const R = a.w / 2
   const board = y.of("fairBoards")
   const n = Math.max(3, Math.round(a.w / (fine > 1 ? 0.19 : 0.34)))
@@ -259,16 +259,21 @@ function doorAt(y: Yard, f: Face, a: Arch, r: Rand, fine: number, tone: P3, leav
   }
   y.of("fairVoid").quad(on(f, a.u - R, a.foot, -deep - 0.04), on(f, a.u + R, a.foot, -deep - 0.04), on(f, a.u + R, a.spring + R, -deep - 0.04), on(f, a.u - R, a.spring + R, -deep - 0.04), [0, 0], [1, 0], [1, 1], [0, 1], WHITE)
   if (!fine) return
-  const iron = y.of(fine > 2 ? "laneStrap" : "quayIron")
+  const iron = y.of(fine > 2 || forged ? "laneStrap" : "quayIron")
   for (let k = 0; k < leaves; k++) {
     const [hinge, dir] = leaves > 1 ? [a.u + (k ? R : -R), k ? -1 : 1] : [a.u - R, 1]
     const long = (a.w / leaves) * 0.8
     for (const v of [a.foot + 0.32, a.spring * 0.52 + a.foot * 0.48, a.spring - 0.06]) {
-      timber(iron, on(f, hinge, v, -deep + 0.045), on(f, hinge + dir * long, v, -deep + 0.045), fine > 2 ? 0.092 : 0.075, 0.018, f.out, fine > 2 ? RUST : grey(1.1), r)
-      if (fine === 2) for (const t of [0.1, 0.35, 0.6, 0.85]) turned(iron, on(f, hinge + dir * long * t, v, -deep + 0.054), [[0.022, 0], [0.016, 0.012], [0.001, 0.016]], grey(1.4), { sides: 6, axis: f.out })
+      timber(iron, on(f, hinge, v, -deep + 0.045), on(f, hinge + dir * long, v, -deep + 0.045), fine > 2 ? 0.092 : forged ? 0.1 : 0.075, 0.018, f.out, fine > 2 || forged ? RUST : grey(1.1), r)
+      if (forged) for (let i = 0; i < 6; i++) turned(iron, on(f, hinge + dir * long * (0.07 + i * 0.172), v, -deep + 0.052), [[0.025, 0], [0.023, 0.009], [0.014, 0.018], [0.001, 0.023]], grey(3.2), { sides: 9, axis: f.out })
+      else if (fine === 2) for (const t of [0.1, 0.35, 0.6, 0.85]) turned(iron, on(f, hinge + dir * long * t, v, -deep + 0.054), [[0.022, 0], [0.016, 0.012], [0.001, 0.016]], grey(1.4), { sides: 6, axis: f.out })
     }
     const hand = on(f, hinge + dir * (a.w / leaves - 0.16), a.foot + 1.05, -deep + 0.06)
-    if (fine < 3) tube(iron, Array.from({ length: 13 }, (_, i): P3 => add(add(hand, f.right, Math.sin((i / 12) * TAU) * 0.075), UP, Math.cos((i / 12) * TAU) * 0.075 - 0.07)), 0.011, grey(1.6), { sides: 5, caps: false })
+    if (forged) {
+      const boss = on(f, hinge + dir * (a.w / leaves - 0.2), a.foot + 1.05, -deep + 0.036)
+      turned(iron, boss, [[0.066, 0], [0.064, 0.007], [0.048, 0.011], [0.026, 0.014], [0.022, 0.03], [0.001, 0.038]], mul(RUST, 1.1), { sides: 16, axis: f.out })
+      tube(iron, Array.from({ length: 27 }, (_, i): P3 => { const q = (i / 26) * TAU; return add(add(add(boss, f.right, Math.sin(q) * 0.082), UP, Math.cos(q) * 0.088 - 0.085), f.out, 0.028 + 0.012 * (1 - Math.cos(q))) }), 0.0118, mul(RUST, 1.5), { sides: 8, caps: false })
+    } else if (fine < 3) tube(iron, Array.from({ length: 13 }, (_, i): P3 => add(add(hand, f.right, Math.sin((i / 12) * TAU) * 0.075), UP, Math.cos((i / 12) * TAU) * 0.075 - 0.07)), 0.011, grey(1.6), { sides: 5, caps: false })
   }
   if (fine > 2) {
     // Dark behind the seams, so no light stands in them.
@@ -432,6 +437,8 @@ export const laneHouse = defineBuilder(
       soft: z.boolean().default(false),
       // Never nearer than across a square: plainer leaves in its boxes and bigger tiles on its roof.
       thin: z.boolean().default(false),
+      // Its gate or door is hung on rusted, nailed straps.
+      forged: z.boolean().default(false),
     })
     .strict(),
   (ctx, p) => {
@@ -521,7 +528,7 @@ export const laneHouse = defineBuilder(
       for (const q of holes) {
         if (q.arch) {
           if (fine) archway(s, front, q.arch, r, { deep: 0.34, ring: q.w > 1.5 ? 0.34 : 0.26, stones: q.w > 1.5 ? 13 : 9, proud: 0.06, tone: tone * 1.1 })
-          doorAt(y, front, q.arch, r, fine, hue, q.w > 1.5 ? 2 : 1)
+          doorAt(y, front, q.arch, r, fine, p.forged ? dye("#6b523a", 0.68) : hue, q.w > 1.5 ? 2 : 1, 0.3, p.forged && fine > 1)
           block(s, front, q.u - q.w / 2 - 0.2, -0.05, q.u + q.w / 2 + 0.2, 0.1, 0.34, grey(tone * 1.05), r, 0.03)
           s.quad(on(front, q.u - q.w / 2 - 0.2, 0.1, 0.32), on(front, q.u + q.w / 2 + 0.2, 0.1, 0.32), on(front, q.u + q.w / 2 + 0.2, 0.1, -0.35), on(front, q.u - q.w / 2 - 0.2, 0.1, -0.35), [0, 0], [q.w, 0], [q.w, 0.7], [0, 0.7], grey(tone * 1.2))
         } else if (p.front === "shop") shopfront(y, web, front, q, r, fine, p.lit > 0, hue, p.wares === "night" ? new Yard(ctx) : undefined)
@@ -800,11 +807,11 @@ function gallery(y: Yard, web: Yard, f: Face, v: number, wide: number, r: Rand, 
 // ── What hangs over the street ───────────────────────────────────────────────
 let card: BufferGeometry | null = null
 // A lamp on a scrolled iron arm, a candle alight behind horn, and the light it hangs in wet air.
-export const laneLantern = defineBuilder(z.object({ as: held, reach: size(2).default(0.5), k: num(0.4, 2).default(1), lit: z.boolean().default(true), halo: num(0, 8).default(0), clear: z.boolean().default(false) }).strict(), (ctx, p) => {
+export const laneLantern = defineBuilder(z.object({ as: held, reach: size(2).default(0.5), k: num(0.4, 2).default(1), lit: z.boolean().default(true), halo: num(0, 8).default(0), clear: z.boolean().default(false), wrought: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const r = ctx.rand
-  const iron = y.of("quayIron")
+  const iron = y.of(p.wrought ? "laneWrought" : "quayIron")
   const { reach: L, k } = p
   timber(iron, [0, -0.26 * k, 0.012], [0, 0.2 * k, 0.012], 0.07, 0.024, Z, grey(1), r)
   for (const v of [-0.2, 0.14]) turned(iron, [0, v * k, 0.024], [[0.02, 0], [0.014, 0.014], [0.001, 0.018]], grey(1.4), { sides: 6, axis: Z })
@@ -825,6 +832,25 @@ export const laneLantern = defineBuilder(z.object({ as: held, reach: size(2).def
     for (let i = 0; i < 3; i++) ctx.b.add(card, ctx.mat("laneHalo"), M4(o[0], o[1] + 0.12 * k, o[2], (i * Math.PI) / 3, p.halo, p.halo * 0.8, 1), { uv: "keep", skipSight: true })
   }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; timber(iron, add(o, [Math.cos(a) * 0.08 * k, -0.01, Math.sin(a) * 0.08 * k]), add(o, [Math.cos(a) * 0.12 * k, 0.27 * k, Math.sin(a) * 0.12 * k]), 0.014, 0.014, [Math.cos(a), 0, Math.sin(a)], WHITE, r, { back: true }) }
+  if (p.wrought) {
+    // A smith's lamp: pierced bands of scrollwork over and under the glass, drops at the eaves, and a finial at each end.
+    const rim = (t: number) => lerp(0.082, 0.121, t) * k
+    const wall = (i: number, u: number, t: number): P3 => { const [a, b] = [(i / 6) * TAU, ((i + 1) / 6) * TAU]; const q = rim(t); return add(o, [lerp(Math.cos(a), Math.cos(b), u) * q, lerp(-0.005, 0.27, t) * k, lerp(Math.sin(a), Math.sin(b), u) * q]) }
+    const bent = (i: number, f: (t: number) => P2, n = 9) => tube(iron, Array.from({ length: n }, (_, j) => wall(i, ...f(j / (n - 1)))), 0.0042 * k, WHITE, { sides: 4, caps: false })
+    for (let i = 0; i < 6; i++) {
+      for (const e of [0, 1]) bent(i, (t) => [e * 0.5 + 0.25 - 0.25 * Math.cos(t * Math.PI), 0.98 - 0.23 * Math.sin(t * Math.PI)])
+      bent(i, (t) => [0.25 + 0.25 - 0.25 * Math.cos(t * Math.PI), 0.98 - 0.15 * Math.sin(t * Math.PI)])
+      for (const e of [0, 1]) bent(i, (t) => [e * 0.5 + 0.25 - 0.25 * Math.cos(t * Math.PI), 0.03 + 0.2 * Math.sin(t * Math.PI)])
+      bent(i, (t) => [0.5 - 0.5 * Math.cos(t * TAU) * 0.2, 0.2 + 0.055 * Math.sin(t * TAU)], 10)
+      timber(iron, wall(i, 0, 0.73), wall(i, 1, 0.73), 0.008 * k, 0.008 * k, Z, WHITE, r, { ends: false })
+      timber(iron, wall(i, 0, 0.27), wall(i, 1, 0.27), 0.008 * k, 0.008 * k, Z, WHITE, r, { ends: false })
+      const a = (i / 6) * TAU
+      turned(iron, add(o, [Math.cos(a) * 0.155 * k, 0.235 * k, Math.sin(a) * 0.155 * k]), [[0.001, 0], [0.011 * k, 0.012 * k], [0.006 * k, 0.026 * k], [0.004 * k, 0.03 * k]], grey(1.3), { sides: 6 })
+      tube(iron, curve([add(o, [Math.cos(a) * 0.16 * k, 0.262 * k, Math.sin(a) * 0.16 * k]), add(o, [Math.cos(a) * 0.12 * k, 0.315 * k, Math.sin(a) * 0.12 * k]), add(o, [Math.cos(a) * 0.05 * k, 0.385 * k, Math.sin(a) * 0.05 * k])], 6), 0.007 * k, grey(1.5), { sides: 4 })
+    }
+    turned(iron, add(o, UP, -0.14 * k), [[0.001, 0], [0.012 * k, 0.01 * k], [0.016 * k, 0.024 * k], [0.008 * k, 0.038 * k], [0.028 * k, 0.055 * k], [0.05 * k, 0.07 * k], [0.094 * k, 0.085 * k], [0.1 * k, 0.1 * k], [0.092 * k, 0.135 * k]], grey(1.2), { sides: 12 })
+    turned(iron, add(o, UP, 0.4 * k), [[0.034 * k, 0], [0.018 * k, 0.012 * k], [0.026 * k, 0.026 * k], [0.022 * k, 0.04 * k], [0.008 * k, 0.05 * k], [0.001, 0.056 * k]], grey(1.3), { sides: 10 })
+  }
   turned(iron, add(o, UP, 0.26 * k), [[0.155 * k, 0], [0.13 * k, 0.045 * k], [0.05 * k, 0.12 * k], [0.03 * k, 0.15 * k], [0.02 * k, 0.17 * k]], WHITE, { sides: 6 })
   turned(iron, add(o, UP, -0.07 * k), [[0.001, 0], [0.03 * k, 0.02 * k], [0.09 * k, 0.04 * k], [0.092 * k, 0.075 * k]], WHITE, { sides: 6 })
   y.pour()
@@ -839,7 +865,7 @@ const EMBLEMS: Record<string, P2[]> = {
   scissors: [[-0.4, 0.02], [0.02, 0.02], [0.14, 0.14], [0.32, 0.18], [0.36, 0.06], [0.16, 0], [0.36, -0.06], [0.32, -0.18], [0.14, -0.14], [0.02, -0.02], [-0.4, -0.06]],
   moon: [[0.12, 0.36], [-0.14, 0.3], [-0.31, 0.1], [-0.31, -0.12], [-0.14, -0.31], [0.12, -0.36], [-0.03, -0.2], [-0.08, 0], [-0.03, 0.2]],
 }
-export const laneSign = defineBuilder(z.object({ as: held, reach: size(3).default(1.1), width: size(2).default(0.8), height: size(2).default(0.55), emblem: z.enum(["boot", "mug", "key", "fish", "scissors", "moon", "none"]).default("none"), colour: hexed.default("#3a4a52") }).strict(), (ctx, p) => {
+export const laneSign = defineBuilder(z.object({ as: held, reach: size(3).default(1.1), width: size(2).default(0.8), height: size(2).default(0.55), emblem: z.enum(["boot", "mug", "key", "fish", "scissors", "moon", "none"]).default("none"), colour: hexed.default("#3a4a52"), carved: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const r = ctx.rand
@@ -865,6 +891,18 @@ export const laneSign = defineBuilder(z.object({ as: held, reach: size(3).defaul
     const fan = (s: Soup, pts: P2[], q: number, tone: (u: P2) => P3) => { for (let i = 0; i < pts.length; i++) { const [a, b] = [pts[i], pts[(i + 1) % pts.length]]; s.tri(add(c, e > 0 ? X : [-1, 0, 0], q), on(f, a[0], a[1], q), on(f, b[0], b[1], q), [0.4, 0.4], [a[0] + 0.4, a[1] + 0.4], [b[0] + 0.4, b[1] + 0.4], tone([0, 0]), tone(a), tone(b)) } }
     fan(board, edge, 0, (u) => mul(hue, 0.7 + 0.5 * lumps(u[0] * 5 + W, u[1] * 5)))
     for (let i = 0; i < edge.length; i++) { const [a, b] = [edge[i], edge[(i + 1) % edge.length]]; timber(y.of("fairTimber"), on(f, a[0], a[1], 0.004), on(f, b[0], b[1], 0.004), 0.045, 0.03, f.out, grey(1.3), r, { ends: false }) }
+    if (p.carved) {
+      // Cut in the oak and never gilded again: a bead round the edge, a scroll in each corner.
+      const relief = (pts: P2[], q: number, tone: number) => tube(y.of("fairTimber"), pts.map(([u, v]) => on(f, u, v, 0.006)), q, grey(tone), { sides: 5, caps: false })
+      const [a, b] = [W * 0.84, H * 0.76]
+      relief([[-a, -b], [a, -b], [a, b * 0.86], [a * 0.5, b], [-a * 0.5, b], [-a, b * 0.86], [-a, -b]], 0.011, 1.6)
+      for (const g of [-1, 1]) for (const h of [-1, 1]) {
+        const spiral = (cu: number, cv: number, size: number, turn: number) => relief(Array.from({ length: 17 }, (_, i): P2 => { const t = i / 16; const q = size * (1 - t * 0.8); const w = turn + t * 8.4; return [g * (cu + Math.cos(w) * q), h * (cv + Math.sin(w) * q) - (h > 0 ? H * 0.05 : 0)] }), 0.0075, 1.5)
+        spiral(a - 0.075, b - 0.07, 0.05, 0.4)
+        spiral(a - 0.165, b - 0.055, 0.032, 2)
+        spiral(a - 0.06, b - 0.155, 0.03, 3.4)
+      }
+    }
     if (p.emblem === "mug") {
       // The near one is read across the street, so it is a tankard in bent rod: staves, hoops, a handle and the head on it.
       const k = Math.min(p.width, p.height * 1.4) * 0.86
@@ -882,7 +920,7 @@ export const laneSign = defineBuilder(z.object({ as: held, reach: size(3).defaul
       const gilt = y.of("fairGold")
       // Cut by its own middle, which every one of these shapes can be seen from but the moon and the key.
       const mean: P2 = p.emblem === "moon" ? [-0.18 * k, 0] : [0, 0]
-      for (let i = 0; i < pts.length; i++) { const [a, b] = [pts[i], pts[(i + 1) % pts.length]]; gilt.tri(on(f, mean[0], mean[1], 0.016), on(f, a[0], a[1], 0.012), on(f, b[0], b[1], 0.012), [0, 0], [0.1, 0], [0, 0.1], dye("#c9a24a", 0.95)); gilt.quad(on(f, b[0], b[1], 0), on(f, a[0], a[1], 0), on(f, a[0], a[1], 0.012), on(f, b[0], b[1], 0.012), [0, 0], [0.1, 0], [0.1, 0.01], [0, 0.01], dye("#8a6a2c")) }
+      for (let i = 0; i < pts.length; i++) { const [a, b] = [pts[i], pts[(i + 1) % pts.length]]; gilt.tri(on(f, mean[0], mean[1], 0.016), on(f, a[0], a[1], 0.012), on(f, b[0], b[1], 0.012), [0, 0], [0.1, 0], [0, 0.1], dye(p.carved ? "#786440" : "#c9a24a", p.carved ? 0.55 : 0.95)); gilt.quad(on(f, b[0], b[1], 0), on(f, a[0], a[1], 0), on(f, a[0], a[1], 0.012), on(f, b[0], b[1], 0.012), [0, 0], [0.1, 0], [0.1, 0.01], [0, 0.01], dye("#8a6a2c")) }
     }
   }
   y.pour()
@@ -925,7 +963,7 @@ export const laneLine = defineBuilder(z.object({ from: vec3, to: vec3, sag: num(
 
 // ── Underfoot ────────────────────────────────────────────────────────────────
 // The runnel down the middle of the way: long stones either side of a wet channel. `from` and `to` are its two ends.
-export const laneRunnel = defineBuilder(z.object({ from: vec2, to: vec2, wide: num(0.1, 1).default(0.34), full: z.boolean().default(false) }).strict(), (ctx, p) => {
+export const laneRunnel = defineBuilder(z.object({ from: vec2, to: vec2, wide: num(0.1, 1).default(0.34), full: z.boolean().default(false), running: z.boolean().default(false) }).strict(), (ctx, p) => {
   const y = new Yard(ctx)
   const r = ctx.rand
   const [a, b]: P3[] = [[p.from[0], 0, p.from[1]], [p.to[0], 0, p.to[1]]]
@@ -949,8 +987,15 @@ export const laneRunnel = defineBuilder(z.object({ from: vec2, to: vec2, wide: n
   for (let t = 0; t < L - 0.05; ) {
     const long = Math.min(bed(0.13, 0.27), L - t)
     const split = bed(-0.05, 0.05)
-    for (const [q0, q1] of bed() < 0.2 ? [[-p.wide / 2, p.wide / 2]] : [[-p.wide / 2, split], [split, p.wide / 2]]) softStone(s, (u, v, h) => at(u, v, h + 0.006), t, q0, t + long, q1, bed(-0.004, 0.004), grey(bed(0.2, 0.42)), bed, 0.3)
+    for (const [q0, q1] of bed() < 0.2 ? [[-p.wide / 2, p.wide / 2]] : [[-p.wide / 2, split], [split, p.wide / 2]]) softStone(s, (u, v, h) => at(u, v, h + 0.006), t, q0, t + long, q1, bed(-0.004, 0.004), grey(bed(0.2, 0.42) * (p.running ? 1.5 : 1)), bed, 0.3)
     t += long
+  }
+  // `running` keeps a thread of water down it, broken by the setts, so each lamp lies along it in pieces.
+  if (p.running) {
+    const mid = (t: number) => p.wide * 0.16 * Math.sin(t * 0.8) + p.wide * 0.07 * Math.sin(t * 2.3 + 1)
+    const reach = (t: number) => p.wide * (0.07 + 0.14 * lumps(t * 1.1, 5) + 0.09 * lumps(t * 6, 9))
+    y.of("laneRill").sheet(Math.round(L / 0.05), 5, (u, v) => at(u * L, mid(u * L) + (v - 0.5) * 2 * reach(u * L), 0.012 + 0.009 * lumps(u * L * 7, v * 2.6 + 3) + 0.004 * lumps(u * L * 19, v * 5)), (u, v) => [u * L, v * p.wide * 0.6], (u, v) => grey(0.4 + 0.5 * lumps(u * L * 5, v * 3 + 7)))
+    return y.pour()
   }
   // After rain it runs `full`, out over its stones in places, and shows light and dark along its length.
   const thin = (t: number) => p.wide * (p.full ? 0.1 + 0.42 * lumps(t * 0.8, 5) ** 2 + 0.16 * (lumps(t * 4, 9) - 0.3) : 0.05 + 0.2 * lumps(t * 0.8, 5) + 0.08 * lumps(t * 4, 9))
@@ -1555,9 +1600,37 @@ export const laneBier = defineBuilder(z.object({ as: held, tone: num(0.2, 2).def
 })
 
 // ── Farther off, and on the walls ────────────────────────────────────────────
+// A church window by night: small leaded panes of many colours with a few candles behind them, two lights and a roundel cut in
+// stone, and a deep splayed surround with a hood over it.
+function stained(y: Yard, s: Soup, f: Face, e: Arch, tone: number, r: Rand, lit: boolean) {
+  const half = (v: number) => (v <= e.spring ? e.w / 2 : Math.max(0, Math.sqrt(Math.max(0, e.w * e.w - (v - e.spring) ** 2)) - e.w / 2))
+  const top = e.spring + e.w * 0.866
+  const edge = (q: number, more = 0): P2 => { const a = q * (Math.PI / 3); return [e.w / 2 - (e.w + more) * (1 - Math.cos(a)) + more, (e.w + more) * Math.sin(a)] }
+  const [across, up] = [16, Math.round((top - e.foot) / (e.w / 16) / 1.5)]
+  const pool = lit ? ["laneGlassGold", "laneGlassPale", "laneGlassRose", "laneGlassBlue", "laneGlassAmber", "laneGlassGold", "laneGlassPale", "laneGlassRose", "laneGlassBlue", "laneGlassDark"] : ["laneGlassBlue", "laneGlassDark", "laneGlassDark"]
+  for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
+    const [v0, v1] = [lerp(e.foot, top, j / up), lerp(e.foot, top, (j + 1) / up)]
+    const at = (q: number, v: number): P3 => on(f, e.u + (q * 2 - 1) * half(v), v, 0.035)
+    if (half(v0) < 0.05) continue
+    y.of(r.pick(pool)).quad(at(i / across, v0), at((i + 1) / across, v0), at((i + 1) / across, v1), at(i / across, v1), [0, 0], [1, 0], [1, 1], [0, 1], WHITE)
+  }
+  const bar = grey(tone * 2)
+  const line = (pts: P2[], q: number, out = 0, k = 1) => tube(s, pts.map(([a, b]) => on(f, e.u + a, b, out)), q, mul(bar, k), { sides: 5, caps: false })
+  // Lead between the panes, then the stone that holds them.
+  for (let j = 6; j < up; j += 6) { const v = lerp(e.foot, top, j / up); line([[-half(v), v], [half(v), v]], 0.045, 0.05, 0.9) }
+  for (const g of [-0.375, -0.25, -0.125, 0.125, 0.25, 0.375]) line(Array.from({ length: 9 }, (_, i): P2 => { const v = lerp(e.foot, top - e.w * 0.12, i / 8); return [g * 2 * half(v), v] }), 0.016, 0.05, 0.3)
+  line([[0, e.foot], [0, e.spring + e.w * 0.12]], 0.13, 0.09, 1.2)
+  for (const g of [-1, 1]) line(Array.from({ length: 13 }, (_, i): P2 => { const a = (i / 12) * Math.PI; return [g * e.w * 0.25 - Math.cos(a) * e.w * 0.25, e.spring - e.w * 0.06 + Math.sin(a) * e.w * 0.36] }), 0.07, 0.09)
+  line(Array.from({ length: 17 }, (_, i): P2 => { const a = (i / 16) * TAU; return [Math.cos(a) * e.w * 0.17, e.spring + e.w * 0.46 + Math.sin(a) * e.w * 0.17] }), 0.06, 0.09)
+  for (const [more, out, q, k] of [[0.04, 0.12, 0.1, 1.1], [0.26, 0.24, 0.15, 1.7]] as const) {
+    for (const g of [-1, 1]) { line([[g * (e.w / 2 + more), e.foot - 0.1], [g * (e.w / 2 + more), e.spring]], q, out, k); line(Array.from({ length: 10 }, (_, i): P2 => { const [a, b] = edge(i / 9, more); return [g * a, e.spring + b] }), q, out, k) }
+  }
+  block(s, f, e.u - e.w / 2 - 0.4, e.foot - 0.4, e.u + e.w / 2 + 0.4, e.foot - 0.05, 0.42, grey(tone * 1.7), r)
+}
+
 // The old cathedral over the roofs: a square tower with stepped buttresses, long paired lancets and an open gallery, and two
 // needle spires side by side between their pinnacles. `lit` leaves a lamp burning high up. Its front is toward +z.
-export const laneSpires = defineBuilder(z.object({ as: held, w: size(40).default(13), h: size(80).default(40), spire: size(60).default(26), twin: z.boolean().default(true), lit: z.boolean().default(true), tone: num(0.1, 2).default(1) }).strict(), (ctx, p) => {
+export const laneSpires = defineBuilder(z.object({ as: held, w: size(40).default(13), h: size(80).default(40), spire: size(60).default(26), twin: z.boolean().default(true), lit: z.boolean().default(true), tone: num(0.1, 2).default(1), glazed: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const r = ctx.rand
@@ -1569,7 +1642,8 @@ export const laneSpires = defineBuilder(z.object({ as: held, w: size(40).default
   const tiers: P2[] = [[0, H * 0.36], [H * 0.36, H * 0.68], [H * 0.68, H]]
   for (const f of faces) {
     for (const [v0, v1] of tiers) {
-      const k = tone * (0.72 + 0.3 * (v0 / H))
+      const k = tone * (p.glazed ? 0.62 : 0.72 + 0.3 * (v0 / H))
+      if (p.glazed) for (const g of [-1, 1]) { timber(s, on(f, g * w * 0.31, v0, 0.12), on(f, g * w * 0.31, v1 - 0.6, 0.12), 0.42, 0.5, f.out, grey(tone * 1.7), r, { back: true }); timber(s, on(f, g * w * 0.4, v0 + 1, 0.05), on(f, g * w * 0.4, v1 - 1.6, 0.05), 0.2, 0.3, f.out, grey(tone * 1.35), r, { back: true }) }
       flat.quad(on(f, -half, v0), on(f, half, v0), on(f, half, v1), on(f, -half, v1), [0, v0], [w, v0], [w, v1], [0, v1], grey(k * 0.85), grey(k * 0.85), grey(k * 1.1), grey(k * 1.1))
       moulding(s, f, -half - 0.3, half + 0.3, v1 - 0.5, 0.7, 0.55, grey(tone * 1.25))
       // Two tall lancets under one arch, a slender shaft between them.
@@ -1577,6 +1651,7 @@ export const laneSpires = defineBuilder(z.object({ as: held, w: size(40).default
       const spring = v0 + (v1 - v0) * 0.66
       for (const e of [-1, 1]) {
         const u = e * w * 0.13
+        if (p.glazed && f === faces[0]) { stained(y, s, f, { u, w: wide * 1.12, foot, spring: spring - wide * 0.25 }, tone, r.fork(`glass-${v0}-${e}`), v0 > H * 0.6); continue }
         const pane = p.lit && f === faces[0] && v0 > H * 0.6 ? y.of("laneBelfry") : y.of("fairVoid")
         const top = Array.from({ length: 9 }, (_, i): P2 => { const a = (i / 8) * Math.PI; return [u - Math.cos(a) * (wide / 2), spring + Math.sin(a) * wide * 0.95] })
         pane.quad(on(f, u - wide / 2, foot, 0.04), on(f, u + wide / 2, foot, 0.04), on(f, u + wide / 2, spring, 0.04), on(f, u - wide / 2, spring, 0.04), [0, 0], [wide, 0], [wide, spring - foot], [0, spring - foot], WHITE)

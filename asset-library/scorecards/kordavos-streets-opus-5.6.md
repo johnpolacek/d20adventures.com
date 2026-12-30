@@ -44,7 +44,7 @@ The final judge's worst flaw here was that large areas fall into near-black murk
 
 ## Scored again, 29 December 2026
 
-Three of the streets as they play now, after the lighting changes of 26 December. Fresh judges, blind to the round, against a painting of each camera. Then two of them went back through the loop. The bar is 8.
+Three of the streets as they play now, after the lighting changes of 26 December. Fresh judges, blind to the round, against a painting of each camera. Then all three went back through the loop. The bar is 8.
 
 | View | As it played | Now |
 |---|---|---|
@@ -53,11 +53,11 @@ Three of the streets as they play now, after the lighting changes of 26 December
 | The ambush, party | 7.3 | 7.5 |
 | The waterfront | 6.2 | 7.9 |
 | The waterfront, hideout door | 6.8 | 8.0 |
-| Night lanes | 7.2 | Not yet looped |
-| Night crossing | 6.3 | Not yet looped |
+| Night lanes | 7.2 | 8.2 |
+| Night crossing | 6.3 | 7.7 |
 
-- The ambush took five rounds, the most a loop allows, and stopped short of the bar. The waterfront took four.
-- Each kept round beat the one before it side by side on every view, and lost nothing that should have stayed.
+- The ambush took five rounds, the most a loop allows, and stopped short of the bar. The waterfront took four. The night lanes took six, the last to mend a gutter that round 5 made worse.
+- Each kept round beat the one before it side by side on every view, and lost nothing that should have stayed. Night’s rounds 4 and 5 did not, so round 6 was set against round 4.
 - The looks before this are kept as 28 December in the Asset Library.
 - The wet setts now carry a long streak from every warm lamp: `laneLampSetts` and `laneShoreSetts` in `asset-library/alternatives/harvest-fair-surfaces.ts`.
 
@@ -65,7 +65,7 @@ Still short, worst first:
 
 - The ambush: the arrow’s vanes and nock, the underside of the arch, a pale right roof, and slates that shine like foil.
 - The waterfront: square arches and large blocks in the harbour wall, dark upper fronts on the left, puddles bluer than the painting, and near black crates by the door.
-- Night: a flat sky with no moonlit cloud, a cathedral like a cutout with blank windows, no amber on the setts, smooth grey patches over the joints, a flat yellow broom sign, and lamps with opaque panes.
+- Night: the gutter is a dark ribbon that wants wet stones and glints, amber lies in flat patches on the right of the road, the far lamp washes the left house orange, the far roofs are one flat teal, and the broom sign is crude.
 
 ## Cost
 
@@ -73,8 +73,8 @@ Still short, worst first:
 
 | Encounter | Tier | Slowest | Most calls | Most triangles | Lowest light |
 | --- | --- | --- | --- | --- | --- |
-| Shadowing Silverhand | Balanced | 20.9 fps | 136 | 1.36M | 84 |
-| Shadowing Silverhand | High | 23.6 fps | 141 | 1.46M | 92 |
+| Shadowing Silverhand | Balanced | 45.2 fps | 133 | 1.60M | 69 |
+| Shadowing Silverhand | High | 25.9 fps | 138 | 1.70M | 81 |
 | Welcome to the Lower Districts | Balanced | 39.9 fps | 190 | 1.96M | 85 |
 | Welcome to the Lower Districts | High | 21.7 fps | 196 | 1.97M | 94 |
 | Beset by Street Urchins | Balanced | 39.0 fps | 192 | 1.99M | 78 |

@@ -9,7 +9,7 @@ import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_BEFORE } from "./alternatives/willow-berth"
 import { HIDEOUT_OF_DEC_28 } from "./alternatives/hideout"
-import { AMBUSH_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
+import { AMBUSH_DEC_28, NIGHT_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
 import { harvestSquare } from "./alternatives/harvest-square"
 import { DRAGONBONE_ROOM, GATE_AND_SQUARE, KORDAVOS_EARLIER, LOOKS, NIGHT_PARTY, NIGHT_STREET, PIERS, ORIGINAL_SQUARE_DRESS, TEMPLES, type Look } from "./looks"
 
@@ -1093,11 +1093,13 @@ const NOTES_DEC_28: Record<string, string> = {
 // The first of Kordavos's dark places to be scored again as they play, before each went another few rounds at its target.
 const BEFORE_DEC_29: Record<string, Look> = {
   "realm-of-myr/kordavos-ambush-lanes": AMBUSH_DEC_28,
+  "realm-of-myr/kordavos-night-lanes": NIGHT_DEC_28,
   "realm-of-myr/kordavos-waterfront": SHORE_DEC_28,
   "realm-of-myr/silverhand-hideout": HIDEOUT_OF_DEC_28,
 }
 const NOTES_DEC_29: Record<string, string> = {
   "realm-of-myr/kordavos-ambush-lanes": "A plain dark arrow made whole, moonlit slates, courses in the keep, and lamps lying in wet setts",
+  "realm-of-myr/kordavos-night-lanes": "Moonlit cloud, stained glass in the cathedral, wrought lamps, and amber lying in the wet setts",
   "realm-of-myr/kordavos-waterfront": "Less mist, cut stone in the tower and the harbour wall, dark wet setts, and a red lamp with clear glass",
   "realm-of-myr/silverhand-hideout": "Soft shafts of moonlight, a warmer candle over an inked chart, and a worn, iron strapped table",
 }

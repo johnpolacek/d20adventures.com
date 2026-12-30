@@ -889,6 +889,12 @@ reflectedLight.directSpecular = min(reflectedLight.directSpecular * 1.8, vec3(1.
 #ifdef USE_FOG
 { float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); reflectedLight.indirectSpecular += fogColor * graze * .55; }
 #endif`]]
+// Water a finger deep running down a gutter by night: black, but for the lamps it carries.
+const stream: Edit[] = [...weathered(true), [AFTER, /* glsl */ `#include <aomap_fragment>
+{ vec3 shone = reflectedLight.directSpecular; reflectedLight.directDiffuse *= vec3(.60, .56, .50); reflectedLight.directSpecular = min(shone, vec3(.45)) * .55 + min(vec3(1.0, .56, .22) * max(shone.r - shone.b, 0.0) * 26.0, vec3(1.0, .56, .22)); }
+#ifdef USE_FOG
+{ float graze = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * .3 + fogColor * graze * .13; }
+#endif`]]
 const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }> = {
   quayWater: { edits: [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], river("-.40, -.92")] },
   quayLeaf: { edits: leaf("-.80, .38, .28") },
@@ -926,6 +932,7 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   laneShoreWall: { edits: shoreWall },
   laneFlags: { edits: weathered(true) },
   laneWetFlags: { edits: wetFlags },
+  laneStream: { edits: stream },
   ground: { edits: setts, tone: 1.12 },
   stone: { edits: castle("vec3(.400, .316, .222)", 1.02, 0.12) },
   dark: { edits: castle("vec3(.235, .186, .138)", 1.2, 0.1) },
@@ -937,6 +944,8 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   field: { edits: field },
   smoothField: { edits: smoothField },
   fairPlaster: { edits: plaster, tone: 1 },
+  // The same wall under a century of smoke.
+  laneSootPlaster: { edits: plaster, tone: 0.6 },
   fairTimber: { edits: wood([1.9, 0.75], 1.75, 0.5), tone: 1 },
   door: { edits: wood([0.5, 0.36], 1.25, 0.25, GATE_BOARD), tone: 1 },
   timber: { edits: wood([1, 1], 1.2, 0.3, "vec3 dye = vec3(1.0);"), tone: 1 },

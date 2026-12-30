@@ -15,7 +15,7 @@ export interface SkyColors {
 export function skyMaterial(
   shared: SharedUniforms,
   colors: SkyColors,
-  { gain = 1, clouds = 1, stars = 0, moon = 0, glow = new THREE.Color(1, 0.78, 0.5), fogColor, fogDensity = 0 }: { gain?: number; clouds?: number; stars?: number; moon?: number; glow?: THREE.Color; fogColor?: THREE.Color; fogDensity?: number } = {}
+  { gain = 1, clouds = 1, stars = 0, moon = 0, night = 0, glow = new THREE.Color(1, 0.78, 0.5), fogColor, fogDensity = 0 }: { gain?: number; clouds?: number; stars?: number; moon?: number; night?: number; glow?: THREE.Color; fogColor?: THREE.Color; fogDensity?: number } = {}
 ) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -38,9 +38,10 @@ export function skyMaterial(
       uStars: { value: stars },
       uMoon: { value: (moon * Math.PI) / 180 },
       uGlow: { value: glow },
+      uNight: { value: night },
     },
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }",
-    fragmentShader: `varying vec3 vDir; uniform float uTime, uGain, uClouds, uStars, uMoon, uFogDensity; uniform vec3 uHorizon, uZenith, uMid, uSun, uSunTint, uGlow, uFogColor, uGroundMistColor; uniform vec4 uGroundMist;
+    fragmentShader: `varying vec3 vDir; uniform float uTime, uGain, uClouds, uStars, uMoon, uNight, uFogDensity; uniform vec3 uHorizon, uZenith, uMid, uSun, uSunTint, uGlow, uFogColor, uGroundMistColor; uniform vec4 uGroundMist;
 ${NOISE}
 float cfbm(vec2 p){ float s = 0.0, a = .5; const mat2 rot = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 6; i++){ s += a * mnoise(p); p = rot * p + vec2(4.1, 1.3); a *= .5; } return s; }
 // Heaped cumulus: broad low-frequency masses with billowed, eroded edges.
@@ -59,6 +60,7 @@ void main(){
  c = mix(c, uZenith, smoothstep(.22, .95, y));
  float s = max(dot(d, sun), 0.0);
  c += uGlow * pow(s, 7.0) * .32;
+ float clear = 0.0;
  if (uMoon > 0.0){
   // A full moon: a crisp disc with darker seas, limb-darkened, in a tight halo.
   vec3 ta = normalize(cross(sun, vec3(0.0, 1.0, 0.0))), tb = cross(ta, sun);
@@ -66,8 +68,11 @@ void main(){
   float r = dot(d, sun) > 0.0 ? length(md) : 9.0;
   float seas = smoothstep(.48, .66, mfbm(md * 1.8 + 4.0));
   vec3 face = vec3(.8, .9, 1.0) * (1.0 - seas * .3) * (1.0 - .22 * r * r) * 1.7;
-  c += uGlow * (pow(s, 90.0) * .9 + pow(s, 900.0) * .6);
+  c += uGlow * (pow(s, 90.0) * .9 + pow(s, 900.0) * .6) * (1.0 - uNight) + uGlow * pow(s, 420.0) * .22 * uNight;
+  // By night its seas stand out dark, with paler rays and pits between them.
+  if (uNight > 0.0) face = mix(face, vec3(.80, .97, 1.0) * (2.12 - 1.35 * smoothstep(.44, .60, mfbm(md * 1.35 + 4.0)) - .42 * smoothstep(.42, .66, mfbm(md * 4.2 + 9.0))) * (1.0 - .16 * r * r), uNight);
   c = mix(c, face / max(uGain, .05), 1.0 - smoothstep(.92, 1.0, r));
+  clear = 1.0 - smoothstep(1.0, 1.5, r);
  } else c += uGlow * pow(s, 400.0) * 6.0;
  if (d.y > -.02){
   vec2 uv = d.xz / (d.y + .16) * 1.25 + uTime * ${CLOUD_DRIFT};
@@ -78,6 +83,15 @@ void main(){
   vec3 shade = mix(vec3(.5, .56, .66), vec3(.76, .77, .8), body) * mix(.85, 1.0, smoothstep(.02, .3, y));
   vec3 cc = mix(shade, vec3(1.12, 1.05, .95), lit);
   cc = mix(cc, uHorizon * 1.05, smoothstep(.2, .0, y) * .7);
+  if (uNight > 0.0) {
+   // Broken cloud by moonlight: slate where it is thick, silver along its thin edges, and brightest close about the moon.
+   // It banks up under the moon and tears into rags over it.
+   vec2 nv = uv * 2.1 + vec2(1.7, .4);
+   float thick = cfbm(nv + vec2(cfbm(nv * .7), cfbm(nv * .7 + 5.2)) * .7) + .20 * smoothstep(.60, .36, y) - .09, veil = smoothstep(.43, .70, thick), near = pow(s, 12.0);
+   vec3 dark = mix(uZenith, uMid, .5), silver = mix(uMid * 1.35, uGlow * vec3(1.12, 1.36, 1.44), max(.06 + .84 * near, .55 * smoothstep(.42, .2, y)));
+   vec3 nc = mix(silver, dark, smoothstep(.25, 1.0, veil) * mix(.95, .72, near)) * (.58 + .82 * cfbm(nv * 2.2 + 3.0));
+   cc = mix(cc, nc, uNight); cov = mix(cov, smoothstep(.0, .55, veil) * (1.0 - .90 * clear), uNight);
+  }
   c = mix(c, cc, cov * smoothstep(.0, .12, y) * .96 * uClouds);
  }
  if (uStars > 0.0 && d.y > 0.0){

@@ -219,7 +219,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 23. Shadowing Silverhand
 
-- [x] Played look for `kordavos-night-lanes`, Opus 5.6. Scored 6.8 of 10, and next in line for the loop ([review](../asset-library/scorecards/kordavos-streets-opus-5.6.md#scored-again-29-december-2026))
+- [x] Played look for `kordavos-night-lanes`, Opus 5.6. Looped 29 December, 6.8 to 8.0 ([review](../asset-library/scorecards/kordavos-streets-opus-5.6.md#scored-again-29-december-2026))
 - [x] Figure: Varchk `aldith` ([made for nothing](../asset-library/characters/aldith/build/README.md))
 - [x] Figure: Kaeleth `kaelen` ([made for nothing](../asset-library/characters/kaelen/build/README.md))
 - Figures from earlier: Silverhand, Silverhand's representative
