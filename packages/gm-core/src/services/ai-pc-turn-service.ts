@@ -4,7 +4,7 @@ import { itemWords } from "../sheet/items"
 import { noOneToWorkOnNote } from "../sheet/creature-gated-spells"
 import { enterCombat, hadCombatBeat, harmedOther, inCombat } from "../sheet/encounter-mode"
 import { isHidden } from "../sheet/conditions"
-import { type DifficultyMode, resolveDeathRules } from "../sheet/difficulty"
+import { type DifficultyMode, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { type Drift, floorOf } from "../sheet/drift"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
@@ -472,6 +472,8 @@ export function createAiPcTurnService(ports: GmPorts) {
     let currentHazards = liveAdv?.hazards ?? adventure.hazards
     let currentCrime = liveAdv?.crime ?? adventure.crime
     let currentWorldState = liveAdv?.worldState ?? adventure.worldState
+    let currentWorldObjects = liveAdv?.worldObjects
+    let nowSeconds = liveAdv?.clock?.seconds
     const currentDifficulty = liveAdv?.difficulty ?? adventure.difficulty
 
     // A dying companion's turn is its Death Saving Throw, asked for as the round began: the engine rolls it below.
@@ -533,28 +535,34 @@ export function createAiPcTurnService(ports: GmPorts) {
       const rollRequirement =
         primary.kind === "roll" ? primary.roll : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : null
 
-      await ports.store.submitReply({
-        turnId,
-        characterId,
-        story: visibleBeats,
-        rollRequirement: rollRequirement ?? undefined,
-      })
-      // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
-      // A strike or a spell at someone starts the fight, before the roll is thrown.
-      if (!inCombat(turn) && readingStartsCombat(reading)) await startCombat(turnId, characterId)
-      const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, currentDifficulty), lighting })
-      // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
-      // So is it for one a blow dropped as they moved: what they meant to roll is lost.
-      if (!rollRequirement || fell) {
+      // In one step, as a player's reply is, so no beat taken beside it lands between the companion's words and what they did.
+      const over = await commit(turnId, async () => {
+        await ports.store.submitReply({
+          turnId,
+          characterId,
+          story: visibleBeats,
+          rollRequirement: rollRequirement ?? undefined,
+        })
+        // A Bonus Action, and an action with no roll, leave their mark now. With no roll, submitReply marked the character complete.
+        // A strike or a spell at someone starts the fight, before the roll is thrown.
+        if (readingStartsCombat(reading)) await startCombat(turnId, characterId)
+        const { fell } = await applyReading({ turnId, characterId, reading, rules: resolveDeathRules(plan?.playerDeath, currentDifficulty), lighting })
+        // With no roll the companion's turn is over, and a Legendary creature may act on it (../sheet/legendary-actions).
+        // So is it for one a blow dropped as they moved: what they meant to roll is lost.
+        if (rollRequirement && !fell) return false
         await afterHeroTurn(turnId, characterId)
-        return commit(turnId, () => noticeStrangers(turnId))
-      }
+        await noticeStrangers(turnId)
+        return true
+      })
+      if (over) return
 
       const refreshedAdv = await ports.store.getAdventure({ adventureId: turn.adventureId })
       if (refreshedAdv) {
         currentHazards = refreshedAdv.hazards ?? currentHazards
         currentCrime = refreshedAdv.crime ?? currentCrime
         currentWorldState = refreshedAdv.worldState ?? currentWorldState
+        currentWorldObjects = refreshedAdv.worldObjects ?? currentWorldObjects
+        nowSeconds = refreshedAdv.clock?.seconds ?? nowSeconds
       }
 
       turn = await ports.store.getTurn({ turnId })
@@ -584,8 +592,10 @@ export function createAiPcTurnService(ports: GmPorts) {
           characters: turn.characters as TurnCharacter[],
           adventureId: turn.adventureId,
           order: turn.order,
+          mode: turn.mode,
           isFinalEncounter: turn.isFinalEncounter,
           sceneFacts: turn.sceneFacts,
+          drift: turn.drift,
         },
         sceneTurns: sceneTurnsOf(allTurns, turn),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
@@ -600,6 +610,8 @@ export function createAiPcTurnService(ports: GmPorts) {
         hazards: currentHazards,
         crime: currentCrime,
         worldState: currentWorldState,
+        worldObjects: currentWorldObjects,
+        nowSeconds,
       })
 
       // The roll's beats and the characters it changed are merged, never written whole, so a beat another hero commits
@@ -608,19 +620,27 @@ export function createAiPcTurnService(ports: GmPorts) {
       const newBeats = rollResolution.story.slice(before.story.length)
       await commit(turnId, async () => {
         await ports.store.mergeTurn({ turnId, appendStory: newBeats, patchCharacters: diffCharacters(before.characters as TurnCharacter[], rollResolution.characters), updatedAt: Date.now() })
-        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState) {
+        // The last hero standing may fall on a companion's own roll, such as a Death Saving Throw.
+        const honourWipe =
+          currentDifficulty === "honour" && !liveAdv?.honour?.failed && isPartyWiped(rollResolution.characters)
+            ? recordHonourWipe(currentDifficulty, liveAdv?.honour, { encounterId: before.encounterId, turnOrder: before.order })
+            : undefined
+        if (rollResolution.hazards || rollResolution.crime || rollResolution.worldState || rollResolution.worldObjects || honourWipe) {
           await ports.store.patchAdventure({
             adventureId: before.adventureId,
             patch: {
               ...(rollResolution.hazards ? { hazards: rollResolution.hazards } : {}),
               ...(rollResolution.crime ? { crime: rollResolution.crime } : {}),
               ...(rollResolution.worldState ? { worldState: rollResolution.worldState } : {}),
+              ...(rollResolution.worldObjects ? { worldObjects: rollResolution.worldObjects } : {}),
+              ...(honourWipe ? { honour: honourWipe } : {}),
               updatedAt: Date.now(),
             },
           })
           if (rollResolution.hazards) currentHazards = rollResolution.hazards
           if (rollResolution.crime) currentCrime = rollResolution.crime
           if (rollResolution.worldState) currentWorldState = rollResolution.worldState
+          if (rollResolution.worldObjects) currentWorldObjects = rollResolution.worldObjects
         }
         if (!inCombat(before) && (hadCombatBeat(newBeats) || harmedOther(before.characters as TurnCharacter[], rollResolution.characters, characterId))) await startCombat(turnId, characterId)
       })

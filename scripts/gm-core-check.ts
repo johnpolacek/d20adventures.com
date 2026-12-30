@@ -1083,6 +1083,35 @@ async function companionTurn() {
   const strike = setup({ check: "attack", weapon: "warhammer", target: "bandit" })
   await createGmCore(strike.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: strike.game.records.get("fixture-adventure") })
   assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")
+
+  // A companion's spell leaves its mark on the place as a player's does: the light they lit still burns after their turn.
+  const caster = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/milos-radan.json", "utf8")).sheet
+  const kept = (game: ReturnType<typeof memoryGame>) => {
+    game.ports.store.patchAdventure = async ({ adventureId, patch }) => void Object.assign(game.records.get(adventureId), clone(patch))
+    return game.records.get("fixture-adventure")
+  }
+  const lights = setup({ check: "cast", spell: "light" })
+  const lit = kept(lights.game)
+  Object.assign(lights.game.records.get("turn-1").characters.find((c: { id: string }) => c.id === "branka"), { sheet: caster })
+  await createGmCore(lights.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: clone(lit) })
+  assert.equal(lit.worldObjects?.objects.length, 1, "a companion's light is kept")
+
+  // In Honour Mode the party's end counts though a companion's own Death Saving Throw brings it.
+  const last = setup({ check: "none" })
+  const honour = kept(last.game)
+  honour.difficulty = "honour"
+  const fallen = last.game.records.get("turn-1")
+  fallen.mode = "combat"
+  for (const c of fallen.characters) {
+    if (c.type === "pc") Object.assign(c, { hitPoints: 0, deathSaves: { successes: 0, failures: 2 } })
+    if (c.id === "branka") Object.assign(c, { hasReplied: true, rollRequired: { rollType: "Death Saving Throw", difficulty: 10, deathSave: true } })
+  }
+  last.game.ports.llm.generateText = async () => ({ text: "Branka is still." })
+  const dice = Math.random
+  Math.random = () => 0.2
+  await createGmCore(last.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: clone(honour) })
+  Math.random = dice
+  assert.equal(honour.honour?.failed, true, "a party wiped on a companion's roll ends the Honour run")
 }
 
 // A reaction answered from two tabs, or as the round plays past it: the first answer stands, and a late one is refused.
