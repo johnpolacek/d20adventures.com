@@ -371,10 +371,12 @@ async function main() {
     delays: number[] = []
   let chargeResult: any = { success: true }
   let responses: any[] = []
+  let funded = true
   const billing = load(
     "lib/gm-server/billing.ts",
     {
       "@/app/_actions/tokens": {
+        userHasTokens: async () => funded,
         decrementUserTokensAction: async (args: unknown) => {
           charges.push(args)
           return chargeResult
@@ -459,7 +461,9 @@ async function main() {
     Object.assign(new Error("JSON parsing failed"), { text: '```json\n{"text":123}\n```', usage: { totalTokens: 2 } }),
     Object.assign(new Error("JSON parsing failed"), { text: '```json\n{"text":456}\n```', usage: { totalTokens: 2 } }),
   ]
+  const spendsBeforeUnread = spends.length
   await assert.rejects(adapter.generateObject(args))
+  assert.equal(spends.length, spendsBeforeUnread + 2, "an answer that could not be read still counts toward the day")
 
   for (const code of ["INSUFFICIENT_TOKENS", "CHARGE_FAILED"]) {
     chargeResult = { success: false, errorCode: code }
@@ -470,6 +474,14 @@ async function main() {
       assert.equal(requests.length, count + 1, "billing failure must not trigger another model call")
     }
   }
+  // A player with nothing left is refused before the site pays for an answer it would have to throw away.
+  funded = false
+  for (const method of ["generateText", "generateObject"]) {
+    const asked = requests.length
+    await assert.rejects(adapter[method](args), (error: any) => error.code === "INSUFFICIENT_TOKENS")
+    assert.equal(requests.length, asked, "no model is asked")
+  }
+  funded = true
   const count = charges.length
   await billing.serverBilling.chargeUsage(0, "usage_generate_text", "empty")
   assert.equal(charges.length, count)
@@ -538,6 +550,12 @@ async function main() {
   responses = [new Error("private provider diagnostic")]
   await assert.rejects(ask(), { message: "The GM couldn’t answer this question." })
   assert.equal(requests.length, requestCount + 2)
+  // The day's limit is told as itself, so the page can say the demo is full. Nothing of the question is in it.
+  const day = { ...ledger }
+  Object.assign(ledger, { usd: ledger.limit, sponsorRemainingUsd: 0 })
+  await assert.rejects(ask(), (error: any) => error.name === "BudgetError")
+  assert.equal(requests.length, requestCount + 2, "and no model is asked")
+  Object.assign(ledger, day)
   assert.deepEqual(turn, beforeAsk)
 
   // DeepSeek V4.1 Flash pricing: uncached input + cached input + output.

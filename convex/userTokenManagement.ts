@@ -131,9 +131,12 @@ export const incrementTokens = mutation({
 
     const now = Date.now()
     const newTokensRemaining = userLedger.tokensRemaining + args.tokensToCredit
+    // What was bought or granted is new to the player. A refund only gives back what they had.
+    const alltimeTokens = (userLedger.alltimeTokens ?? 0) + (args.transactionType === "adjustment_refund" ? 0 : args.tokensToCredit)
 
     await ctx.db.patch(userLedger._id, {
       tokensRemaining: newTokensRemaining,
+      alltimeTokens,
       lastTokenUpdate: now,
     })
 
@@ -148,7 +151,7 @@ export const incrementTokens = mutation({
     return {
       success: true,
       tokensRemaining: newTokensRemaining,
-      alltimeTokens: userLedger.alltimeTokens ?? 0,
+      alltimeTokens,
     }
   },
 })

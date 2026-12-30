@@ -71,6 +71,7 @@ export function createServerLlm(billing: Billing = serverBilling, options?: { pr
         throw new Error("User not authenticated")
       }
 
+      await billing.assertFunds?.()
       const raw = await paid(MODEL, () =>
         baseGenerateText({
           prompt,
@@ -87,13 +88,11 @@ export function createServerLlm(billing: Billing = serverBilling, options?: { pr
       result.object = sanitizeGeneratedStrings(result.object)
       return result
     } catch (error) {
+      // A day's budget or a player's tokens spent say so themselves, and hold nothing of the conversation.
+      if (isTokenChargeError(error) || isBudgetError(error)) throw error
       // Provider errors and retry diagnostics can include the entire conversation.
       if (options?.privateRequest) throw new Error("The GM couldn’t answer this question.")
       console.warn("generateObject failed. Error details:", error)
-
-      if (isTokenChargeError(error) || isBudgetError(error)) {
-        throw error
-      }
 
       // Check if it's a JSON parsing error with markdown-wrapped content
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -119,8 +118,7 @@ export function createServerLlm(billing: Billing = serverBilling, options?: { pr
 
           console.log("Successfully parsed cleaned JSON response")
 
-          // Record daily budget spend (paid() threw before recording) and token decrementation
-          await recordSpend(costOf(MODEL, result.usage))
+          // paid() has counted its cost already.
           const totalTokens = result.usage?.totalTokens ?? 0
           await chargeForUsageOrThrow(totalTokens, "usage_generate_object", "generateObject operation (cleaned parse)")
 
@@ -196,8 +194,7 @@ export function createServerLlm(billing: Billing = serverBilling, options?: { pr
 
             console.log("Successfully parsed cleaned JSON response on retry")
 
-            // Record daily budget spend (paid() threw before recording) and token decrementation
-            await recordSpend(costOf(MODEL, result.usage))
+            // paid() has counted its cost already.
             const totalTokens = result.usage?.totalTokens ?? 0
             await chargeForUsageOrThrow(totalTokens, "usage_generate_object", "generateObject operation (retry cleaned parse)")
 
@@ -245,6 +242,7 @@ export function createServerLlm(billing: Billing = serverBilling, options?: { pr
         throw new Error("User not authenticated")
       }
 
+      await billing.assertFunds?.()
       result = await paid(MODEL, () =>
         baseGenerateText({
           prompt,

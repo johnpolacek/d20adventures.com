@@ -92,10 +92,21 @@ export async function recordSpend(usd: number) {
   }
 }
 
-/** Runs a paid model call inside the budget: refused when the day is spent, and costed when it returns. */
+/**
+ * Runs a paid model call inside the budget: refused when the day is spent, and costed when it returns. An answer that
+ * could not be read was paid for all the same, and its error carries what it used.
+ */
 export async function paid<T extends { usage?: Usage }>(model: string, call: () => PromiseLike<T>): Promise<T> {
   await assertBudget()
-  const result = await call()
-  await recordSpend(costOf(model, result.usage))
-  return result
+  let used: Usage | undefined
+  try {
+    const result = await call()
+    used = result.usage
+    return result
+  } catch (error) {
+    used = (error as { usage?: Usage } | null | undefined)?.usage
+    throw error
+  } finally {
+    await recordSpend(costOf(model, used))
+  }
 }

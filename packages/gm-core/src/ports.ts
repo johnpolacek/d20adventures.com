@@ -58,6 +58,8 @@ export interface Decider {
 }
 
 export interface Billing {
+  // Throws when the player has nothing left to pay with, so no model is asked for an answer they could not be given.
+  assertFunds?(): Promise<void>
   chargeUsage(totalTokens: number, transactionType: "usage_generate_object" | "usage_generate_text", context: string): Promise<void>
 }
 

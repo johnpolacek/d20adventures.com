@@ -157,7 +157,13 @@ export function SitePlay({
           : (turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))
       }
       onSkip={readOnly ? undefined : (turnId, characterId) => act(() => skipTurn({ turnId: turn(turnId), characterId }))}
-      onAsk={readOnly ? undefined : (turnId, characterId, request) => askSiteGM(turn(turnId), characterId, request)}
+      onAsk={readOnly ? undefined : (turnId, characterId, request) =>
+        askSiteGM(turn(turnId), characterId, request).catch(async (e) => {
+          // The dock says only that the question failed, so a spent day is told on the page.
+          if (await demoLimitReached()) setError(DEMO_LIMIT_MESSAGE)
+          throw e
+        })
+      }
       onSuggest={
         readOnly
           ? undefined

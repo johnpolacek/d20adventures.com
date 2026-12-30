@@ -1,5 +1,5 @@
 import type { Billing } from "@d20/gm-core"
-import { decrementUserTokensAction } from "@/app/_actions/tokens"
+import { decrementUserTokensAction, userHasTokens } from "@/app/_actions/tokens"
 
 export class TokenChargeError extends Error {
   constructor(
@@ -34,7 +34,12 @@ export async function chargeForUsageOrThrow(totalTokens: number, transactionType
   throw new TokenChargeError(`Failed to update token balance after ${context}.`, "CHARGE_FAILED")
 }
 
-export const serverBilling: Billing = { chargeUsage: chargeForUsageOrThrow }
+export const serverBilling: Billing = {
+  assertFunds: async () => {
+    if (!(await userHasTokens())) throw new TokenChargeError("No tokens left.", "INSUFFICIENT_TOKENS")
+  },
+  chargeUsage: chargeForUsageOrThrow,
+}
 
 // Playing the demo takes nothing from a player's tokens. They were granted once and never refilled, so a player ran out
 // partway and every action after was thrown away. The site's daily budget (budget.ts) is what limits play.

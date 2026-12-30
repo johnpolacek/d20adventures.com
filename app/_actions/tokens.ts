@@ -47,6 +47,14 @@ function getErrorMessage(error: unknown): string {
   return String(error)
 }
 
+/** Whether the signed-in player has any tokens left. Their first ones are granted here if they have none yet. */
+export async function userHasTokens(): Promise<boolean> {
+  const { userId } = await auth()
+  if (!userId) return false
+  const ledger = await convex.mutation(api.userTokenManagement.ensureUserTokenRecord, { secret: serverSecret(), userId })
+  return ledger.tokensRemaining > 0
+}
+
 export async function decrementUserTokensAction(args: DecrementTokensArgs): Promise<DecrementTokensResult> {
   const { userId } = await auth()
 
