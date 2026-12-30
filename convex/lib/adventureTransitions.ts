@@ -191,16 +191,24 @@ export async function insertTurn(
   return turnId
 }
 
+// What still changes once an adventure has ended: the voices its last pages are read in.
+const AFTER_THE_END = new Set(["voiceAssignments", "updatedAt"])
+
+/**
+ * Patches an adventure while it is on. Once it has ended its record is closed, so a beat that lands late never moves its
+ * turn, its pack or its world. A patch that ends it sets both `status` and `endedAt`, whichever it was given.
+ */
 export async function applyAdventurePatch(
   ctx: MutationCtx,
   adventureId: Id<"adventures">,
   patch: Partial<Doc<"adventures">>
 ): Promise<true> {
-  if (patch.status !== undefined) {
-    const adventure = await ctx.db.get(adventureId)
-    if (!adventure) throw new Error("Adventure not found")
-    assertAdventureTransition(adventure.status, patch.status)
-  }
-  await ctx.db.patch(adventureId, patch)
+  const adventure = await ctx.db.get(adventureId)
+  if (!adventure) throw new Error("Adventure not found")
+  if (patch.status !== undefined) assertAdventureTransition(adventure.status, patch.status)
+  if (Object.entries(patch).some(([key, value]) => value !== undefined && !AFTER_THE_END.has(key))) assertAdventureActiveForAdvance(adventure)
+  const ends = patch.status === "completed" || patch.endedAt !== undefined
+  if (ends) assertAdventureTransition(adventure.status, "completed")
+  await ctx.db.patch(adventureId, ends ? { ...patch, status: "completed", endedAt: patch.endedAt ?? Date.now() } : patch)
   return true
 }

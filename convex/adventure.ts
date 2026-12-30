@@ -433,22 +433,6 @@ export const getTurnsByAdventure = serverQuery({
   },
 })
 
-// Internal mutation: Patch a turn by ID
-export const patchTurn = serverMutation({
-  args: {
-    turnId: v.id("turns"),
-    patch: v.object({
-      story: v.optional(storyValidator),
-      characters: v.optional(v.array(v.any())),
-      updatedAt: v.optional(v.number()),
-    }),
-  },
-  handler: async (ctx, args) => {
-    await ctx.db.patch(args.turnId, args.patch)
-    return true
-  },
-})
-
 // Action: Get encounter context (intro/instructions)
 export const getEncounterContext = serverAction({
   args: { encounterId: v.string() },

@@ -1477,6 +1477,22 @@ async function phase0Guards() {
     () => call(createTurnMinimal, { db: lifecycleDb }, { adventureId: "done", encounterId: "e2", title: "Next", story: [], characters: [], order: 2 }),
     /already ended/
   )
+  // A finished game's record is closed: a beat that lands late changes nothing. Only its narrators' voices still do.
+  const done = clone(lifecycleAdvs.get("done"))
+  for (const patch of [{ currentTurnId: "t9" }, { partyPack: { copper: 5, gear: [], items: [] } }, { worldState: { flags: {} } }, { endedAt: 5000 }]) {
+    await assert.rejects(() => call(patchAdventure, { db: lifecycleDb }, { adventureId: "done", patch: { ...patch, updatedAt: 3000 } }), /already ended/)
+  }
+  assert.deepEqual(lifecycleAdvs.get("done"), done)
+  await call(patchAdventure, { db: lifecycleDb }, { adventureId: "done", patch: { voiceAssignments: [{ characterId: "vesk", voice: "Kore" }], updatedAt: 3000 } })
+  assert.equal(lifecycleAdvs.get("done").voiceAssignments.length, 1)
+  // A game that ends says so both ways, whichever way it was told.
+  for (const [id, patch] of Object.entries({ byStatus: { status: "completed" }, byTime: { endedAt: 4000 } })) {
+    lifecycleAdvs.set(id, { _id: id, status: "active" })
+    await call(patchAdventure, { db: lifecycleDb }, { adventureId: id, patch })
+    assert.equal(lifecycleAdvs.get(id).status, "completed", id)
+    assert.equal(typeof lifecycleAdvs.get(id).endedAt, "number", id)
+  }
+  assert.equal(lifecycleAdvs.get("byTime").endedAt, 4000)
   await call(patchAdventure, { db: lifecycleDb }, { adventureId: "lobby", patch: { status: "active" } })
   assert.equal(lifecycleAdvs.get("lobby").status, "active")
   await call(patchAdventureMinimal, { db: lifecycleDb }, { adventureId: "lobby", patch: { status: "completed", endedAt: 2000 } })
