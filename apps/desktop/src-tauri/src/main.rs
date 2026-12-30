@@ -10,6 +10,8 @@ use tokio::{
     sync::Mutex,
 };
 struct GameLock(Mutex<()>);
+// Playtesting commands run in turn. Each reads the waiting events, sends them and writes back what is left.
+struct PlaytestingLock(Mutex<()>);
 // The host worker while this app hosts a website game: the adventure, its process, and its latest event.
 struct HostWorker(Mutex<Option<(String, Child)>>, Arc<std::sync::Mutex<Value>>);
 // A runtime script kept running while the app is open: its process, its input, and its answers in turn.
@@ -279,11 +281,9 @@ fn write_secret_file(path: PathBuf, secret: &str) -> Result<(), String> {
 fn read_token(app: &tauri::AppHandle) -> Option<String> {
     read_secret_file(token_path(app).ok()?)
 }
-fn write_token(app: &tauri::AppHandle, token: &str) -> Result<(), String> {
-    write_secret_file(token_path(app)?, token)
-}
-fn clear_token(app: &tauri::AppHandle) {
-    if let Ok(path) = token_path(app) {
+// Forgets the token a refused or unlinked request was sent with, and leaves one stored since, such as by a new link.
+fn clear_token(path: PathBuf, sent: Option<&str>) {
+    if read_secret_file(path.clone()).as_deref() == sent {
         let _ = std::fs::remove_file(path);
     }
 }
@@ -509,7 +509,11 @@ async fn check_update(app: tauri::AppHandle) -> Result<Value, String> {
 // Opt-in playtesting & diagnostics command. Runs outside the game lock so telemetry never blocks play,
 // and keeps network requests inside Node while preserving the strict webview CSP.
 #[tauri::command]
-async fn playtesting_command(app: tauri::AppHandle, mut command: Value) -> Result<Value, String> {
+async fn playtesting_command(
+    app: tauri::AppHandle,
+    lock: tauri::State<'_, PlaytestingLock>,
+    mut command: Value,
+) -> Result<Value, String> {
     let kind = command
         .get("kind")
         .and_then(Value::as_str)
@@ -521,6 +525,7 @@ async fn playtesting_command(app: tauri::AppHandle, mut command: Value) -> Resul
     if let Some(fields) = command.as_object_mut() {
         fields.insert("currentVersion".into(), Value::String(version));
     }
+    let _turn = lock.0.lock().await;
     run_runtime(&app, &command).await
 }
 // Account actions only reach the website, so they skip the game lock. The stored token travels from Rust
@@ -534,20 +539,23 @@ async fn account_command(app: tauri::AppHandle, mut command: Value) -> Result<Va
     if !kind.starts_with("account") {
         return Err("Unknown account action.".into());
     }
+    // The site may be switched before the answer comes, so its token file is settled now.
+    let path = token_path(&app)?;
+    let sent = read_secret_file(path.clone());
     if let Some(fields) = command.as_object_mut() {
         fields.remove("token");
-        if let Some(token) = read_token(&app) {
-            fields.insert("token".into(), Value::String(token));
+        if let Some(token) = &sent {
+            fields.insert("token".into(), Value::String(token.clone()));
         }
     }
     let mut response = run_runtime(&app, &command).await?;
     if let Some(fields) = response.as_object_mut() {
         if let Some(Value::String(token)) = fields.remove("storeToken") {
-            write_token(&app, &token)
+            write_secret_file(path.clone(), &token)
                 .map_err(|e| format!("Could not save the account link: {e}"))?;
         }
         if fields.remove("clearToken") == Some(Value::Bool(true)) {
-            clear_token(&app);
+            clear_token(path, sent.as_deref());
         }
     }
     Ok(response)
@@ -1086,6 +1094,7 @@ fn main() {
             Ok(())
         })
         .manage(GameLock(Mutex::new(())))
+        .manage(PlaytestingLock(Mutex::new(())))
         .manage(Narrator(Mutex::new(None)))
         .manage(HostLink(Mutex::new(None)))
         .manage(HostWorker(
@@ -1131,8 +1140,9 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_crash_log, format_runtime_exit_error, is_local_site, parse_node_major,
-        parse_site_url, resolve_open_site_url, site_slug, token_file_name, CRASH_LOG_MAX_BYTES,
+        append_crash_log, clear_token, format_runtime_exit_error, is_local_site, parse_node_major,
+        parse_site_url, read_secret_file, resolve_open_site_url, site_slug, token_file_name,
+        write_secret_file, CRASH_LOG_MAX_BYTES,
     };
 
     #[test]
@@ -1200,6 +1210,17 @@ mod tests {
             token_file_name(true, "http://127.0.0.1:3058"),
             "device-token.dev.localhost"
         );
+    }
+
+    #[test]
+    fn clearing_a_token_leaves_one_stored_since() {
+        let path = std::env::temp_dir().join(format!("d20-token-test-{}", std::process::id()));
+        write_secret_file(path.clone(), "new").unwrap();
+        clear_token(path.clone(), Some("old"));
+        clear_token(path.clone(), None);
+        assert_eq!(read_secret_file(path.clone()).as_deref(), Some("new"));
+        clear_token(path.clone(), Some("new"));
+        assert!(!path.exists());
     }
 
     #[test]
