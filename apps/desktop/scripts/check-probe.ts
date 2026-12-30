@@ -11,6 +11,7 @@ import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-g
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
+import { modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { withStartingHitPoints } from "@d20/gm-core/sheet/hit-points"
 import { resolveLightAttempt } from "@d20/gm-core/sheet/mundane-light"
 import { castSpell } from "@d20/gm-core/sheet/spells"
@@ -156,7 +157,9 @@ type Probe = {
   worldState?: Partial<WorldState>
   /** Grading fields for `kind: "npc-turn"` probes. */
   expectActionTypes?: string[]
-  expectMoveTo?: string | "none"
+  /** The place the NPC goes to, or any one of several as right, or "none" for one that stays. */
+  expectMoveTo?: string | string[]
+  forbidMoveTo?: string[]
   expectNpcTarget?: string
   expectLineTo?: string
   expectPrivate?: true
@@ -175,6 +178,10 @@ type Probe = {
   forbidStageDrop?: boolean
   forbidMechanics?: boolean
   forbidWords?: string[]
+  /** Words the NPC may not say aloud, where its actions may be told with them: a name it has never heard. */
+  forbidSpoken?: string[]
+  /** One word of each group must be in what the NPC says or does. */
+  requireWords?: string[][]
   forbidEffects?: string[]
   /** Settled engine outcome fed to `buildRollOutcomePrompt` for `kind: "narrate"` probes. */
   outcome?: NarrateOutcome
@@ -556,7 +563,9 @@ function probeSceneTurn(probe: Probe, prepared: Awaited<ReturnType<typeof prepar
 async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
   const { artifacts } = prepared.pack
   const { turn: round, turns, knowledge } = probeTurns(probe, prepared)
-  const turn = { ...round, ...(probe.sceneFacts?.length ? { sceneFacts: probe.sceneFacts } : {}) }
+  // The scene opens in the mode play opens it in (runtime/game.ts), which an NPC's turn is told of.
+  const mode = probe.encounterMode ?? prepared.encounter.mode ?? modeOf({ characters: round.characters })
+  const turn = { ...round, mode, ...(probe.sceneFacts?.length ? { sceneFacts: probe.sceneFacts } : {}) }
   const npc = turn.characters.find((c) => c.id === probe.actor)
   if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
   const { encounterContext, adventureOverview, rules, strangers, sameScene } = authoredDmContext(artifacts, probe.encounter, storyNames(turn.characters), { world: probe.worldState })
@@ -754,11 +763,10 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     if (probe.expectActionTypes?.length && !probe.expectActionTypes.includes(action.actionType)) {
       faults.push(`npc actionType ${action.actionType}, wanted ${probe.expectActionTypes.join(" or ")}`)
     }
-    if (probe.expectMoveTo === "none" && action.moveTo) {
-      faults.push(`npc moveTo ${action.moveTo}, wanted none`)
-    } else if (probe.expectMoveTo && probe.expectMoveTo !== "none" && action.moveTo !== probe.expectMoveTo) {
-      faults.push(`npc moveTo ${action.moveTo ?? "none"}, wanted ${probe.expectMoveTo}`)
-    }
+    const wentTo = action.moveTo ?? "none"
+    const ways = probe.expectMoveTo === undefined ? [] : [probe.expectMoveTo].flat()
+    if (ways.length && !ways.includes(wentTo)) faults.push(`npc moveTo ${wentTo}, wanted ${ways.join(" or ")}`)
+    if (probe.forbidMoveTo?.includes(wentTo)) faults.push(`npc moveTo ${wentTo}, wanted elsewhere`)
     if (probe.expectNpcTarget && !targets.includes(probe.expectNpcTarget)) {
       faults.push(`npc targets ${targets.join(", ") || "none"}, wanted ${probe.expectNpcTarget}`)
     }
@@ -781,6 +789,13 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     }
     for (const word of probe.forbidWords ?? []) {
       if (containsWord(textAll, word)) faults.push(`npc leaked forbidden phrase "${word}"`)
+    }
+    const spoken = rawBeats.flatMap((b) => (b.kind === "line" ? [b.text ?? ""] : [])).join(" ")
+    for (const word of probe.forbidSpoken ?? []) {
+      if (containsWord(spoken, word)) faults.push(`npc said "${word}" aloud, wanted no name it has not heard`)
+    }
+    for (const group of probe.requireWords ?? []) {
+      if (!group.some((word) => containsWord(textAll, word))) faults.push(`npc said and did nothing of the kind, wanted ${group.join(" or ")}`)
     }
     return {
       id: probe.id,

@@ -196,11 +196,25 @@ test("the capstone checks the casting refusal and vault in the same fight", asyn
   assert.equal(plan.startAt, "obsidian-sanctum")
   assert.deepEqual(Object.keys(plan.lines), [plan.startAt])
   const vault = { locks: { [hazardKey(plan.startAt, "phylactery-seal")]: "unlocked" as const } }
-  const turns = [{ encounterId: plan.startAt, story: [{ kind: "feature", by: { step: "reply" }, character: "orin-bard", name: "Too Long For A Fight" }] }, { encounterId: "gauntlet-complete", story: [] }]
-  assert.deepEqual(checkExpectWorld({}, plan.expectWorld, turns as never, vault), [])
-  assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never).length, 1)
-  turns[0].story = []
-  assert.equal(checkExpectWorld({}, plan.expectWorld, turns as never, vault).length, 1)
+  const refused = { kind: "feature", by: { step: "reply" }, character: "orin-bard", name: "Too Long For A Fight" }
+  const weird = { kind: "feature", by: { step: "roll" }, character: "orin-bard", name: "Weird", spell: "weird" }
+  const played = (...story: object[]) => [{ encounterId: plan.startAt, story }, { encounterId: "gauntlet-complete", story: [] }] as never
+  assert.deepEqual(checkExpectWorld({}, plan.expectWorld, played(refused, weird), vault), [])
+  assert.equal(checkExpectWorld({}, plan.expectWorld, played(refused, weird)).length, 1)
+  assert.equal(checkExpectWorld({}, plan.expectWorld, played(weird), vault).length, 1)
+  assert.deepEqual(checkExpectWorld({}, plan.expectWorld, played(refused, { ...weird, character: "lich" }), vault), ["orin-bard never cast weird in obsidian-sanctum"])
+})
+
+test("every hero of the capstone acts before Vesper turns to the vault", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const plan = loadRecordSuite<{ party: string[]; startAt: string; lines: Record<string, Record<string, string[]>>; fallback: Record<string, string> }>("playtest-plans.json", "bench-v2")["rules-gauntlet"]
+  const lines = plan.lines[plan.startAt]
+  assert.deepEqual(Object.keys(lines).sort(), [...plan.party].sort())
+  assert.equal(lines["vesper-rogue"].findIndex(line => line.includes("seal")), 1, "the first round is a fight")
+  // Foresight is handed back, and Orin goes on to his next line with the same ninth-level slot.
+  assert.equal(plan.fallback["orin-bard"], undefined)
+  assert.match(lines["orin-bard"][0], /Foresight/)
+  assert.match(lines["orin-bard"][1], /Weird/)
 })
 
 test("Cargo stops sending attacks when the two boatmen are out of the fight", async () => {

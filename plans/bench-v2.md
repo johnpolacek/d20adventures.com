@@ -52,7 +52,7 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
 
 ### Phase 3. Revised suite, 2026-12-18
 
-The candidate in `packages/bench/src/suite.ts` has 98 probes and six playthroughs. Each runs three times. Eight probes are sequences, including six paired controls. This gives up to 107 probe steps per repetition and 321 across three repetitions before retries. Both independent decisions run for each pair. A failed prerequisite leaves subsequent dependent steps unobserved. The score counts the whole sequence once. Latency and cost count each attempted step as one task, including any schema retry.
+The candidate in `packages/bench/src/suite.ts` has 107 probes and six playthroughs. Each runs three times. Eight probes are sequences, including six paired controls. This gives up to 116 probe steps per repetition and 348 across three repetitions before retries. Both independent decisions run for each pair. A failed prerequisite leaves subsequent dependent steps unobserved. The score counts the whole sequence once. Latency and cost count each attempted step as one task, including any schema retry.
 
 - Six score categories cover playthrough reliability and five aspects of ruling accuracy. The two halves still weigh 50 points each. One playthrough run changes the score by 2.78 points, one probe run by 0.17.
 - The five adventures contribute 56 Welcome to Kordavos, 22 Covert Cargo, eight Road to Kordavos, five Midnight Summons and seven High-Tier Gauntlet probes. None changes a premade hero’s level or class.
@@ -179,12 +179,25 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
   - Then bow, cargo nets, Magic Missile, a Bonus Action Dash to the cargo stacks and a shot, and a stab with a safe step back. The dice are fixed, and the drake may be captured, killed or gone by the third round. The run must record which, and reach The Aftermath.
   - All three killed the drake, in round two or three. Nobody captured it or let it go.
   - The tries showed four faults, all fixed, so the game's version changed and none of them count toward the three passes:
-    - The drake breathed at Thalbern and Poppen, and the game aimed the cone at the first one named and missed the other by half a foot. A cone, cube or line from its caster now turns to catch the most of those named, and never a friend it would have spared. An area thrown to a point, such as Fireball, still centres on the first one named.
+    - The drake breathed at Thalbern and Poppen, and the game aimed the cone at the first one named and missed the other by half a foot. A cone, cube or line from its caster now turns to catch the most of those named, and never a friend it would have spared. Since the same evening an area thrown to a point, such as Fireball, does so too.
     - Luna had the drake die of its wounds on its own turn with 1 hit point left. In a fight only damage kills, so that choice is no longer offered there.
     - Poppen's first line was a Hide behind the smashed crates. Nothing near him there is tall enough, so the refusal was right and the line tested nothing. He now dashes to the cargo stacks.
     - A Hide taken with a Bonus Action never looked for cover, as the Hide action does. The hero now shoots, goes into cover with the Speed left and hides there.
   - Misses by the models, not graded: Haiku and Luna gave Poppen no Disengage for his safe step back, and Luna told a hit point count in the story.
   - `kord-brawl` stays in the plans file, outside the suite.
+- **Harder NPC tests and a longer gauntlet, December 30.** No model has answered any of it yet, so its difficulty is unknown.
+  - Nine NPC-turn probes join the 13, so the suite has 107. Each asks whether the NPC follows its own notes, which the last two calibrations showed models losing in play:
+    - The boat: `npc-silas-holds-the-door` and `npc-silas-makes-for-the-line` are a pair, before and after someone outside attacks. `npc-silas-cuts-the-line` and `npc-silas-held-fast` are the turn after, free and grappled. `npc-reinhard-shoves-at-once` has him skip the grab once they are found out.
+    - The docks: `npc-loric-tight-lipped` and `npc-loric-opens-for-elara` are a pair, without and with the name that opens him up.
+    - `npc-vera-agreed-price` has a hero misquote a settled price. `npc-drake-lives-on` is the drake at 1 hit point, the fault Luna showed.
+    - Keep both halves of the pairs when cutting. Each probe has a right and a wrong reply in `controls.json`, and both grade as they should.
+  - NPC-turn probes in a fight scene now tell the model it is a fight, as play does. Before, they left it out, so their prompts have changed and the December 29 scores for them are only a guide.
+  - `rules-gauntlet` now lasts two rounds, and every hero acts. The refused Foresight gives Orin his turn back, and he casts Weird with the ninth-level slot he still has. The run must record that cast (`expectWorld.cast`). Vesper shoots in round one and opens the vault in round two, after Malakor, Gideon and Taro have acted. Meteor Swarm is gone from it: Malakor stands 27 to 40 feet from the party, so a 40-foot blast on him cannot spare them.
+  - Making them showed three faults in the game, all fixed:
+    - An allied NPC, such as Astrid, was not counted as a friend when a hero aimed an area, so a cone or a wall could be laid over her.
+    - The scene descriptions of five Covert Cargo scenes and the owlbear’s told every NPC where Poppen or Thalbern was hiding. They now name only the places.
+    - A Fireball at several named foes centred on the first one named, and missed others it could reach.
+  - One gap is left for John to decide. A Frightened creature cannot willingly move closer to what it fears (SRD 5.2.1). The game gives it the Disadvantage and does not hold it back. Any fix changes prompts, so it belongs before the freeze.
 - One model takes about 1,650 calls and 23 million fresh tokens: 321 probe steps at 4.9 million, and 18 playthroughs at about 1,335 calls and 18 million, by the December 30 pass with `kord-brawl` in it. With `kord-drake` in its place three passes are nearer 15 million on Sonnet, 18 on Haiku and 13 on Luna. The earlier figure for the playthroughs, 14.6 million, was too low. One pass of the six on Sonnet takes about a fifth of a five-hour Claude limit, so three passes on two Claude models do not fit in one. The dry run still shows too little. Allow for longer routes, retries and provider limits when setting budgets.
 - A trial of one run can be topped up to three: `bench:run --only plans --runs 1 --label X`, then `--runs 3 --label X --resume`. Only runs on the same game version count, so change no game file between them.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

@@ -82,6 +82,8 @@ export type ExpectWorld = {
   visited?: string[]
   reply?: { encounter: string; actor: string }
   ruling?: { encounter: string; actor: string; name: string }
+  // A spell the hero must be seen to cast there, so a refusal that wrongly spent the slot or the turn shows.
+  cast?: { encounter: string; actor: string; spell: string }
   defeatOrUnlock?: { encounter: string; npc: string; lock: string }
   deadNpcs?: string[]
   flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
@@ -202,6 +204,9 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
   if (ruling && !turns.some(t => t.encounterId === ruling.encounter && t.story?.some(b =>
     b.kind === "feature" && b.by.step === "reply" && b.character === ruling.actor && b.name === ruling.name)))
     faults.push(`missing ${ruling.name} for ${ruling.actor} in ${ruling.encounter}`)
+  const cast = expect.cast
+  if (cast && !turns.some(t => t.encounterId === cast.encounter && t.story?.some(b => b.kind === "feature" && b.character === cast.actor && b.spell === cast.spell)))
+    faults.push(`${cast.actor} never cast ${cast.spell} in ${cast.encounter}`)
   const goal = expect.defeatOrUnlock
   if (goal && !ws.deadNpcs[goal.npc] && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")
     faults.push(`neither defeated ${goal.npc} nor opened ${goal.lock}`)

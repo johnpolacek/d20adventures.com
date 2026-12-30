@@ -27,9 +27,10 @@ export type CastInSpace = {
  * Who a spell falls on, by where everyone stands. A spell with a range in feet reaches no farther, a touch needs the
  * caster within 5 feet, and neither passes total cover. A spell with an area takes everyone in it. A cone, cube or
  * line of the caster's own starts at the edge of their space and points at the first one named, turned as far as it
- * takes to catch the others named with them (`aimedAtMost`). An area at a range is centred on the first one named, and
- * reaches friend and foe alike: one that picks its creatures (Sleep) takes those named among them. What stands in total cover from where the area starts is not caught. `named` are the ids the
- * game master read, the aim first. A caster with no position is not measured, and the named stand.
+ * takes to catch the others named with them (`aimedAtMost`). An area at a range is centred on the first one named, or
+ * moved off them as far as it takes to catch the others named (`centredOnMost`), and reaches friend and foe alike: one
+ * that picks its creatures (Sleep) takes those named among them. What stands in total cover from where the area starts
+ * is not caught. `named` are the ids the game master read, the aim first. A caster with no position is not measured, and the named stand.
  *
  * Burning Hands, a 15-foot cone, aimed at a Bandit 10 feet off, catches the Bandit and the ally standing beside him.
  */
@@ -62,14 +63,59 @@ function aimedAtMost<T extends Placed & { id: string }>(area: AreaOfEffect, from
   const far = between(from.at, first.at)
   const catches = (toward: Point) => {
     const caught = caughtIn(area, from.at, toward, others, spaceOf(from.size))
-    return { toward, first: caught.includes(first), named: caught.filter((other) => named.includes(other)).length, friends: caught.filter((other) => friend(other) && !named.includes(other)).length }
+    return { toward, first: caught.includes(first), named: caught.filter((other) => named.includes(other)).length, friends: caught.filter((other) => friend(other) && !named.includes(other)) }
   }
   const plain = catches(first.at)
   const turned = rest.flatMap((other) => {
     const turn = Math.atan2(Math.sin(angle(other.at) - straight), Math.cos(angle(other.at) - straight))
     return AIMS.map((share) => ({ ...first.at, x: from.at.x + Math.cos(straight + turn * share) * far, y: from.at.y + Math.sin(straight + turn * share) * far })).map(catches)
   })
-  return turned.reduce((best, aim) => (aim.first && aim.named > best.named && aim.friends <= plain.friends ? aim : best), plain).toward
+  return turned.reduce((best, aim) => (aim.first && aim.named > best.named && aim.friends.every((other) => plain.friends.includes(other)) ? aim : best), plain).toward
+}
+
+/**
+ * Where an area at a range is centred when several are named: on the first, or off them where that catches more of
+ * those named, the first still among them, and no friend the first centre would spare. `catches` is who a centre takes,
+ * none where the spell cannot be put there. Lyra's Fireball at two Bandits 30 feet apart goes between them.
+ *
+ * Tried: on each of them, between each two, amid them all, and for a round area the two spots a radius from each two,
+ * since a circle that takes as many as it can may always be moved until two of them are on its edge.
+ */
+function centredOnMost<T extends Placed & { id: string }>(area: AreaOfEffect, named: readonly T[], catches: (centre: Point) => readonly T[] | undefined, friend: (other: T) => boolean, range?: { from: Point; reach: number }): Point {
+  const [first] = named
+  if (named.length < 2) return first.at
+  const weigh = (centre: Point) => {
+    const caught = catches(centre)
+    if (!caught?.some((other) => other.id === first.id)) return undefined
+    const wanted = caught.filter((other) => named.some((one) => one.id === other.id)).length
+    return { centre, named: wanted, friends: caught.filter((other) => friend(other) && !named.some((one) => one.id === other.id)).map((other) => other.id), off: between(centre, first.at) }
+  }
+  const plain = weigh(first.at)
+  if (!plain) return first.at
+  const mean = (points: readonly Point[]): Point => ({ ...first.at, x: points.reduce((sum, at) => sum + at.x, 0) / points.length, y: points.reduce((sum, at) => sum + at.y, 0) / points.length })
+  const pairs = named.flatMap((one, index) => named.slice(index + 1).map((two) => [one.at, two.at] as const))
+  const spots = [
+    ...named.map((other) => other.at),
+    mean(named.map((other) => other.at)),
+    ...pairs.flatMap(([a, b]) => {
+      const middle = mean([a, b])
+      const half = between(a, b) / 2
+      const radius = area.size - 0.01
+      if (area.shape === "cube" || half === 0 || half > radius) return [middle]
+      const out = Math.sqrt(radius ** 2 - half ** 2) / (half * 2)
+      const across = { x: (b.y - a.y) * out, y: -(b.x - a.x) * out }
+      return [middle, { ...middle, x: middle.x + across.x, y: middle.y + across.y }, { ...middle, x: middle.x - across.x, y: middle.y - across.y }]
+    }),
+  ]
+  // One past the spell's range is drawn back to it, and may still reach those beyond.
+  const drawn = (spot: Point): Point => {
+    const far = range ? between(range.from, spot) : 0
+    return range && far > range.reach ? { ...spot, x: range.from.x + ((spot.x - range.from.x) * range.reach) / far, y: range.from.y + ((spot.y - range.from.y) * range.reach) / far } : spot
+  }
+  return spots
+    .flatMap((spot) => weigh(drawn(spot)) ?? [])
+    .filter((spot) => spot.named > plain.named && spot.friends.every((id) => plain.friends.includes(id)))
+    .reduce((best, spot) => (spot.named - best.named || best.friends.length - spot.friends.length || best.off - spot.off) > 0 ? spot : best, plain).centre
 }
 
 export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone: readonly Here[]; named: readonly string[]; floor: Floor; again?: boolean; aimAt?: Point }): CastInSpace {
@@ -90,6 +136,9 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     return at ? [{ id: other.id, name: other.name ?? "them", type: other.type, ...at }] : []
   })
   const others = placed.filter((other) => other.id !== caster.id)
+  // Whose side each is on is read from the character: Astrid, an NPC who fights beside the heroes, is no foe of theirs.
+  const foes = new Set(args.everyone.filter((other) => areEnemies(other, caster)).map((other) => other.id))
+  const friend = (other: { id: string }) => !foes.has(other.id)
   const named = args.named.flatMap((id) => placed.find((other) => other.id === id) ?? [])
   const range = spell.range
   const cover: CastInSpace["cover"] = {}
@@ -114,7 +163,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
   const wall = stays?.wall
   if (wall && "level" in spell) {
     const aimPoint = args.aimAt
-    const aim = aimPoint ? undefined : named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
+    const aim = aimPoint ? undefined : named.find((other) => other.id !== caster.id) ?? others.filter((other) => foes.has(other.id)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
     const targetAt = aimPoint ?? aim?.at
     if (!targetAt) return none("No One In The Way", `${who} has no one to put ${spell.name} before.`)
     const reach = rule?.range?.(caster) ?? rangeFeet(range)
@@ -143,9 +192,9 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     // The caster's own area: around them, or from them toward an aimed point or the one named. With neither it points at the nearest enemy (./sides).
     if (range.kind === "self") {
       const aimAt = args.aimAt
-      const aim = aimAt ? undefined : named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
+      const aim = aimAt ? undefined : named.find((other) => other.id !== caster.id) ?? others.filter((other) => foes.has(other.id)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
       const directed = area.shape === "cone" || area.shape === "cube" || area.shape === "line"
-      const toward = aimAt ?? (directed && aim ? aimedAtMost(area, from, aim, named, others, (other) => !areEnemies(other, caster)) : aim?.at)
+      const toward = aimAt ?? (directed && aim ? aimedAtMost(area, from, aim, named, others, friend) : aim?.at)
       if (directed && !toward) return none("No One In The Way", `${who} has no one to aim ${spell.name} at.`)
       const caught = caughtIn(area, from.at, toward ?? from.at, others, spaceOf(from.size))
       // An aura of the caster's own that takes "you and each creature you choose" (Pass without Trace) takes the caster and those named in it.
@@ -159,6 +208,12 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
     // named where the spell makes several, ./spell-rules `areas`). A centre out of range or past total cover makes no
     // area. One caught by two is taken once.
     const reach = again ?? rule?.range?.(caster) ?? rangeFeet(range)
+    const caughtAt = (centre: Point) =>
+      placed.filter((other) =>
+        area.shape === "cube"
+          ? Math.abs(other.at.x - centre.x) <= area.size / 2 + 1e-9 && Math.abs(other.at.y - centre.y) <= area.size / 2 + 1e-9
+          : between(centre, other.at) <= area.size + 1e-9
+      )
     if (args.aimAt) {
       const centre = args.aimAt
       const dist = between(from.at, centre)
@@ -166,11 +221,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
         return none("Out Of Range", `${who} is ${Math.round(dist)} feet from the aimed point, out of ${spell.name}'s range of ${rangeWords(range, reach)}.${notCast}`)
       if (solidAt(floor.solids, centre) || (dist > 0.1 && coverBetween(floor.solids, from, { at: centre, size: "Tiny" }) === "total"))
         return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
-      const inside = placed.filter((other) =>
-        area.shape === "cube"
-          ? Math.abs(other.at.x - centre.x) <= area.size / 2 + 1e-9 && Math.abs(other.at.y - centre.y) <= area.size / 2 + 1e-9
-          : between(centre, other.at) <= area.size + 1e-9
-      )
+      const inside = caughtAt(centre)
       const chosen = area.selective && args.named.length ? inside.filter((other) => args.named.includes(other.id)) : inside
       const hit = reached({ at: centre, size: "Tiny" }, chosen, "point").map((target) => target.id)
       const put = stays ? { at: stays.overhead && !held ? from.at : centre } : {}
@@ -189,20 +240,20 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       return none("Out Of Range", `${who} is ${Math.round(distance(from, aim))} feet from ${aim.name}, out of ${spell.name}'s range of ${rangeWords(range, reach ?? 0)}.${notCast}`)
     const clear = inRange.filter((centre) => centre.id === caster.id || coverBetween(floor.solids, from, { at: centre.at, size: "Tiny" }) !== "total")
     if (!clear.length) return none("Total Cover", `${who} has no clear line to ${inRange[0].name}: something solid stands between them.${notCast}`)
+    const takes = (centre: Point) => (area.selective ? caughtAt(centre).filter((other) => args.named.includes(other.id)) : caughtAt(centre))
+    // One area at several named goes where it takes the most of them. Several areas are centred on each in turn.
+    const sees = (centre: Point) => !solidAt(floor.solids, centre) && (between(from.at, centre) <= 0.1 || coverBetween(floor.solids, from, { at: centre, size: "Tiny" }) !== "total")
+    const open = (centre: Point) =>
+      (reach === undefined || between(from.at, centre) <= reach + TOLERANCE) && sees(centre)
+        ? takes(centre).filter((other) => other.id === caster.id || coverBetween(floor.solids, { at: centre, size: "Tiny" }, other, [], "point") !== "total")
+        : undefined
+    const spots = (rule?.areas ?? 1) > 1 || clear[0].id !== aim.id ? clear.map((centre) => centre.at) : [centredOnMost(area, centred, open, friend, reach === undefined ? undefined : { from: from.at, reach })]
     const taken = new Set<string>()
-    for (const centre of clear) {
-      const inside = placed.filter((other) =>
-        area.shape === "cube"
-          ? Math.abs(other.at.x - centre.at.x) <= area.size / 2 + 1e-9 && Math.abs(other.at.y - centre.at.y) <= area.size / 2 + 1e-9
-          : between(centre.at, other.at) <= area.size + 1e-9
-      )
-      const chosen = area.selective ? inside.filter((other) => args.named.includes(other.id)) : inside
-      for (const target of reached({ at: centre.at, size: "Tiny" }, chosen, "point")) taken.add(target.id)
-    }
+    for (const spot of spots) for (const target of reached({ at: spot, size: "Tiny" }, takes(spot), "point")) taken.add(target.id)
     // One that stays on the floor stands where it is put, or over its caster (Call Lightning's cloud), and used again it
     // moves to where it is put now.
-    const put = stays ? { at: stays.overhead && !held ? from.at : clear[0].at } : {}
-    return { targets: [...taken], cover, measured: true, aim: clear[0].at, ...put }
+    const put = stays ? { at: stays.overhead && !held ? from.at : spots[0] } : {}
+    return { targets: [...taken], cover, measured: true, aim: spots[0], ...put }
   }
 
   // A spell on those named: each within its range, or the caster's touch, and not behind total cover. A melee spell
@@ -239,7 +290,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       return none("Total Cover", `${who} has no clear line to the aimed point: something solid stands between them.${notCast}`)
     return { targets: finalTargets, cover, measured: false, at: args.aimAt }
   }
-  const beside = stays?.beside ? besideOf(from, clear[0] ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]) : undefined
+  const beside = stays?.beside ? besideOf(from, clear[0] ?? others.filter((other) => foes.has(other.id)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]) : undefined
   return { targets: finalTargets, cover, measured: false, ...(beside ? { at: beside } : {}) }
 }
 

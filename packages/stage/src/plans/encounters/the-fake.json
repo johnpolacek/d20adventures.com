@@ -2,7 +2,7 @@
   "encounterId": "the-fake",
   "set": "realm-of-myr/mordava-river-pier",
   "location": "Riverboat Cabin",
-  "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+  "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
   "cast": [
     { "id": "npcs-1749181492795", "name": "Silas", "x": 5.2, "z": 2.35 },
     { "id": "npcs-1749184389465", "name": "Aelar Moonglimmer", "x": 3.6, "z": 0 },

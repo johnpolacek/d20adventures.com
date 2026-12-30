@@ -2,7 +2,7 @@
   "encounterId": "the-shipment",
   "set": "realm-of-myr/mordava-river-pier",
   "location": "Mordava pier",
-  "where": "Before dawn, a riverboat lies moored beside a rickety pier on a quiet, misty fork of the Mordava. Lyra stands in its lamplit cabin before the crate, Reinhard beside her and Silas by the only door. Elves guard the deck. Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern. Neither hide can be seen from the other.",
+  "where": "Before dawn, a riverboat lies moored beside a rickety pier on a quiet, misty fork of the Mordava. Lyra stands in its lamplit cabin before the crate, Reinhard beside her and Silas by the only door. Elves guard the deck. Bushes line the treeline above the gangway, and a thicket sits on the bank below the stern. Neither can be seen from the other.",
   "cast": [
     { "id": "lyra", "name": "Lyra Silvanus", "x": 5, "z": 0.15 },
     { "id": "npcs-1749163978757", "name": "Reinhard", "x": 6.15, "z": 0.45 },

@@ -3,7 +3,7 @@
     "set": "realm-of-myr/mordava-river-pier",
     "staging": "the-shipment",
     "location": "Mordava pier",
-    "where": "Before dawn, a riverboat lies moored beside a rickety pier on a quiet, misty fork of the Mordava. Lyra stands in its lamplit cabin before the crate, Reinhard beside her and Silas by the only door. Elves guard the deck. Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern. Neither hide can be seen from the other.",
+    "where": "Before dawn, a riverboat lies moored beside a rickety pier on a quiet, misty fork of the Mordava. Lyra stands in its lamplit cabin before the crate, Reinhard beside her and Silas by the only door. Elves guard the deck. Bushes line the treeline above the gangway, and a thicket sits on the bank below the stern. Neither can be seen from the other.",
     "party": [
       "lyra",
       "poppen",
@@ -14,7 +14,7 @@
     "set": "realm-of-myr/mordava-river-pier",
     "staging": "the-transaction",
     "location": "Riverboat Cabin",
-    "where": "The riverboat's lamplit cabin at the rickety pier, the crate in the middle and the only door opening forward onto the deck. Outside, Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+    "where": "The riverboat's lamplit cabin at the rickety pier, the crate in the middle and the only door opening forward onto the deck. Outside, bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
     "party": [
       "lyra",
       "poppen",
@@ -25,7 +25,7 @@
     "set": "realm-of-myr/mordava-river-pier",
     "staging": "the-disturbance",
     "location": "Mordava pier",
-    "where": "Before dawn at the riverboat's pier. Something stirred on the bank. Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+    "where": "Before dawn at the riverboat's pier. Something stirred on the bank. Bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
     "party": [
       "lyra",
       "poppen",
@@ -47,7 +47,7 @@
     "set": "realm-of-myr/mordava-river-pier",
     "staging": "the-fake",
     "location": "Riverboat Cabin",
-    "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+    "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
     "party": [
       "lyra",
       "poppen",
@@ -58,7 +58,7 @@
     "set": "realm-of-myr/mordava-river-pier",
     "staging": "battle-on-the-boat",
     "location": "Riverboat Cabin",
-    "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+    "where": "The riverboat's lamplit cabin. The crate sits in the middle, and the only door opens forward onto the deck. Outside, bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
     "party": [
       "lyra",
       "poppen",

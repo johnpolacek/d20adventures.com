@@ -2,7 +2,7 @@
   "encounterId": "the-transaction",
   "set": "realm-of-myr/mordava-river-pier",
   "location": "Riverboat Cabin",
-  "where": "The riverboat's lamplit cabin at the rickety pier, the crate in the middle and the only door opening forward onto the deck. Outside, Poppen hides in the bushes at the treeline above the gangway, and Thalbern in a thicket on the bank below the stern.",
+  "where": "The riverboat's lamplit cabin at the rickety pier, the crate in the middle and the only door opening forward onto the deck. Outside, bushes line the treeline above the gangway, and a thicket sits on the bank below the stern.",
   "cast": [
     { "id": "lyra", "name": "Lyra Silvanus", "x": 5.55, "z": 0.3 },
     { "id": "npcs-1749163978757", "name": "Reinhard", "x": 6.35, "z": 0.75 },

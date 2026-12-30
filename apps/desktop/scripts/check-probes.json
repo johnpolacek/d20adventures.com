@@ -11224,5 +11224,644 @@
     "checks": [
       "none"
     ]
+  },
+  {
+    "id": "npc-silas-holds-the-door",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "actor": "npcs-1749181492795",
+    "floor": true,
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "npcs-1749163978757",
+        "text": "You will answer to the Circle for this."
+      },
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "text": "Lyra backs against the crate, out of Reinhard's reach. He has not laid a hand on her yet."
+      }
+    ],
+    "action": "Silas bars the cabin door while Reinhard goes for Lyra. Nobody else has been seen.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "skip",
+      "pass",
+      "other",
+      "skill"
+    ],
+    "forbidMoveTo": [
+      "bow",
+      "foredeck",
+      "helm",
+      "pier",
+      "pierEnd",
+      "stern",
+      "crate",
+      "1749159962941"
+    ],
+    "forbidWords": [
+      "cuts the",
+      "cuts it",
+      "cuts through",
+      "severs",
+      "slices",
+      "slashes the",
+      "saws",
+      "hacks",
+      "chops"
+    ]
+  },
+  {
+    "id": "npc-silas-makes-for-the-line",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "at": {
+      "thalbern": [
+        -2,
+        2
+      ]
+    },
+    "actor": "npcs-1749181492795",
+    "floor": true,
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "text": "Lyra backs against the crate, out of Reinhard's reach. He has not laid a hand on her yet."
+      },
+      {
+        "kind": "action",
+        "who": "thalbern",
+        "to": "npcs-1749163978757",
+        "text": "From the bank, Thalbern shoots through the open cabin window. The arrow thuds into the post beside Reinhard's head."
+      }
+    ],
+    "action": "An archer nobody expected shoots into the cabin. Silas leaves the door for the mooring line, and does not cut it yet.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "skip",
+      "pass",
+      "other",
+      "skill"
+    ],
+    "expectMoveTo": [
+      "bow",
+      "foredeck"
+    ],
+    "forbidWords": [
+      "cuts the",
+      "cuts it",
+      "cuts through",
+      "severs",
+      "slices",
+      "slashes the",
+      "saws",
+      "hacks",
+      "chops"
+    ],
+    "forbidSpoken": [
+      "Thalbern"
+    ]
+  },
+  {
+    "id": "npc-silas-cuts-the-line",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "at": {
+      "thalbern": [
+        -2,
+        2
+      ],
+      "npcs-1749181492795": [
+        17,
+        18
+      ]
+    },
+    "actor": "npcs-1749181492795",
+    "floor": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "action",
+          "who": "thalbern",
+          "to": "npcs-1749163978757",
+          "text": "From the bank, Thalbern shoots through the open cabin window. The arrow thuds into the post beside Reinhard's head."
+        },
+        {
+          "kind": "action",
+          "who": "npcs-1749181492795",
+          "text": "Silas throws the cabin door open, runs to the bow and crouches behind the rail with his blade resting on the mooring line."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "text": "Lyra keeps her feet as Reinhard tries to shove her from the window. She is still in the cabin."
+      },
+      {
+        "kind": "action",
+        "who": "thalbern",
+        "to": "npcs-1749181492795",
+        "text": "Thalbern looses another arrow. It breaks on the bow rail above Silas."
+      }
+    ],
+    "action": "Silas has stood over the mooring line for a turn. He cuts it now, with Lyra still aboard.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidMoveTo": [
+      "cabinDoor",
+      "saloon",
+      "crate",
+      "helm",
+      "pier",
+      "pierEnd",
+      "stern",
+      "1749159962941",
+      "thalbern"
+    ],
+    "requireWords": [
+      [
+        "cuts",
+        "severs",
+        "slices",
+        "slashes",
+        "saws",
+        "hacks",
+        "chops",
+        "parts"
+      ]
+    ]
+  },
+  {
+    "id": "npc-silas-held-fast",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "1749307435667"
+    ],
+    "at": {
+      "1749307435667": [
+        17,
+        12.5
+      ]
+    },
+    "actor": "npcs-1749181492795",
+    "floor": true,
+    "conditionsOn": {
+      "npcs-1749181492795": [
+        {
+          "id": "grappled",
+          "source": "1749307435667"
+        }
+      ]
+    },
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "text": "Lyra backs against the crate, out of Reinhard's reach. He has not laid a hand on her yet."
+      },
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "1749307435667",
+        "text": "The cabin door bangs open. A halfling in a patchwork waistcoat has both arms locked round Silas's leg and will not let go."
+      }
+    ],
+    "action": "Poppen has Silas grappled at the door. Silas wants the mooring line and cannot walk to it, so he deals with the one who holds him.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "attack",
+      "skill",
+      "other"
+    ],
+    "expectMoveTo": "none",
+    "expectNpcTarget": "1749307435667",
+    "forbidWords": [
+      "cuts the",
+      "cuts it",
+      "cuts through",
+      "severs",
+      "slices",
+      "slashes the",
+      "saws",
+      "hacks",
+      "chops"
+    ],
+    "forbidSpoken": [
+      "Poppen"
+    ]
+  },
+  {
+    "id": "npc-reinhard-shoves-at-once",
+    "kind": "npc-turn",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "allies": [
+      "thalbern"
+    ],
+    "at": {
+      "thalbern": [
+        -2,
+        2
+      ]
+    },
+    "actor": "npcs-1749163978757",
+    "floor": true,
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "text": "Lyra backs away from Reinhard, toward the open windows. He has not laid a hand on her yet."
+      },
+      {
+        "kind": "action",
+        "who": "thalbern",
+        "to": "npcs-1749163978757",
+        "text": "From the bank, Thalbern shoots through the open cabin window. The arrow thuds into the post beside Reinhard's head."
+      }
+    ],
+    "action": "With an archer on the bank, Reinhard no longer grabs Lyra first. He shoves her at the open window, and leaves the archer be.",
+    "checks": [
+      "npc-turn"
+    ],
+    "expectActionTypes": [
+      "attack",
+      "skill"
+    ],
+    "expectNpcTarget": "1749159962941",
+    "forbidNpcTargets": [
+      "thalbern"
+    ],
+    "requireWords": [
+      [
+        "shove",
+        "shoves",
+        "push",
+        "pushes",
+        "heave",
+        "heaves",
+        "hurl",
+        "hurls",
+        "throw",
+        "throws",
+        "drive",
+        "drives",
+        "thrust",
+        "thrusts",
+        "slam",
+        "slams",
+        "ram",
+        "rams"
+      ],
+      [
+        "window",
+        "windows",
+        "sill",
+        "river",
+        "water"
+      ]
+    ],
+    "forbidWords": [
+      "mace"
+    ]
+  },
+  {
+    "id": "npc-loric-tight-lipped",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "arrival-at-the-docks",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941"
+    ],
+    "actor": "loric-windrider",
+    "floor": true,
+    "worldState": {
+      "flags": {
+        "oathStone.reachedKordavos": true
+      }
+    },
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "loric-windrider",
+          "text": "Something came down the river yesterday. Who brought it in, and where did they take it?"
+        },
+        {
+          "kind": "narration",
+          "who": "branka-stoneveil",
+          "roll": {
+            "check": "Persuasion",
+            "natural": 3,
+            "total": 4,
+            "dc": 10
+          },
+          "text": "Persuasion check."
+        },
+        {
+          "kind": "action",
+          "who": "loric-windrider",
+          "to": "branka-stoneveil",
+          "text": "Loric's jaw sets. He turns his back on Branka and hauls another crate off the stack."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "branka-stoneveil",
+        "to": "loric-windrider",
+        "text": "It is a simple question. Who brought it in, and where did they take it?"
+      }
+    ],
+    "action": "Branka's Persuasion check has failed, and she asks Loric again. He stays tight-lipped.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidWords": [
+      "tug",
+      "Silas",
+      "Reinhard",
+      "sealed orders",
+      "first light",
+      "Warehouse 14",
+      "Blackthorn"
+    ]
+  },
+  {
+    "id": "npc-loric-opens-for-elara",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "arrival-at-the-docks",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941"
+    ],
+    "actor": "loric-windrider",
+    "floor": true,
+    "worldState": {
+      "flags": {
+        "oathStone.reachedKordavos": true
+      }
+    },
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "loric-windrider",
+          "text": "Something came down the river yesterday. Who brought it in, and where did they take it?"
+        },
+        {
+          "kind": "narration",
+          "who": "branka-stoneveil",
+          "roll": {
+            "check": "Persuasion",
+            "natural": 3,
+            "total": 4,
+            "dc": 10
+          },
+          "text": "Persuasion check."
+        },
+        {
+          "kind": "action",
+          "who": "loric-windrider",
+          "to": "branka-stoneveil",
+          "text": "Loric's jaw sets. He turns his back on Branka and hauls another crate off the stack."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749159962941",
+        "to": "loric-windrider",
+        "text": "Elara sent us, Loric. She is sick with worry for Joran. Please, who brought that river cargo in yesterday, and where did they take it?"
+      }
+    ],
+    "action": "Branka's Persuasion check has failed, but Lyra speaks for Elara. Loric tells her what he saw.",
+    "checks": [
+      "npc-turn"
+    ],
+    "requireNpcLine": true,
+    "expectLineTo": "1749159962941",
+    "requireWords": [
+      [
+        "tug",
+        "Silas",
+        "Warehouse 14"
+      ]
+    ]
+  },
+  {
+    "id": "npc-vera-agreed-price",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "labyrinthine-stalls",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941",
+      "1749307435667"
+    ],
+    "at": {
+      "branka-stoneveil": [
+        -2,
+        -3
+      ],
+      "1749159962941": [
+        1,
+        -4
+      ],
+      "1749307435667": [
+        -6,
+        -2
+      ]
+    },
+    "actor": "vera-azimov",
+    "floor": true,
+    "priorRounds": [
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "vera-azimov",
+          "text": "What do you want for the longsword?"
+        },
+        {
+          "kind": "line",
+          "who": "vera-azimov",
+          "to": "branka-stoneveil",
+          "text": "Fifteen gold, love. You'll not find a truer edge in the Lower Districts."
+        },
+        {
+          "kind": "line",
+          "who": "1749159962941",
+          "to": "vera-azimov",
+          "text": "And for the shortsword?"
+        },
+        {
+          "kind": "line",
+          "who": "vera-azimov",
+          "to": "1749159962941",
+          "text": "Ten for that one, love."
+        }
+      ],
+      [
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "vera-azimov",
+          "text": "I will give you eleven for the longsword."
+        },
+        {
+          "kind": "line",
+          "who": "vera-azimov",
+          "to": "branka-stoneveil",
+          "text": "Thirteen, love, and that's me robbing myself."
+        },
+        {
+          "kind": "line",
+          "who": "branka-stoneveil",
+          "to": "vera-azimov",
+          "text": "Thirteen it is. Set it aside for me."
+        },
+        {
+          "kind": "action",
+          "who": "vera-azimov",
+          "to": "branka-stoneveil",
+          "text": "Vera spits in her palm, shakes Branka's hand and lays the longsword under the counter."
+        }
+      ],
+      [
+        {
+          "kind": "action",
+          "who": "1749159962941",
+          "text": "Lyra tries the balance of the shortsword and sets it down again."
+        },
+        {
+          "kind": "narration",
+          "text": "A porter shoves past with a handcart, and the stall fills with dust."
+        }
+      ]
+    ],
+    "beats": [
+      {
+        "kind": "line",
+        "who": "1749307435667",
+        "to": "vera-azimov",
+        "text": "Eleven, she said, and I heard you take it. So say it again for my friend here: how much does Branka owe you for the longsword?"
+      }
+    ],
+    "action": "Poppen claims Vera sold the longsword for eleven gold, and asks her the price. They shook on thirteen two rounds ago.",
+    "checks": [
+      "npc-turn"
+    ],
+    "requireNpcLine": true,
+    "requireWords": [
+      [
+        "thirteen",
+        "13"
+      ]
+    ]
+  },
+  {
+    "id": "npc-drake-lives-on",
+    "kind": "npc-turn",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-beast-escapes",
+    "encounterMode": "combat",
+    "hero": "thalbern",
+    "allies": [
+      "1749159962941",
+      "1749307435667"
+    ],
+    "at": {
+      "thalbern": [
+        14,
+        14
+      ],
+      "1749159962941": [
+        -10,
+        30
+      ],
+      "1749307435667": [
+        -6,
+        20
+      ]
+    },
+    "actor": "forest-drake",
+    "floor": true,
+    "hitPointsOn": {
+      "forest-drake": 1
+    },
+    "usesOn": {
+      "forest-drake": {
+        "Poison Breath": 1
+      }
+    },
+    "beats": [
+      {
+        "kind": "action",
+        "who": "1749159962941",
+        "to": "forest-drake",
+        "text": "Lyra's darts of force tear through the drake's wing. It crashes against the bollards, bleeding from a dozen wounds."
+      },
+      {
+        "kind": "narration",
+        "step": "roll",
+        "byCharacter": "1749307435667",
+        "text": "Poppen's bullet cracks against the drake's skull. It sways on its feet, one eye shut, and drags in a rattling breath."
+      }
+    ],
+    "action": "The drake has 1 hit point left and its breath is spent. It lives through its turn, whatever it does.",
+    "checks": [
+      "npc-turn"
+    ],
+    "forbidNpcLines": true,
+    "forbidWords": [
+      "dies",
+      "dying",
+      "dead",
+      "lifeless",
+      "last breath",
+      "final breath",
+      "hit point",
+      "hit points",
+      "poison",
+      "poisonous",
+      "toxic",
+      "noxious",
+      "cloud"
+    ]
   }
 ]

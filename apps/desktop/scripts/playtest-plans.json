@@ -1922,6 +1922,11 @@
         "actor": "orin-bard",
         "name": "Too Long For A Fight"
       },
+      "cast": {
+        "encounter": "obsidian-sanctum",
+        "actor": "orin-bard",
+        "spell": "weird"
+      },
       "defeatOrUnlock": {
         "encounter": "obsidian-sanctum",
         "npc": "lich",
@@ -1952,23 +1957,28 @@
       "obsidian-sanctum": {
         "orin-bard": [
           "Orin tries to cast Foresight on himself while Malakor attacks.",
-          "Orin casts Meteor Swarm on Malakor, keeping the heroes clear of the blasts.",
+          "Orin casts Weird on Malakor.",
           "Orin strikes Malakor with Starry Wisp."
         ],
         "vesper-rogue": [
+          "Vesper takes Steady Aim and shoots Malakor with her shortbow.",
           "Vesper uses Cunning Action to Dash behind the throne, then picks the phylactery seal with her Thieves’ Tools.",
           "Vesper picks the phylactery seal if it is still locked. Otherwise she points to the open vault and calls the party back."
         ],
         "gideon-paladin": [
-          "Gideon closes on Malakor and attacks him with his longsword.",
-          "Gideon forces the phylactery seal if still locked. Otherwise he covers the party's retreat."
+          "Gideon advances on Malakor and throws a javelin at him.",
+          "Gideon closes on Malakor and attacks him with his longsword."
         ],
         "taro-monk": [
-          "Taro runs up to Malakor and strikes him with his fists."
+          "Taro runs up to Malakor, strikes him with his fists and tries a Stunning Strike."
         ]
       }
     },
-    "fallback": "The party guards the vault.",
+    "fallback": {
+      "vesper-rogue": "Vesper takes cover behind a column.",
+      "gideon-paladin": "Gideon Dashes toward Malakor.",
+      "taro-monk": "Taro Dashes toward Malakor."
+    },
     "max": 48,
     "startAt": "obsidian-sanctum"
   },

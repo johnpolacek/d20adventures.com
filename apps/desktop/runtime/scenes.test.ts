@@ -317,6 +317,11 @@ test("the gate keeps first-name figures, Clan Conflict, the Dragonbone Inn, the 
       const floor = await encounterFloor(id)
       assert.ok(floor?.where && !floor.where.includes("Astrid"), id)
     }
+    // Every NPC reads the floor's words on its turn, so they do not say who hides where. Silas was told of Poppen in the bushes.
+    for (const id of ["the-shipment", "the-transaction", "the-disturbance", "the-fake", "battle-on-the-boat", "the-owlbear-prowls"]) {
+      const floor = await encounterFloor(id)
+      assert.ok(floor?.where && !/Poppen|Thalbern/.test(floor.where), id)
+    }
     // The endings in the great square, reached only through the final choice.
     assert.match((await standing("the-new-dawn", party)) ?? "", /Key of Ilmarin[\s\S]*the balcony/)
     assert.match((await standing("vengeance-of-the-blackthorn", party)) ?? "", /coffin[\s\S]*the bier/)

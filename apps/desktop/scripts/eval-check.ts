@@ -166,6 +166,8 @@ export async function validateEvalSuites(suite: Suite = "all") {
           if (probe.forbidNpcLines && probe.requireNpcLine) errors.push(`check-probe ${probe.id}: forbidNpcLines and requireNpcLine conflict`)
           if (probe.expectPrivate && !probe.expectLineTo) errors.push(`check-probe ${probe.id}: private warning needs a recipient`)
           if (probe.expectLineTo && (!ids.has(probe.expectLineTo) || probe.forbidNpcTargets?.includes(probe.expectLineTo))) errors.push(`check-probe ${probe.id}: invalid recipient`)
+          const spots = new Set(["none", ...ids, ...(floor?.places ?? []).map((place) => place.id)])
+          for (const id of [...[probe.expectMoveTo ?? []].flat(), ...(probe.forbidMoveTo ?? [])]) if (!spots.has(id)) errors.push(`check-probe ${probe.id}: no place or person "${id}" to move to`)
           if (probe.expectNpcTarget && !ids.has(probe.expectNpcTarget)) errors.push(`check-probe ${probe.id}: expectNpcTarget "${probe.expectNpcTarget}" not in encounter`)
           for (const bad of probe.forbidNpcTargets ?? []) {
             if (!ids.has(bad)) errors.push(`check-probe ${probe.id}: forbidNpcTargets "${bad}" not in encounter`)
@@ -301,6 +303,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
             if (!lines || !(Array.isArray(lines) ? reply.actor === plan.hero && lines.length : lines[reply.actor]?.length))
               errors.push(`playtest-plan ${id}: no scripted reply by ${reply.actor} in ${reply.encounter}`)
           }
+          const cast = plan.expectWorld.cast
+          if (cast && !(pack.artifacts.characterSheets.premadeCharacters[cast.actor]?.sheet as { sheet?: { spells?: string[] } } | undefined)?.sheet?.spells?.includes(cast.spell))
+            errors.push(`playtest-plan ${id}: ${cast.actor} has no spell "${cast.spell}" to cast`)
           for (const key of plan.expectWorld.visited ?? []) {
             if (!pack.artifacts.encounters[key]) errors.push(`playtest-plan ${id}: unknown required encounter "${key}"`)
           }

@@ -117,6 +117,37 @@ test("a cone at several named foes turns to catch them all, and spares a friend 
   assert.deepEqual(burn([]), ["a", "b"])
   assert.deepEqual(burn([who("thalbern", 9, 5.5, "pc")]), ["a", "b"])
   assert.deepEqual(burn([who("thalbern", 8, 3.5, "pc")]), ["a"])
+  // Astrid is an NPC who fights beside the heroes, and is spared as Thalbern is.
+  const astrid = { ...who("astrid", 8, 3.5), side: "party" as const }
+  assert.deepEqual(burn([astrid]), ["a"])
+  // With no one named, the flames go toward the nearest foe, and she is not one.
+  assert.deepEqual(castInSpace({ spell: spell("burning-hands"), caster: lyra, everyone: [lyra, { ...astrid, position: { x: 0, y: 6 } }, who("a", 10)], named: [], floor: open }).targets, ["a"])
+})
+
+test("a Fireball at several named foes goes where it catches the most of them, and spares a friend", () => {
+  const cast = (named: string[], others: ReturnType<typeof who>[], floor = open) => castInSpace({ spell: spell("fireball"), caster: lyra, everyone: [lyra, ...others], named, floor })
+  const a = who("a", 60)
+  const b = who("b", 60, 30)
+  // 30 feet apart, a 20-foot radius on either misses the other. Between them it takes both.
+  assert.deepEqual(cast(["a"], [a, b]).targets, ["a"])
+  const both = cast(["a", "b"], [a, b])
+  assert.deepEqual([both.targets, both.aim], [["a", "b"], { x: 60, y: 15 }])
+  // Thalbern 20 feet beyond the middle would burn, and 25 feet from the first he would not. It bursts nearer Lyra instead.
+  const thalbern = who("thalbern", 80, 15, "pc")
+  assert.deepEqual(cast(["a", "b"], [a, b, thalbern]).targets, ["a", "b"])
+  // Astrid stands where every spot that takes both takes her too, so it stays on the first.
+  const astrid = { ...who("astrid", 60, 21), side: "party" as const }
+  assert.deepEqual(cast(["a", "b"], [a, b, astrid]).targets, ["a"])
+  // Too far apart for one Fireball: the first one named is the aim.
+  assert.deepEqual(cast(["a", "b"], [a, who("b", 60, 45)]).targets, ["a"])
+  // Three in a ring no spot between two of them covers, and two of three when the last is out of reach.
+  assert.deepEqual(cast(["a", "b", "c"], [a, b, who("c", 86, 15)]).targets, ["a", "b", "c"])
+  assert.deepEqual(cast(["a", "c", "b"], [a, b, who("c", 60, -60)]).targets, ["a", "b"])
+  // The far one is past the range, and the burst may still reach him from inside it.
+  assert.deepEqual(cast(["a", "b"], [who("a", 140), who("b", 165)]).targets, ["a", "b"])
+  // Meteor Swarm still puts one on each.
+  const swarm = castInSpace({ spell: spell("meteor-swarm"), caster: lyra, everyone: [lyra, a, who("b", 60, 200)], named: ["a", "b"], floor: open })
+  assert.deepEqual(swarm.targets, ["a", "b"])
 })
 
 test("an area that harms no one may be put where its caster stands, and one that harms may not", () => {
