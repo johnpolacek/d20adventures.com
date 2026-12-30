@@ -304,6 +304,20 @@ test("Blinded and Deafened automatically fail ability checks that require sight 
   assert.deepEqual(deafHear.reading.ruling, { name: "Deafened", text: "Thalbern cannot hear, so the Perception check fails automatically." })
 })
 
+test("a hero who swings at the one who has them Charmed is told so and keeps the turn", async () => {
+  const hero = { ...thalbern({ id: "charmed", source: "owlbear" }), type: "pc" }
+  const swing = (who: typeof hero, target: string) => {
+    const ports = { llm: { generateObject: async () => ({ object: { check: "attack", weapon: "longbow", target } }) } } as never
+    return createRollRequirementService(ports).readAction("Thalbern shoots.", who as never, { present: [who, owlbear(), skeleton] as never })
+  }
+  const stopped = await swing(hero, "owlbear")
+  assert.equal(stopped.roll, null)
+  assert.deepEqual(stopped.ruling, { name: "Charmed", text: "Owlbear has Thalbern Charmed, so Thalbern cannot attack them.", revise: true })
+  // Anyone else is fair game, and so is the one who only charmed somebody else.
+  assert.ok((await swing(hero, "skeleton")).roll)
+  assert.ok((await swing({ ...thalbern({ id: "charmed", source: "lyra" }), type: "pc" }, "owlbear")).roll)
+})
+
 test("Charmed gives the charmer Advantage on social checks targeting the charmed creature", async () => {
   const hero = thalbern()
   const charmedFoe = owlbear({ id: "charmed", source: "thalbern" })

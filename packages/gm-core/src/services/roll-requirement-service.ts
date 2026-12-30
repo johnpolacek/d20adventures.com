@@ -1455,7 +1455,9 @@ Action: "${action}"
           : pick.jumpKind === "long"
             ? "jump"
             : undefined
-      const hasExplicitConstraint = Boolean(matchedViaLink || matchedViaKind || (pickedMethod && pickedMethod !== "walk"))
+      // One in the water has no way out of it but to swim, so naming the stroke picks no route: they go as far as they get.
+      const strokes = inRiver && pickedMethod === "swim" && !matchedViaLink && !matchedViaKind
+      const hasExplicitConstraint = Boolean(matchedViaLink || matchedViaKind || (pickedMethod && pickedMethod !== "walk" && !strokes))
       const routeIntent: RouteIntent = pick.routeIntent ?? (hasExplicitConstraint ? "explicit" : "flexible")
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action, Step of the Wind, Adrenaline Rush).
       const usedRule = bonusRuleFor(character, used?.id)
@@ -2123,6 +2125,13 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: "the one attacked is away" })
           return { roll: null, ...also }
         }
+        // Nor is one who has them Charmed. A hero is told so and may do something else.
+        const charmer = target || !isPcTurn ? undefined : (options?.present ?? []).find((other) => named(pick.target, other.name, other.id) && isCharmedBy(character, other, options?.present))
+        if (charmer) {
+          also.ruling = { name: "Charmed", text: `${charmer.name} has ${character.name} Charmed, so ${character.name} cannot attack them.`, revise: true }
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: "charmed by the one attacked" })
+          return { roll: null, ...also }
+        }
         if (!attack) throw new Error(`The game master asked for an attack with "${pick.weapon ?? ""}", which ${character.name} does not have.`)
         if (!target) throw new Error(`The game master asked for an attack on "${pick.target ?? ""}", who is not here to attack.`)
         if (combatStatsOf(target)?.armorClass === undefined) throw new Error(`${target.name} has no sheet or stat block to attack.`)
@@ -2425,8 +2434,26 @@ Action: "${action}"
       let hazardExtraModes: { mode: "advantage" | "disadvantage"; from: string }[] = []
       let hazardCheck: Check | undefined
 
+      // SRD 5.2.1: a Blinded or Deafened creature automatically fails any ability check that requires sight or hearing,
+      // and a creature in unpierced Darkness or heavy obscurement automatically fails ability checks that rely on sight.
+      const requires = typeof pick.requires === "string" && (senseRequirements as readonly string[]).includes(pick.requires) ? (pick.requires as SenseRequirement) : undefined
+      const senseRuling = (check: Check) => {
+        const failedSense = senseFailedBy(character, check, requires)
+        if (failedSense) return { name: failedSense, text: `${character.name ?? "They"} ${requires === "sight" ? "cannot see" : "cannot hear"}, so the ${checkName(check)} check fails automatically.` }
+        const failedSight = sightFailedBy(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting, options?.worldObjects)
+        return failedSight ? { name: failedSight, text: `${character.name ?? "They"} cannot see in ${failedSight.toLowerCase()}, so the ${checkName(check)} check fails automatically.` } : undefined
+      }
+
       const pickedHazardId = typeof pick.hazardId === "string" ? pick.hazardId.trim() : undefined
       const pickedHazardAction = typeof pick.hazardAction === "string" ? (pick.hazardAction.trim() as HazardActionKind) : undefined
+      // One who cannot see searches nothing by sight. That comes before what the search would find.
+      const searching = pickedHazardId && pickedHazardAction === "detect" ? checkFromMenu(pick.check) : undefined
+      const unseen = searching && senseRuling(searching)
+      if (unseen) {
+        also.ruling = unseen
+        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${unseen.name.toLowerCase()} search` })
+        return { roll: null, ...also }
+      }
       if (pickedHazardId && pickedHazardAction && options?.encounter && self) {
         const skillHint =
           pick.check === "perception" || pick.check === "investigation" || pick.check === "arcana" ? (pick.check as DetectSkill) : undefined
@@ -2582,20 +2609,10 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
         return { roll: null, ...also }
       }
-      // SRD 5.2.1: a Blinded or Deafened creature automatically fails any ability check that requires sight or hearing,
-      // and a creature in unpierced Darkness or heavy obscurement automatically fails ability checks that rely on sight.
-      const requires = typeof pick.requires === "string" && (senseRequirements as readonly string[]).includes(pick.requires) ? (pick.requires as SenseRequirement) : undefined
-      const failedSense = senseFailedBy(character, check, requires)
-      if (failedSense) {
-        const unable = requires === "sight" ? "cannot see" : "cannot hear"
-        also.ruling = { name: failedSense, text: `${character.name ?? "They"} ${unable}, so the ${checkName(check)} check fails automatically.` }
-        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSense.toLowerCase()} check` })
-        return { roll: null, ...also }
-      }
-      const failedSight = sightFailedBy(character as SightCreature, check, requires, options?.present as readonly SightCreature[] | undefined, lighting, options?.worldObjects)
-      if (failedSight) {
-        also.ruling = { name: failedSight, text: `${character.name ?? "They"} cannot see in ${failedSight.toLowerCase()}, so the ${checkName(check)} check fails automatically.` }
-        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${failedSight.toLowerCase()} sight check` })
+      const senseless = senseRuling(check)
+      if (senseless) {
+        also.ruling = senseless
+        console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${senseless.name.toLowerCase()} check` })
         return { roll: null, ...also }
       }
       let difficulty: number | undefined = hazardDifficulty ?? (hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])

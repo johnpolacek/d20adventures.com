@@ -153,7 +153,8 @@ export function checkImprovisedExitEvidence(
  *
  * Guarantees:
  * - Never invents a destination outside `allowedDestinationIds`.
- * - Rejects unbacked claims when neither a settled roll/spell/prop, scene fact, nor encounter world flag supports the claimed backing.
+ * - Rejects unbacked claims when neither a settled roll/spell/prop, scene fact, nor encounter world flag stands behind them.
+ *   Which of these the game master names does not matter: the engine reads what is settled for itself.
  * - Requires a non-empty authored `objective` so endings/rail beats aren't skipped improperly.
  */
 export function evaluateImprovisedResolution(args: {
@@ -179,14 +180,10 @@ export function evaluateImprovisedResolution(args: {
       evidence,
     }
   }
-  const backingValid =
-    (candidate.backing === "roll" && evidence.hasSettledRoll) ||
-    (candidate.backing === "scene-fact" && evidence.hasSceneFact) ||
-    (candidate.backing === "world-state" && evidence.hasWorldFlag)
-  if (!backingValid) {
+  if (!evidence.hasAnyBacking) {
     return {
       accepted: false,
-      reason: `Claimed backing '${candidate.backing}' is not present in settled turn or world state.`,
+      reason: `Nothing settled in the turn or the world state backs it (claimed '${candidate.backing}').`,
       evidence,
     }
   }

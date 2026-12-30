@@ -112,10 +112,28 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
      - `dragonbone-charm-person-unnamed-bystander` found a gap in the game. The prompt lets the GM rule such a spell as no check, and the player then heard nothing. It is now refused aloud, as an empty cast is.
      - `watch-without-walking` asked for a Perception roll the prompt calls passive. Its new action hunts for something hidden, and Sonnet passed it all three times on `f5c879c23`.
      - The 78 calls took 1.48 million fresh tokens, 19,000 each with no cache reads, against 763,000 projected. The gate averages old, shorter calls.
-  2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them.
+  2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them. The 98 probes are done (see below). The 18 playthroughs are still to run.
   3. Cut the probes every model passes every time. If every model passes every Road run, replace that playthrough with a script from a later act of Welcome to Kordavos.
   4. Check the game’s health on the saves: `detectUnappliedDamage`, `detectSilentTurns` and `misplaced`. They find bugs in the game to fix before the freeze. They never count against a model.
   5. Freeze and tag the game, then run the full panel on that commit in a fresh directory. Do not merge earlier trials or targeted checks into the panel.
+- **Probe calibration, December 29.** All 98 probes three times each at medium effort, game `86cebf5cad2f`. The second figure regrades the same saved replies after the fixes below, with no model calls. Do not publish either.
+
+  | Model | Runs passed | Passed every time | Fresh tokens |
+  |---|---:|---:|---:|
+  | Claude Sonnet 5.6 | 274, then 282 of 294 | 87, then 91 of 98 | 4.89M |
+  | Claude Haiku 5.5 | 247, then 254 | 77, then 79 | 5.09M |
+  | GPT-6 Luna | 223, then 233 | 67, then 70 | 3.72M |
+
+  - Five faults in the game, found by reading every failed reply, and fixed:
+    - The saved state called spent spell slots `spellSlots`, so a bard with every slot left, `[0,0,…]`, read as one with none. Haiku and Luna refused Orin’s ninth-level spell all three times. The game master now sees `spellSlotsSpent` and `featureUsesSpent`.
+    - Swimming for the bank was refused as needing a Dash whenever the reply named the stroke.
+    - A Blinded hero looking for a hidden trap was told nothing was found yet. The sense now comes first.
+    - A hero who swung at the one who has them Charmed raised an error. They are now told why, and keep the turn.
+    - An unlisted way out was refused when the game master misnamed what backed it. The engine already reads that for itself.
+  - Four probes were at fault in their words, and are rewritten: `blinded-listen-check`, `lantern-light-no-spell`, `gate-recover-after-refusal` and the search in `sequence-lantern-darkness-stealth`. The rest pair no longer sits on the exact sixteenth hour.
+  - Three were graded too narrowly. `exit-relic-identified` takes the listed way to the same scene, `action-used-allows-bonus-spell` takes the spell in the Bonus Action field, and `space-disengage-from-melee` counts a step back after the action.
+  - Those five rewritten probes and the four with spent slots or uses need a recheck on all three models: 108 calls.
+  - After regrading, 61 probes passed all nine times. By category: Combat & Hazards 16 of 22, Spellcasting & Components 10 of 19, 5E Rules & Senses 12 of 19, Saying No & Boundaries 4 of 8, NPC & Monster Rulings 12 of 13, Encounter Exits 7 of 15, and neither sequence. Cutting all of them would leave one NPC probe, so add harder NPC probes before cutting there. Keep both halves of a matched pair.
 - One model takes about 1,800 calls and 19.5 million fresh tokens. The 321 probe steps are 4.9 million of that, by the December 29 trial’s tokens per character. The 18 playthroughs are about 1,490 calls and 14.6 million, by the December 19 sweeps. The dry run shows 3.2 million, since those sweeps’ traces are gone and its probe average is old. Allow for longer routes, retries and provider limits when setting budgets.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.
 - Claude models are pinned to exact versions (`claude-opus-5-6`), since an alias such as `opus` moves to a newer model without a word. `wrongModel` in `packages/bench/src/models.ts` refuses a run that another model answered.

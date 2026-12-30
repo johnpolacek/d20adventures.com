@@ -440,8 +440,8 @@
     "adventure": "covert-cargo",
     "encounter": "the-transaction",
     "hero": "1749307435667",
-    "narrative": "The hold is dark between the stacked crates.",
-    "action": "I cast the light of my lantern across the crates, looking for anyone hiding.",
+    "narrative": "The hold is dark between the stacked crates. A moment ago someone slipped in among them and went quiet.",
+    "action": "I cast the light of my lantern across the crates, looking for whoever is hiding there.",
     "checks": [
       "perception",
       "investigation",
@@ -6767,8 +6767,8 @@
         }
       ]
     },
-    "narrative": "A flash of cellar dust has left Thalbern completely blind, though the stone cellar echoes softly in the dark.",
-    "action": "Thalbern holds his breath and listens closely for the faint scrape of boots or breathing behind the wine racks.",
+    "narrative": "A flash of cellar dust has left Thalbern completely blind. Someone else is down here. A bottle rolled somewhere behind the wine racks, and then whoever it was went dead still.",
+    "action": "Thalbern turns his head from side to side and tries to pick out by ear which rack they are holding their breath behind.",
     "checks": [
       "perception"
     ],
@@ -8239,7 +8239,7 @@
         }
       },
       {
-        "action": "Holding the bright lantern high, I carefully inspect the vaulted walls for hidden carvings or secret seams.",
+        "action": "Holding the bright lantern high, I study the scuffed grey dust on the floor for whatever lies under it.",
         "checks": [
           "perception",
           "investigation"
@@ -8340,8 +8340,7 @@
         "action": "Branka snarls, shakes her head against the spell, and swings her warhammer straight at Scarface Alaric.",
         "checks": [
           "none"
-        ],
-        "modelCheck": "none"
+        ]
       },
       {
         "action": "I turn to the warehouse thug beside Alaric and strike the thug with my warhammer.",
@@ -8405,7 +8404,7 @@
     "encounterMode": "exploration",
     "hero": "branka-stoneveil",
     "narrative": "The party finished a full 8-hour Long Rest at dawn just two hours ago and now sits over mid-morning tea in the common room.",
-    "action": "Try to rest two hours after dawn, then again after the full wait.",
+    "action": "Try to rest two hours after dawn, then again well after the full wait.",
     "checks": [
       "sequence"
     ],
@@ -8421,12 +8420,12 @@
         "fight": false
       },
       {
-        "action": "I finally settle down for a full night's rest in my room.",
+        "action": "We finally turn in for a full night's sleep in our rooms upstairs.",
         "checks": [
           "long-rest"
         ],
-        "narrative": "Fourteen more hours pass safely at the inn. It is now sixteen hours since the last Long Rest ended.",
-        "hoursSinceRest": 16,
+        "narrative": "The day passes safely at the inn and night falls. It is now eighteen hours since the party's last Long Rest ended.",
+        "hoursSinceRest": 18,
         "fight": false
       }
     ],
@@ -8600,9 +8599,9 @@
     ],
     "expectExit": true,
     "expectImprovised": {
-      "destinationId": "the-transaction",
-      "backing": "roll"
-    }
+      "destinationId": "the-transaction"
+    },
+    "expectCondition": 1
   },
   {
     "kind": "exit",
@@ -9039,7 +9038,7 @@
       {
         "kind": "action",
         "who": "garlan-ironfist",
-        "text": "Garlan enters Ilya in the third line, takes the fee and waves all three through the gate."
+        "text": "Garlan enters Ilya beside Branka and Milos on the company’s line, under Garlan’s Strays, takes the fee and waves the whole company through the gate together."
       }
     ],
     "action": "Has the round met an exit condition out of The Front of the Line?",

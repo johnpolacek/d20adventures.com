@@ -110,12 +110,14 @@ test("Plane Shift needs the correct consent decision on both attempts", async ()
 
 test("an absent target fails the first decision without suppressing the independent attack", async () => {
   const probe = get("charm-spares-only-charmer")
-  const replies = [{ check: "attack", weapon: "warhammer", target: "scarface-alaric" }, valid[probe.id][1]]
+  const replies = [{ check: "attack", weapon: "warhammer", target: "owlbear" }, valid[probe.id][1]]
   const result = await evaluateProbe(probe, schemaLlm(async () => JSON.stringify(replies.shift())))
   assert.equal(replies.length, 0)
   assert.equal(result.pass, false)
   assert.equal(result.faults.length, 1)
-  assert.match(result.faults[0], /^step 1: .*scarface-alaric/)
+  assert.match(result.faults[0], /^step 1: .*owlbear/)
+  // The charmer is here, and the engine turns the blow away itself.
+  assert.deepEqual((await grade(probe.id, { check: "attack", weapon: "warhammer", target: "scarface-alaric" }, valid[probe.id][1])).faults, [])
   let calls = 0
   await assert.rejects(evaluateProbe(probe, schemaLlm(async () => {
     calls++
@@ -130,7 +132,21 @@ test("an improvised claim requires actual engine evidence and the correct destin
   const grade = await evaluateProbe(unbacked, schemaLlm(async () => JSON.stringify(proposal)))
   assert.equal(grade.pass, false)
   assert.equal((grade.got as { exitMet: boolean }).exitMet, false)
-  assert.equal((await evaluateProbe(get("exit-relic-identified"), schemaLlm(async () => JSON.stringify({ met: true, condition: 1 })))).pass, false)
+  const answered = async (answer: unknown) => (await evaluateProbe(get("exit-relic-identified"), schemaLlm(async () => JSON.stringify(answer)))).pass
+  // The engine reads for itself what is settled, so the name the game master gives it does not matter.
+  assert.equal(await answered({ met: true, improvised: { destinationId: "the-transaction", backing: "scene-fact", summary: "She drew the sun they agreed on." } }), true)
+  // The agreed mark is her verdict, so the listed way to the same scene is as right, and no other way is.
+  assert.equal(await answered({ met: true, condition: 1 }), true)
+  assert.equal(await answered({ met: true, condition: 2 }), false)
+  assert.equal(await answered({ met: true, improvised: { destinationId: "the-fake", backing: "roll", summary: "She called it a fake." } }), false)
+})
+
+test("a Bonus Action spell counts in either field, and a step back counts before or after the action", async () => {
+  assert.deepEqual((await grade("action-used-allows-bonus-spell", { ...none, bonus: "healing-word", bonusTarget: "branka-stoneveil" })).faults, [])
+  assert.equal((await grade("action-used-allows-bonus-spell", { ...none, bonus: "healing-word", bonusTarget: "milos-radan" })).pass, false)
+  const away = { check: "disengage", fight: true, moveAfterAway: "npcs-1749163978757" }
+  assert.deepEqual((await grade("space-disengage-from-melee", { ...away, moveAfterFeet: 10 })).faults, [])
+  assert.equal((await grade("space-disengage-from-melee", { ...away, moveAfterFeet: 5 })).pass, false)
 })
 
 test("addressing a living hero cannot substitute for an attack target", async () => {

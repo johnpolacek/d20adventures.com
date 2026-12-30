@@ -223,7 +223,10 @@ const dead = (characters: TurnCharacter[]) => {
 // gear, effects and spells, and of the others only what shows: how hurt they are and their condition.
 export function characterContext(characters: TurnCharacter[], patchInstructions = false, viewer?: string) {
   const shown = (c: TurnCharacter) => {
-    const state = characterState(c)
+    // The save counts what is spent. Named as the save names them, a cleric with every slot spent, [4], read as one
+    // with four left, and a bard with none spent, [0,0], as one with none.
+    const { spellSlots: spellSlotsSpent, featureUses: featureUsesSpent, ...rest } = characterState(c)
+    const state = { ...rest, spellSlotsSpent, featureUsesSpent }
     return viewer === undefined || c.id === viewer ? state : { healthPercent: c.healthPercent, conditions: conditionWords(c) || undefined, fled: c.fled }
   }
   const context = `\n\nCURRENT SAVED CHARACTER STATE (authoritative, after already resolved actions):\n${JSON.stringify(characters.map((c) => ({ id: c.id, name: c.name, ...shown(c) })))}${dead(characters)}`

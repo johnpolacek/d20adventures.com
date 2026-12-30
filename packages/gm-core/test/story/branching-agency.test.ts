@@ -225,6 +225,17 @@ describe("Phase 3.1: branching agency, improvised exits, and tag-gated options",
       },
     })
     assert.equal(unbacked.accepted, false)
+
+    // The passed roll stands behind the way out whatever the game master calls it
+    const misnamed = evaluateImprovisedResolution({
+      objective,
+      allowedDestinationIds: allowed,
+      candidate: { destinationId: "stealth-infiltrated", backing: "scene-fact", summary: "Lyra drew every guard away." },
+      turn: {
+        story: [{ kind: "roll", character: "lyra", check: "Sleight of Hand", total: 16, dc: 13, success: true, text: "Sleight of Hand succeeded.", by: { step: "roll", character: "lyra" } }],
+      },
+    })
+    assert.equal(misnamed.accepted, true)
     assert.equal(checkImprovisedExitEvidence({ story: [] }).hasAnyBacking, false)
 
     // Invented destination outside open legal exits -> rejected even with a passed roll

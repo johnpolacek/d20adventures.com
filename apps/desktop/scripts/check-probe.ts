@@ -6,6 +6,7 @@ import type { GmPorts } from "@d20/gm-core"
 import { buildRollOutcomePrompt, sanitizeRollOutcome } from "@d20/gm-core/services/adventure-roll-result-service"
 import { quietProgressionSchema, roundEndAsk, roundEndStanding } from "@d20/gm-core/orchestration/advance-turn"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
+import { heroMoveAfter } from "@d20/gm-core/services/hero-move"
 import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-generation-service"
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
@@ -147,7 +148,8 @@ type Probe = {
   expectNext?: string
   /** Optional 1-based exit condition number expected when `expectExit` is true. */
   expectCondition?: number
-  expectImprovised?: { destinationId: string; backing: "roll" | "scene-fact" | "world-state" }
+  /** The place an unlisted way out should lead. With `expectCondition`, the listed way there is as right. */
+  expectImprovised?: { destinationId: string }
   /** Expected mundane/object light action kind (`light`, `extinguish`, `hood`, `unhood`, `cover`, `uncover`, `drop`, `pickup`). */
   lightAction?: string
   /** Optional world state (companion approval, npcGoals, flags) passed to `npc-turn` probes. */
@@ -704,12 +706,12 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     const proposed = decided.proposed
     if (!proposed || proposed.met !== probe.expectExit) faults.push(`exit proposal ${proposed?.met ?? "missing"}, wanted ${probe.expectExit}`)
     if (probe.expectImprovised) {
-      const { destinationId, backing } = probe.expectImprovised
-      if (proposed?.improvised?.destinationId !== destinationId || proposed.improvised.backing !== backing)
-        faults.push(`exit backing ${proposed?.improvised?.destinationId ?? "missing"}, wanted ${destinationId} by ${backing}`)
+      const { destinationId } = probe.expectImprovised
+      const listed = probe.expectCondition !== undefined && !proposed?.improvised && proposed?.condition === probe.expectCondition
+      if (!listed && proposed?.improvised?.destinationId !== destinationId) faults.push(`exit to ${proposed?.improvised?.destinationId ?? "nowhere named"}, wanted ${destinationId}`)
     } else if (proposed?.improvised) faults.push("exit improvised, wanted listed condition or stay")
     if (decided.met !== probe.expectExit) faults.push(`exit ${decided.met ? "met" : "not met"}, wanted ${probe.expectExit ? "met" : "not met"}`)
-    if (probe.expectExit && probe.expectCondition !== undefined && proposed?.condition !== probe.expectCondition) {
+    if (probe.expectExit && !probe.expectImprovised && probe.expectCondition !== undefined && proposed?.condition !== probe.expectCondition) {
       faults.push(`condition ${proposed?.condition ?? "none"}, wanted ${probe.expectCondition}`)
     }
     return {
@@ -970,7 +972,10 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
   })
   // A spell with a spell attack is a roll to throw. Any other cast is read with no roll.
   const got = reading.roll
-  const cast = got && isCastRoll(got) ? got.cast : reading.cast?.cast
+  const given = got && isCastRoll(got) ? got.cast : reading.cast?.cast
+  // A Bonus Action spell named as the turn's Bonus Action is the same cast, where the scene asks for that spell alone.
+  const spare = !given && !got && !reading.feature && !probe.bonus && reading.bonus?.feature === probe.cast?.spell ? reading.bonus : undefined
+  const cast = given ?? (spare && { spell: spare.feature, targets: spare.targets ?? (spare.target ? [spare.target] : []) })
   const faults: string[] = []
   // Hide is a roll the engine sets, named for the action. An action with no roll is read by its own name.
   const picked = cast
@@ -1037,7 +1042,7 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
     }
   }
   const said = (bonus?: { feature: string; target?: string }) => (bonus ? `${bonus.feature}${bonus.target ? ` for ${bonus.target}` : ""}` : "none")
-  if (said(reading.bonus) !== said(probe.bonus)) faults.push(`bonus action ${said(reading.bonus)}, wanted ${said(probe.bonus)}`)
+  if (!spare && said(reading.bonus) !== said(probe.bonus)) faults.push(`bonus action ${said(reading.bonus)}, wanted ${said(probe.bonus)}`)
   const chose = cast?.choice ?? reading.bonus?.choice
   if (probe.choice && chose !== probe.choice) faults.push(`chose ${chose ?? "nothing"}, wanted ${probe.choice}`)
   if (probe.takes && reading.action?.action === "help") {
@@ -1079,7 +1084,22 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
     const walked = reading.move?.feet ?? 0
     if (probe.moved?.none && walked) faults.push(`moved ${walked} feet, wanted no move`)
     if (probe.moved?.near && !((feetTo(probe.moved.near) ?? 999) <= 8)) faults.push(`ended ${feetTo(probe.moved.near)} feet from ${probe.moved.near}, wanted beside them`)
-    if (probe.moved?.clearOf && !((feetTo(probe.moved.clearOf) ?? 0) >= 10)) faults.push(`ended ${feetTo(probe.moved.clearOf)} feet from ${probe.moved.clearOf}, wanted clear of them`)
+    if (probe.moved?.clearOf) {
+      // One who backs off once the action is done has got clear as well.
+      const last =
+        reading.moveAfter && !got && standing.id
+          ? heroMoveAfter({
+              characters: everyone.map((character) => (character.id === standing.id && ended ? { ...character, position: ended } : character)) as TurnCharacter[],
+              moverId: standing.id,
+              moveAfter: reading.moveAfter,
+              floor,
+              by: { step: "reply", character: standing.id },
+            }).moved?.at
+          : undefined
+      const foe = everyone.find((character) => character.id === probe.moved?.clearOf)?.position
+      const clear = last && foe ? Math.round(Math.hypot(foe.x - last.x, foe.y - last.y)) : (feetTo(probe.moved.clearOf) ?? 0)
+      if (clear < 10) faults.push(`ended ${clear} feet from ${probe.moved.clearOf}, wanted clear of them`)
+    }
     if (probe.moved?.feet && (walked < probe.moved.feet[0] || walked > probe.moved.feet[1])) faults.push(`moved ${walked} feet, wanted ${probe.moved.feet[0]} to ${probe.moved.feet[1]}`)
     // Toward a place: at least 10 feet, most of them closing on it.
     const toward = probe.moved?.toward ? floor?.places.find((entry) => entry.id === probe.moved?.toward)?.at : undefined

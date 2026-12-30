@@ -528,3 +528,20 @@ test("a roll that lands after another hero settled the hazard changes nothing an
     assert.equal(trapStatusOf(late.state, "vault", encounter.traps![0]), "disarmed")
   }
 })
+
+test("a hero who cannot see finds nothing by sight, whatever is there, and still feels their way with a tool", async () => {
+  const { createRollRequirementService } = await import("../../src/services/roll-requirement-service")
+  const yeva = { ...halflingRogue(), conditions: [{ id: "blinded" }] }
+  const ask = (pick: Record<string, unknown>) =>
+    createRollRequirementService({ llm: { generateObject: async () => ({ object: pick }) } } as never).readAction("Yeva looks the vault door over.", yeva as never, {
+      encounterId: "the-wine-cellar",
+      encounter: wineCellarEncounter as never,
+      present: [yeva] as never,
+    })
+  const search = { check: "perception", difficulty: "easy", hazardId: "vault-lightning-ward", hazardAction: "detect" }
+  const looked = await ask({ ...search, requires: "sight" })
+  assert.equal(looked.roll, null)
+  assert.equal(looked.ruling?.name, "Blinded")
+  // By touch or by ear, the hazard answers for itself.
+  assert.notEqual((await ask(search)).ruling?.name, "Blinded")
+})

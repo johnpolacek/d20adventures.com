@@ -713,6 +713,17 @@ test("Battle on the Boat river rule: casting or attacking from the water is revi
   assert.ok(lyraSwim.move, "swimming to the bank moves Lyra")
   assert.equal(inWater(floor.water, lyraSwim.move.at), false, "Lyra reaches dry land on the bank")
 
+  // Said to be a swim or not, the bank is as near: every model names the stroke, and that alone once cost a Dash.
+  for (const stroke of [{}, { moveMethod: "swim" }, { moveMethod: "swim", routeIntent: "explicit" }]) {
+    const banked = await createRollRequirementService(stubPorts({ check: "none", moveTo: "bank", fight: true, ...stroke })).readAction(
+      "Lyra kicks for the bank and drags herself out.",
+      wetLyra as never,
+      { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [wetLyra, reinhard, silas] as never[], encounterMode: "combat" }
+    )
+    assert.equal(banked.ruling, undefined, JSON.stringify(stroke))
+    assert.ok(banked.move && !inWater(floor.water, banked.move.at), "Lyra is out of the water")
+  }
+
   const dryLyra = { ...wetLyra, position: lyraSwim.move.at }
   const nextTurnCast = await createRollRequirementService(stubPorts({ check: "cast", spell: "ray-of-frost", targets: [reinhard.id!], fight: true })).readAction(
     "Lyra casts Ray of Frost at Reinhard.",
