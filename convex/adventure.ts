@@ -2,7 +2,7 @@ import { CROSSING, resolveReadingPayment } from "../packages/gm-core/src/story/r
 import { ConvexError, v } from "convex/values"
 import { userCanAccessAdventure } from "../packages/gm-core/src/can-access"
 import { partyNameSchema } from "../packages/gm-core/src/story/party-name"
-import { joinHeldSeat } from "../packages/gm-core/src/host/seating"
+import { joinHeldSeat, sheetId } from "../packages/gm-core/src/host/seating"
 import { slotOf, transitionTurnSlot, withSlot } from "../packages/gm-core/src/sheet/turn-slot"
 import { mergeKnowledge } from "../packages/gm-core/src/story/knowledge"
 import { gearChanged } from "../packages/gm-core/src/story/gear-commit"
@@ -128,8 +128,8 @@ export const joinAdventure = serverMutation({
       throw new Error("User is already in this adventure")
     }
 
-    // Check if character is already taken
-    const characterTaken = adventure.players?.find((p) => p.characterId === args.characterId)
+    // Check if character is already taken. A hero's key and their bare id are the same hero, and two would share a turn.
+    const characterTaken = adventure.players?.some((p) => sheetId(p.characterId) === sheetId(args.characterId))
     if (characterTaken) {
       throw new Error("Character is already taken")
     }
@@ -174,9 +174,10 @@ export const addAiCompanion = serverMutation({
     const adventure = await ctx.db.get(args.adventureId)
     if (!adventure) throw new Error("Adventure not found")
     if (adventure.ownerId !== args.requesterId) throw new Error("Only the adventure owner can manage AI companions")
+    if (adventure.host) throw new Error("A hosted game's seats are changed from the host's app")
     if (adventure.status !== "waitingForPlayers") throw new Error("AI companions can only be changed before the adventure starts")
 
-    const characterTaken = adventure.players?.find((p) => p.characterId === args.characterId)
+    const characterTaken = adventure.players?.some((p) => sheetId(p.characterId) === sheetId(args.characterId))
     if (characterTaken) throw new Error("Character is already taken")
     if (typeof args.maxParty === "number" && (adventure.players?.length ?? 0) >= args.maxParty) {
       throw new Error("The party is already full")
@@ -201,6 +202,7 @@ export const removeAiCompanion = serverMutation({
     const adventure = await ctx.db.get(args.adventureId)
     if (!adventure) throw new Error("Adventure not found")
     if (adventure.ownerId !== args.requesterId) throw new Error("Only the adventure owner can manage AI companions")
+    if (adventure.host) throw new Error("A hosted game's seats are changed from the host's app")
     if (adventure.status !== "waitingForPlayers") throw new Error("AI companions can only be changed before the adventure starts")
 
     const entry = adventure.players?.find((p) => p.characterId === args.characterId)
@@ -315,11 +317,11 @@ export const createAdventureWithFirstTurn = serverMutation({
 
     // --- Use rollRequirement from args, no AI calls here ---
     const turn = { ...args.turn }
-    if (args.rollRequirement && turn.characters.length > 0) {
-      const actor = turn.characters[0]
-      turn.characters = turn.characters.map((c) => (c.id === actor.id ? withSlot(c, { phase: "awaiting_roll", required: args.rollRequirement }) : c))
+    // The roll is the hero's whose words opened the game, never that of an NPC listed ahead of them.
+    const hero = turn.characters.find((c) => c.type === "pc")
+    if (args.rollRequirement && hero) {
+      turn.characters = turn.characters.map((c) => (c.id === hero.id ? withSlot(c, { phase: "awaiting_roll", required: args.rollRequirement }) : c))
     }
-    // Log just before insert
 
     const turnId = await ctx.db.insert("turns", {
       adventureId,
@@ -770,6 +772,17 @@ export const deleteAdventureCascade = serverMutation({
     for (const vote of votes) {
       await ctx.db.delete(vote._id)
     }
+
+    // The host's last sign of life, and the tickets of players watching it.
+    const presence = await ctx.db
+      .query("hostPresence")
+      .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
+      .collect()
+    const watches = await ctx.db
+      .query("turnWatches")
+      .withIndex("by_adventure", (q) => q.eq("adventureId", args.adventureId))
+      .collect()
+    for (const row of [...presence, ...watches]) await ctx.db.delete(row._id)
 
     await ctx.db.delete(args.adventureId)
 

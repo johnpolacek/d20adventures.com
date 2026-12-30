@@ -301,11 +301,13 @@ export function requestOpenSeat(adventure: SeatedAdventure, request: SeatRequest
 
 export type AnswerSeatRequestResult =
   | { ok: true; outcome: "rejected"; requests: SeatRequest[] }
-  | { ok: true; outcome: "already_seated"; requests: SeatRequest[] }
+  // `removed` leaves out a guest the host lets back in.
+  | { ok: true; outcome: "already_seated"; requests: SeatRequest[]; removed: string[] }
   | {
       ok: true
       outcome: "approved"
       requests: SeatRequest[]
+      removed: string[]
       addedPlayer: { userId: string; characterId: string }
       seated: { characterId: string; hook?: string }
     }
@@ -313,6 +315,7 @@ export type AnswerSeatRequestResult =
       ok: true
       outcome: "claimed"
       requests: SeatRequest[]
+      removed: string[]
       players: ReassignSeatPlayer[]
       playerIds: string[]
       characterId: string
@@ -337,6 +340,7 @@ export function answerSeatRequest(
     const rejected: SeatRequest = { ...request, status: "rejected", note: args.note?.trim().slice(0, 300) || undefined }
     return { ok: true, outcome: "rejected", requests: [...others, rejected] }
   }
+  const removed = seating.removed.filter((id) => id !== args.userId)
   if (request.kind === "claim") {
     const players = (adventure.players ?? []).map(normalizeSeatedPlayer)
     const idx = players.findIndex((p) => matchesSeat(p, request.characterId) && p.controlledBy === "ai")
@@ -352,6 +356,7 @@ export function answerSeatRequest(
       ok: true,
       outcome: "claimed",
       requests: remainingRequests,
+      removed,
       players: updatedPlayers,
       playerIds: activePlayerIds(seating.hostUserId, updatedPlayers),
       characterId: seat.characterId,
@@ -359,7 +364,7 @@ export function answerSeatRequest(
     }
   }
   if (adventure.players?.some((p) => sheetId(p.characterId) === sheetId(request.characterId))) {
-    return { ok: true, outcome: "already_seated", requests: others }
+    return { ok: true, outcome: "already_seated", requests: others, removed }
   }
   if (openLeft(adventure) < 1) return { ok: false, error: "This game has no open seat" }
   if (broughtBy(adventure, args.userId).seated.length >= seating.bring) {
@@ -369,6 +374,7 @@ export function answerSeatRequest(
     ok: true,
     outcome: "approved",
     requests: others,
+    removed,
     addedPlayer: { userId: args.userId, characterId: request.characterId },
     seated: { characterId: request.characterId, hook: request.hook },
   }
@@ -499,12 +505,11 @@ export function reassignSeatOnAdventure(
 
   let next: ReassignSeatPlayer
   let removed = seating.removed
+  // The guest who last played this hero. Their seat stays a guest's, whoever minds it: it is not open to another, and it
+  // can be handed back.
+  const previousUserId = current.controlledBy !== "ai" && current.userId !== hostUserId ? current.userId : current.previousUserId
 
   if (args.target.kind === "ai") {
-    const previousUserId =
-      current.controlledBy !== "ai" && current.userId !== hostUserId
-        ? current.userId
-        : current.previousUserId
     next = {
       userId: hostUserId,
       characterId: current.characterId,
@@ -515,6 +520,7 @@ export function reassignSeatOnAdventure(
     next = {
       userId: hostUserId,
       characterId: current.characterId,
+      ...(previousUserId ? { previousUserId } : {}),
     }
   } else {
     const guestUserId = args.target.userId.trim()

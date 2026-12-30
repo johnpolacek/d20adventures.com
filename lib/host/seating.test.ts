@@ -223,6 +223,8 @@ test("requestOpenSeat, answerSeatRequest, and removeGuestFromTable enforce appro
   assert.equal(approved.ok && approved.outcome, "approved")
   if (approved.ok && approved.outcome === "approved") {
     assert.deepEqual(approved.seated, { characterId: "characters/g1/c.json", hook: "Oath" })
+    // Let back in, they are no longer a guest the host removed, so held seats and their own old one are theirs to take.
+    assert.deepEqual(approved.removed, [])
   }
 
   // Rejecting records the trimmed note.
@@ -278,6 +280,23 @@ test("reassignSeatOnAdventure transfers control between Host, Guest, and AI whil
   if (!toHost.ok) return
   assert.deepEqual(toHost.next, { userId: "host", controlledBy: undefined })
   assert.deepEqual(toHost.playerIds, ["host"])
+  assert.equal(toHost.players[1].previousUserId, "g2", "the hero can be handed back to the guest who played it")
+
+  // A guest's own hero keeps their open seat filled, whoever minds it, so one seat never takes a second guest.
+  const own: SeatedAdventure = {
+    host: { userId: "host", seats, open: 1 },
+    players: [
+      { userId: "host", characterId: "characters/host/thalbern.json" },
+      { userId: "g1", characterId: "characters/g1/aria.json" },
+    ],
+  }
+  assert.equal(openLeft(own), 0)
+  const minded = reassignSeatOnAdventure(own, { hostUserId: "host", characterId: "aria", target: { kind: "ai" } })
+  assert.ok(minded.ok)
+  assert.equal(openLeft({ ...own, players: minded.players }), 0)
+  const taken = reassignSeatOnAdventure({ ...own, players: minded.players }, { hostUserId: "host", characterId: "aria", target: { kind: "host" } })
+  assert.ok(taken.ok)
+  assert.equal(openLeft({ ...own, players: taken.players }), 0)
 })
 
 test("leaveSeatToAi vacates guest seat(s) to AI and preserves previousUserId, while applySeatControlToTurnCharacters keeps hero state intact", () => {

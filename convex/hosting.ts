@@ -461,12 +461,12 @@ export const answerSeat = mutation({
       return null
     }
     if (result.outcome === "already_seated") {
-      await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests } })
+      await ctx.db.patch(adventureId, { host: { ...host, requests: result.requests, removed: result.removed } })
       return null
     }
     if (result.outcome === "claimed") {
       await ctx.db.patch(adventureId, {
-        host: { ...host, requests: result.requests },
+        host: { ...host, requests: result.requests, removed: result.removed },
         players: result.players,
         playerIds: result.playerIds,
         updatedAt: now,
@@ -495,7 +495,7 @@ export const answerSeat = mutation({
       throw new Error("That hero could not be placed into the active scene")
     }
     await ctx.db.patch(adventureId, {
-      host: { ...host, requests: result.requests },
+      host: { ...host, requests: result.requests, removed: result.removed },
       players: [...(adventure.players ?? []), result.addedPlayer],
       playerIds: [...new Set([...adventure.playerIds, userId])],
       updatedAt: now,
@@ -618,6 +618,14 @@ export const removeGuest = mutation({
       playerIds: adventure.playerIds.filter((id) => id !== result.removedUserId),
       updatedAt: now,
     })
+    // What the host's app had yet to make for them, such as a portrait, is no longer wanted.
+    const queued = await ctx.db
+      .query("gmJobs")
+      .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", "queued"))
+      .collect()
+    for (const job of queued) {
+      if (job.userId === result.removedUserId) await ctx.db.patch(job._id, { status: "failed", error: "This guest is no longer at the table.", finishedAt: now })
+    }
   },
 })
 
@@ -972,12 +980,13 @@ export const repaint = mutation({
     const adventure = await ctx.db.get(adventureId)
     const host = adventure?.host
     if (!host) throw new Error("This adventure is not hosted")
-    const active = await ctx.db
-      .query("gmJobs")
-      .withIndex("by_adventure", (q) => q.eq("adventureId", adventureId))
-      .order("desc")
-      .take(50)
-    if (active.some((j) => j.kind === "paint" && j.characterId === characterId && (j.status === "queued" || j.status === "running"))) return "active" as const
+    for (const status of ["queued", "running"] as const) {
+      const jobs = await ctx.db
+        .query("gmJobs")
+        .withIndex("by_adventure_status", (q) => q.eq("adventureId", adventureId).eq("status", status))
+        .collect()
+      if (jobs.some((j) => j.kind === "paint" && j.characterId === characterId)) return "active" as const
+    }
     const again = Boolean(revision || host.art?.[heroId])
     if (again && (host.repainted?.[heroId] ?? 0) >= (host.portraitRepaints ?? DEFAULT_PORTRAIT_REPAINTS)) return "spent" as const
     await ctx.db.insert("gmJobs", { adventureId, kind: "paint", userId, characterId, ...(again ? { revision: true } : {}), status: "queued", createdAt: Date.now() })

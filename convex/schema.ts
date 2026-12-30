@@ -550,7 +550,8 @@ export default defineSchema({
     expiresAt: v.number(),
   })
     .index("by_token", ["token"])
-    .index("by_expires", ["expiresAt"]),
+    .index("by_expires", ["expiresAt"])
+    .index("by_adventure", ["adventureId"]),
 
   // A desktop app waiting to be linked. The player approves the short code on the website,
   // then the app redeems its poll secret for a device token. Secrets are stored as SHA-256 hashes.

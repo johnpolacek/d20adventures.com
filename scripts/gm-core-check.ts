@@ -23,8 +23,8 @@ import { build } from "esbuild"
 import { isExportDeclaration, isIdentifier, isImportDeclaration, isStringLiteral, type Node } from "typescript/unstable/ast"
 import { API } from "typescript/unstable/sync"
 import { z } from "zod"
-import { commitGearAndPack, commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
-import { claimJob, queueJob } from "../convex/hosting"
+import { addAiCompanion, commitGearAndPack, commitWikiTurnAdvance, createAdventureWithFirstTurn, deleteAdventureCascade, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
+import { claimJob, queueJob, removeGuest, repaint } from "../convex/hosting"
 import { claimTurnAudioGeneration, failTurnAudio, finalizeTurnAudio } from "../convex/turnAudio"
 import { answerReaction, createTurn as createTurnMinimal, mergeTurn, patchAdventure as patchAdventureMinimal } from "../convex/turns"
 import { compileAdventureSourceTree } from "../lib/wiki-adventures/compiler"
@@ -1391,6 +1391,7 @@ function tableDb(rows: Record<string, { _table: string } & Record<string, unknow
   const db = {
     get: async (id: string) => clone(records.get(id) ?? null),
     patch: async (id: string, patch: object) => void Object.assign(records.get(id), clone(patch)),
+    delete: async (id: string) => void records.delete(id),
     insert: async (table: string, value: object) => {
       const id = `${table}-${++made}`
       records.set(id, { _id: id, _table: table, ...clone(value) })
@@ -1460,6 +1461,43 @@ async function hostedGuards() {
   assert.equal(stale.records.get("old").status, "failed", "the stale job fails")
   const presenceRows = [...stale.records.values()].filter((r) => r._table === "hostPresence" && r.adventureId === "adv")
   assert.equal(presenceRows.length, 1, "claimJob records hostPresence row without dirtying adventures")
+
+  // A hero is one hero, by their key or by their bare id, and a hosted game's seats are the host app's to change.
+  const lobby = (extra: object = {}) => tableDb({ adv: { _table: "adventures", status: "waitingForPlayers", ownerId: "host", playerIds: ["host"], players: [{ userId: "host", characterId: "characters/host/branka.json" }], ...extra } })
+  const open = lobby()
+  await assert.rejects(() => call(joinAdventure, { db: open.db }, { adventureId: "adv", userId: "u1", characterId: "characters/u1/branka.json" }), /already taken/)
+  await assert.rejects(() => call(addAiCompanion, { db: open.db }, { adventureId: "adv", requesterId: "host", characterId: "branka" }), /already taken/)
+  await call(addAiCompanion, { db: open.db }, { adventureId: "adv", requesterId: "host", characterId: "characters/host/milos.json" })
+  assert.equal(open.records.get("adv").players.length, 2)
+  const table = lobby({ host: { userId: "host", deviceId: "d1", seenAt: Date.now(), open: 2 }, playerIds: ["host", "u1"], players: [{ userId: "u1", characterId: "characters/u1/aria.json" }] })
+  await assert.rejects(() => call(addAiCompanion, { db: table.db }, { adventureId: "adv", requesterId: "host", characterId: "characters/host/milos.json" }), /host's app/)
+
+  // repaint: a portrait still being painted is found behind any number of later jobs.
+  const paint = { _table: "gmJobs", adventureId: "adv", userId: "u1", characterId: "characters/u1/aria.json", createdAt: 1 }
+  table.records.set("paint", { _id: "paint", ...paint, kind: "paint", status: "running" })
+  for (let i = 0; i < 60; i++) table.records.set(`done-${i}`, { _id: `done-${i}`, ...paint, kind: "ask", status: "done" })
+  assert.equal(await call(repaint, { db: table.db }, { adventureId: "adv", userId: "u1", characterId: "characters/u1/aria.json", heroId: "aria" }), "active")
+
+  // removeGuest: what was still to be made for the guest is dropped, and nobody else's is.
+  table.records.set("theirs", { _id: "theirs", ...paint, kind: "arrival", status: "queued" })
+  table.records.set("other", { _id: "other", ...paint, userId: "u2", kind: "arrival", status: "queued" })
+  await call(removeGuest, { db: table.db }, { adventureId: "adv", hostUserId: "host", userId: "u1", name: "Aria" })
+  assert.deepEqual([table.records.get("theirs").status, table.records.get("other").status], ["failed", "queued"])
+
+  // The roll a game opens with is its hero's, though an NPC is listed first.
+  const opened = tableDb({})
+  const first = await call(createAdventureWithFirstTurn, { db: opened.db }, {
+    planId: "p", settingId: "s", ownerId: "u1", playerIds: ["u1"], title: "T", startedAt: 1, playerInput: "",
+    turn: { encounterId: "e", title: "T", story: [], order: 1, characters: [{ id: "guard", type: "npc" }, hero] },
+    rollRequirement: { rollType: "Stealth", difficulty: 12 },
+  })
+  assert.deepEqual(opened.records.get(first.turnId).characters.map((c: { rollRequired?: object }) => !!c.rollRequired), [false, true])
+
+  // Deleting a game leaves nothing of it behind, and nothing of another's gone.
+  const gone = game()
+  for (const [table, adventureId] of [["hostPresence", "adv"], ["turnWatches", "adv"], ["gmJobs", "adv"], ["hostPresence", "elsewhere"], ["turnWatches", "elsewhere"]]) await gone.db.insert(table, { adventureId })
+  await call(deleteAdventureCascade, { db: gone.db }, { adventureId: "adv" })
+  assert.deepEqual([...gone.records.values()].map((r) => r.adventureId), ["elsewhere", "elsewhere"])
 
   // mergeTurn and submitReply write only the current turn of a game still on.
   const writes = game()
