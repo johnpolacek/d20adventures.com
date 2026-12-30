@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { batchFiles, DownloadScheduler, type DownloadTransport, type FileEntry } from "./files-scheduler"
+import { batchFiles, DownloadScheduler, type DownloadTransport, type FileEntry, RETRY_MS } from "./files-scheduler"
 
 test("batchFiles splits files once cumulative bytes reach threshold", () => {
   const files: FileEntry[] = [
@@ -161,4 +161,42 @@ test("fillIn remembers failed background paths so encounter switches do not re-f
   await scheduler.fillIn("adv-1", transport, { batchBytes: 500 })
   await scheduler.fillIn("adv-1", transport, { batchBytes: 500 })
   assert.deepEqual(fetched, [["missing-a.glb", "missing-b.glb"]])
+})
+
+test("fillIn asks again for files that did not come, once some time has passed", async () => {
+  const scheduler = new DownloadScheduler()
+  let clock = 0
+  let online = false
+  const fetched: string[][] = []
+  const transport: DownloadTransport = {
+    plan: async () => ({ need: [], rest: online && fetched.length > 1 ? [] : [{ path: "later.glb", bytes: 100 }] }),
+    fetch: async (_adv, files) => {
+      const paths = files.map((f) => f.path)
+      fetched.push(paths)
+      return online ? { done: paths, failed: [] } : { done: [], failed: paths }
+    },
+  }
+  const now = () => clock
+  await scheduler.fillIn("adv-1", transport, { now })
+  await scheduler.fillIn("adv-1", transport, { now })
+  assert.equal(fetched.length, 1)
+  online = true
+  clock = RETRY_MS
+  await scheduler.fillIn("adv-1", transport, { now })
+  assert.deepEqual(fetched, [["later.glb"], ["later.glb"]])
+})
+
+test("fillIn stops quietly when the runtime gives no list, and can run again", async () => {
+  const scheduler = new DownloadScheduler()
+  let asked = 0
+  const transport: DownloadTransport = {
+    plan: async () => {
+      if (++asked === 1) throw new Error("The runtime is down")
+      return { need: [], rest: [] }
+    },
+    fetch: async () => ({ done: [], failed: [] }),
+  }
+  await scheduler.fillIn("adv-1", transport)
+  await scheduler.fillIn("adv-1", transport)
+  assert.equal(asked, 2)
 })

@@ -9,6 +9,9 @@ export type FetchResult = { done: string[]; failed: string[] }
 export const BATCH_BYTES = 4e6
 // The bar shows only when the files will take longer than this.
 export const SHOW_BAR_MS = 3000
+// A file that did not come in the background is asked for again after this long. It may be missing, or the player may
+// have been offline for a while.
+export const RETRY_MS = 5 * 60_000
 
 export function batchFiles(files: readonly FileEntry[], batchBytes = BATCH_BYTES): FileEntry[][] {
   const out: FileEntry[][] = []
@@ -50,7 +53,8 @@ export class DownloadScheduler {
   private backgroundQueue: QueuedTask<unknown>[] = []
   private idleWaiters: (() => void)[] = []
   private backgroundRunning = new Set<string>()
-  private failedBackground = new Map<string, Set<string>>()
+  // When each file that did not come was last asked for, by adventure.
+  private failedBackground = new Map<string, Map<string, number>>()
 
   /** Schedules a single download unit. Foreground tasks always preempt background tasks. */
   enqueue<T>(priority: SchedulerPriority, run: () => Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
@@ -130,28 +134,32 @@ export class DownloadScheduler {
    * Downloads remaining adventure files in background priority, one batch at a time.
    * Pauses event-driven while any foreground scene load is active (no 250ms busy-poll).
    */
-  async fillIn(adventureId: string, transport: DownloadTransport, opts?: { batchBytes?: number; onFailed?: (paths: string[]) => void }): Promise<void> {
+  async fillIn(adventureId: string, transport: DownloadTransport, opts?: { batchBytes?: number; onFailed?: (paths: string[]) => void; now?: () => number }): Promise<void> {
     if (this.backgroundRunning.has(adventureId)) return
     this.backgroundRunning.add(adventureId)
     let failed = this.failedBackground.get(adventureId)
     if (!failed) {
-      failed = new Set()
+      failed = new Map()
       this.failedBackground.set(adventureId, failed)
     }
+    const now = opts?.now ?? Date.now
+    const resting = (path: string) => now() - (failed.get(path) ?? Number.NEGATIVE_INFINITY) < RETRY_MS
     try {
       for (;;) {
         if (this.activeForeground > 0) {
           await this.waitForForegroundIdle()
           continue
         }
-        const plan = await transport.plan(adventureId)
+        const plan = await transport.plan(adventureId).catch(() => null)
+        // The runtime gave no list. The next scene asks again.
+        if (!plan) return
         if (this.activeForeground > 0) continue
-        const pending = plan.rest.filter((f) => !failed.has(f.path))
+        const pending = plan.rest.filter((f) => !resting(f.path))
         const next = batchFiles(pending, opts?.batchBytes)[0]
         if (!next) return
         const res = await this.enqueue("background", () => transport.fetch(adventureId, next))
         if (res?.failed?.length) opts?.onFailed?.(res.failed)
-        for (const p of res?.failed ?? []) failed.add(p)
+        for (const p of res?.failed ?? []) failed.set(p, now())
         // Nothing came: offline, or the host is down. Try again later, not in a loop.
         if (!res?.done.length) return
       }

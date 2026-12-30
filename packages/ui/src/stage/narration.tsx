@@ -146,6 +146,8 @@ export function Narration({
   const bodyRef = useRef<HTMLDivElement>(null)
   const mountedSwap = useRef(false)
   const swapped = useRef<unknown[]>([])
+  // The fade out on its way. useGSAP leaves it running when the words change again, so the next change stops it here.
+  const leaving = useRef<gsap.core.Tween | null>(null)
   useGSAP(
     () => {
       if (text === undefined) return
@@ -153,7 +155,9 @@ export function Narration({
       // the fade in would cut that short, so its time never started.
       const now = [text, roll, rollPace, feature, heading, badge]
       if (mountedSwap.current && now.every((v, i) => v === swapped.current[i])) return
+      leaving.current?.kill()
       const commit = () => {
+        leaving.current = null
         swapped.current = now
         setShown(text)
         setShownRoll(roll)
@@ -172,7 +176,9 @@ export function Narration({
       }
       setVerdict(undefined)
       setVisible(false)
-      const tween = gsap.to(el, {
+      // The words on screen are on their way out, so stepping straight back to them has to bring them in again.
+      swapped.current = []
+      leaving.current = gsap.to(el, {
         autoAlpha: 0,
         y: -3,
         duration: SWAP_OUT,
@@ -181,7 +187,7 @@ export function Narration({
         onComplete: commit,
       })
       return () => {
-        tween.kill()
+        leaving.current?.kill()
       }
     },
     { dependencies: [text, roll, rollPace, feature, heading, badge], scope: sectionRef }

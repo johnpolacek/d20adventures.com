@@ -33,23 +33,31 @@ const transport: DownloadTransport = {
 
 export type SceneFiles = { ready: boolean; progress: number | null }
 
+const NOTHING_NEEDED: SceneFiles = { ready: true, progress: null }
+const WAITING: SceneFiles = { ready: false, progress: null }
+
 /** Whether the scene's files are in. `progress` is 0 to 1 once the wait looks longer than a few seconds, else null.
  * `playing`: an adventure is under way, so the rest of its files follow in the background. The title screen's scene
  * fetches its own alone. */
 export function useSceneFiles(adventureId: string | undefined, encounterId: string | undefined, playing: boolean): SceneFiles {
-  const [state, setState] = useState<SceneFiles>({ ready: !isTauri() || !adventureId, progress: null })
+  const needed = isTauri() && Boolean(adventureId)
+  const scene = `${adventureId} ${encounterId}`
+  // Whose files these are goes with them. The first render of a new encounter still holds the last one's, and reading
+  // those as its own built the stage before its files had come.
+  const [state, setState] = useState<SceneFiles & { scene: string }>({ scene, ready: false, progress: null })
+  const files = !needed ? NOTHING_NEEDED : state.scene === scene ? state : WAITING
   useEffect(() => {
-    if (!isTauri() || !adventureId) return setState({ ready: true, progress: null })
+    if (!isTauri() || !adventureId) return
     const abort = new AbortController()
-    setState({ ready: false, progress: null })
+    setState({ scene, ready: false, progress: null })
     void scheduler
       .loadScene({
         adventureId,
         encounterId,
         signal: abort.signal,
         transport,
-        onProgress: (progress) => setState((s) => (s.ready ? s : { ready: false, progress })),
-        onReady: () => setState({ ready: true, progress: null }),
+        onProgress: (progress) => setState((s) => (s.ready ? s : { scene, ready: false, progress })),
+        onReady: () => setState({ scene, ready: true, progress: null }),
         onFailed: (paths) => {
           for (const path of paths.slice(0, 6)) {
             recordDiagnostic({
@@ -66,29 +74,30 @@ export function useSceneFiles(adventureId: string | undefined, encounterId: stri
           }
         },
       })
-      .then((completed) => {
-        if (completed && playing) {
-          void scheduler.fillIn(adventureId, transport, {
-            onFailed: (paths) => {
-              for (const path of paths.slice(0, 4)) {
-                recordDiagnostic({
-                  category: "asset_load",
-                  code: "ASSET_FETCH_FAILED",
-                  severity: "warning",
-                  source: "runtime.files",
-                  message: `Background asset fetch failed: ${path}`,
-                  assetPath: path,
-                  recoverable: true,
-                  context: { adventure: adventureId, phase: "background" },
-                })
-              }
-            },
-          })
-        }
-      })
     return () => {
       abort.abort()
     }
-  }, [adventureId, encounterId, playing])
-  return state
+  }, [adventureId, encounterId, scene])
+  // Apart from the scene's own files, so a game that starts on the scene already up does not load that scene again.
+  const { ready } = files
+  useEffect(() => {
+    if (!isTauri() || !adventureId || !playing || !ready) return
+    void scheduler.fillIn(adventureId, transport, {
+      onFailed: (paths) => {
+        for (const path of paths.slice(0, 4)) {
+          recordDiagnostic({
+            category: "asset_load",
+            code: "ASSET_FETCH_FAILED",
+            severity: "warning",
+            source: "runtime.files",
+            message: `Background asset fetch failed: ${path}`,
+            assetPath: path,
+            recoverable: true,
+            context: { adventure: adventureId, phase: "background" },
+          })
+        }
+      },
+    })
+  }, [adventureId, encounterId, playing, ready])
+  return files
 }
