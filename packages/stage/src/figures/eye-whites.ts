@@ -17,6 +17,9 @@ export interface PaintedEyes {
   tone: number
   // How much of the shine is taken off a pale iris, which it washes out, 0 to 1.
   matte?: number
+  // Where a lid that shuts takes its skin from, in half heights over the eye's middle (face.ts). Under a deep brow there
+  // is only shadow there, and the skin is under the eye: below 0.
+  lid?: number
   eyes: [Eye, Eye]
 }
 
@@ -39,7 +42,7 @@ const PAINTED: Record<string, PaintedEyes> = {
     [0.2997, 0.375, 0.0551, 0.0064, -0.4894, 0.1071, 0.217, -0.1896, -0.1959, -0.1612, 0.4427],
     [0.5388, 0.3743, -0.0569, 0.0075, -0.4862, 0.11, 0.2134, -0.195, -0.1872, -0.1651, 0.4373],
   ] },
-  "aelar": { aspect: 0.7504, tone: 0.1548, matte: 0.8, eyes: [
+  "aelar": { aspect: 0.7504, tone: 0.1548, matte: 0.8, lid: -1.6, eyes: [
     [0.2695, 0.4168, 0.0454, 0.0024, -0.357, -0.0449, 0.2819, -0.1991, -0.006, -0.18, 0.44],
     [0.4919, 0.4162, -0.0459, 0.0024, -0.3613, -0.0135, 0.275, -0.1691, -0.11, -0.2, 0.455],
   ] },

@@ -21,3 +21,11 @@ pnpm assets:pilot aelar --redo=face
 ## Finish
 
 His cloak's weave, silver strands and loose hairs are in `packages/stage/src/figures/finish.ts`. The cloak and his hair are nearly one grey, so the weave has a `top`, which keeps it below his hair.
+
+## Cloak
+
+It hangs on bones of its own (`"cloak": true`), so his legs stay inside it, and it swings back and out with them.
+
+## Speech
+
+`motion.face` in `figure.json` says where his mouth and eyes are, so he blinks and speaks. The skin over his eyes is all brow and shadow, so his lids take theirs from under the eye (`lid` in his row of `packages/stage/src/figures/eye-whites.ts`).

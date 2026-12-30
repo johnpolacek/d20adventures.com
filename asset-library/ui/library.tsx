@@ -35,7 +35,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
-import { applyFinish } from "@d20/stage/figures/finish"
+import { applyFinish, finishOf } from "@d20/stage/figures/finish"
 import { gltfLoader } from "@d20/stage/figures/gltf"
 import { HeldFlames } from "@d20/stage/held-flames"
 import { createShared } from "@d20/stage/materials/atmosphere"
@@ -442,7 +442,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         r.figure = root
         // Its cloth, metal and hair, as the game finishes them. The hair waits for useHairShading.
         root.userData.finish = applyFinish(root, `/asset-library/characters/${figure.id}`, figure.height)
-        const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face) : undefined
+        const face = figure.motion?.face && lod < 2 ? new Face(root, figure.id, figure.motion.face, finishOf(`/asset-library/characters/${figure.id}`)?.eyes?.lid) : undefined
         if (face) {
           root.updateMatrixWorld(true)
           face.prepare(root)

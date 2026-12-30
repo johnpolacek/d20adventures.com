@@ -2580,6 +2580,37 @@ function plain(doc: Document) {
   }
 }
 
+// A triangle the face surrounds is the face's too: one point of it was not seen by the sheet. Left with the body it stood
+// still while a mouth moved round it, and a crack opened on Aelar's chin (2026-12-29). Its points take the place on the
+// painting of the face's own points where they stand. Gives back what is left to the body.
+function enclose(prim: Primitive, second: Accessor, face: number[], rest: number[]) {
+  const position = prim.getAttribute("POSITION")
+  if (!position) return rest
+  const place = (i: number) => position.getElement(i, [0, 0, 0]).map((v) => v.toFixed(5)).join()
+  const edge = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
+  const points = new Map<string, number>()
+  const edges = new Set<string>()
+  for (let i = 0; i < face.length; i += 3) {
+    const at = [0, 1, 2].map((k) => place(face[i + k]))
+    for (let k = 0; k < 3; k++) {
+      points.set(at[k], face[i + k])
+      edges.add(edge(at[k], at[(k + 1) % 3]))
+    }
+  }
+  const left: number[] = []
+  for (let i = 0; i < rest.length; i += 3) {
+    const at = [0, 1, 2].map((k) => place(rest[i + k]))
+    const own = rest.slice(i, i + 3)
+    if (!at.every((p, k) => edges.has(edge(p, at[(k + 1) % 3])))) {
+      left.push(...own)
+      continue
+    }
+    for (const [k, point] of own.entries()) if (!onCard(second, point, [0, 0])) second.setElement(point, second.getElement(points.get(at[k]) as number, [0, 0]))
+    face.push(...own)
+  }
+  return left
+}
+
 // The triangles whose three points are all the face's become a part of their own, coloured from the face's texture.
 // `keep` leaves the second coordinates on the rest of the body too, for `card` to join the two by: lod0 alone, which
 // is the copy the others are made from. Returns how many triangles the face has.
@@ -2598,12 +2629,13 @@ function carded(doc: Document, image: Uint8Array, keep: boolean) {
       const count = index ? index.getCount() : second.getCount()
       const point = (i: number) => (index ? index.getScalar(i) : i)
       const face: number[] = []
-      const rest: number[] = []
+      let rest: number[] = []
       for (let i = 0; i + 2 < count; i += 3) {
         const [a, b, c] = [point(i), point(i + 1), point(i + 2)]
         ;(onCard(second, a, at) && onCard(second, b, at) && onCard(second, c, at) ? face : rest).push(a, b, c)
       }
       if (face.length < 300 || !rest.length) continue
+      rest = enclose(prim, second, face, rest)
       const faced = skin.clone().setName(CARD).setBaseColorTexture(texture)
       faced.getBaseColorTextureInfo()?.setTexCoord(1).setWrapS(33071).setWrapT(33071)
       const buffer = (index ?? second).getBuffer()

@@ -517,7 +517,7 @@ export class Models {
     const humanoid = cast.voice === undefined && rig.complete && given.moves?.melee !== "Claw"
     const finish = given.plain ? undefined : finishOf(given.model)
     const finishing = createFinishUniforms(finish)
-    const face = given.face ? new Face(root, cast.id, given.face) : undefined
+    const face = given.face ? new Face(root, cast.id, given.face, finish?.eyes?.lid) : undefined
     face?.prepare(root)
     const gaze = createGazeRig(root, Boolean(cast.seated))
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.

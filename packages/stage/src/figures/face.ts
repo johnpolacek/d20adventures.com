@@ -45,7 +45,8 @@ export class Face {
   private head: THREE.Vector3
   private lids: THREE.Object3D[]
 
-  constructor(root: THREE.Object3D, id: string, readonly fit: FaceFit) {
+  // `lid` is where a painted eye that shuts takes its lid's skin from, in half heights over the eye's middle.
+  constructor(root: THREE.Object3D, id: string, readonly fit: FaceFit, private lid = 1.5) {
     this.seed = hashSeed(id)
     this.head = (root.getObjectByName("Head") ?? root.getObjectByName("mixamorigHead") ?? root).getWorldPosition(new THREE.Vector3())
     this.lids = ["LidLower", "LidForward", "LidRecede"].flatMap(name => root.getObjectByName(name) ?? [])
@@ -125,6 +126,7 @@ export class Face {
   prepare(root: THREE.Object3D) {
     const lidMeshes: THREE.SkinnedMesh[] = []
     const cards: THREE.BufferAttribute[] = []
+    const rim: THREE.Vector3[] = []
     root.traverse(mesh => {
       if (!(mesh instanceof THREE.SkinnedMesh) || Array.isArray(mesh.material)) return
       if (mesh.material.name === "lid") lidMeshes.push(mesh)
@@ -150,33 +152,60 @@ export class Face {
         mesh.getVertexPosition(i, local).applyMatrix4(mesh.matrixWorld).sub(this.head).multiplyScalar(1000)
         mm.setXYZW(i, local.x, local.y, local.z, 1)
       }
-      if (mesh.material.name === "face-card" && mesh !== this.card) cards.push(mm)
+      if (mesh.material.name === "face-card" && mesh !== this.card) {
+        cards.push(mm)
+        rim.push(...this.browCut(mesh.geometry.index, mm))
+      }
       mesh.geometry.setAttribute("facePoint", mm)
       mesh.geometry.userData.faceBasis = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert().multiplyScalar(0.001)
     })
 
-    // The brow and the separately skinned lid share a rim. Pin both copies
-    // together and ease the shader lift back in over 8 mm of forehead.
+    // The brow and the separately skinned lid share a rim, as the brow does
+    // with skin the painting never reached and left on the body. Pin both
+    // copies together and ease the shader lift back in over 8 mm of forehead.
     // Morph targets already have this falloff baked into their deltas.
-    if (!cards.length || !lidMeshes.length) return
+    if (!cards.length || (!lidMeshes.length && !rim.length)) return
     const fadeMM = 8
-    const lids: THREE.Vector3[] = []
     for (const mesh of lidMeshes) {
       for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
-        lids.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).sub(this.head).multiplyScalar(1000))
+        rim.push(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).sub(this.head).multiplyScalar(1000))
       }
     }
-    const bounds = new THREE.Box3().setFromPoints(lids).expandByScalar(fadeMM)
+    const bounds = new THREE.Box3().setFromPoints(rim).expandByScalar(fadeMM)
     const point = new THREE.Vector3()
     for (const mm of cards) {
       for (let i = 0; i < mm.count; i++) {
         point.fromBufferAttribute(mm, i)
         if (!bounds.containsPoint(point)) continue
         let distanceSq = fadeMM * fadeMM
-        for (const lid of lids) distanceSq = Math.min(distanceSq, point.distanceToSquared(lid))
+        for (const at of rim) distanceSq = Math.min(distanceSq, point.distanceToSquared(at))
         mm.setW(i, THREE.MathUtils.smoothstep(Math.sqrt(distanceSq), 0.1, fadeMM))
       }
     }
+  }
+
+  // Points on the edge of the face's part where the brow lifts it. Two points stand at one place where the paint is cut,
+  // so an edge is known by its places: one that only one triangle has is where the body goes on.
+  private browCut(index: THREE.BufferAttribute | null, mm: THREE.BufferAttribute) {
+    if (!index) return []
+    const [cx, y, sep, w] = this.fit.eyes
+    const lifted = (i: number) => {
+      const x = Math.abs(mm.getX(i) - cx) - sep / 2
+      return mm.getZ(i) > 0 && Math.hypot(x * 0.65, mm.getY(i) - y - w) < 1.25 * w
+    }
+    const place = (i: number) => `${mm.getX(i).toFixed(2)},${mm.getY(i).toFixed(2)},${mm.getZ(i).toFixed(2)}`
+    const edges = new Map<string, [number, number] | null>()
+    for (let f = 0; f < index.count; f += 3) {
+      const corners = [0, 1, 2].map(k => index.getX(f + k))
+      if (!corners.some(lifted)) continue
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [corners[k], corners[(k + 1) % 3]]
+        const key = [place(a), place(b)].sort().join("|")
+        edges.set(key, edges.has(key) ? null : [a, b])
+      }
+    }
+    const cut = new Set([...edges.values()].flatMap(edge => edge ?? []).filter(lifted))
+    return [...cut].map(i => new THREE.Vector3().fromBufferAttribute(mm, i))
   }
 
   patch(mesh: THREE.Mesh) {
@@ -195,14 +224,15 @@ export class Face {
       Object.assign(s.uniforms, {
         facePose: { value: this.pose }, eyeTurn: { value: this.gaze }, faceBasis: { value: basis },
         lip: { value: new THREE.Vector3(...this.fit.mouth) },
-        eyes: { value: new THREE.Vector4(cx, y, sep / 2, w) }, eyeHeight: { value: h },
+        eyes: { value: new THREE.Vector4(cx, y, sep / 2, w) }, eyeHeight: { value: h }, lidSkin: { value: this.lid },
       })
       const common = `
         varying vec2 vFace;
         uniform vec4 facePose, eyes;
         uniform vec3 lip;
-        uniform float eyeHeight;
+        uniform float eyeHeight, lidSkin;
         uniform vec2 eyeTurn;
+        float lidCover = 0.0;
         vec2 eyeOffset(vec2 p) {
           vec2 v = p - eyes.xy;
           v.x -= sign(v.x) * eyes.z;
@@ -247,13 +277,17 @@ export class Face {
           ${painted ? `
           float lid = (1.0 - smoothstep(0.78, 1.12, abs(unitEye.x))) * facePose.z;
           float edge = mix(1.04 - unitEye.x*unitEye.x*0.55, -0.78 + unitEye.x*unitEye.x*0.42, lid);
-          float cover = smoothstep(edge-0.16, edge+0.12, unitEye.y) * (1.0-smoothstep(1.0,2.0,unitEye.y)) * lid;
-          shift = mix(shift, vec2(0.0, (1.5 - unitEye.y) * eyeHeight), cover);
+          lidCover = smoothstep(edge-0.16, edge+0.12, unitEye.y) * (1.0-smoothstep(1.0,2.0,unitEye.y)) * smoothstep(0.0,0.2,lid);
+          // Skin from under the eye is laid on as a mirror of the cheek, or one row of it is drawn out in streaks.
+          float row = lidSkin < 0.0 ? lidSkin - 0.5 * (unitEye.y + 0.8) : lidSkin;
+          vec2 skin = vec2(0.0, (row - unitEye.y) * eyeHeight);
           ` : ""}
           #ifdef EYE_WHITES
-          paintedAt = vMapUv + uvPerMM * shift;
+          paintedAt = vMapUv + uvPerMM * ${painted ? "(lidCover > 0.5 ? skin : shift)" : "shift"};
           #endif
           diffuseColor.rgb = textureGrad(map, vMapUv + uvPerMM * shift, dx, dy).rgb * diffuse;
+          // The two are mixed as colours. A place part of the way to the skin is the eye again, a second one over the lid.
+          ${painted ? "diffuseColor.rgb = mix(diffuseColor.rgb, textureGrad(map, vMapUv + uvPerMM * skin, dx, dy).rgb * diffuse, lidCover);" : ""}
           ${painted ? "diffuseColor.rgb *= 1.0 - lid * 0.52 * (1.0-smoothstep(0.0,0.22,abs(unitEye.y-edge)));" : ""}
           ` : ""}
         }
@@ -267,6 +301,10 @@ export class Face {
         `}
         #endif
       `)
+      // A lid has neither the wet shine nor the ball's relief of the eye it is drawn over.
+      if (painted && !eye) s.fragmentShader = s.fragmentShader
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.6), lidCover);")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n#ifdef USE_NORMALMAP_TANGENTSPACE\nnormal = normalize(mix(normal, nonPerturbedNormal, lidCover));\n#endif")
     }
   }
 }

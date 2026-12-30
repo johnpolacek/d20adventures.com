@@ -35,6 +35,20 @@
     "Block"
   ],
   "motion": {
+    "face": {
+      "mouth": [
+        1,
+        7.2,
+        22.6
+      ],
+      "eyes": [
+        1.2,
+        82.4,
+        64.2,
+        16,
+        5.4
+      ]
+    },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",
@@ -69,19 +83,19 @@
     {
       "file": "lod0.glb",
       "triangles": 99998,
-      "megabytes": 2.78,
+      "megabytes": 2.85,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19990,
-      "megabytes": 0.85,
+      "megabytes": 0.9,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 6000,
-      "megabytes": 0.52,
+      "megabytes": 0.57,
       "texture": 512
     }
   ]
