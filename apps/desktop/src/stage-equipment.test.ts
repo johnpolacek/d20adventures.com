@@ -26,6 +26,7 @@ test("everyone in a fight stands ready with their first weapon, but not bystande
   const sheet = (...weapons: string[]) => ({ weapons }) as unknown as Sheet
   const up = fighters([
     { id: "ranger", type: "pc", hitPoints: 9, sheet: sheet("longbow", "shortsword") },
+    { id: "armed-ranger", type: "pc", hitPoints: 9, sheet: sheet("longbow", "shortsword"), armedWeapon: "shortsword" },
     { id: "monk", type: "pc", hitPoints: 9, sheet: sheet() },
     { id: "drake", type: "npc", hitPoints: 40 },
     { id: "marta", type: "npc", side: "none", hitPoints: 4 },
@@ -33,7 +34,7 @@ test("everyone in a fight stands ready with their first weapon, but not bystande
     { id: "stunned", type: "pc", hitPoints: 5, sheet: sheet("mace"), conditions: [{ id: "stunned" }] },
     { id: "unseen", type: "npc", hitPoints: 5 },
   ], (id) => (id === "unseen" ? undefined : id))
-  assert.deepEqual([...up], [["ranger", "longbow"], ["monk", null], ["drake", null]])
+  assert.deepEqual([...up], [["ranger", "longbow"], ["armed-ranger", "shortsword"], ["monk", null], ["drake", null]])
 })
 
 test("a reply readies the weapon its attack is rolled with, before the roll is told", () => {

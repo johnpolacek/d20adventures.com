@@ -1,4 +1,5 @@
 import type { GmPorts } from "../ports"
+import { armedAttackOf } from "../sheet/attack"
 import { isHidden } from "../sheet/conditions"
 import { type Drift, floorOf } from "../sheet/drift"
 import { type ActiveHotspot, castHotspots, type ReplyTarget } from "../sheet/encounter-mode"
@@ -26,6 +27,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     const by = { step: "reply" as const, character: character.id }
     const scene = await sceneFor(ports, args.turn)
     const tags = heroIdentityTags(character)
+    const armed = armedAttackOf(character)
     const info = [
       `Name: ${character.name} (id ${character.id})`,
       character.gender ? `Gender: ${character.gender}` : "",
@@ -34,6 +36,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
       tags.background ? `Background: ${tags.background}` : "",
       tags.people ? `Origin: ${tags.people}` : "",
       character.equipment?.length ? `Equipment: ${character.equipment.map((e) => e.name).join(", ")}` : "",
+      armed ? `Currently in hand: ${armed.name}` : "",
       spellWords(character) ? `Spells: ${spellWords(character)}` : "",
     ]
       .filter(Boolean)
@@ -72,7 +75,7 @@ Rules:
 - NEVER replace a stranger description in the player's words (such as "the woman", "the robed woman", "the hulking soldier", "the shadowy man", or "the man") with a character's name: keep the player's wording in the text, and put their id only in "to" or "alsoTo". For a bare action ("stay hidden", "wait"), never name anyone in the text whose name has not already appeared in the Recent story above.
 - When the player wrote quoted or direct speech, put those spoken words in a line exactly as written, fixing only spelling and punctuation. When the player describes speech indirectly without quotes (such as "introduce myself and ask about the relic" or "warn them about the guards"), write one brief, natural spoken line in ${character.name}'s voice that carries out only what the player asked (using ${character.name}'s own name when introducing themselves) and adds no unprompted claims or secrets. Give no lines when the player did not speak.
 - One action sentence, or two when the player gave more than one action. A sentence the player wrote out stays at most 10 words longer than their own, with no scenery added.
-- A bare action of a word or two ("attack", "hide", "look around") becomes one sentence of 8 to 16 words that shows how the hero sets about it, in the voice of the recent story. It may name a weapon the hero carries, a target the story has set before them, or one thing the recent story or the places below already hold, and nothing else. It names the hero, shows the attempt and stops before whether it works. "hide" in a wine cellar might become "${character.name} ducks behind the stacked casks and goes still."
+- A bare action of a word or two ("attack", "hide", "look around") becomes one sentence of 8 to 16 words that shows how the hero sets about it, in the voice of the recent story. It may name a weapon the hero carries, a target the story has set before them, or one thing the recent story or the places below already hold, and nothing else.${armed ? ` When the player attacks without naming a different weapon, use ${armed.name} (already in hand) — do not switch weapons.` : ""} It names the hero, shows the attempt and stops before whether it works. "hide" in a wine cellar might become "${character.name} ducks behind the stacked casks and goes still."
 - When the hero gives, hands or passes something to someone, tell them holding it out: whether it is taken, and whether that person is near enough to take it, is not theirs to say.
 - Keep the player's intent exactly, even when it deceives, threatens, steals or is cruel.
 - Name the target with "to" (and "alsoTo" for multiple targets) whenever the hero speaks to, replies to, looks at, or acts on another listed character — including fellow heroes — EXCEPT when the hero is hidden or watching unseen ("private": true), where omitting "to" keeps the watched character unaware. Never set "to" or "alsoTo" to an NPC who has not yet appeared in the Recent story above (e.g., an NPC still off-stage or coming down stairs later); when the hero addresses "friends" or their companions, include only the fellow heroes present. Name the effect of an attack or spell when the action shows one.

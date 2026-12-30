@@ -14,7 +14,7 @@ import { withMaterialSpent } from "../sheet/costly-materials"
 import type { GmPorts } from "../ports"
 import { afterRoll } from "../sheet/actions"
 import { withAttackSpent } from "../sheet/ammunition"
-import { type Strike, strikeFacts } from "../sheet/attack"
+import { type Strike, strikeFacts, withArmedWeapon } from "../sheet/attack"
 import { followingRoll, type InScene } from "../sheet/attack-roll"
 import { checkBonus, resolveCheck } from "../sheet/check"
 import {
@@ -474,7 +474,9 @@ export function createAdventureRollResultService(ports: GmPorts) {
       // The arrow is spent, or the dagger thrown lands where its target stands (../sheet/ammunition).
       const landsAt = target.position
       made.characters = made.characters.map((character) =>
-        character.id === args.characterId ? withAttackSpent(character, required.attack.weapon, { thrown: required.attack.thrown, landsAt }) : character
+        character.id === args.characterId
+          ? withArmedWeapon(withAttackSpent(character, required.attack.weapon, { thrown: required.attack.thrown, landsAt }), required.attack.weapon, { thrown: required.attack.thrown })
+          : character
       )
       if (die && made.blow.inspired !== undefined) spendDie = (character) => die.spend(character, made.blow.roll.hit)
       turnCharacters = made.characters.map((character) => (character.id === required.attack.target ? afterHarm(character) : character))

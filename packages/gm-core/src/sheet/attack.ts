@@ -1269,3 +1269,38 @@ export function strikeFacts(attacker: string, target: string, blow: Strike): str
   const poisonNote = blow.poison?.fact ?? ""
   return `${attacker}'s ${attack.name} attack on ${target} ${roll.critical ? "is a CRITICAL HIT" : "HITS"}${blow.features?.length ? ` with a ${blow.features.join(" and ")}` : ""} (${roll.total} against Armor Class ${roll.armorClass}) for ${blow.taken} ${types} damage.${halved}${poisonNote} ${stands}${trip}`
 }
+
+/** The attack entry for the weapon the character currently holds, if any and still available on their sheet/block. */
+export function armedAttackOf(character: Roller & { armedWeapon?: string }): Attack | undefined {
+  if (!character.armedWeapon) return undefined
+  return attacksOf(character).find((a) => a.id === character.armedWeapon)
+}
+
+/** Update `armedWeapon` after attacking with a weapon: thrown weapons leave the hand; unarmed strikes leave it as-is. */
+export function withArmedWeapon<T extends Roller & { armedWeapon?: string }>(character: T, weaponId: string, options: { thrown?: boolean } = {}): T {
+  if (!weaponId || weaponId === "unarmed-strike") return character
+  if (options.thrown) {
+    if (character.armedWeapon !== weaponId) return character
+    const { armedWeapon: _, ...rest } = character
+    return rest as T
+  }
+  const match = attacksOf(character).find((a) => a.id === weaponId)
+  if (!match || character.armedWeapon === match.id) return character
+  return { ...character, armedWeapon: match.id }
+}
+
+/** Update `armedWeapon` from a story action beat's `ready` cue ("bow", "blade", or "away"). */
+export function withReadyWeapon<T extends Roller & { armedWeapon?: string }>(character: T, ready: "bow" | "blade" | "away"): T {
+  if (ready === "away") {
+    if (!character.armedWeapon) return character
+    const { armedWeapon: _, ...rest } = character
+    return rest as T
+  }
+  const own = attacksOf(character).filter((a) => a.id !== "unarmed-strike")
+  const wantsRanged = ready === "bow"
+  const current = character.armedWeapon ? own.find((a) => a.id === character.armedWeapon) : undefined
+  if (current && (wantsRanged ? current.kind === "ranged" : current.kind !== "ranged")) return character
+  const picked = own.find((a) => (wantsRanged ? a.kind === "ranged" : a.kind !== "ranged"))
+  if (!picked || character.armedWeapon === picked.id) return character
+  return { ...character, armedWeapon: picked.id }
+}

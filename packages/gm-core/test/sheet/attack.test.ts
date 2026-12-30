@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { attacksOf, damageTaken, defensesOf, parseDice, resolveAttack, rollDamage, strike, strikeFacts, weaponAttack } from "../../src/sheet/attack"
+import { armedAttackOf, attacksOf, damageTaken, defensesOf, parseDice, resolveAttack, rollDamage, strike, strikeFacts, weaponAttack, withArmedWeapon, withReadyWeapon } from "../../src/sheet/attack"
 import type { Sheet } from "../../src/sheet/sheet"
 
 // Every expected number below was worked out by hand from the SRD 5.2.1 rules, not copied from the function's output.
@@ -215,4 +215,29 @@ test("a Rogue's Sneak Attack adds its dice to a hit made with Advantage and a Fi
   assert.equal(strike({ attacker: poppen, target: bandit, weapon: "sling", dice: [20, 3], mode: "advantage", roll: falls(2, 4, 4, 6) }).taken, 19)
   // Thalbern is no Rogue: Advantage adds no Sneak Attack to his Longbow, only his Savage Attacker's second d8.
   assert.deepEqual(strike({ attacker: { type: "pc", sheet: thalbern }, target: bandit, weapon: "longbow", dice: [4, 9], mode: "advantage", roll: falls(5, 1) }).features, ["Savage Attacker"])
+})
+
+test("armedWeapon tracks the weapon currently in hand across ready cues, attacks, throws, and stow", () => {
+  const ranger = { type: "pc" as const, sheet: thalbern }
+  assert.equal(armedAttackOf(ranger), undefined)
+
+  // Drawing a blade readies his shortsword (first melee weapon), not his longbow.
+  const bladeOut = withReadyWeapon(ranger, "blade")
+  assert.equal(bladeOut.armedWeapon, "shortsword")
+  assert.equal(armedAttackOf(bladeOut)?.name, "Shortsword")
+
+  // Unarmed strikes leave the armed weapon unchanged.
+  assert.equal(withArmedWeapon(bladeOut, "unarmed-strike").armedWeapon, "shortsword")
+
+  // Attacking with his longbow switches armedWeapon to longbow.
+  const bowOut = withArmedWeapon(bladeOut, "longbow")
+  assert.equal(bowOut.armedWeapon, "longbow")
+
+  // Throwing the weapon currently in hand clears armedWeapon.
+  const daggerOut = withArmedWeapon(bowOut, "dagger")
+  assert.equal(daggerOut.armedWeapon, "dagger")
+  assert.equal(withArmedWeapon(daggerOut, "dagger", { thrown: true }).armedWeapon, undefined)
+
+  // Putting weapons away clears armedWeapon.
+  assert.equal(withReadyWeapon(bladeOut, "away").armedWeapon, undefined)
 })

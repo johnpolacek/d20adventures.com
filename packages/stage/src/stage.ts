@@ -30,7 +30,7 @@ import { releaseTranscoder } from "./figures/gltf"
 import type { BodyCue } from "./figures/body-language"
 import { rescuePose } from "./figures/rescue"
 import { Models } from "./figures/models"
-import { movesFor, WEAPON_MOVES } from "./figures/uses"
+import { movesFor, UNARMED_MOVES, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
 import { contrasted, lampPools } from "./contrast"
 import { groundEdges } from "./ground-edges"
@@ -3849,9 +3849,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const move = this.models.moveFor(from, kinds)
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
     const item = WEAPON_MOVES.includes(kinds[0]) ? attackWeapon(using) : undefined
+    const unarmed = UNARMED_MOVES.includes(kinds[0])
     const thrown = item && kind === "arrow" && throwable(item)
     const lands = (item ? this.models.attackWith(from, item, thrown, toward) : null) ?? (move ? this.models.act(from, move, toward) : null)
-    if (WEAPON_MOVES.includes(kinds[0])) this.body(from, "strike")
+    if (WEAPON_MOVES.includes(kinds[0]) || unarmed) this.body(from, "strike")
     if (lands && kind !== "sense" && kind !== "inspect") {
       const ok = await this.effectTimers.wait(lands)
       if (!ok || this.effectGen !== gen || this.lifecycle.isDisposed) return
@@ -3866,7 +3867,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
     const shot: Shot | undefined = kind === "arrow" && item ? missileOf(item, !!thrown) : !item && move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
-    const weapon: WeaponStyle | undefined = !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
+    const weapon: WeaponStyle | undefined = unarmed ? "blunt" : !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
     const heavy = weapon === "heavy"
     const stop = miss ? 0 : crit ? HIT_STOP.crit : heavy ? HIT_STOP.heavy : 0
@@ -3907,6 +3908,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         if (splits) this.scar(end.id, element, crit && heavy ? 1.25 : weapon === "stab" ? 0.7 : 0.95)
         // It goes as the hit-stop lets it. Whoever the blow felled falls instead.
         this.shove(end.id, from, crit ? (heavy ? KNOCKBACK.both : KNOCKBACK.crit) : KNOCKBACK.heavy, stop)
+      } else if (using?.toLowerCase() === "shove" && end.id && end.id === to) {
+        this.shove(end.id, from, KNOCKBACK.heavy, 0)
       }
       for (const id of victims ?? []) {
         if (id === end.id || !this.isOnStage(id)) continue

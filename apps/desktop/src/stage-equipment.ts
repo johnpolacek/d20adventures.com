@@ -36,16 +36,18 @@ export function blockEquipment(statBlock: string | undefined): HandGear | undefi
   return weapons.length || shield ? { ...(weapons.length ? { weapons } : {}), shield, fromBlock: true } : undefined
 }
 
-type Fighter = Sided & Parameters<typeof isDown>[0] & { id: string; sheet?: Sheet; statBlock?: string }
+type Fighter = Sided & Parameters<typeof isDown>[0] & { id: string; sheet?: Sheet; statBlock?: string; armedWeapon?: string }
 
-// Who stands ready while a fight is on, by cast id, each with the first weapon on their sheet or stat block, or null for one with
-// none. Bystanders, the fallen and those who cannot act do not.
+// Who stands ready while a fight is on, by cast id, each with their currently armed weapon or the first weapon on
+// their sheet or stat block, or null for one with none. Bystanders, the fallen and those who cannot act do not.
 export function fighters(characters: readonly Fighter[], castOf: (id: string) => string | undefined): Map<string, WeaponId | null> {
   const out = new Map<string, WeaponId | null>()
   for (const c of characters) {
     const id = castOf(c.id)
     if (!id || sideOf(c) === "none" || hasFled(c) || isDown(c) || isIncapacitated(c)) continue
-    out.set(id, (c.sheet ? c.sheet.weapons : blockEquipment(c.statBlock)?.weapons)?.find(isWeapon) ?? null)
+    const carried = c.sheet ? c.sheet.weapons : blockEquipment(c.statBlock)?.weapons
+    const armed = c.armedWeapon && isWeapon(c.armedWeapon) && (!carried?.length || carried.includes(c.armedWeapon)) ? c.armedWeapon : undefined
+    out.set(id, armed ?? carried?.find(isWeapon) ?? null)
   }
   return out
 }

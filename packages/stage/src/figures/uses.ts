@@ -9,7 +9,7 @@ import type { EffectKind } from "../effects"
 // with both hands (heavy), a staff's blow (staff), a shot (ranged), a blade or a spear thrown (throw), and a spell
 // cast at someone or at a place (cast, area). Each is tried in turn: a figure with no thrust cuts, and one with no move
 // for a spell over an area casts it as at someone. A thrown dagger is never played as a bow's shot.
-export const MOVE_KINDS = ["melee", "stab", "heavy", "staff", "ranged", "throw", "cast", "area"] as const
+export const MOVE_KINDS = ["melee", "stab", "heavy", "staff", "ranged", "throw", "shove", "punch", "cast", "area"] as const
 export type MoveKind = (typeof MOVE_KINDS)[number]
 
 const has = (using: string, words: string[]) => words.some((w) => using.includes(w))
@@ -22,6 +22,8 @@ const SHOTS = ["bow", "sling", "crossbow", "blowgun"]
 export function movesFor(kind: EffectKind, using?: string): MoveKind[] {
   const u = (using ?? "").toLowerCase()
   if (kind === "slash" || kind === "impact") {
+    if (u === "shove" || u === "grapple") return ["shove", "punch"]
+    if (u.includes("unarmed")) return ["punch"]
     if (has(u, HEAVY)) return ["heavy", "melee"]
     if (has(u, STAVES) && !u.includes("greatclub")) return ["staff", "melee"]
     if (has(u, STABS)) return ["stab", "melee"]
@@ -37,3 +39,5 @@ export function movesFor(kind: EffectKind, using?: string): MoveKind[] {
 
 // The moves made with a weapon, and not a spell: the figure lunges into them (stage.ts body "strike").
 export const WEAPON_MOVES: readonly MoveKind[] = ["melee", "stab", "heavy", "staff", "ranged", "throw"]
+// Unarmed physical maneuvers (shove, grapple, punch): never fall back to a sword Swing, but still play blunt impact/foley.
+export const UNARMED_MOVES: readonly MoveKind[] = ["shove", "punch"]

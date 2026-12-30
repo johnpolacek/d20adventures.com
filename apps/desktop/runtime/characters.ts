@@ -24,6 +24,7 @@ export type CharacterState = Pick<
   | "inspiration"
   | "heroicInspiration"
   | "spellSlots"
+  | "armedWeapon"
   | "hitDiceUsed"
   | "spellEffects"
   | "concentration"
@@ -47,6 +48,7 @@ export function characterState(c: CharacterState): CharacterState {
     turnEffects: c.turnEffects,
     featureUses: c.featureUses,
     spellSlots: c.spellSlots,
+    armedWeapon: c.armedWeapon,
     hitDiceUsed: c.hitDiceUsed,
     spellEffects: c.spellEffects,
     concentration: c.concentration,
@@ -121,7 +123,7 @@ const deathState = (c: TurnCharacter) => ({ hitPoints: c.hitPoints, healthPercen
 // changed is the core's, among those only the core keeps: a rest's hit points, slots and uses back, a burn at the round's
 // end. Gear, effects and spells are always the remembered ones, since the core brings a hero into a new encounter with
 // their premade's gear. Thalbern at 1 of 11 who rests on the way home used to wake at 1, the rest told and then lost.
-const coreKeeps = new Set<keyof CharacterState>(["hitPoints", "healthPercent", "tempHitPoints", "hitDiceUsed", "featureUses", "spellSlots", "spellEffects", "turnEffects", "concentration", "inspiration", "heroicInspiration", "conditions", "fled", "dead", "deathSaves"])
+const coreKeeps = new Set<keyof CharacterState>(["hitPoints", "healthPercent", "tempHitPoints", "hitDiceUsed", "featureUses", "spellSlots", "armedWeapon", "spellEffects", "turnEffects", "concentration", "inspiration", "heroicInspiration", "conditions", "fled", "dead", "deathSaves"])
 function merged(before: TurnCharacter | undefined, next: TurnCharacter, kept: CharacterState | undefined, encounterChanged: boolean): CharacterState {
   if (!kept) return characterState(next)
   if (!before) {

@@ -437,6 +437,7 @@ export default defineSchema({
         turnEffects: v.optional(v.array(v.object({ id: v.string(), by: v.string(), skill: v.optional(v.string()), turns: v.number() }))),
         featureUses: v.optional(v.record(v.string(), v.number())),
         spellSlots: v.optional(v.array(v.number())),
+        armedWeapon: v.optional(v.string()),
         hitDiceUsed: v.optional(v.number()),
         // The level due to a hero who is below it. Only the engine writes it (packages/gm-core/src/sheet/milestone.ts).
         levelDue: v.optional(v.number()),

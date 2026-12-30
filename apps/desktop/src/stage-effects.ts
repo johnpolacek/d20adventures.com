@@ -100,6 +100,22 @@ export function stageEffects(
       }
       // Healing has its own light on each recipient, sized by HP actually restored.
       if (beat.harm?.length && beat.harm.every(h => h.kind === "healing" && turn?.characters.some(c => c.id === h.target && c.type === "pc"))) continue
+      // Unarmed Shove / Grapple features have no spell id, so stage them directly as unarmed impact effects and
+      // suppress any duplicate impact action beat on the same step (which would otherwise play a weapon Swing).
+      if ((beat.name === "Shove" || beat.name === "Grapple") && beat.target) {
+        let miss = false
+        for (let n = i + 1; n < all.length && same(all[n].beat, beat); n++) {
+          const next = all[n].beat
+          if (next.kind === "roll" && next.spell === beat.name) {
+            miss = next.success
+          } else if (next.kind === "action" && next.actor === beat.character && next.effect?.kind === "impact") {
+            replaced.add(n)
+          }
+        }
+        const action: ActionBeat = { kind: "action", by: beat.by, actor: beat.character, text: beat.text, target: beat.target, effect: { kind: "impact" } }
+        add(at, at, { key: `${key}:fx`, beat: action, targets: [beat.target], victims: [], effect: true, miss, using: beat.name })
+        continue
+      }
       const effect = spellVisualEffect(beat.spell)
       if (!effect) continue
       // The caster alone sees a sensed object's echo at a hosted table.
@@ -132,7 +148,7 @@ export function stageEffects(
     if (roll?.attack && !roll.spell) {
       if (shown.has(roll)) continue
       shown.add(roll)
-      const kind = beat.effect?.kind === "arrow" ? "arrow" : roll.attack.strike
+      const kind = roll.attack.strike ?? beat.effect?.kind
       action = { ...beat, target: roll.attack.target, effect: kind ? { ...beat.effect, kind } : beat.effect }
     }
     if (roll?.attack && effect) {

@@ -118,6 +118,9 @@ export const baseCharacterSchema = z.object({
   heroicInspiration: z.literal(true).optional(),
   // Spell slots used, by spell level, the first for level 1. Only the engine writes them, through ../sheet/spells.
   spellSlots: z.array(z.number().int().min(0)).optional(),
+  // The weapon id currently in hand (e.g. "shortsword", "longbow"). Only the engine writes it when a character attacks
+  // with a weapon or readies/puts one away.
+  armedWeapon: z.string().optional(),
   // Hit Point Dice spent, a count. A hero has as many as their level, and a Long Rest gives them all back. Only the
   // engine writes it, through ../sheet/rest.
   hitDiceUsed: z.number().int().min(0).optional(),
@@ -228,6 +231,7 @@ export const baseCharacterGenerationSchema = baseCharacterSchema.omit({
   inspiration: true,
   heroicInspiration: true,
   spellSlots: true,
+  armedWeapon: true,
   hitDiceUsed: true,
   spellEffects: true,
   concentration: true,

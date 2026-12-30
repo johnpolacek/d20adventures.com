@@ -7,7 +7,7 @@ import { z } from "zod"
 import type { GmPorts } from "../ports"
 import { checkModesFromActions, dazedBlocks, HIDE_DC, hideRoll, type TakenAction } from "../sheet/actions"
 import { stockWords } from "../sheet/ammunition"
-import { attacksOf } from "../sheet/attack"
+import { armedAttackOf, attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
 import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, classSkipsMaterial, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
@@ -933,7 +933,10 @@ ${atOak ? 'Return roadAction for this hero’s current action only. Use "reading
 Actor Menus & Current Scene Details:
    - "harm" "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
    - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
-     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.
+     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.${(() => {
+       const armed = armedAttackOf(character)
+       return armed ? ` Currently in hand: ${armed.id} (${armed.name}). When the player does not name a different weapon, prefer ${armed.id} whenever the target is within its reach or range.` : ""
+     })()}
 ${
   offersOffHand
     ? `     Two-Weapon Fighting: when attacking with a Light weapon and also striking with a second Light weapon this turn, set "offHandWeapon" to the second Light weapon's id (${lightOffHands.map((a) => a.id).join(", ")}). ${

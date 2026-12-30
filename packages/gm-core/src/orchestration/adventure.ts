@@ -25,6 +25,7 @@ import {
   unequipWeapon,
 } from "../sheet/inventory"
 import { coatWeapon, resolveWeaponPoison } from "../sheet/poisons"
+import { withReadyWeapon } from "../sheet/attack"
 import { resolveCrimeResponse } from "../sheet/crime"
 import { deriveSheet } from "../sheet/derive"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
@@ -369,6 +370,18 @@ export function createAdventure(ports: GmPorts) {
           rollRequirement:
             primary.kind === "roll" ? (target && primary.roll ? { ...primary.roll, target } : primary.roll) : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : undefined,
         })
+        const lastReady = [...replyBeats]
+          .reverse()
+          .find((b): b is Extract<StoryBeat, { kind: "action" }> => b.kind === "action" && b.actor === characterId && !!b.ready)?.ready
+        if (lastReady) {
+          const hero = (latest.characters as TurnCharacter[]).find((c) => c.id === characterId)
+          if (hero) {
+            const readied = withReadyWeapon(hero, lastReady)
+            if (readied.armedWeapon !== hero.armedWeapon) {
+              await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: characterId, character: readied }], updatedAt: Date.now() })
+            }
+          }
+        }
         if (!inCombat(latest) && readingStartsCombat(reading)) await startCombatIfNeeded(turnId, characterId)
         const done = await after({ inFocus })
         return { ...done, focusId, inFocus }
