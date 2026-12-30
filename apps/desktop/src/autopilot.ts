@@ -33,6 +33,8 @@ type Play = {
   random?: boolean
   // A person plays by hand (scripts/drop.ts). The autopilot only starts the game and times the waits on the GM.
   hand?: boolean
+  // A live play that a person watches in an ordinary window, with their cursor (scripts/drop.ts --persona).
+  watched?: boolean
   // Begins at an encounter of the adventure (runtime/drop-in.ts).
   dropIn?: Extract<GameCommand, { kind: "start" }>["dropIn"]
   // Reads the save in the data folder from its first round instead of starting a game (scripts/record-replay.ts).
@@ -100,7 +102,7 @@ if (autopilot && typeof document !== "undefined") {
   } catch {}
   // Set for every play, since the recorder's window remembers the last one's.
   setVolume("music", autopilot.quiet ? 0 : 60)
-  if (!autopilot.hand) {
+  if (!autopilot.hand && !autopilot.watched) {
     const style = document.createElement("style")
     style.textContent = `[role="tooltip"] { display: none !important } * { cursor: none !important }`
     document.head.append(style)

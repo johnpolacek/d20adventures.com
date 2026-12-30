@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { dropInEncounter, dropInFlags, dropInSchema } from "../runtime/drop-in"
 import type { Packs } from "../runtime/game"
-import { type Drop, dropSpec } from "./drop-spec"
+import { type Drop, dropSpec, playSize } from "./drop-spec"
 import { loadPack } from "./scene-judge"
 import { SKIRMISHES } from "./skirmish"
 
@@ -26,4 +26,13 @@ test("every named drop is one the game takes", () => {
     dropInEncounter(packs[adventure].artifacts, parsed)
     dropInFlags(packs[adventure].artifacts, undefined, parsed)
   }
+})
+
+test("an AI player takes every hero the game's own companions do not", () => {
+  const temple = (ai: string[]) => playSize(packs, dropSpec(packs, { ...drops["temple-skirmish"], ai }), 3)
+  assert.equal(temple([]).replies, 12)
+  assert.equal(temple(["branka", "thalbern", "poppen"]).replies, 3)
+  assert.equal(temple(["branka", "lyra", "thalbern", "poppen"]).replies, 0)
+  // Who plays a hero does not change what the round costs.
+  assert.equal(temple([]).calls, temple(["branka"]).calls)
 })

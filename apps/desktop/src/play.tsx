@@ -339,7 +339,8 @@ export function DesktopGame() {
     const play = autopilot
     void (async () => {
       const windowed = import.meta.env.VITE_D20_AUTOPILOT_WINDOWED === "1"
-      if (play.hand && !windowed) {
+      const person = play.hand || play.watched
+      if (person && !windowed) {
         // A reload of the window goes on with the fight instead of starting it over.
         if (sessionStorage.getItem("d20-dropped")) return setUserRoute({ kind: "local_play" })
         sessionStorage.setItem("d20-dropped", "1")
@@ -348,7 +349,7 @@ export function DesktopGame() {
         at: Date.now(),
         ...(windowed ? { frame: { x: window.screenX, y: window.screenY, width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio } } : {}),
       })
-      if (windowed || !play.hand) await new Promise((r) => setTimeout(r, 4000))
+      if (windowed || !person) await new Promise((r) => setTimeout(r, 4000))
       if (play.watch) return watch()
       const aiSet = new Set(play.ai ?? [])
       const res = await invoke({ kind: "start", provider: provider as "claude", model: play.model ?? pickedModel, adventure: play.adventure, party: play.party.map((id) => ({ id, ai: aiSet.has(id) })), replace: true, dropIn: play.dropIn })

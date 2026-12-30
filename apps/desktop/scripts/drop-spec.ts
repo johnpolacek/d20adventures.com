@@ -22,3 +22,11 @@ export function dropSpec(packs: Packs, drop: Drop) {
   for (const id of played) if (!party.includes(id)) throw new Error(`${heroes.get(id) ?? id} is not in the party.`)
   return { adventure, party, ai: played, dropIn }
 }
+
+/** What an AI player's drop comes to: the replies it makes over so many rounds, and about how many model calls that is. */
+export function playSize(packs: Packs, spec: ReturnType<typeof dropSpec>, rounds: number) {
+  const foes = packs[spec.adventure].artifacts.encounters[spec.dropIn.encounter].npcRefs.length
+  // A hero's turn is chosen, read and told. A foe's is played and, when it rolls, told. Each round is then closed.
+  const calls = rounds * (spec.party.length * 3 + foes * 2 + 1)
+  return { replies: rounds * (spec.party.length - spec.ai.length), calls }
+}

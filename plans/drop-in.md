@@ -37,6 +37,18 @@ The runtime builds the opening turn at that encounter with the code that builds 
 1. **In the dev app:** a Drop In screen. Pick the adventure, the encounter and the heroes, set who plays each, press Start. A last-used list makes the second time one click. Starting archives the game in progress, as New Game does now, and it can be resumed.
 2. **From the terminal:** `pnpm drop the-beast-escapes --party thalbern,lyra,poppen`. It uses its own data folder, so John’s saves are never touched. `--ai lyra` hands a hero to the AI. `--record` opens the 16:9 recording window and captures picture and sound.
 
+**Watch an AI play it.** A persona and a goal play every hero not on `--ai`, in a window you can watch and turn the camera in:
+
+```sh
+pnpm drop temple-skirmish --persona faithful --goal "Shove a cultist, then win the fight." --rounds 3 --yes
+```
+
+- The personas are `faithful`, `munchkin`, `staller`, `sneak` and `tactician` (`packages/gm-core/src/playtest/personas.ts`). The goal comes before the persona’s habits. `faithful` is used when only a goal is given.
+- `--ai` is something else: those heroes are the game’s own companions, who follow the party’s lead and have no goal of their own.
+- It prints what it may spend first, and starts only with `--yes` or a yes in the terminal. It stops after `--rounds`, 3 unless told, and `--max-calls` is a hard stop on the player and the GM together, twice the estimate unless told.
+- The dice are real. At the end it lists silent turns and lost damage found in the save, and the window stays open.
+- To check rules without a window, which is faster, use `playtest --adventure <id> --persona <id> --goal "..."`.
+
 Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a good one can be used again: `pnpm drop drake --record`.
 
 ## Skirmishes
@@ -86,7 +98,7 @@ Step 2 is enough to play the trailer’s fight. Step 4 is enough to record it.
 - **Heroes a scene was not staged for.** Thalbern has his own place at the drake, in the party shot. In the other Kordavos scenes he takes a free place or the spare one.
 - **Scenes that lean on earlier ones.** Without history the GM knows only the adventure’s premise. `story` and `flags` cover most of it. A scene that needs more can copy turns from a save, as `scene:probe` does.
 - **Exits.** A dropped-in game plays on into the next encounter. Flags left unset may close some exits, as they would for a party that never did those things.
-- **Usage.** Each try is live play and spends GM usage. There are no scripted heroes unless `--ai` is set.
+- **Usage.** Each try is live play and spends GM usage. No one plays the heroes for you unless `--ai` or `--persona` is set.
 
 ## Later, if wanted
 

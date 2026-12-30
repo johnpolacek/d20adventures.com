@@ -864,6 +864,12 @@ fn runtime_command(
     #[cfg(debug_assertions)]
     {
         command.env("D20_DEV_BUILD", "1");
+        // A play started with a limit on its model calls (scripts/usage-gate.ts) holds the GM to it too.
+        for key in ["D20_EVAL_CAP", "D20_EVAL_SPEND"] {
+            if let Ok(value) = std::env::var(key) {
+                command.env(key, value);
+            }
+        }
         if let Some(key) = dev_env_var("OPENROUTER_API_KEY") {
             command.env("OPENROUTER_API_KEY", key);
         }

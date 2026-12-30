@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 import type { Llm } from "@d20/gm-core"
-import { getPlaytestPersona, type EncounterPlaytestReport, type PlaytestReport } from "@d20/gm-core/playtest"
+import { buildPlaytesterPrompt, getPlaytestPersona, type EncounterPlaytestReport, type PlaytestReport } from "@d20/gm-core/playtest"
 import type { z } from "zod"
 import {
   applyEncounterPatchToMarkdown,
@@ -29,7 +29,7 @@ import {
   type ClimbLoopState,
   type ClimbRoundResult,
 } from "./climb-loop"
-import { driveLiveBridge } from "./playtest-live"
+import { driveLiveBridge, savedScene } from "./playtest-live"
 import { loadPack, root } from "./scene-judge"
 
 const firstFit = <T extends z.ZodTypeAny>(schema: T, ...answers: unknown[]): z.infer<T> => {
@@ -834,6 +834,64 @@ describe("playtest-live autopilot bridge", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it("answers a turn the app asks again, tries a failed one again, and gives up after three failures", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-live-test-"))
+    const ask = (at: number) => writeFileSync(join(dir, "turn.json"), JSON.stringify({ key: "turn-1:3:hold", actor: { id: "hero-1", name: "Branka" }, encounter: "gate", at }))
+    try {
+      ask(1)
+      const rounds: number[] = []
+      const before: string[][] = []
+      let calls = 0
+      const res = await driveLiveBridge({
+        dir,
+        persona: getPlaytestPersona("faithful"),
+        maxReplies: 5,
+        pollMs: 5,
+        ask: async (_turn, _recent, round, replies) => {
+          calls++
+          if (calls === 2 || calls > 3) throw new Error("The model is down.")
+          rounds.push(round)
+          before.push([...replies])
+          // The app takes the reply, is refused, and asks for the same turn again.
+          setTimeout(() => {
+            rmSync(join(dir, "reply.json"), { force: true })
+            ask(calls + 1)
+          }, 15)
+          return { text: `Move ${calls}.`, intent: "test" }
+        },
+      })
+      assert.deepEqual(res, { handled: 2, stoppedBy: "failed" })
+      assert.deepEqual(rounds, [1, 2])
+      assert.deepEqual(before, [[], ["Move 1."]], "each hero is told what they did before")
+      assert.equal(calls, 6)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it("plays from the save: the whole hero, the road there, and distances without a foe in hiding", async () => {
+    const at = (x: number) => ({ position: { x, y: 0 } })
+    const hero = { id: "hero-1", name: "Branka", type: "pc", equipment: [{ name: "Warhammer" }], ...at(5) }
+    const turn = {
+      _id: "turn-1",
+      encounterId: "clan-conflict",
+      order: 1,
+      story: [],
+      characters: [hero, { id: "barok", name: "Barok", type: "npc", ...at(15) }, { id: "thug", name: "Lurker", type: "npc", conditions: [{ id: "invisible", source: "hide" }], ...at(20) }],
+    }
+    const save = { turns: [turn, { ...turn, _id: "turn-2", order: 2 }], adventure: { planId: "welcome-to-kordavos" }, road: "They came by the south gate." } as never
+    const scene = await savedScene(save, { key: "turn-1:3:hold", actor: { id: "hero-1", name: "Branka" } }, "A festival city.")
+    assert.equal(scene?.hero.equipment?.[0]?.name, "Warhammer")
+    assert.deepEqual(scene?.recentTurns.map((t) => t._id), ["turn-1"])
+    assert.equal(scene?.premise, "A festival city.\n\nThey came by the south gate.")
+    const told = buildPlaytesterPrompt({ ...scene!, persona: getPlaytestPersona("faithful"), roundsInEncounter: 1, recentReplies: [] }).prompt
+    // Barok has not been named to her yet, so he is a stranger in both lists.
+    const [, stranger] = told.match(/- (\S+ \(npc-\d\)) \(id: npc-2, NPC\)/) ?? []
+    assert.ok(stranger && told.includes(`${stranger} 10`), told)
+    assert.doesNotMatch(told, /(Barok|Lurker|\(npc-3\)) \d/)
+    assert.equal(await savedScene(save, { key: "turn-9:3:hold", actor: { id: "hero-1", name: "Branka" } }), undefined)
   })
 
   it("never marks a budget-capped or step-limited playtest as clean/target-reached", () => {

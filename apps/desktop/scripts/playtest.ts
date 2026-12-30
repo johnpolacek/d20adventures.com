@@ -13,6 +13,7 @@ import {
   type ContinueLocation,
   decidePlaytesterTurn,
   getPlaytestPersona,
+  personaWithGoal,
   pickPlaytestRoll,
   PLAYTEST_PERSONA_IDS,
   type PlaytestDiceMode,
@@ -150,18 +151,7 @@ const judgeModel = opt("--judge-model")
 const judgeEffort = opt("--judge-effort")
 const personaOpt = opt("--persona")
 const goalOpt = opt("--goal")
-const persona: PlaytestPersona | undefined = personaOpt
-  ? (() => {
-      const base = getPlaytestPersona(personaOpt)
-      return goalOpt
-        ? {
-            ...base,
-            goal: `${base.goal} Priority route for this test: ${goalOpt}`,
-            styleRules: [...base.styleRules, `Follow the priority test route whenever an authored choice or exit appears: ${goalOpt}`],
-          }
-        : base
-    })()
-  : undefined
+const persona: PlaytestPersona | undefined = personaOpt ? personaWithGoal(getPlaytestPersona(personaOpt), goalOpt) : undefined
 const diceMode = (opt("--dice") ?? "persona") as PlaytestDiceMode
 const difficultyOpt: DifficultyMode | undefined = opt("--difficulty") ? difficultyModeSchema.parse(opt("--difficulty")) : undefined
 const adventureOpt = opt("--adventure")

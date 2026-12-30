@@ -98,6 +98,17 @@ export function getPlaytestPersona(id: string): PlaytestPersona {
   throw new Error(`Unknown playtest persona "${id}". Choose one of: ${PLAYTEST_PERSONA_IDS.join(", ")}.`)
 }
 
+/** The persona with something particular to do on this run, which comes before its usual habits. */
+export function personaWithGoal(persona: PlaytestPersona, goal: string | undefined): PlaytestPersona {
+  const wanted = goal?.trim()
+  if (!wanted) return persona
+  return {
+    ...persona,
+    goal: `${persona.goal} Priority for this test: ${wanted}`,
+    styleRules: [...persona.styleRules, `Follow the priority for this test whenever the scene, a choice or an exit allows it, ahead of your usual habits: ${wanted}`],
+  }
+}
+
 export const playtesterTurnSchema = z.object({
   /** Short third-person action describing what the hero attempts this turn. */
   action: z.string().min(1).max(320),
@@ -125,6 +136,8 @@ export interface PlaytesterContext {
   adventureSummary?: string
   /** Current world state (used to remind the playtester of confirmed NPC deaths and resolved flags). */
   worldState?: Partial<WorldState>
+  /** Where these characters stand and how far apart, in words (../sheet/placement). They come named as the hero knows them. */
+  standing?: (characters: TurnCharacter[]) => string | undefined
 }
 
 /** Deterministic or randomized d20 sequence selector for playtest runs. */
@@ -224,6 +237,7 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
   const level = hero.sheet?.level
   const prior = recentReplies.length ? recentReplies.slice(-3).map((r, i) => `${i + 1}. ${r}`).join("\n") : "None yet."
   const cast = visibleCast(ctx)
+  const standing = ctx.standing?.(turn.characters.map((c) => ({ ...c, name: cast.names[c.id] ?? c.name })))
   const memory = formatWorldMemory(adventureSummary, worldState, turn.characters, hero.id)
   const hitDarkness = recentTurns
     .slice(-2)
@@ -245,6 +259,7 @@ export function buildPlaytesterPrompt(ctx: PlaytesterContext): { system: string;
     `# Current Scene: ${turn.title} (${turn.encounterId}) — round ${roundsInEncounter} in this scene`,
     `Mode: ${turn.mode ?? "exploration"}`,
     `## Present\n${formatPresent(turn.characters, hero.id, cast)}`,
+    standing ? `## Where Everyone Stands, in feet\n${standing}` : "",
     `## Clickable Hotspots\n${formatHotspots(turn.hotspots)}`,
     `## Recent Story\n${summarizeRecentStory(recentTurns, hero.id, cast.names)}`,
     hitDarkness ? "Note: Your last sight check auto-failed in Darkness — light a torch/lantern, ask an ally for Light, or act by sound, touch, or parley instead of repeating a blind sight check." : "",

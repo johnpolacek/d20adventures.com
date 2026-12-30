@@ -16,6 +16,7 @@ import {
   detectUnappliedDamage,
   formatPlaytesterReply,
   getPlaytestPersona,
+  personaWithGoal,
   pickPlaytestRoll,
   PLAYTEST_PERSONA_IDS,
   proposeEncounterFix,
@@ -188,6 +189,17 @@ describe("playtest personas", () => {
     assert.equal(res.target?.id, "guard-1")
     assert.equal(res.target?.kind, "npc")
     assert.equal(formatPlaytesterReply(res.decision), `Branka leans on the gatehouse counter and demands free passage "Open up, guard—heroes don't pay tolls."`)
+  })
+
+  it("puts a goal ahead of the persona's habits, and tells the player where everyone stands", () => {
+    const turn = makeTurn(1, "gate")
+    const base = getPlaytestPersona("tactician")
+    const ask = { hero: turn.characters[0], turn, recentTurns: [turn], roundsInEncounter: 1, recentReplies: [] }
+    const { prompt } = buildPlaytesterPrompt({ ...ask, persona: personaWithGoal(base, "Shove a cultist."), standing: (characters) => characters.map((c) => c.name).join(" and ") })
+    assert.match(prompt, /Priority for this test: Shove a cultist\./)
+    assert.match(prompt, /in feet\nBranka and Stranger \(npc-2\)/, "a guard she has not met keeps his name to himself")
+    assert.equal(personaWithGoal(base, "  "), base)
+    assert.doesNotMatch(buildPlaytesterPrompt({ ...ask, persona: base }).prompt, /Where Everyone Stands|Priority for this test/)
   })
 
   it("includes confirmed dead NPCs and recent adventure summary in playtester prompt memory", () => {

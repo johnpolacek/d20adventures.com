@@ -1,12 +1,14 @@
 import { spawn, spawnSync } from "node:child_process"
-import { constants, cpSync, existsSync, mkdirSync, readFileSync } from "node:fs"
-import { homedir } from "node:os"
+import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { getPlaytestPersona, personaWithGoal, type PlaytestPersona } from "@d20/gm-core/playtest"
 import type { Packs } from "../runtime/game"
 import { discoverAdventureStage } from "../../../lib/wiki-adventures/stage-discovery"
-import { dropSpec, type Drop } from "./drop-spec"
+import { dropSpec, type Drop, playSize } from "./drop-spec"
 import { SKIRMISHES, skirmishProblems } from "./skirmish"
+import { probeCost, usageGate } from "./usage-gate"
 
 // Drops into any encounter with any heroes and opens the game there (runtime/drop-in.ts). A skirmish (skirmish.ts) is
 // an encounter that belongs to no story, such as temple-skirmish.
@@ -16,6 +18,9 @@ import { SKIRMISHES, skirmishProblems } from "./skirmish"
 // and Home lists it. --record opens the 16:9 window and records until the app is quit (record-playthrough.ts). With
 // --live too, the heroes' lines come from reply.json files instead of the keyboard (src/autopilot.ts), and --seconds
 // ends the recording.
+// An AI plays the heroes while you watch: pnpm drop <encounter> --persona faithful --goal "Shove a cultist." --rounds 3 --yes
+// It takes every hero not on --ai, who are the game's own companions. The personas are in @d20/gm-core/playtest. It stops
+// after that many rounds, and --max-calls is a hard stop for it and the GM together. The window then stays open.
 
 const args = process.argv.slice(2)
 const all = (name: string) => args.flatMap((a, i) => (a === name && args[i + 1] !== undefined ? [args[i + 1]] : []))
@@ -24,10 +29,14 @@ const list = (text?: string) => text?.split(",").map((s) => s.trim()).filter(Boo
 const desktop = resolve(fileURLToPath(import.meta.url), "../..")
 const PORT = 1424
 
-function main() {
+async function main() {
   const drops: Record<string, Drop> = JSON.parse(readFileSync(join(desktop, "scripts/drops.json"), "utf8"))
   const name = args[0]
-  if (!name || name.startsWith("--")) throw new Error(`Usage: pnpm drop <encounter or ${Object.keys(drops).join(", ")}> [--party a,b] [--ai a] [--flag id=value] [--story "..."] [--record]`)
+  if (!name || name.startsWith("--")) throw new Error(`Usage: pnpm drop <encounter or ${Object.keys(drops).join(", ")}> [--party a,b] [--ai a] [--flag id=value] [--story "..."] [--record] [--persona faithful --goal "..." --rounds 3]`)
+  const persona = option("--persona") || option("--goal") ? personaWithGoal(getPlaytestPersona(option("--persona") ?? "faithful"), option("--goal")) : undefined
+  if (persona && args.includes("--record")) throw new Error("--persona plays in a window you watch. To record one, use --record --live and run playtest:live beside it.")
+  const rounds = Number(option("--rounds") ?? 3)
+  if (!Number.isInteger(rounds) || rounds < 1) throw new Error("--rounds takes a whole number from 1.")
   // The adventures and skirmishes as the game will play them, built from the content as it stands.
   const built = spawnSync("pnpm", ["prepare:runtime", "--skirmishes"], { cwd: desktop, stdio: "inherit" })
   if (built.status) process.exit(built.status)
@@ -56,7 +65,20 @@ function main() {
     if (problems.length) throw new Error(`The skirmish “${spec.dropIn.encounter}” ${problems.join(", ")}.`)
   }
   const model = option("--model")
-  const play = JSON.stringify({ ...spec, ...(model ? { model } : {}), ...(args.includes("--live") ? { live: true } : { hand: true }), ...(args.includes("--no-music") ? { quiet: true } : {}) })
+  const size = playSize(packs, spec, rounds)
+  if (persona) {
+    if (!size.replies) throw new Error("Every hero is on --ai, so the persona has no one to play. Leave at least one off it.")
+    const unit = probeCost()
+    const maxCalls = Number(option("--max-calls") ?? size.calls * 2)
+    await usageGate(
+      `${persona.name} plays ${spec.dropIn.encounter} in the app, up to ${rounds} ${rounds === 1 ? "round" : "rounds"}. It stops at ${maxCalls} model calls, whatever happens.`,
+      { calls: size.calls, ...(unit ? { fresh: unit.fresh! * size.calls, cached: unit.cached! * size.calls } : {}) },
+      [],
+      { maxCalls }
+    )
+  }
+  const mode = persona ? { live: true, watched: true, maxReplies: size.replies } : args.includes("--live") ? { live: true } : { hand: true }
+  const play = JSON.stringify({ ...spec, ...(model ? { model } : {}), ...mode, ...(args.includes("--no-music") ? { quiet: true } : {}) })
   if (args.includes("--record")) {
     const recorder = spawn("pnpm", ["exec", "tsx", "scripts/record-playthrough.ts", name, "--spec", play, ...(option("--seconds") ? ["--seconds", option("--seconds")!] : [])], { cwd: desktop, stdio: "inherit" })
     recorder.on("exit", (code) => process.exit(code ?? 1))
@@ -69,13 +91,43 @@ function main() {
   for (const folder of ["models", "files"])
     if (!existsSync(join(data, folder)) && existsSync(join(installed, folder))) cpSync(join(installed, folder), join(data, folder), { recursive: true, mode: constants.COPYFILE_FICLONE })
   const config = { build: { devUrl: `http://127.0.0.1:${PORT}`, beforeDevCommand: `vite --host 127.0.0.1 --port ${PORT} --strictPort` } }
-  const app = spawn("pnpm", ["tauri", "dev", "--config", JSON.stringify(config)], { cwd: desktop, stdio: "inherit", env: { ...process.env, D20_DATA_DIR: data, VITE_D20_AUTOPILOT: play } })
-  app.on("exit", (code) => process.exit(code ?? 0))
+  const bridge = persona ? mkdtempSync(join(tmpdir(), "d20-drop-live-")) : undefined
+  const app = spawn("pnpm", ["tauri", "dev", "--config", JSON.stringify(config)], {
+    cwd: desktop,
+    stdio: "inherit",
+    env: { ...process.env, D20_DATA_DIR: data, VITE_D20_AUTOPILOT: play, ...(bridge ? { D20_AUTOPILOT_DIR: bridge } : {}) },
+  })
+  const closed = new AbortController()
+  const quit = new Promise<number>((done) =>
+    app.on("exit", (code) => {
+      closed.abort()
+      done(code ?? 0)
+    })
+  )
+  if (persona && bridge) await watch(persona, bridge, join(data, "adventure.sqlite"), packs[spec.adventure].artifacts.manifest.premise, size.replies, closed.signal)
+  const code = await quit
+  if (bridge) rmSync(bridge, { recursive: true, force: true })
+  process.exit(code)
 }
 
-try {
-  main()
-} catch (error) {
+// The persona's play, and what its save shows went wrong. A failure here leaves the window open to look at.
+async function watch(persona: PlaytestPersona, dir: string, save: string, premise: string | undefined, replies: number, signal: AbortSignal) {
+  // Loaded now, since the scenes it reads are built by the drop itself.
+  const { playFaults, playLive } = await import("./playtest-live")
+  const { readSave } = await import("../runtime/store")
+  try {
+    // The app counts the replies and says when it is done. This allows a few more, for ones the GM hands back.
+    const { handled, stoppedBy } = await playLive({ dir, persona, maxReplies: replies + 6, save, premise, model: option("--player-model"), signal })
+    if (signal.aborted) return
+    const faults = playFaults(existsSync(save) ? readSave(save) : null)
+    console.log(`\nThe AI player made ${handled} moves and stopped (${stoppedBy}). The window stays open. Quit it when you have seen enough.`)
+    console.log(faults.length ? `The save shows ${faults.length} to look at:\n${faults.map((fault) => `- ${fault}`).join("\n")}` : "The save shows no silent turns and no lost damage.")
+  } catch (error) {
+    console.error(`The AI player stopped: ${error instanceof Error ? error.message : error}`)
+  }
+}
+
+void main().catch((error) => {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
-}
+})
