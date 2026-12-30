@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-30",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -15,8 +15,8 @@
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
-      "parked": 37,
-      "rejected": 116,
+      "parked": 38,
+      "rejected": 115,
       "reference_only": 16
     },
     "byCategory": {
@@ -5941,6 +5941,58 @@
       }
     },
     {
+      "id": "sculta",
+      "name": "Sculta",
+      "aliases": [
+        "wrong-nebula/sculta",
+        "sculta-3d"
+      ],
+      "category": "3d-blender-authoring",
+      "kind": "tool",
+      "url": "https://github.com/wrong-nebula/sculta",
+      "repo": "wrong-nebula/sculta",
+      "license": "MIT",
+      "cost": "Free",
+      "status": "parked",
+      "firstEvaluated": "2026-12-11",
+      "lastEvaluated": "2026-12-30",
+      "summary": "1.2 MB pure-Rust/WASM B-rep/CSG 3D modeling engine, CLI, and 4-tool MCP server with declarative pipe syntax and zero-GPU studio PBR previews (v0.6.0, relicensed MIT).",
+      "verdict": "Parked (upgraded from rejected on v0.6.0): relicensed from GPL-3.0 to MIT and added GLB UV/texture round-trip, fast CPU GGX previews, and visual prop linting. Still not worth adopting as a third prop DSL alongside prop_kit.py + Baku because it still drops rigs/animations, lacks Cycles PBR baking and wear-library shaders, and targets crisp CAD/mechanical geometry rather than hand-hewn medieval props. Worth revisiting if we need a zero-RAM hard-surface/clockwork blockout tool feeding into Blender baking.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "cad",
+        "csg",
+        "rust",
+        "wasm",
+        "mit",
+        "mcp"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-11",
+          "sessionId": "0a301526-d15d-4228-bb03-2eff9fd0932b",
+          "title": "Evaluating Sculta GitHub Repository"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-30",
+          "sessionId": "0d9da610-de7f-45bd-a4d2-6893488d00bc",
+          "title": "Re-evaluating Sculta v0.6.0 (MIT relicense)"
+        }
+      ],
+      "credit": {
+        "author": "Nebula (wrong-nebula)",
+        "handle": "@wrongnebula",
+        "discoveredVia": null,
+        "attribution": "Sculta (MIT, wrong-nebula)",
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
       "id": "ucupaint",
       "name": "Ucupaint",
       "aliases": [
@@ -6775,51 +6827,6 @@
       ],
       "credit": {
         "author": "Sandflow-ai",
-        "handle": null,
-        "discoveredVia": null,
-        "attribution": null,
-        "updateCredit": "not_applicable",
-        "creditedInUpdates": [],
-        "creditedOnLicenses": false
-      }
-    },
-    {
-      "id": "sculta",
-      "name": "Sculta",
-      "aliases": [
-        "wrong-nebula/sculta",
-        "sculta-3d"
-      ],
-      "category": "3d-blender-authoring",
-      "kind": "tool",
-      "url": "https://github.com/wrong-nebula/sculta",
-      "repo": "wrong-nebula/sculta",
-      "license": "GPL-3.0-or-later",
-      "cost": "Free",
-      "status": "rejected",
-      "firstEvaluated": "2026-12-11",
-      "lastEvaluated": "2026-12-11",
-      "summary": "Pure-Rust/WASM CAD/CSG solid-modeling engine with declarative pipe syntax and zero-GPU studio previews (v0.4.6).",
-      "verdict": "Rejected: strips textures, UVs, rigs, and animations on GLB I/O, lacks Cycles baking and procedural wear shaders, is awkward for hand-hewn medieval props, and carries GPL-3.0 preventing WASM runtime bundling.",
-      "adoptedParts": [],
-      "whereUsed": [],
-      "tags": [
-        "cad",
-        "csg",
-        "rust",
-        "wasm",
-        "gpl"
-      ],
-      "sources": [
-        {
-          "cli": "antigravity",
-          "date": "2026-12-11",
-          "sessionId": "0a301526-d15d-4228-bb03-2eff9fd0932b",
-          "title": "Evaluating Sculta GitHub Repository"
-        }
-      ],
-      "credit": {
-        "author": "wrong-nebula",
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
