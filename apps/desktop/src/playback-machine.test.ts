@@ -168,9 +168,20 @@ test("levelling phase opens/closes cleanly, defers per turn, and resets on adven
   assert.equal(s.phase, "levelling")
   assert.equal(isStorySynced(s.seen, "t1", ["Updated"]), true)
 
+  // What was told meanwhile is read once it closes, and with nothing told it goes straight back to the card.
   s = playbackReducer(s, { type: "CLOSE_LEVEL" })
-  assert.equal(s.phase, "interactive")
+  assert.equal(s.phase, "reading")
+  assert.equal(s.paragraph, 0)
   assert.equal(levellingHeroIdOf(s), null)
+  s = playbackReducer(s, { type: "SKIP_READING" })
+  s = playbackReducer(s, { type: "OPEN_LEVEL", turnId: "t1", heroId: "branka" })
+  assert.equal(playbackReducer(s, { type: "CLOSE_LEVEL" }).phase, "interactive")
+  // Told in two parts, it is read from the first, past another hero's beat.
+  for (const paragraphs of [["Updated", "Elsewhere."], ["Updated", "Elsewhere.", "Here."]])
+    s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs, isPast: false, rollBeatIndex: -1 })
+  assert.equal(playbackReducer(s, { type: "CLOSE_LEVEL" }).paragraph, 1)
+  s = playbackReducer(s, { type: "CLOSE_LEVEL", relevant: [true, false, true] })
+  assert.equal(s.paragraph, 2)
 
   // Switching adventures resets everything.
   s = playbackReducer(s, { type: "MARK_CONTINUED", key: "t1:npc" })
@@ -274,4 +285,37 @@ test("stepping back pauses reading across forward steps and incoming text until 
   const replay = { type: "REPLAY", turnId: "t", paragraphCount: 3 } as const
   assert.ok(isPausedOf(playbackReducer(s, { ...replay, paused: true })))
   assert.equal(isPausedOf(playbackReducer(s, { ...replay, paused: false })), false)
+})
+
+test("in a per-hero view, another hero's beat is no answer to the roll on the card", () => {
+  const sync = (paragraphs: string[], rollBeatIndex: number, relevant: boolean[]) =>
+    ({ type: "SYNC_STORY", adventureId: "adv-1", turnId: "t1", paragraphs, isPast: false, rollBeatIndex, relevant }) as const
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, sync(["Mine."], -1, [true]))
+  s = playbackReducer(s, { type: "SKIP_READING" })
+  s = playbackReducer(s, { type: "START_ROLL", roll: sampleRoll("t1") })
+  s = playbackReducer(s, sync(["Mine.", "Theirs."], -1, [true, false]))
+  assert.equal(s.phase, "roll_resolving")
+  // Its answer comes, with more of theirs after it, which leaving the roll passes over.
+  s = playbackReducer(s, sync(["Mine.", "Theirs.", "I roll 17.", "Theirs again.", "It opens."], 2, [true, false, true, false, true]))
+  assert.equal(s.phase, "roll_verdict")
+  const left = playbackReducer(s, { type: "LEAVE_ROLL", paragraphCount: 5, relevant: [true, false, true, false, true] })
+  assert.deepEqual([left.phase, left.paragraph], ["reading", 4])
+  const none = playbackReducer(s, { type: "LEAVE_ROLL", paragraphCount: 5, relevant: [true, false, true, false, false] })
+  assert.equal(none.phase, "interactive")
+})
+
+test("in a per-hero view, a replay and the way back to now start on this player's own words", () => {
+  const relevant = [false, true, false]
+  const paragraphs = ["Theirs.", "Mine.", "Theirs again."]
+  let s = initialPlaybackState("adv-1")
+  s = playbackReducer(s, { type: "SYNC_STORY", adventureId: "adv-1", turnId: "t2", paragraphs, isPast: false, rollBeatIndex: -1, relevant })
+  s = playbackReducer(s, { type: "SKIP_READING" })
+  assert.equal(playbackReducer(s, { type: "REPLAY", turnId: "t2", paragraphCount: 3, paused: false, relevant }).paragraph, 1)
+  assert.equal(playbackReducer(s, { type: "REPLAY", turnId: "t2", paragraphCount: 3, paused: false, relevant: [false, false, false] }), s)
+  const past = playbackReducer(s, { type: "GO_TO_ROUND", targetTurnId: "t1", targetParagraphs: ["Before."], where: "start", paused: true, liveTurnId: "t2", liveParagraphCount: 3 })
+  const back = (more: string[], mask: boolean[]) => playbackReducer(past, { type: "RETURN_TO_LIVE", liveTurnId: "t2", liveParagraphs: [...paragraphs, ...more], relevant: mask })
+  assert.equal(back(["Theirs."], [...relevant, false]).phase, "interactive", "nothing of theirs is new")
+  const mine = back(["Theirs.", "Mine."], [...relevant, false, true])
+  assert.deepEqual([mine.phase, mine.paragraph], ["reading", 4])
 })

@@ -874,11 +874,12 @@ export function StagePlay(props: {
   // Which paragraphs this player reads: in a per-hero view, another hero's beat elsewhere moves the stage unread
   // unless this player opted to Listen In on that hero's non-private conversation (`activeListeningTo`). A step taken by
   // pointing at the scene is read by nobody.
-  const relevant = useMemo(() => {
-    const pointed = paragraphs.map((p) => isPointedStep(p.beats))
-    if (!turn || (!perHero && !pointed.includes(true))) return undefined
-    return paragraphs.map((p, i) => !pointed[i] && (!perHero || isRelevantParagraph(p.beats, myHeroes, inCombat(turn), activeListeningTo)))
-  }, [perHero, paragraphs, myHeroes, turn?.mode, activeListeningTo])
+  const relevantIn = (t: typeof turn, told: Paragraph[]) => {
+    const pointed = told.map((p) => isPointedStep(p.beats))
+    if (!t || (!perHero && !pointed.includes(true))) return undefined
+    return told.map((p, i) => !pointed[i] && (!perHero || isRelevantParagraph(p.beats, myHeroes, inCombat(t), activeListeningTo)))
+  }
+  const relevant = useMemo(() => relevantIn(turn, paragraphs), [perHero, paragraphs, myHeroes, turn?.mode, activeListeningTo])
   // The rounds that can be read again, in order: each earlier one with a story, then the round in play.
   const rounds = useMemo(() => {
     if (!save || !live) return []
@@ -907,7 +908,7 @@ export function StagePlay(props: {
     if (!turn) return
     choreographerRef.current?.replayTurn(turn._id)
     setReplaySeq((n) => n + 1)
-    dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length, paused: pause })
+    dispatch({ type: "REPLAY", turnId: turn._id, paragraphCount: text.length, paused: pause, relevant })
   }
   // Back to the round in play, where the reader left it.
   const toNow = () => {
@@ -915,7 +916,8 @@ export function StagePlay(props: {
     const saved = playback.phase === "reading" ? playback.returnTo : null
     const back = saved?.turnId === live._id ? saved : null
     choreographerRef.current?.requestRoundJump(live._id, back && (back.paragraph > 0 || !back.wasReading) ? "end" : "start")
-    dispatch({ type: "RETURN_TO_LIVE", liveTurnId: live._id, liveParagraphs: story(live).map((p) => p.text) })
+    const told = story(live)
+    dispatch({ type: "RETURN_TO_LIVE", liveTurnId: live._id, liveParagraphs: told.map((p) => p.text), relevant: relevantIn(live, told) })
   }
   // On from the paragraph on screen: the next one, or past the last, the next round read again or the round's end.
   const advance = () => {
@@ -2035,8 +2037,11 @@ export function StagePlay(props: {
   }, [stageError, shown?.encounterId, shown?.order, stage?.tier])
 
   const heldActorId = held?.actor.id
+  const heldFrom = held?.fromBeatCount
   useEffect(() => {
-    const rollBeatIndex = heldActorId ? paragraphs.findLastIndex((p) => p.roll?.character === heldActorId) : -1
+    // The roll on the card, not one they made earlier in the turn.
+    const since = new Set<StoryBeat>(heldFrom === undefined ? [] : toldBeats.slice(heldFrom))
+    const rollBeatIndex = paragraphs.findIndex((p) => p.roll?.character === heldActorId && since.has(p.beats[0]))
     dispatch({
       type: "SYNC_STORY",
       adventureId: save?.adventure._id ?? null,
@@ -2046,7 +2051,7 @@ export function StagePlay(props: {
       rollBeatIndex,
       relevant,
     })
-  }, [save?.adventure._id, turn?._id, text, paragraphs, past, heldActorId, relevant])
+  }, [save?.adventure._id, turn?._id, text, paragraphs, toldBeats, past, heldActorId, heldFrom, relevant])
   useEffect(() => {
     onEncounterChange?.(shown?.encounterId)
   }, [onEncounterChange, shown?.encounterId])
@@ -2735,9 +2740,6 @@ export function StagePlay(props: {
     setRetry((n) => n + 1)
   }
   let mode: CardMode | null = null
-  // The pace of the roll on the card, which is a roll of its own beside the story's.
-  const cardRoller = (held?.actor ?? cardActor)?.id
-  const cardPace = turn && cardRoller ? rollPace(paces, `${held?.turnId ?? turn._id}:card:${cardRoller}`) : "full"
   if (held) mode = { kind: "roll", roll: held.roll, made: held.dice, resolving: props.busy, ...(result ? { result } : {}) }
   else if (past) mode = null
   else if (busy) mode = reading ? null : playing(turn?._id, actor, aiActor, portrait)
@@ -2853,6 +2855,10 @@ export function StagePlay(props: {
   const tips = useTip(tipsWanted)
   // A roll in the middle of the stage has its heading at the top, so the Turn Order leaves for it and its tip stands at
   // the lower left.
+  // The pace of the roll on the card, which is a roll of its own beside the story's. Asked only with a roll up, since
+  // the first to ask is the one that plays in full.
+  const cardRoller = (held?.actor ?? cardActor)?.id
+  const cardPace = turn && cardRoller && mode?.kind === "roll" ? rollPace(paces, `${held?.turnId ?? turn._id}:card:${cardRoller}`) : "full"
   const rollCentered = mode?.kind === "roll" && !mode.roll.versus && takesStage(mode.roll.kind, cardPace)
   const react = (take: boolean) => {
     if (latest && reaction) void props.onReact?.(latest._id, reaction.offer.to, take)
@@ -2960,7 +2966,7 @@ export function StagePlay(props: {
   }
   // From the roll on the card to the story after it.
   const leaveRoll = () => {
-    dispatch({ type: "LEAVE_ROLL", paragraphCount: text.length })
+    dispatch({ type: "LEAVE_ROLL", paragraphCount: text.length, relevant })
   }
   // A roll from a game no longer on screen.
   useEffect(() => {
@@ -4212,10 +4218,10 @@ export function StagePlay(props: {
                   sheet={levelHero.sheet}
                   compact={compact}
                   className={compact ? "max-h-full w-[min(480px,100%)]" : "max-h-[88%] w-[min(600px,100%)]"}
-                  onClose={() => dispatch({ type: "CLOSE_LEVEL" })}
+                  onClose={() => dispatch({ type: "CLOSE_LEVEL", relevant })}
                   onTake={async (choices) => {
                     const refused = await props.onLevel?.(latest._id, levelHero.id, choices)
-                    if (!refused) dispatch({ type: "CLOSE_LEVEL" })
+                    if (!refused) dispatch({ type: "CLOSE_LEVEL", relevant })
                     return refused
                   }}
                 />

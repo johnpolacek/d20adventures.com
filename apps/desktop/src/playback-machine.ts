@@ -69,6 +69,8 @@ export type PlaybackState = PlaybackShared &
         turnId: string
         paragraph: number
         heroId: string
+        /** The first paragraph told while the level was chosen, read once it is. */
+        unread: number | null
       }
   )
 
@@ -97,7 +99,7 @@ export type PlaybackAction =
   | { type: "STEP_BACK"; relevant?: readonly boolean[] }
   | { type: "STEP_NEXT"; paragraphCount: number; relevant?: readonly boolean[] }
   | { type: "SKIP_READING" }
-  | { type: "REPLAY"; turnId: string; paragraphCount: number; paused: boolean }
+  | { type: "REPLAY"; turnId: string; paragraphCount: number; paused: boolean; relevant?: readonly boolean[] }
   | { type: "SET_PAUSED"; paused: boolean }
   | { type: "SET_PROWLING"; key: string }
   | { type: "CLEAR_PROWLING"; key: string }
@@ -114,13 +116,15 @@ export type PlaybackAction =
       type: "RETURN_TO_LIVE"
       liveTurnId: string
       liveParagraphs: readonly string[]
+      /** As in SYNC_STORY, for the live turn. */
+      relevant?: readonly boolean[]
     }
   | { type: "START_ROLL"; roll: HeldRoll }
   | { type: "ROLL_REJECTED" }
-  | { type: "LEAVE_ROLL"; paragraphCount: number }
+  | { type: "LEAVE_ROLL"; paragraphCount: number; relevant?: readonly boolean[] }
   | { type: "CLEAR_STALE_ROLL" }
   | { type: "OPEN_LEVEL"; turnId: string; heroId: string }
-  | { type: "CLOSE_LEVEL" }
+  | { type: "CLOSE_LEVEL"; relevant?: readonly boolean[] }
   | { type: "DEFER_LEVEL"; turnId: string }
   | { type: "MARK_CONTINUED"; key: string }
 
@@ -250,9 +254,15 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       const nextSeen: SeenSnapshot = { turnId: action.turnId, paragraphs: action.paragraphs }
       const nextShared: PlaybackShared = { ...sharedOf(base), seen: nextSeen, onScreenTurnId: nextOnScreen }
 
+      const fresh = changedAt < 0 ? action.paragraphs.length : changedAt
+      // Whether all that is new is another hero's, elsewhere.
+      const notTheirs = sameTurn && fresh < action.paragraphs.length && Boolean(action.relevant?.slice(fresh).every((r) => r === false))
+
       // While a roll is held on this turn, its answer waits for Continue and will resume after the roll beat.
       if (base.phase === "roll_resolving" || base.phase === "roll_verdict") {
         if (base.roll.turnId === action.turnId) {
+          // Another hero's beat is no answer to this one's roll, which is still being worked out.
+          if (base.phase === "roll_resolving" && action.rollBeatIndex < 0 && notTheirs) return { ...base, ...nextShared }
           const resumeParagraph =
             action.rollBeatIndex >= 0
               ? action.rollBeatIndex + 1
@@ -271,14 +281,15 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       }
 
       // Another hero's beats elsewhere, arriving while this player acts: seen, and the card stays up.
-      const fresh = changedAt < 0 ? action.paragraphs.length : changedAt
-      if (sameTurn && base.phase === "interactive" && action.relevant && fresh < action.paragraphs.length && action.relevant.slice(fresh).every((r) => r === false)) {
+      if (base.phase === "interactive" && notTheirs) {
         return { ...base, ...nextShared }
       }
 
-      // Keep an open level-up modal undisturbed while recording the latest story snapshot.
+      // An open level-up keeps the screen. What is told meanwhile is read once it closes.
       if (base.phase === "levelling") {
-        return { ...base, ...nextShared }
+        const from = fresh < action.paragraphs.length ? fresh : null
+        const unread = !sameTurn || base.unread === null ? from : Math.min(base.unread, from ?? base.unread)
+        return { ...base, ...nextShared, turnId: action.turnId, unread }
       }
 
       // A turn with nothing told yet (such as a hero's own turn opening a round) shows its card immediately.
@@ -366,11 +377,14 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
     case "REPLAY": {
       if (action.paragraphCount <= 0) return state
       if (state.phase === "roll_resolving" || state.phase === "roll_verdict" || state.phase === "levelling") return state
+      const past = state.phase === "reading" && state.viewingTurnId !== null
+      const start = past ? 0 : nextReadable(action.relevant, 0, action.paragraphCount)
+      if (start < 0) return state
       return {
         ...sharedOf(state),
         phase: "reading",
         turnId: action.turnId,
-        paragraph: 0,
+        paragraph: start,
         paused: action.paused,
         prowlingKey: null,
         viewingTurnId: state.phase === "reading" ? state.viewingTurnId : null,
@@ -449,14 +463,16 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
           paragraph: 0,
         }
       }
+      const count = action.liveParagraphs.length
       if (saved && saved.turnId === action.liveTurnId) {
-        // If new paragraphs arrived on the live turn while viewing a past round, read from the first new one.
-        if (action.liveParagraphs.length > saved.paragraphCount) {
+        // If new paragraphs arrived on the live turn while viewing a past round, read from the first new one of theirs.
+        const arrived = nextReadable(action.relevant, saved.paragraphCount, count)
+        if (arrived >= 0) {
           return {
             ...nextShared,
             phase: "reading",
             turnId: action.liveTurnId,
-            paragraph: Math.min(saved.paragraphCount, action.liveParagraphs.length - 1),
+            paragraph: arrived,
             paused: false,
             prowlingKey: null,
             viewingTurnId: null,
@@ -483,11 +499,13 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
           returnTo: null,
         }
       }
+      const start = nextReadable(action.relevant, 0, count)
+      if (start < 0) return { ...nextShared, phase: "interactive", turnId: action.liveTurnId, paragraph: count - 1 }
       return {
         ...nextShared,
         phase: "reading",
         turnId: action.liveTurnId,
-        paragraph: 0,
+        paragraph: start,
         paused: false,
         prowlingKey: null,
         viewingTurnId: null,
@@ -519,12 +537,13 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
     case "LEAVE_ROLL": {
       if (state.phase !== "roll_resolving" && state.phase !== "roll_verdict") return state
       const nextShared: PlaybackShared = { ...sharedOf(state), rollTries: state.rollTries + 1 }
-      if (state.phase === "roll_verdict" && state.resumeParagraph < action.paragraphCount) {
+      const next = state.phase === "roll_verdict" ? nextReadable(action.relevant, state.resumeParagraph, action.paragraphCount) : -1
+      if (next >= 0) {
         return {
           ...nextShared,
           phase: "reading",
           turnId: state.turnId,
-          paragraph: state.resumeParagraph,
+          paragraph: next,
           paused: false,
           prowlingKey: null,
           viewingTurnId: null,
@@ -557,11 +576,25 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
         turnId: action.turnId,
         paragraph: state.paragraph,
         heroId: action.heroId,
+        unread: null,
       }
     }
 
     case "CLOSE_LEVEL": {
       if (state.phase !== "levelling") return state
+      const next = state.unread === null ? -1 : nextReadable(action.relevant, state.unread, state.seen.paragraphs.length)
+      if (next >= 0) {
+        return {
+          ...sharedOf(state),
+          phase: "reading",
+          turnId: state.turnId,
+          paragraph: next,
+          paused: false,
+          prowlingKey: null,
+          viewingTurnId: null,
+          returnTo: null,
+        }
+      }
       return {
         ...sharedOf(state),
         phase: "interactive",
