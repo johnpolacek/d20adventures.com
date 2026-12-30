@@ -37,6 +37,7 @@ type Plan = {
   openingInitiativeRolls?: Record<string, number>
   lines: Record<string, ScriptLine[] | Record<string, ScriptLine[]>>
   fallback?: string | Record<string, string>
+  inWater?: Record<string, string>
   startAt?: string
   spotlight?: "open" | "order"
   then?: string
@@ -133,6 +134,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
     })
   for (const [id, hp] of Object.entries(probe.hitPointsOn ?? {})) setup.push(`${name(id)} has ${hp} hit points.`)
   for (const id of probe.deadOn ?? []) setup.push(`${name(id)} is dead.`)
+  for (const [id, weapon] of Object.entries(probe.armedOn ?? {})) setup.push(`${name(id)} has the ${titled(weapon)} in hand.`)
   for (const [id, uses] of Object.entries(probe.usesOn ?? {})) for (const [feature, n] of Object.entries(uses)) setup.push(`${name(id)} has used ${feature} ${n === 1 ? "once" : `${n} times`}.`)
   for (const [id, effects] of Object.entries(probe.spellEffectsOn ?? {}))
     for (const e of effects as { spell: string; by?: string; away?: boolean; choice?: string }[])
@@ -189,7 +191,8 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
       c.item ? "from a magic item, not a slot" : "",
       c.again ? "used again, not cast anew" : "",
     ].filter(Boolean)
-    return `${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || "no one"}${how.length ? `, ${how.join(", ")}` : ""}`
+    const at = c.place ? (floor?.places.find((p) => p.id === c.place)?.label ?? titled(c.place)) : "no one"
+    return `${titled(c.spell)} on ${listed((c.targets ?? []).map(name)) || at}${how.length ? `, ${how.join(", ")}` : ""}`
   }
   if (probe.cast) expect("Casts", describeCast(probe.cast))
   else if (probe.casts?.length) expect("Casts", listed(probe.casts.map(describeCast), "or"))
@@ -210,6 +213,11 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.moved?.clearOf) expect("Ends", `at least 10 feet from ${name(probe.moved.clearOf)}`)
   if (probe.moved?.feet) expect("Moves", `${probe.moved.feet[0]} to ${probe.moved.feet[1]} feet`)
   if (probe.moved?.toward) expect("Moves", `at least 10 feet toward ${floor?.places.find((p) => p.id === probe.moved?.toward)?.label ?? `the ${titled(probe.moved.toward)}`}`)
+  const spotName = (id: string) => floor?.places.find((p) => p.id === id)?.label ?? name(id)
+  if (probe.moved?.between) expect("Ends", `between ${listed(probe.moved.between.map(spotName))}`)
+  if (probe.moved?.behind) expect("Ends", `with ${spotName(probe.moved.behind.of)} between them and ${spotName(probe.moved.behind.from)}`)
+  if (probe.moved?.through) expect("Goes Through", `a ${probe.moved.through}`)
+  if (probe.moved?.ashore) expect("Ends", "out of the water")
   if (probe.moved?.spot) expect("Moves", `to the room’s ${probe.moved.spot}${probe.moved.spotAway ? `, as far from ${name(probe.moved.spotAway)} as it goes` : ""}`)
   if (probe.ruling) expect("Stopped By", probe.ruling === "none" ? "No rule" : probe.ruling)
   if (probe.loud !== undefined) expect("Read As", probe.loud ? "Loud, which gives a hidden hero away" : "Quiet, so a hidden hero stays hidden")
@@ -331,6 +339,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     ...(plan.openingInitiativeRolls ? { openingInitiativeRolls: plan.openingInitiativeRolls } : {}),
     script,
     fallback,
+    ...(plan.inWater ? { inWater: Object.entries(plan.inWater).map(([who, text]) => ({ who: name(who), text })) } : {}),
     ...(plan.startAt ? { startAt: { id: plan.startAt, title: adventureOf(plan.adventure).encounters[plan.startAt] ?? titled(plan.startAt) } } : {}),
     ...(plan.spotlight ? { spotlight: plan.spotlight } : {}),
     ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),

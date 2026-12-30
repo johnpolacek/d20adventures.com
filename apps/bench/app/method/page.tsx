@@ -188,7 +188,7 @@ export default function Method() {
       <div className="b-split b-versus">
         <Plaque title="What Code Handles">
           <p>
-            LLMs are bad at math and bookkeeping, so TypeScript in <code>packages/gm-core</code> handles deterministic 5E rules (700+ unit tests):
+            LLMs are bad at math and bookkeeping, so TypeScript in <code>packages/gm-core</code> handles deterministic 5E rules (1,500+ unit tests):
           </p>
           <ul>
             <li>Rolling d20s, modifiers, Advantage/Disadvantage, and AC hits.</li>

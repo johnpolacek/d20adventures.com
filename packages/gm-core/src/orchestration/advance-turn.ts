@@ -2,7 +2,7 @@ import { CROSSING, roadDeparture } from "../story/road"
 import { activeEncounter } from "../wiki-adventures/active-encounter"
 import { z } from "zod"
 import { createAdventureAccess } from "../access"
-import type { GmPorts } from "../ports"
+import type { AdventureRecord, GmPorts } from "../ports"
 import { buildNextTurnFromProgression, isFinalEncounterById } from "../services/advance-turn-builder-service"
 import { createAdvanceTurnFinalizationService } from "../services/advance-turn-finalization-service"
 import {
@@ -53,7 +53,7 @@ import { lastStep, storyNames, storyText } from "../story/render"
 import { beatsField, rescueIntro, roundBeats, sceneFor, storyProse, turnScript, waitsOnAnswer } from "../story/turn"
 import { partyNameSchema } from "../story/party-name"
 import { activeVariants, applyIntroVariants, applyWorldEffects, applyWorldStatePatch, evaluateCondition, isWorldStateEmpty, recordDeaths } from "../story/world-state"
-import type { TurnCharacter } from "../types/adventure"
+import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { mapConvexTurnToTurn, rollD20, rollDie } from "../utils/game-utils"
 import { dropPlayerPrompt } from "../utils/narrative-utils"
@@ -63,6 +63,7 @@ import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "../wiki
 import { rescuedCharacters } from "../wiki-adventures/player-safety"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../wiki-adventures/runtime-context"
 import { type TransitionValidationResult, validatePacketTransition } from "../wiki-adventures/transition-validator"
+import type { RuntimeArtifacts } from "../wiki-adventures/types"
 
 const encounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
@@ -114,6 +115,96 @@ function tellRound(beats: StoryBeat[], playerNames: string[]): StoryBeat[] {
   return text ? [...beats.slice(0, -1), { ...last, text }] : beats.slice(0, -1)
 }
 
+type RoundEndAdventure = Partial<Pick<AdventureRecord, "hazards" | "crime" | "worldObjects" | "clock" | "knowledge" | "partyName" | "worldState" | "arrivals" | "openThreads">>
+
+/**
+ * Where everyone stands at a round's end, for the narration prompt, in the engine's own words and the same on every
+ * host. None when the encounter has no floor.
+ */
+export async function roundEndStanding(ports: GmPorts, adventure: { settingId: string; planId: string; hazards?: AdventureRecord["hazards"] }, turn: Turn) {
+  // A boat that has cast off lies as far from its berth as this turn has it.
+  const berth = await ports.content.floor?.(turn.encounterId)
+  const floorNow = berth && adrift(berth, turn.drift)
+  const spatialContext = await ports.content.spatialContext(
+    adventure.settingId,
+    adventure.planId,
+    turn.encounterId,
+    floorNow ? standingWords(turn.characters as TurnCharacter[], floorNow, { hazards: adventure.hazards, encounterId: turn.encounterId }) : undefined
+  )
+  return { berth, floorNow, spatialContext }
+}
+
+/**
+ * What the GM is asked as a round of an authored adventure ends: `ask` in full, and `quietly`, the shorter prompt a
+ * round left on an NPC's question is asked first. D20 Bench asks its round-end tests with this too, so a test reads
+ * what play reads.
+ */
+export async function roundEndAsk(
+  ports: GmPorts,
+  args: {
+    artifacts: RuntimeArtifacts
+    contentRef: Parameters<typeof assembleGameplayContextPacket>[0]["contentRef"]
+    turn: Turn
+    order: number
+    turns: readonly { encounterId: string; story: StoryBeat[]; order?: number; characters: unknown }[]
+    adventure: RoundEndAdventure
+    standing: Awaited<ReturnType<typeof roundEndStanding>>
+  }
+) {
+  const { artifacts, turn, adventure } = args
+  const { berth, floorNow, spatialContext } = args.standing
+  const encounterNow = activeEncounter(artifacts.encounters[turn.encounterId], adventure.worldState)
+  const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
+  const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
+  const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
+  const worldObjLines = worldObjectsPromptLines(adventure.worldObjects, turn.encounterId, adventure.clock?.seconds ?? 0)
+  const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}` : undefined
+  const packet = assembleGameplayContextPacket({
+    artifacts,
+    contentRef: args.contentRef,
+    spatialContext: [spatialContext, lightLine, hazardLine, crimeLine, worldObjBlock].filter(Boolean).join("\n") || undefined,
+    session: {
+      adventureInstanceId: turn.adventureId,
+      currentTurnOrder: args.order,
+      narrativeSummary: undefined,
+      currentTurn: turn,
+      allTurns: args.turns.map((row) => ({
+        encounterId: row.encounterId,
+        story: row.story,
+        order: row.order,
+        characters: row.characters as TurnCharacter[],
+      })),
+      knowledge: adventure.knowledge,
+      partyName: adventure.partyName,
+      worldState: adventure.worldState,
+      arrivals: adventure.arrivals,
+      openThreads: adventure.openThreads,
+      crime: adventure.crime,
+    },
+  })
+  const scene = await sceneFor(ports, turn)
+  // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
+  const openings: Opening[] = []
+  if (floorNow) {
+    for (const way of packet.graph.legalTransitions) {
+      const next = artifacts.encounters[way.toEncounterId]
+      const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
+      if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
+    }
+  }
+  const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
+  return {
+    packet,
+    scene,
+    encounterNow,
+    quietly: waitsOnAnswer(turn.story) && !packet.graph.rescue ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }) : undefined,
+    ask: {
+      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene)}${whereabouts?.words ?? ""}`,
+      schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
+    },
+  }
+}
+
 export function createAdvanceTurn(ports: GmPorts) {
   const { assertAdventureAccessByTurn } = createAdventureAccess(ports)
   const generateObject = ports.llm.generateObject.bind(ports.llm)
@@ -156,72 +247,22 @@ export function createAdvanceTurn(ports: GmPorts) {
       beats: turn.story.length,
     })
 
-    // Where everyone stands, for the narration prompt, in the engine's own words and the same on every host. None
-    // when the encounter has no floor.
-    // A boat that has cast off lies as far from its berth as this turn has it.
-    const berth = await ports.content.floor?.(turn.encounterId)
-    const floorNow = berth && adrift(berth, turn.drift)
-    const spatialContext = await ports.content.spatialContext(
-      settingId,
-      adventurePlanId,
-      turn.encounterId,
-      floorNow ? standingWords(turn.characters as TurnCharacter[], floorNow, { hazards: adventure.hazards, encounterId: turn.encounterId }) : undefined
-    )
+    const footing = await roundEndStanding(ports, { settingId, planId: adventurePlanId, hazards: adventure.hazards }, turn)
+    const { berth, floorNow, spatialContext } = footing
     if (spatialContext) {
       console.log(`[advanceTurn:${requestId}] Where everyone stands, for the narration prompt:\n${spatialContext}`)
     }
 
     if (isLocalWikiAdventure(settingId, adventurePlanId)) {
       const { definition, artifacts, contentRef } = await loadWikiAdventureRuntime(settingId, adventurePlanId)
-      const encounterNow = activeEncounter(artifacts.encounters[turn.encounterId], adventure.worldState)
-      const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
-      const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
-      const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
-      const worldObjLines = worldObjectsPromptLines(adventure.worldObjects, turn.encounterId, adventure.clock?.seconds ?? 0)
-      const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}` : undefined
-      const spatialWithLight = [spatialContext, lightLine, hazardLine, crimeLine, worldObjBlock].filter(Boolean).join("\n") || undefined
       const allTurns = await ports.store.getTurns({ adventureId: turnData.adventureId })
       const currentTurnOrder = turnData.order || 1
-      const packet = assembleGameplayContextPacket({
-        artifacts,
-        contentRef,
-        spatialContext: spatialWithLight,
-        session: {
-          adventureInstanceId: turnData.adventureId.toString(),
-          currentTurnOrder,
-          narrativeSummary: undefined,
-          currentTurn: turn,
-          allTurns: allTurns.map((row) => ({
-            encounterId: row.encounterId,
-            story: row.story,
-            order: row.order,
-            characters: row.characters as TurnCharacter[],
-          })),
-          knowledge: adventure.knowledge,
-          partyName: adventure.partyName,
-          worldState: adventure.worldState,
-          arrivals: adventure.arrivals,
-          openThreads: adventure.openThreads,
-          crime: adventure.crime,
-        },
-      })
-      const scene = await sceneFor(ports, turn)
       // A round left on an NPC's question goes straight to the player's answer, and what the GM would tell after it is
       // never shown (`roundEnd` below). So the GM is asked only the way on and what was learned, a third of the wait. The
       // facts must still be recorded: without them Wollandora gave her whole briefing again in The Midnight Summons. Should
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
-      // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
-      const openings: Opening[] = []
-      if (floorNow) {
-        for (const way of packet.graph.legalTransitions) {
-          const next = artifacts.encounters[way.toEncounterId]
-          const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
-          if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
-        }
-      }
-      const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
-      const quietly = waitsOnAnswer(turn.story) && !packet.graph.rescue
-      const quiet = quietly ? (await generateObject({ prompt: buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }), schema: quietProgressionSchema })).object : undefined
+      const { packet, scene, encounterNow, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
+      const quiet = quietly ? (await generateObject({ prompt: quietly, schema: quietProgressionSchema })).object : undefined
       const quietPatch =
         quiet?.adventurePatch && typeof quiet.adventurePatch === "object" && !Array.isArray(quiet.adventurePatch)
           ? { ...(quiet.adventurePatch as Record<string, unknown>), ...(quiet.summary ? { summaryDelta: quiet.summary } : {}) }
@@ -243,12 +284,7 @@ export function createAdvanceTurn(ports: GmPorts) {
               sceneFacts: quiet.sceneFacts,
               clearSceneFacts: quiet.clearSceneFacts,
             }
-          : (
-              await generateObject({
-                prompt: `${buildWikiEncounterProgressionPrompt(packet, scene)}${whereabouts?.words ?? ""}`,
-                schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
-              })
-            ).object
+          : (await generateObject(ask)).object
       // A reading is never permission to travel. Keep typed votes across rounds and
       // settle the single fare in the same atomic commit as the destination. Preserve
       // beats when the GM agrees on the destination and always keep adventurePatch.

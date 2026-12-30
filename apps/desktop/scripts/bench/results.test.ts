@@ -98,6 +98,14 @@ test("a model's details keep every run's ruling and transcript, and tally to its
   assert.equal(run.deadContinues, 1)
   assert.deepEqual(run.transcript.map((e) => e.t), ["command", "turn", "beat", "health", "command"])
   assert.doesNotThrow(() => agree(row, details))
+  // Runs from before figures out of place were counted leave the count out. Counted ones show and change no grade.
+  assert.deepEqual([row.faults.misplaced, run.misplaced], [undefined, undefined])
+  const each = benchV1.plans.flatMap((plan) => [1, 2, 3].map((r) => ({ plan, run: r, ended: "completed", pass: true, minutes: 2, misplaced: ["turn 1 broken-silence: in the river"] })))
+  const placed = fixture({ misplaced: each.length, each })
+  const counted = modelResult("claude-haiku", placed.card, placed.probes).row
+  assert.equal(counted.faults.misplaced, each.length)
+  assert.equal(counted.plans.everyTime, benchV1.plans.length)
+  assert.deepEqual(modelDetails("claude-haiku", placed.card, placed.probes).plans[benchV1.plans[0]][0].misplaced, ["turn 1 broken-silence: in the river"])
   // Runs that tally otherwise than the row are not its proof.
   assert.throws(() => agree({ ...row, probes: { ...row.probes, everyTime: row.probes.total, flaky: 0, passedRuns: row.probes.totalRuns } }, details))
 })
@@ -131,6 +139,10 @@ test("refuses what it cannot publish", () => {
   refused({ stamp: stamp({ gitDirty: true, gameDirty: true }) })
   refused({ stamp: { ...stamp(), mixed: ["gameVersion"] } })
   refused({ stamp: stamp({ askedModel: "opus" }) })
+  // The alias "haiku" has moved to a newer model, or the run never said which one answered.
+  refused({ stamp: stamp({ resolvedModel: "claude-haiku-9" }) })
+  refused({}, { stamp: stamp({ resolvedModel: "claude-haiku-9" }) })
+  refused({ stamp: stamp({ resolvedModel: undefined }) })
   refused({ runs: 1 })
   refused({}, { stamp: stamp({ gameVersion: "fedcba987654" }) })
   refused({}, { blind: true, probes: undefined })

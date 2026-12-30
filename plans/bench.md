@@ -114,7 +114,7 @@ Nine models: each AI's top model and its low-price one, plus Sonnet. Slugs are w
 
 | AI | Top | Low price |
 | --- | --- | --- |
-| Claude | `opus` (Opus 5.5) | `haiku` (Haiku 5.5), and `sonnet` (Sonnet 5.5) between |
+| Claude | `claude-opus-5-5` | `claude-haiku-5-5`, and `claude-sonnet-5-5` between. Run as `opus`, `haiku` and `sonnet` until 2026-12-29, when Opus 5.6 and Sonnet 5.6 took over two of those names and joined the list as `claude-opus-5-6` and `claude-sonnet-5-6` |
 | Codex | `gpt-6.2-sol`, its default, missing from its own `model/list` | `gpt-6-luna` |
 | Grok | `grok-4.7` | `grok-4.7-build-fast` |
 | Gemini | `gemini-4-neon` | `gemini-4-hydrogen` |

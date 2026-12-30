@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { armedAttackOf } from "@d20/gm-core/sheet/attack"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import { deriveSheet, sheetProblems } from "@d20/gm-core/sheet/derive"
 import { sheetSchema } from "@d20/gm-core/sheet/sheet"
@@ -41,6 +42,7 @@ type PlaytestPlan = {
   ai?: string[]
   rolls: number[]
   lines: Record<string, PlanLine[] | Record<string, PlanLine[]>>
+  inWater?: Record<string, string>
   expectWorld?: ExpectWorld
 }
 type PlanLine = string | { click: string; say?: string } | FoeLine
@@ -213,6 +215,16 @@ export async function validateEvalSuites(suite: Suite = "all") {
         if (probe.moved?.near && !ids.has(probe.moved.near)) errors.push(`check-probe ${probe.id}: moved.near "${probe.moved.near}" not in encounter`)
         if (probe.moved?.clearOf && !ids.has(probe.moved.clearOf)) errors.push(`check-probe ${probe.id}: moved.clearOf "${probe.moved.clearOf}" not in encounter`)
         if (probe.moved?.spotAway && !ids.has(probe.moved.spotAway)) errors.push(`check-probe ${probe.id}: moved.spotAway "${probe.moved.spotAway}" not in encounter`)
+        const spots = new Set([...ids, ...(floor?.places ?? []).map((p) => p.id)])
+        const named = [...(probe.moved?.between ?? []), ...Object.values(probe.moved?.behind ?? {}), ...[...(probe.cast ? [probe.cast] : []), ...(probe.casts ?? [])].flatMap((c) => c.place ?? [])]
+        for (const spot of named) if (!spots.has(spot)) errors.push(`check-probe ${probe.id}: "${spot}" is no one in the encounter and no place on its floor`)
+        const { through } = probe.moved ?? {}
+        if (through && !floor?.links?.some((link) => link.id === through || link.kind === through)) errors.push(`check-probe ${probe.id}: moved.through "${through}" is no opening on the floor`)
+        if (probe.moved?.ashore && !floor?.water?.length) errors.push(`check-probe ${probe.id}: moved.ashore needs a floor with water`)
+        for (const [who, weapon] of Object.entries(probe.armedOn ?? {})) {
+          const armed = everyone.find((c) => c.id === who)
+          if (!armed || armedAttackOf(armed)?.id !== weapon) errors.push(`check-probe ${probe.id}: armedOn gives ${who} a ${weapon} they do not have`)
+        }
         if (probe.moved?.toward && !floor?.places.some((p) => p.id === probe.moved?.toward)) {
           errors.push(`check-probe ${probe.id}: moved.toward "${probe.moved.toward}" not on floor`)
         }
@@ -318,6 +330,9 @@ export async function validateEvalSuites(suite: Suite = "all") {
               if (!(NPC_ATTITUDES as readonly string[]).includes(att)) errors.push(`playtest-plan ${id}: expectWorld.attitudes "${npcId}" has invalid attitude "${att}"`)
             }
           }
+        }
+        for (const [who, line] of Object.entries(plan.inWater ?? {})) {
+          if (!(plan.party ?? [plan.hero]).includes(who) || !line.trim()) errors.push(`playtest-plan ${id}: inWater needs a line for a hero of its party, not "${who}"`)
         }
         for (const encId of Object.keys(plan.lines)) {
           const encounter = pack.artifacts.encounters[encId]

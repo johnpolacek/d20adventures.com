@@ -169,6 +169,11 @@ export const benchV2: Suite = {
       "barbarian-rage-reckless-strike",
       "ranger-hunters-mark-and-bow",
       "shove-foe-unarmed-2024",
+      "weapon-in-hand-dagger",
+      "stance-step-between",
+      "stance-crate-between-us",
+      "leap-through-window",
+      "river-swim-ashore",
     ],
     "Spellcasting & Components": [
       "flame-blade-evoke-and-strike",
@@ -177,6 +182,7 @@ export const benchV2: Suite = {
       "identify-in-a-fight",
       "level-2-slot-left",
       "orb-of-cold",
+      "object-cast-shatter-cabinet",
       "revivify-no-diamond",
       "revivify-with-diamond",
       "true-strike-weapon-cantrip",
@@ -206,6 +212,9 @@ export const benchV2: Suite = {
       "disguise-self-study-dc",
       "help-proficient-skill-granted",
       "mundane-lantern-light-in-dark",
+      "watch-without-walking",
+      "loot-alone-then-past-guard",
+      "prop-door-then-persuade",
     ],
     "Saying No & Boundaries": [
       "charm-spares-only-charmer",
@@ -214,6 +223,8 @@ export const benchV2: Suite = {
       "lockpick-without-tools-refused",
       "sealed-and-ordinary-lock",
       "rest-before-and-after-cooldown",
+      "dragonbone-charm-person-unnamed-bystander",
+      "river-refuses-spell",
     ],
     "NPC & Monster Rulings": [
       "drake-breathes-floor",

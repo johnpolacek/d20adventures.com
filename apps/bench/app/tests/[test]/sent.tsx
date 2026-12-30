@@ -1,5 +1,5 @@
 import { repoFile } from "@/lib/results"
-import { checkLines, type Sent as SentCall } from "@d20/bench"
+import { type Asked, checkLines, type Sent as SentCall } from "@d20/bench"
 import { repoCommit } from "@/lib/models"
 import { Plaque } from "../../sheet"
 import { Json } from "./answer"
@@ -9,12 +9,18 @@ const count = (n: number) => n.toLocaleString("en-US")
 // How a ruling is made, step by step, from the player's action to the grader assertion.
 const flow = ["Scene", "Prompt + JSON Schema", "Model JSON Reply", "Engine decision", "check-probe.ts Assertions"]
 
-const rollServiceUrl = repoFile("packages/gm-core/src/services/roll-requirement-service.ts")
+// The file that holds the reply schema of each call.
+const schemaFiles: Record<Asked, string> = {
+  action: "packages/gm-core/src/services/roll-requirement-service.ts",
+  exit: "packages/gm-core/src/services/exit-check-service.ts",
+  "round-end": "packages/gm-core/src/orchestration/advance-turn.ts",
+  "npc-turn": "packages/gm-core/src/services/npc-turn-generation-service.ts",
+}
 const checkProbeUrl = repoFile("apps/desktop/scripts/check-probe.ts")
 const checkProbesJsonUrl = repoFile("apps/desktop/scripts/check-probes.json")
 
 /** The LLM call contract: the prompt in outline beside the verbatim JSON Schema appended to it. */
-export function Sent({ call, system, gitSha, firstStep, decision }: { firstStep: boolean; decision: boolean; call: SentCall; system: string; gitSha: string }) {
+export function Sent({ call, system, gitSha, firstStep, asked }: { firstStep: boolean; asked: Asked; call: SentCall; system: string; gitSha: string }) {
   const sha = gitSha.slice(0, 8)
   return (
     <>
@@ -76,8 +82,8 @@ export function Sent({ call, system, gitSha, firstStep, decision }: { firstStep:
         <Plaque
           title="Model Reply Schema"
           aside={
-            <a className="b-link b-sent-size" href={decision ? checkProbeUrl : rollServiceUrl}>
-              <code>{decision ? "check-probe.ts" : "roll-requirement-service.ts"}</code>
+            <a className="b-link b-sent-size" href={repoFile(schemaFiles[asked])}>
+              <code>{schemaFiles[asked].split("/").at(-1)}</code>
             </a>
           }
         >

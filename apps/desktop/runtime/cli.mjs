@@ -256,8 +256,9 @@ export class ClaudeSession {
       const models = event.response?.response?.models ?? []
       const running = models.find((m) => m.value === "default")
       const named = models.find((m) => m.value !== "default" && m.resolvedModel === running?.resolvedModel)
-      // The CLI's own aliases (opus, fable, sonnet, haiku) follow its newest models, so the picker lists those.
-      const options = models.filter((m) => /^[a-z]+$/.test(m.value) && m.value !== "default").map((m) => ({ value: m.value, name: `Claude ${m.displayName}` }))
+      // The CLI's own aliases (opus, fable, sonnet, haiku) follow its newest models, so the picker lists those, each with
+      // the model it stands for today, which is whose bench score it may show.
+      const options = models.filter((m) => /^[a-z]+$/.test(m.value) && m.value !== "default").map((m) => ({ value: m.value, name: `Claude ${m.displayName}`, ...(m.resolvedModel ? { resolved: m.resolvedModel } : {}) }))
       pending.resolve({ name: named ? `Claude ${named.displayName}` : undefined, effort: running?.supportsEffort ? efforts.claude : undefined, options })
       return
     }

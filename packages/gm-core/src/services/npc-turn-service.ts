@@ -1,5 +1,5 @@
 import { BORINA, CROSSING, deliverReading, readingFor } from "../story/road"
-import type { GmPorts } from "../ports"
+import type { AdventureRecord, GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import { type DifficultyMode, difficultyTacticalNote, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
@@ -35,7 +35,7 @@ import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
 import { ruledReading } from "../sheet/ruled-turns"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
-import { withoutSaidAgain } from "../story/clean"
+import { type StoryScene, withoutSaidAgain } from "../story/clean"
 import { activeVariants, type WorldState } from "../story/world-state"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -51,6 +51,7 @@ import { areEnemies } from "../sheet/sides"
 import { between } from "../sheet/space"
 import { hasFled, isAiControlledPc, isDead, isDown, isDying, isHumanOwnedSummon, playsForMaster, takesTurn } from "../utils/turn-actors"
 import { gmNotesWithRules, type SafetyRules } from "../wiki-adventures/player-safety"
+import type { RuntimeArtifacts } from "../wiki-adventures/types"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
 import { createExitCheck } from "./exit-check-service"
 import { legendaryAfterTurn } from "./legendary-action-service"
@@ -268,6 +269,132 @@ export function selectScopedNpcsForBeat(args: {
   return chosen.sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0)).map((npc) => npc.id)
 }
 
+/** What the GM reads of an authored encounter for an NPC's turn. */
+export function authoredDmContext(
+  artifacts: RuntimeArtifacts,
+  encounterId: string,
+  names: StoryNames,
+  { difficulty, partyName, world }: { difficulty?: DifficultyMode; partyName?: string; world?: Partial<WorldState> } = {}
+): DmEncounterContext {
+  const encounter = artifacts.encounters[encounterId]
+  const introSource = encounter?.sections.intro ?? encounter?.sections.body ?? ""
+  // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
+  const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
+  const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
+  const tacticalNote = difficultyTacticalNote(difficulty)
+  const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
+  const instructions = [baseInstructions, ...activeVariants(world, encounter?.variants).gmNotes, tacticalNote, partyNameNote(partyName)].filter(Boolean).join("\n\n") || undefined
+  return {
+    encounterContext: encounter
+      ? {
+          intro: authoredText(introSource, names),
+          introSource,
+          ...(instructions ? { instructions } : {}),
+          ...(readers.length ? { readers } : {}),
+          ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
+          ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
+          ...(encounter.waterRecovery ? { waterRecovery: true as const } : {}),
+        }
+      : {},
+    adventureOverview: artifacts.manifest.summary || undefined,
+    rules: { ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath },
+    strangers: artifacts.manifest.strangers,
+    sameScene: sameSetPredicate(artifacts.encounters, encounterId),
+  }
+}
+
+type SceneRow = { order?: number; encounterId: string; story: StoryBeat[]; characters: { id: string }[] }
+
+/** What an NPC has done and seen in the scene before its turn, for its prompt. */
+export function npcSceneSoFar(
+  turns: SceneRow[],
+  turn: SceneRow & { sceneFacts?: Turn["sceneFacts"] },
+  npc: TurnCharacter,
+  characters: TurnCharacter[],
+  sameScene?: (encounterId: string) => boolean
+) {
+  const hiddenIds = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
+  return {
+    earlier: npcEarlierTurns(turns, turn, npc.id, sameScene),
+    previousRound: npcPreviousRound(turns, turn, npc.id, sameScene),
+    sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(turns, turn, sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds }),
+    firstTurn: !npcHadTurn(turns, turn, npc.id),
+  }
+}
+
+/**
+ * What an NPC's turn is asked with: its prompt, the floor as it stands now, who hides from it and where it may go. D20
+ * Bench asks its NPC tests with this too, so a test reads what play reads.
+ */
+export function npcTurnAsk(
+  args: Omit<Parameters<typeof buildNpcActionContext>[0], "standing" | "encounterContext"> & {
+    // The encounter's floor as the adventure drew it, and the state that changes it.
+    rawFloor?: Awaited<ReturnType<typeof floorOf>>
+    adventure?: Partial<Pick<AdventureRecord, "hazards" | "worldObjects" | "worldState" | "clock">> | null
+    scene: StoryScene
+    encounterContext?: EncounterContext
+    // It has had no turn in this scene before (`npcHadTurn`): it does not go on its way on this one.
+    firstTurn?: boolean
+  }
+) {
+  const { turn, npc, encounterContext, worldState } = args
+  const floor = args.rawFloor
+    ? effectiveFloor(args.rawFloor, {
+        encounterId: turn.encounterId,
+        characters: turn.characters,
+        hazards: args.adventure?.hazards,
+        worldObjects: args.adventure?.worldObjects,
+        worldState: worldState ?? args.adventure?.worldState,
+        nowSeconds: args.adventure?.clock?.seconds,
+      })
+    : undefined
+  // Who hides from it and it has not found (../sheet/hiding): it is not told where they stand, and may search.
+  const hiders = hiddenFrom(npc, turn.characters)
+  const visibleToNpc = turn.characters.filter((character) => !hiders.includes(character))
+  const npcTactical = floor
+    ? tacticalMovementSummary({
+        floor,
+        mover: npc as TraversalMover,
+        characters: visibleToNpc as readonly TraversalCreature[],
+        fight: true,
+        lighting: encounterContext?.lighting,
+        hazards: args.adventure?.hazards,
+        encounterId: turn.encounterId,
+        respectVisibility: false, // already filtered by hiders
+      })
+    : undefined
+  const reading = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story, args.answering) : undefined
+  const npcActionContext = buildNpcActionContext({
+    ...args,
+    standing:
+      [
+        floor ? standingWords(visibleToNpc, floor) : undefined,
+        npcTactical,
+        encounterContext?.lighting ? lightingWords(encounterContext.lighting, turn.characters) : undefined,
+      ]
+        .filter(Boolean)
+        .join("\n") || undefined,
+  })
+  // Where it may go on the floor: the places and the others here.
+  const ways = floor ? npcWays(npc, turn.characters, floor) : undefined
+  const prompt = buildNpcActionPrompt({
+    contextString: reading
+      ? npcActionContext.contextString + "\nPayment settled. Give one personal image and one omen now to " + reading.character +
+        (reading.roadAction === "private-reading" ? ". Whisper it privately. No public line." : ".")
+      : npcActionContext.contextString,
+    npcDetails: npcActionContext.npcDetails,
+    noteRules: npcActionContext.noteRules,
+    npc,
+    alivePlayerCharacters: npcActionContext.alivePlayerCharacters,
+    deadPlayerCharacters: npcActionContext.deadPlayerCharacters,
+    scene: args.scene,
+    ways: ways && { words: ways.words, feet: moveBudget(npc, turn.characters) },
+    firstTurn: args.firstTurn,
+    hidden: hiders.map((character) => character.name),
+  })
+  return { prompt, npcActionContext, floor, hiders, ways }
+}
+
 export function createNpcTurnService(ports: GmPorts) {
   const { processAiPcTurn } = createAiPcTurnService(ports)
   const { resolveNpcTurnRollOrDirectBranch } = createNpcTurnBranchService(ports)
@@ -280,31 +407,7 @@ export function createNpcTurnService(ports: GmPorts) {
   async function resolveDmContext(settingId: string, planId: string, encounterId: string, names: StoryNames, difficulty?: DifficultyMode, partyName?: string, world?: Partial<WorldState>): Promise<DmEncounterContext> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
-      const encounter = artifacts.encounters[encounterId]
-      const introSource = encounter?.sections.intro ?? encounter?.sections.body ?? ""
-      // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
-      const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
-      const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
-      const tacticalNote = difficultyTacticalNote(difficulty)
-      const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
-      const instructions = [baseInstructions, ...activeVariants(world, encounter?.variants).gmNotes, tacticalNote, partyNameNote(partyName)].filter(Boolean).join("\n\n") || undefined
-      return {
-        encounterContext: encounter
-          ? {
-              intro: authoredText(introSource, names),
-              introSource,
-              ...(instructions ? { instructions } : {}),
-              ...(readers.length ? { readers } : {}),
-              ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
-              ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
-              ...(encounter.waterRecovery ? { waterRecovery: true as const } : {}),
-            }
-          : {},
-        adventureOverview: artifacts.manifest.summary || undefined,
-        rules: { ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath },
-        strangers: artifacts.manifest.strangers,
-        sameScene: sameSetPredicate(artifacts.encounters, encounterId),
-      }
+      return authoredDmContext(artifacts, encounterId, names, { difficulty, partyName, world })
     }
 
     const plan = (await ports.content.loadLegacyPlan(settingId, planId)) as AdventurePlan
@@ -386,35 +489,13 @@ export function createNpcTurnService(ports: GmPorts) {
       rawFloor && ports.store?.getAdventure
         ? await ports.store.getAdventure({ adventureId: turn.adventureId }).catch(() => null)
         : null
-    const floor = rawFloor
-      ? effectiveFloor(rawFloor, {
-          encounterId: turn.encounterId,
-          characters: turn.characters,
-          hazards: advForFloor?.hazards,
-          worldObjects: advForFloor?.worldObjects,
-          worldState: worldState ?? advForFloor?.worldState,
-          nowSeconds: advForFloor?.clock?.seconds,
-        })
-      : undefined
-    // Who hides from it and it has not found (../sheet/hiding): it is not told where they stand, and may search.
-    const hiders = hiddenFrom(npc, turn.characters)
-    const visibleToNpc = turn.characters.filter((character) => !hiders.includes(character))
-    const npcTactical = floor
-      ? tacticalMovementSummary({
-          floor,
-          mover: npc as TraversalMover,
-          characters: visibleToNpc as readonly TraversalCreature[],
-          fight: true,
-          lighting: encounterContext?.lighting,
-          hazards: advForFloor?.hazards,
-          encounterId: turn.encounterId,
-          respectVisibility: false, // already filtered by hiders
-        })
-      : undefined
-    const reading = turn.encounterId === CROSSING && npcId === BORINA ? readingFor(turn.story, answering) : undefined
-    const npcActionContext = buildNpcActionContext({
+    const scene = await sceneFor(ports, turn)
+    const { prompt: prompt1, npcActionContext, floor, hiders, ways } = npcTurnAsk({
       turn,
       npc,
+      rawFloor,
+      adventure: advForFloor,
+      scene,
       encounterContext,
       sectionContext,
       sceneContext,
@@ -425,34 +506,9 @@ export function createNpcTurnService(ports: GmPorts) {
       previousRound,
       worldState,
       sceneState,
-      answering,
       relationships: rules?.relationships,
-      standing:
-        [
-          floor ? standingWords(visibleToNpc, floor) : undefined,
-          npcTactical,
-          encounterContext?.lighting ? lightingWords(encounterContext.lighting, turn.characters) : undefined,
-        ]
-          .filter(Boolean)
-          .join("\n") || undefined,
-    })
-    const scene = await sceneFor(ports, turn)
-    // Where it may go on the floor: the places and the others here.
-    const ways = floor ? npcWays(npc, turn.characters, floor) : undefined
-    const prompt1 = buildNpcActionPrompt({
-      contextString: reading
-        ? npcActionContext.contextString + "\nPayment settled. Give one personal image and one omen now to " + reading.character +
-          (reading.roadAction === "private-reading" ? ". Whisper it privately. No public line." : ".")
-        : npcActionContext.contextString,
-      npcDetails: npcActionContext.npcDetails,
-      noteRules: npcActionContext.noteRules,
-      npc,
-      alivePlayerCharacters: npcActionContext.alivePlayerCharacters,
-      deadPlayerCharacters: npcActionContext.deadPlayerCharacters,
-      scene,
-      ways: ways && { words: ways.words, feet: moveBudget(npc, turn.characters) },
       firstTurn,
-      hidden: hiders.map((character) => character.name),
+      answering,
     })
 
     console.log(
@@ -641,7 +697,6 @@ export function createNpcTurnService(ports: GmPorts) {
       const npc = characters.find((c) => c.id === npcId && c.type === "npc")
       if (!npc || !takesTurn(npc) || isDead(npc) || hasFled(npc)) continue
       let result: Awaited<ReturnType<typeof processNpcTurnWithLLM>>
-      const scopedHidden = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
       try {
         result = await processNpcTurnWithLLM({
           turn: { ...turn, id: turn._id, characters: characters.map((c) => (c.id === npc.id ? withLegendaryActionsRegained(c) : c)) },
@@ -652,12 +707,9 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview: context.adventureOverview,
           knowledge: adventure.knowledge,
           strangers: context.strangers,
-          earlier: npcEarlierTurns(allTurns, turn, npc.id, context.sameScene),
-          previousRound: npcPreviousRound(allTurns, turn, npc.id, context.sameScene),
+          ...npcSceneSoFar(allTurns, turn, npc, characters, context.sameScene),
           worldState: adventure.worldState,
-          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn, context.sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: scopedHidden }),
           rules: context.rules,
-          firstTurn: !npcHadTurn(allTurns, turn, npc.id),
           answering: heroId,
         })
       } catch (error) {
@@ -1103,7 +1155,6 @@ export function createNpcTurnService(ports: GmPorts) {
       // Pass new context fields to processNpcTurnWithLLM. On failure leave the
       // NPC pending and stop; the client-side safety net retries.
       let result: Awaited<ReturnType<typeof processNpcTurnWithLLM>>
-      const hiddenForNpc = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
       try {
         result = await processNpcTurnWithLLM({
           // A Legendary creature regains its Legendary Action uses as its turn begins (../sheet/legendary-actions).
@@ -1115,13 +1166,10 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview,
           knowledge: adventure.knowledge,
           strangers,
-          earlier: npcEarlierTurns(allTurns, turn, npc.id, sameScene),
-          previousRound: npcPreviousRound(allTurns, turn, npc.id, sameScene),
+          ...npcSceneSoFar(allTurns, turn, npc, characters, sameScene),
           worldState: adventure.worldState,
-          sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(allTurns, turn, sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds: hiddenForNpc }),
           rules,
           resume,
-          firstTurn: !npcHadTurn(allTurns, turn, npc.id),
         })
       } catch (error) {
         if (error instanceof ReactionPending) {

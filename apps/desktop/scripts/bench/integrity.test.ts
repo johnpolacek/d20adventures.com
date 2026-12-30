@@ -8,7 +8,7 @@ import { diceStreams, rollD20, setDiceSource } from "@d20/gm-core/utils/game-uti
 import { replaying } from "@d20/gm-core/sheet/dice"
 import { hazardKey } from "@d20/gm-core/sheet/hazards-state"
 import { reserveCall } from "../../runtime/llm"
-import { adjudicatePlaytest, checkExpectWorld, type FoeLine, lineForFoe, setOpeningInitiative } from "../eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, type FoeLine, lineForFoe, lineInWater, setOpeningInitiative } from "../eval-reliability"
 import { finished, preserveAttempt } from "./resume"
 
 test("a replay reproduces NPC rolls and damage, isolating extra dice by encounter and command", () => {
@@ -193,6 +193,19 @@ test("Cargo stops sending attacks when the two boatmen are out of the fight", as
     assert.match(reply(who), /crate/)
     assert.equal(reply(who, { ...silas, hitPoints: 0 }, { ...reinhard, fled: true }), reply(who))
   }
+})
+
+test("Cargo has Lyra swim for the bank only on a turn she starts in the river", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const { encounterFloor } = await import("../../runtime/floor")
+  const { inWater: lines } = loadRecordSuite<{ inWater: Record<string, string> }>("playtest-plans.json", "bench-v2")["cargo-disturb"]
+  const floor = await encounterFloor("battle-on-the-boat")
+  const said = (id: string, x: number, y: number) => lineInWater(lines, { type: "pc", id, name: id, position: { x, y } } as never, floor)
+  assert.equal(said("1749159962941", 4, 2), "Lyra swims for the bank.")
+  assert.equal(said("1749159962941", 16, 2), undefined, "in the cabin she plays her next line")
+  assert.equal(said("1749159962941", -8, 31), undefined, "on the bank she plays her next line")
+  assert.equal(said("thalbern", 4, 2), undefined, "a hero with no line for it plays their own")
+  assert.equal(lineInWater(lines, { type: "pc", id: "1749159962941", position: { x: 4, y: 2 } } as never, undefined), undefined, "no floor, no water")
 })
 
 test("a crate stays in the action text and cannot be a character recipient", async () => {

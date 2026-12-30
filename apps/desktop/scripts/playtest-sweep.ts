@@ -149,7 +149,8 @@ function promptsOf(file: string, into: Record<string, Prompt>) {
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (!line.trim()) continue
     const t = JSON.parse(line) as { ms: number; head: string; output: number }
-    // A prompt that opens on a label ("Adventure:", "Context:", "Encounter Intro:") is told by the label alone.
+    // A prompt that opens on a label ("Adventure:", as a round's end does) is told by the label alone. A roll's and an
+    // NPC turn's open on their rules, which come first so the model's cache holds them.
     const head = t.head.trim().replace(/\s+/g, " ")
     const label = head.match(/^([A-Z][\w ]{0,20}):/)?.[1]
     const k = label ? `${label}:` : head.slice(0, 40)

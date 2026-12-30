@@ -69,6 +69,16 @@ test("matchBenchMetrics matches published D20 Bench models across CLIs and OpenR
     "qwen4-max"
   )
 
+  // An alias follows the model it stands for, not the one it stood for when the bench ran.
+  const opus = { key: "claude:opus", provider: "claude", model: "opus" }
+  assert.equal(matchBenchMetrics({ ...opus, name: "Claude Opus", resolved: "claude-opus-5-5" })?.carried, undefined)
+  for (const moved of [{ ...opus, name: "Claude Opus 9", resolved: "claude-opus-9" }, { ...opus, name: "Claude Opus 9" }]) {
+    const score = matchBenchMetrics(moved)
+    assert.equal(score?.carried, true)
+    assert.match(score!.name, /^Claude Opus 5/)
+  }
+  assert.equal(matchBenchMetrics({ key: "openai:opus", provider: "openai", model: "opus", name: "opus" }), undefined)
+
   // Untested sibling models must not falsely inherit another model's score.
   assert.equal(matchBenchMetrics({ key: "codex:gpt-6.3-astra", provider: "codex", model: "gpt-6.3-astra", name: "GPT-6.3-Astra" }), undefined)
   assert.equal(matchBenchMetrics({ key: "codex:gpt-6.1-sol", provider: "codex", model: "gpt-6.1-sol", name: "GPT-6.1-Sol" }), undefined)

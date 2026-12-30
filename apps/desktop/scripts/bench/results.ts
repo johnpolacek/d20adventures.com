@@ -3,7 +3,7 @@ import { runStatus, planSeed, sentFileSchema } from "@d20/bench"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { answerOf, benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, type ProbeRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns } from "@d20/bench"
+import { answerOf, benchModels, casesSchema, type Details, detailsSchema, modelEffort, type ModelResult, type PlanRun, type ProbeRun, probeIds, type Results, resultsSchema, type Stamp, suites, type Tally, tallyOfRuns, wrongModel } from "@d20/bench"
 import { canonicalGame, gameVersion } from "../game-version"
 import { rulingOf } from "../probe-ruling"
 import { type Metered, quantile } from "../run-stamp"
@@ -44,6 +44,7 @@ type Card = {
   pcLineHijacks?: number
   deadNpcViolations?: number
   stageDrops?: number
+  misplaced?: number
   stamp?: Stamp & { mixed?: string[] }
   metered?: Omit<Metered, "ms">
   each?: {
@@ -54,6 +55,7 @@ type Card = {
     minutes: number
     deadNpcViolations?: string[]
     worldFaults?: string[]
+    misplaced?: string[]
     adjudication?: { rulingFaults: PlanRun["rulingFaults"]; checkedTurns: number; checkedRolls: number; checkedOutcomes: number; missingEvidence: number }
     repeatRecords?: { speaker: string; text: string; turns: number[] }[]
   }[]
@@ -142,7 +144,8 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
     if ((s as Card["stamp"])?.mixed?.length) refuse(`the ${what} runs differ in ${(s as Card["stamp"])!.mixed!.join(", ")}`)
     if (s.suite !== suite.id) refuse(`the ${what} stamp is for suite ${s.suite ?? "none"}`)
     if (providerOf(s.provider) !== model.provider) refuse(`the ${what} ran on ${s.provider}, not ${model.provider}`)
-    if (s.askedModel !== model.model) refuse(`the ${what} asked for model ${s.askedModel ?? "the default"}, not ${model.model}`)
+    const wrong = wrongModel(model, s)
+    if (wrong) refuse(`the ${what} ${wrong}`)
     const wantEffort = modelEffort(model)
     if (s.effort !== wantEffort) refuse(`the ${what} ran at ${s.effort ?? "the default"} effort, not ${wantEffort}`)
     if ((s.gameDirty ?? s.gitDirty) && !trial) refuse(`the ${what} ran with uncommitted changes to the game`)
@@ -233,6 +236,7 @@ export function modelResult(modelId: string, scorecardPath: string, probesPath: 
         pcLineHijacks: card.pcLineHijacks ?? 0,
         deadNpcViolations: card.deadNpcViolations ?? 0,
         stageDrops: card.stageDrops ?? 0,
+        ...(card.misplaced !== undefined ? { misplaced: card.misplaced } : {}),
         ...(suite.gates && card.each?.every((e) => e.adjudication?.rulingFaults)
           ? { rulingFaults: card.each.reduce((n, e) => n + e.adjudication!.rulingFaults!.length, 0) } : {}),
       },
@@ -290,6 +294,7 @@ export function modelDetails(modelId: string, scorecardPath: string, probesPath:
         stageDrops: s.stageDrops ?? 0,
         ...(s.stageDropDetails ? { stageDropDetails: s.stageDropDetails } : {}),
         ...(suites[card.suite!]?.gates && grade.adjudication ? { rulingFaults: grade.adjudication.rulingFaults } : {}),
+        ...(grade.misplaced ? { misplaced: grade.misplaced } : {}),
         rulings: s.rulings ?? [],
         transcript: existsSync(log) ? parseLog(readFileSync(log, "utf8"), heroes[plan]?.hero ?? "hero") : refuse(`no log for ${plan} run ${r} at ${log}`),
       }

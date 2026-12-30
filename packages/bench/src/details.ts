@@ -63,6 +63,8 @@ export const planCaseSchema = z.object({
   script: z.array(z.object({ encounter: named, lines: z.array(spoken) })),
   /** What a hero does once their lines for an encounter run out. */
   fallback: z.array(spoken),
+  /** What a hero does on a turn they start in the water, in place of their next line. */
+  inWater: z.array(spoken).optional(),
   /** Optional starting encounter when the plan jumps straight into a mid-adventure scene. */
   startAt: named.optional(),
   /** Optional turn-order pacing override for scripted parties. */
@@ -154,6 +156,8 @@ export const planRunSchema = z.object({
   stageDrops: z.number().int().nonnegative(),
   stageDropDetails: z.array(z.string()).optional(),
   rulingFaults: z.array(z.object({ kind: z.string(), turn: z.number(), encounterId: z.string(), detail: z.string() })).optional(),
+  /** Figures left standing where no one should, by turn. The game picks each spot, so these never fail a run. */
+  misplaced: z.array(z.string()).optional(),
   /** What the game ruled out of a hero's move: a spell they do not know, an attack out of reach. */
   rulings: z.array(z.object({ turn: z.number(), who: z.string(), name: z.string(), text: z.string() })),
   transcript: z.array(transcriptEntrySchema),

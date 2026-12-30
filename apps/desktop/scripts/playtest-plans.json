@@ -541,6 +541,9 @@
         ]
       }
     },
+    "inWater": {
+      "1749159962941": "Lyra swims for the bank."
+    },
     "fallback": {
       "1749159962941": "Lyra watches the two men closely.",
       "1749307435667": "Poppen stays low in the bushes and watches.",

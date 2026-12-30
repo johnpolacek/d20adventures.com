@@ -27,7 +27,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
         "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
-        "kord-clan-pushback": [{ pass: false, stageDrops: 2, rulingFaults: [fault], pcLineHijacks: 0, deadNpcViolations: [] }],
+        "kord-clan-pushback": [{ pass: false, stageDrops: 2, rulingFaults: [fault], pcLineHijacks: 0, deadNpcViolations: [], misplaced: ["turn 3 square: in the cart"] }],
         "rules-gauntlet": [{ pass: false, stageDrops: 3, rulingFaults: [fault, fault], pcLineHijacks: 2, deadNpcViolations: ["turn 1"] }],
       },
     },
@@ -56,6 +56,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
     rulingFaults: 3,
     pcLineHijacks: 3,
     deadNpcViolations: 1,
+    misplaced: 1,
   })
   const text = formatAuditReport(report)
   assert.match(text, /Saturated probes \(prune candidates\): tactical-sap/)

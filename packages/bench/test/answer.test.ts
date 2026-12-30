@@ -1,12 +1,19 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { answerOf, checkOf, faultRow, markedAnswer } from "../src/answer"
+import { answerOf, askedOf, checkOf, faultRow, markedAnswer } from "../src/answer"
 
 const probe = { id: "inspire-and-thrust", hero: "ilya-veles", checks: ["attack"], attack: { weapon: "rapier", target: "warehouse-thug" }, bonus: { feature: "bard-bardic-inspiration", target: "branka-stoneveil" } }
 const got = { attack: { weapon: "rapier", target: "warehouse-thug" }, rollType: "Rapier", difficulty: 12, modifier: 2, mode: "normal" }
 
 test("a check keeps only the fields that grade a ruling", () => {
   assert.deepEqual(Object.keys(checkOf(probe)), ["checks", "attack", "bonus"])
+})
+
+test("a check says what its call asked the GM for", () => {
+  assert.equal(askedOf({ checks: ["attack"] }), "action")
+  assert.equal(askedOf({ checks: ["exit"], expectExit: true }), "exit")
+  assert.equal(askedOf({ checks: ["npc-turn"], expectNext: "" }), "round-end")
+  assert.equal(askedOf({ checks: ["npc-turn"] }), "npc-turn")
 })
 
 test("a run with no answer kept has none", () => {

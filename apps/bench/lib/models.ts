@@ -3,6 +3,8 @@ import { benchModels } from "@d20/bench"
 // Each model's color, the same on every chart and page: one muted ink for each maker, darkest for its top model, so a
 // maker's models read as a family.
 export const colors: Record<string, string> = {
+  "claude-opus-5.6": "#591c21",
+  "claude-sonnet-5.6": "#91393a",
   "claude-opus": "#7a2a2e",
   "claude-sonnet": "#a8483f",
   "claude-haiku": "#c98572",

@@ -4,7 +4,7 @@ import { expectedEnd } from "../eval-reliability"
 import { join } from "node:path"
 import {
   adventureSensitivity, benchModels, casesSchema, type Details, modelEffort, planSensitivity, resultsSchema,
-  runPassed, score, sentFileSchema, suites, tallyOfRuns,
+  runPassed, score, sentFileSchema, suites, tallyOfRuns, wrongModel,
 } from "@d20/bench"
 import { verifyProof } from "@d20/bench/proof"
 import { createRng } from "@d20/gm-core/utils/game-utils"
@@ -26,7 +26,7 @@ export function checkPanel(suite: string, files: Details[], expected: string[], 
     const model = models.find(m => m.id === file.model)!
     if (!row || row.stamps.length !== 2 || !row.stamps[0].resolvedModel ||
       row.stamps.some(s => s.gameVersion !== game || s.suite !== suite || (s.gameDirty ?? s.gitDirty) ||
-        s.resolvedModel !== row.stamps[0].resolvedModel || s.provider !== model.provider || s.askedModel !== model.model || s.effort !== modelEffort(model)))
+        s.resolvedModel !== row.stamps[0].resolvedModel || s.provider !== model.provider || wrongModel(model, s) || s.effort !== modelEffort(model)))
       throw new Error(`Wrong model, effort or game for ${file.model}`)
     verifyProof(cases, sent, file, game, row.proof)
     agree(row, file)

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { benchModels, casesSchema, detailsSchema, probeIds, resultsSchema, suites, tallyOfRuns } from "../src/index"
+import { benchModels, casesSchema, detailsSchema, probeIds, resultsSchema, suites, tallyOfRuns, wrongModel } from "../src/index"
 
 // Each suite names only plans and probes that exist, each once, so a renamed case fails here rather than on a run.
 const read = (file: string) => JSON.parse(readFileSync(new URL(`../../../apps/desktop/scripts/${file}`, import.meta.url), "utf8"))
@@ -24,6 +24,21 @@ for (const suite of Object.values(suites)) {
 
 test("bench models have unique ids", () => {
   assert.equal(new Set(benchModels.map((m) => m.id)).size, benchModels.length)
+})
+
+test("a run counts for a model only when that version answered it", () => {
+  const opus = { model: "claude-opus-5-5", alias: "opus" }
+  assert.equal(wrongModel(opus, { askedModel: "opus", resolvedModel: "claude-opus-5-5" }), undefined)
+  assert.equal(wrongModel(opus, { askedModel: "claude-opus-5-5" }), undefined)
+  assert.match(wrongModel(opus, { askedModel: "opus", resolvedModel: "claude-opus-5-6" })!, /ran on resolved model claude-opus-5-6/)
+  assert.match(wrongModel(opus, { askedModel: "opus" })!, /no resolved model/)
+  assert.match(wrongModel(opus, { askedModel: "sonnet", resolvedModel: "claude-opus-5-5" })!, /asked for model sonnet/)
+  assert.match(wrongModel({ model: "grok-4.7" }, {})!, /asked for model the default/)
+})
+
+test("each published row ran on the version its name gives", () => {
+  const raw = JSON.parse(readFileSync(new URL("../../../apps/bench/data/results.json", import.meta.url), "utf8"))
+  for (const row of resultsSchema.parse(raw).models) for (const stamp of row.stamps) assert.equal(wrongModel(benchModels.find((m) => m.id === row.id)!, stamp), undefined, row.id)
 })
 
 test("sample results.json parses with fault telemetry fields", () => {

@@ -82,6 +82,16 @@ export default async function Playthrough({ params }: Props) {
                 </ul>
               </>
             )}
+            {c.inWater && (
+              <>
+                <h3>When in the Water</h3>
+                <ul>
+                  {c.inWater.map((w) => (
+                    <li key={w.who}>{w.text}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Plaque>
           <Plaque title="What Passes">
             <ul>

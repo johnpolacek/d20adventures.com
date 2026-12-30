@@ -1,4 +1,4 @@
-import { benchModels, type ProbeCase } from "@d20/bench"
+import { askedOf, benchModels, type ProbeCase } from "@d20/bench"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
@@ -91,7 +91,8 @@ export default async function Test({ params }: Props) {
   const category = suite.categories.find((k) => k.groups?.includes(c.group))
   const call = sentTo(c.id)
   const steps = Array.isArray(c.check.steps) ? c.check.steps.length : 0
-  const decision = "expectExit" in c.check || c.check.checks?.toString() === "npc-turn"
+  const asked = askedOf(c.check)
+  const decision = asked !== "action"
   const waiting = benchModels.filter((m) => !detailsOf(m.id))
   // The tests before and after this one, in the suite's order.
   const at = cases.probes.findIndex((p) => p.id === c.id)
@@ -148,7 +149,7 @@ export default async function Test({ params }: Props) {
       {call && (
         <>
           <Divider />
-          <Sent firstStep={steps > 0} decision={decision} call={call} system={sent.system} gitSha={sent.gitSha} />
+          <Sent firstStep={steps > 0} asked={asked} call={call} system={sent.system} gitSha={sent.gitSha} />
         </>
       )}
 

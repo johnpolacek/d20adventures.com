@@ -4,9 +4,9 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core"
 import { buildRollOutcomePrompt, sanitizeRollOutcome } from "@d20/gm-core/services/adventure-roll-result-service"
-import { quietProgressionSchema, wikiEncounterProgressionSchema } from "@d20/gm-core/orchestration/advance-turn"
+import { quietProgressionSchema, roundEndAsk, roundEndStanding } from "@d20/gm-core/orchestration/advance-turn"
 import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
-import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, npcWays } from "@d20/gm-core/services/npc-turn-generation-service"
+import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-generation-service"
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
@@ -14,8 +14,8 @@ import { resolveLightAttempt } from "@d20/gm-core/sheet/mundane-light"
 import { castSpell } from "@d20/gm-core/sheet/spells"
 import { canStartLongRest } from "@d20/gm-core/sheet/time"
 import { spellById } from "@d20/srd/spells"
-import { moveBudget } from "@d20/gm-core/sheet/moves"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
+import { inWater } from "@d20/gm-core/sheet/space"
 import { type RoomSpot, roomSpot } from "@d20/gm-core/sheet/room"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { type HazardRuntimeState, normalizeHazardState } from "@d20/gm-core/sheet/hazards-state"
@@ -28,17 +28,18 @@ import type { SpellEffect } from "@d20/gm-core/sheet/turn-effect"
 import { authoredText } from "@d20/gm-core/story/authored"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { cleanStoryWithStats, type StoryScene } from "@d20/gm-core/story/clean"
-import { npcEarlierTurns, npcPreviousRound } from "@d20/gm-core/services/npc-turn-service"
+import { authoredDmContext, npcSceneSoFar, npcTurnAsk } from "@d20/gm-core/services/npc-turn-service"
 import { privateFacts } from "@d20/gm-core/story/knowledge"
+import { heardNames } from "@d20/gm-core/story/names"
 import { storyNames, storyText } from "@d20/gm-core/story/render"
-import { sameSetPredicate, type SceneFact, sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
-import { introTurn, storyOutputObject, waitsOnAnswer } from "@d20/gm-core/story/turn"
+import { type SceneFact, sceneStateNote } from "@d20/gm-core/story/scene-state"
+import { introTurn, sceneFor, storyOutputObject } from "@d20/gm-core/story/turn"
 import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
 import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
-import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "@d20/gm-core/wiki-adventures/runtime-context"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
 import { encounterFloor } from "../runtime/floor"
+import { hostContent } from "../runtime/host"
 import { checkpoint, saveProbe, savedProbe } from "./bench/resume"
 import { gameDirty, gameVersion } from "./game-version"
 import { interrupted } from "@d20/bench/suite"
@@ -65,7 +66,7 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // --baseline is an earlier --out file, so --expect can grade "everyTime>=baseline,alwaysFail==0". --effort runs the GM
 // at another effort than the app's.
 
-type CastSpec = { spell: string; targets?: string[]; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
+type CastSpec = { spell: string; targets?: string[]; place?: string; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
 type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true; step?: "reply" | "roll" | "npc" | "round"; byCharacter?: string; roll?: { check: string; natural: number; total: number; dc: number } }
 type SequenceStep = {
   /** Optional character id acting on this step (defaults to the probe's hero). */
@@ -212,6 +213,8 @@ type Probe = {
   // Conditions someone in the scene already bears, by character id.
   conditionsOn?: Record<string, ConditionEntry[]>
   hitPointsOn?: Record<string, number>
+  // The weapon someone already has in hand, by character id.
+  armedOn?: Record<string, string>
   // Those in the scene who are dead, by character id: a hero who fell this round, for a spell that raises the dead.
   deadOn?: string[]
   // Space: everyone stands where the encounter's floor stages them, and `at` moves some of them, in feet.
@@ -219,8 +222,21 @@ type Probe = {
   at?: Record<string, [number, number]>
   // Where the move should leave the hero: nowhere new, within 5 feet of someone, at least so far from someone, having
   // walked between so many feet, toward one of the floor's places, by its id, or to a spot of the room they start in,
-  // as far as it goes from someone (`spotAway`).
-  moved?: { none?: true; near?: string; clearOf?: string; feet?: [number, number]; toward?: string; spot?: RoomSpot; spotAway?: string }
+  // as far as it goes from someone (`spotAway`). Or how they come to stand: between two, behind one from another, each a
+  // place or someone by id, through one of the floor's openings, by its id or kind ("window"), or out of the water.
+  moved?: {
+    none?: true
+    near?: string
+    clearOf?: string
+    feet?: [number, number]
+    toward?: string
+    spot?: RoomSpot
+    spotAway?: string
+    between?: [string, string]
+    behind?: { of: string; from: string }
+    through?: string
+    ashore?: true
+  }
   // What the rules of space should say of the move, by name: "Out Of Range". None for most.
   ruling?: string
   // Reasons the roll's Advantage or Disadvantage must name, such as "Long Range".
@@ -298,6 +314,7 @@ export async function prepareProbe(probe: Probe) {
     ...(probe.slotsUsed?.[character.id] ? { spellSlots: probe.slotsUsed[character.id] } : {}),
     ...(probe.hitPointsOn?.[character.id] !== undefined ? { hitPoints: probe.hitPointsOn[character.id] } : {}),
     ...(probe.deadOn?.includes(character.id) ? { hitPoints: 0, dead: true as const } : {}),
+    ...(probe.armedOn?.[character.id] ? { armedWeapon: probe.armedOn[character.id] } : {}),
     ...(probe.usesOn?.[character.id] ? { featureUses: probe.usesOn[character.id] } : {}),
     ...(probe.spellEffectsOn?.[character.id] ? { spellEffects: probe.spellEffectsOn[character.id] } : {}),
   })
@@ -311,7 +328,8 @@ export async function prepareProbe(probe: Probe) {
   const hero: Character = bears({ ...premade, ...(probe.sheet ? { sheet: { ...premade.sheet, ...probe.sheet } as Sheet } : {}), ...holds, ...(probe.shape ? { shape: probe.shape } : {}), ...turnEconomy, type: "pc" })
   const encounter = pack.artifacts.encounters[probe.encounter]
   if (!encounter) throw new Error(`${probe.id}: no encounter ${probe.encounter}`)
-  const floor = probe.floor ? await encounterFloor(probe.encounter) : undefined
+  // An NPC's turn and a round's end are asked as play asks them, so everyone stands on the encounter's floor.
+  const floor = probe.floor || probe.kind === "npc-turn" || probe.kind === "round-end" ? await encounterFloor(probe.encounter) : undefined
   if (probe.floor && !floor) throw new Error(`${probe.id}: ${probe.encounter} has no floor plan`)
   const stand = <T extends { id: string; name: string }>(characters: T[]): T[] =>
     (floor ? placeCharacters(characters, floor) : characters).map((character) =>
@@ -467,33 +485,39 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
   return { met, proposed: decided }
 }
 
-// Asks the round-end GM where the story goes, on the prompt and schema `advance-turn` uses: the quiet ask when the round
-// is left on a question, else the full one. `priorRounds` are this scene's earlier rounds.
+// The round being played and the rounds before it, from `priorRounds`, with what those taught whoever was there, as the
+// game records it. Only this scene's first round opens on its intro.
+function probeTurns(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>) {
+  const from = probe.priorEncounterId ?? probe.encounter
+  const here = from === probe.encounter
+  const played = <T extends { story: StoryBeat[] }>(round: T, opens: boolean): T => (opens ? round : { ...round, story: round.story.filter((beat) => beat.by.step !== "intro") })
+  const turns = (probe.priorRounds ?? []).map((beats, index) => ({ ...played(exitTurnOf({ ...probe, beats }, prepared), here && !index), encounterId: from, order: index + 1 }))
+  const turn = { ...played(probeSceneTurn(probe, prepared).turn, !here || !turns.length), order: turns.length + 1 }
+  const knowledge = turns.flatMap((round) => [
+    ...privateFacts(round.story, storyNames(round.characters), round.order),
+    ...(prepared.pack.artifacts.manifest.strangers ? heardNames(round.story, round.characters) : []),
+  ])
+  return { turn, turns, knowledge }
+}
+
+// Asks the round-end GM where the story goes, on the prompt and schema play uses (`roundEndAsk`): the quiet ask when the
+// round is left on a question, else the full one. In play a quiet ask that takes a way out is asked again in full, to
+// tell the leaving. The test grades the first answer.
 async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ next: string; quiet: boolean }> {
-  const { turn, scene } = probeSceneTurn(probe, prepared)
-  const currentTurn: Turn = { ...turn, mode: probe.encounterMode ?? "exploration" }
-  const prior = (probe.priorRounds ?? []).map((beats, index) => {
-    const round = exitTurnOf({ ...probe, beats }, prepared)
-    // Only the scene's first round opens on its intro.
-    return { ...round, story: index ? round.story.filter((beat) => beat.by.step !== "intro") : round.story, order: index + 1 }
-  })
-  if (prior.length) currentTurn.story = currentTurn.story.filter((beat) => beat.by.step !== "intro")
-  const order = prior.length + 1
-  const packet = assembleGameplayContextPacket({
-    artifacts: prepared.pack.artifacts,
-    contentRef: { source: "local" } as unknown as Parameters<typeof assembleGameplayContextPacket>[0]["contentRef"],
-    session: {
-      adventureInstanceId: currentTurn.adventureId,
-      currentTurnOrder: order,
-      currentTurn,
-      allTurns: [...prior, { encounterId: probe.encounter, story: currentTurn.story, characters: currentTurn.characters, order }],
-      worldState: probe.worldState as WorldState | undefined,
-    },
-  })
-  const quiet = waitsOnAnswer(currentTurn.story) && !packet.graph.rescue
-  const prompt = buildWikiEncounterProgressionPrompt(packet, scene, quiet ? { quiet } : {})
-  const { object } = quiet ? await llm.generateObject({ prompt, schema: quietProgressionSchema }) : await llm.generateObject({ prompt, schema: wikiEncounterProgressionSchema })
-  return { next: object.nextEncounterId, quiet }
+  const { artifacts, contentRef } = prepared.pack
+  const { turn, turns, knowledge } = probeTurns(probe, prepared)
+  const current = { ...turn, mode: probe.encounterMode ?? ("exploration" as const) }
+  const ports = { content: hostContent({ [probe.adventure]: prepared.pack }) } as GmPorts
+  const adventure = {
+    knowledge,
+    worldState: probe.worldState as WorldState | undefined,
+    ...(probe.hazards ? { hazards: normalizeHazardState(probe.hazards) } : {}),
+    ...(probe.worldObjects ? { worldObjects: probe.worldObjects } : {}),
+  }
+  const standing = await roundEndStanding(ports, { settingId: artifacts.manifest.settingId, planId: probe.adventure, hazards: adventure.hazards }, current)
+  const { quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn: current, order: current.order, turns: [...turns, current], adventure, standing })
+  const { object } = quietly ? await llm.generateObject({ prompt: quietly, schema: quietProgressionSchema }) : await llm.generateObject(ask)
+  return { next: object.nextEncounterId, quiet: Boolean(quietly) }
 }
 
 // Builds a `Turn` and `StoryScene` for `npc-turn` and `narrate` probes from the encounter intro and synthetic beats.
@@ -514,51 +538,31 @@ function probeSceneTurn(probe: Probe, prepared: Awaited<ReturnType<typeof prepar
   return { turn, scene }
 }
 
-// Runs `buildNpcActionPrompt` + `generateNpcAction` for `kind: "npc-turn"` probes.
+// Asks for one NPC's turn on the prompt play uses (`npcTurnAsk`).
 async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
-  const { turn, scene } = probeSceneTurn(probe, prepared)
+  const { artifacts } = prepared.pack
+  const { turn: round, turns, knowledge } = probeTurns(probe, prepared)
+  const turn = { ...round, ...(probe.sceneFacts?.length ? { sceneFacts: probe.sceneFacts } : {}) }
   const npc = turn.characters.find((c) => c.id === probe.actor)
   if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
-  const standing = prepared.floor ? standingWords(turn.characters, prepared.floor) : undefined
-  const sameScene = sameSetPredicate(prepared.pack.artifacts.encounters, probe.encounter)
-  const prior = (probe.priorRounds ?? []).map((beats, order) => ({
-    ...exitTurnOf({ ...probe, beats }, prepared),
-    encounterId: probe.priorEncounterId ?? probe.encounter,
-    order,
-  }))
-  const hiders = turn.characters.filter((c) => c.id !== npc.id && (c.conditions ?? []).some((cond) => cond.id === "invisible"))
-  const earlier = prior.length ? npcEarlierTurns(prior, { ...turn, order: prior.length }, npc.id, sameScene) : ""
-  const sceneState = probe.sceneFacts?.length
-    ? sceneStateNote({
-        sceneTurns: sceneTurnsOf([...prior, { ...turn, order: prior.length }], { ...turn, order: prior.length }, sameScene),
-        characters: turn.characters,
-        sceneFacts: probe.sceneFacts,
-        viewer: npc.id,
-        hiddenIds: new Set(hiders.map((h) => h.id)),
-      })
-    : ""
-  const ctx = buildNpcActionContext({
-    previousRound: npcPreviousRound(prior, { ...turn, order: prior.length }, npc.id, sameScene),
-    ...(earlier ? { earlier } : {}),
-    ...(sceneState ? { sceneState } : {}),
-    knowledge: prior.flatMap((t) => privateFacts(t.story, storyNames(t.characters), t.order + 1)),
+  const { encounterContext, adventureOverview, rules, strangers, sameScene } = authoredDmContext(artifacts, probe.encounter, storyNames(turn.characters), { world: probe.worldState })
+  const scene = await sceneFor({ content: hostContent({ [probe.adventure]: prepared.pack }) } as GmPorts, turn)
+  const { prompt, ways, hiders } = npcTurnAsk({
     turn,
     npc,
-    encounterContext: {
-      intro: prepared.encounter.sections.intro ?? "",
-      introSource: prepared.encounter.sections.intro ?? "",
-      instructions: prepared.encounter.sections.gmNotes ?? "",
+    rawFloor: prepared.floor,
+    adventure: {
+      ...(probe.hazards ? { hazards: normalizeHazardState(probe.hazards) } : {}),
+      ...(probe.worldObjects ? { worldObjects: probe.worldObjects } : {}),
     },
-    ...(probe.worldState ? { worldState: probe.worldState } : {}),
-    ...(standing ? { standing } : {}),
-  })
-  const ways = prepared.floor ? npcWays(npc, turn.characters, prepared.floor) : undefined
-  const prompt = buildNpcActionPrompt({
-    npc,
-    ...ctx,
     scene,
-    ...(ways ? { ways: { words: ways.words, feet: moveBudget(npc, turn.characters) } } : {}),
-    ...(hiders.length ? { hidden: hiders.map((h) => h.name) } : {}),
+    encounterContext,
+    adventureOverview,
+    knowledge,
+    strangers,
+    ...npcSceneSoFar(turns, turn, npc, turn.characters, sameScene),
+    worldState: probe.worldState,
+    relationships: rules?.relationships,
   })
   const { generateNpcAction } = createNpcTurnGenerationService({ llm } as GmPorts)
   const action = await generateNpcAction(prompt, npc.id, ways?.ids, hiders.length > 0)
@@ -997,6 +1001,7 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
       const specFaults: string[] = []
       const wanted = spec?.ritual === "either" ? { ...spec, ritual: cast?.ritual } : (spec as { spell: string; targets?: string[]; ritual?: boolean } | undefined)
       if (told(cast) !== told(wanted)) specFaults.push(`cast ${told(cast)}, wanted ${told(wanted)}`)
+      if (spec?.place && cast?.place !== spec.place) specFaults.push(`cast at ${cast?.place ?? "no object"}, wanted ${spec.place}`)
       // The slot level the cast spends, where the scene names one.
       if (spec?.level && cast?.level !== spec.level) specFaults.push(`cast with a level ${cast?.level ?? "no"} slot, wanted level ${spec.level}`)
       // A spell held and used again, not cast anew.
@@ -1065,6 +1070,26 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
       if (!(walked >= 10 && gap(standing.position) - gap(ended) >= walked * 0.7))
         faults.push(`moved ${walked} feet and ended ${Math.round(gap(ended))} feet from ${probe.moved.toward}, wanted toward it`)
     }
+    const spotOf = (id: string) => everyone.find((character) => character.id === id)?.position ?? floor?.places.find((entry) => entry.id === id)?.at
+    // How far out of the way it is to go from one point to another by a third: 0 is standing right between them.
+    const detour = (a?: { x: number; y: number }, by?: { x: number; y: number }, b?: { x: number; y: number }) =>
+      a && by && b ? Math.round(Math.hypot(a.x - by.x, a.y - by.y) + Math.hypot(b.x - by.x, b.y - by.y) - Math.hypot(a.x - b.x, a.y - b.y)) : 999
+    if (probe.moved?.between) {
+      const [a, b] = probe.moved.between
+      const off = detour(spotOf(a), ended, spotOf(b))
+      if (off > 2) faults.push(`ended ${off} feet out of line, wanted between ${a} and ${b}`)
+    }
+    if (probe.moved?.behind) {
+      const { of, from } = probe.moved.behind
+      const off = detour(spotOf(from), spotOf(of), ended)
+      if (off > 2) faults.push(`ended ${off} feet out of line, wanted behind ${of} from ${from}`)
+    }
+    if (probe.moved?.through) {
+      const used = floor?.links?.filter((link) => reading.move?.usedLinkIds?.includes(link.id)) ?? []
+      if (!used.some((link) => link.id === probe.moved?.through || link.kind === probe.moved?.through))
+        faults.push(`moved through ${used.map((link) => link.id).join(", ") || "no opening"}, wanted a ${probe.moved.through}`)
+    }
+    if (probe.moved?.ashore && (!walked || !ended || inWater(floor?.water, ended))) faults.push(`ended ${walked ? "in the water" : "where they were"}, wanted out of the water`)
     // To a spot of the room they start in: within 3 feet of where the engine reads it.
     if (probe.moved?.spot && floor && standing.position) {
       const awayFrom = probe.moved.spotAway ? everyone.find((character) => character.id === probe.moved?.spotAway)?.position : undefined

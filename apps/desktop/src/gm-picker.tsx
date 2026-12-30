@@ -38,6 +38,8 @@ export type GmChoice = {
   key: string
   provider: string
   model?: string
+  /** The model an alias such as `opus` stands for today. */
+  resolved?: string
   name: string
   effort?: string
   source?: string
@@ -49,7 +51,7 @@ export function gmChoices(providers: readonly string[], models: Record<string, G
     const effort = models[p]?.effort
     const source = models[p]?.source
     const options = models[p]?.options
-    if (options?.length) return options.map((o) => ({ key: `${p}:${o.value}`, provider: p, model: o.value, name: o.name, effort, source }))
+    if (options?.length) return options.map((o) => ({ key: `${p}:${o.value}`, provider: p, model: o.value, resolved: o.resolved, name: o.name, effort, source }))
     return [{ key: p, provider: p, model: undefined, name: models[p]?.name ?? CLI[p] ?? p, effort, source }]
   })
 }
@@ -96,9 +98,9 @@ const scoreBarTone = (s: number) => (s >= 90 ? "bg-accent-400" : s >= 80 ? "bg-p
 
 const STATS_GRID = "grid shrink-0 grid-cols-[2.75rem_2.85rem_2.4rem] items-center gap-1.5 text-right sm:grid-cols-[3.25rem_3.25rem_2.75rem] sm:gap-2"
 
-function providerMeta(choice: GmChoice): string {
+function providerMeta(choice: OrganizedChoice): string {
   const source = choice.source ?? CLI[choice.provider] ?? choice.provider
-  return choice.effort ? `${source} · ${choice.effort} effort` : source
+  return [source, choice.effort && `${choice.effort} effort`, choice.bench?.carried && `${choice.bench.name}’s score`].filter(Boolean).join(" · ")
 }
 
 function BenchColumnsHeader() {
@@ -300,7 +302,11 @@ export function GameMasterPicker(props: {
   const variant = props.variant ?? "bar"
   const choices = useMemo(() => gmChoices(props.providers, props.models), [props.providers, props.models])
   const current = useMemo(() => currentGmChoice(choices, props.models, props.provider, props.pickedModel), [choices, props.models, props.provider, props.pickedModel])
-  const currentBench = useMemo(() => (current ? matchBenchMetrics(current) : undefined), [current])
+  // The closed picker shows only a score the model earned itself, since it has no room to say whose it is.
+  const currentBench = useMemo(() => {
+    const found = current && matchBenchMetrics(current)
+    return found?.carried ? undefined : found
+  }, [current])
   const label = current?.name ?? gmDisplayLabel(props.providers, props.models, props.provider, props.pickedModel)
 
   const organized = useMemo(() => organizeGmChoices(choices, CLI, { currentKey: current?.key }), [choices, current?.key])

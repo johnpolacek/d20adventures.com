@@ -69,6 +69,8 @@ export const modelResultSchema = z.object({
     deadNpcViolations: count.default(0),
     stageDrops: count.default(0),
     rulingFaults: count.optional(),
+    /** Figures left standing where no one should. The game picks each spot, so this never fails a run. */
+    misplaced: count.optional(),
   }),
   schema: z.object({ firstTry: count, total: count, recovered: count.optional(), exhausted: count.optional() })
     .refine((s) => s.recovered === undefined && s.exhausted === undefined ||

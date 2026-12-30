@@ -85,6 +85,17 @@ export function Faults({ run }: { run: PlanRun }) {
           </dd>
         </div>
       )}
+      {!!run.misplaced?.length && (
+        <div className="is-warn">
+          <dt>Figures Out of Place</dt>
+          <dd>
+            {run.misplaced.length}. The game picks where a figure stands, so these do not count against the model.
+            {run.misplaced.map((text, i) => (
+              <p key={i}>{named(text)}</p>
+            ))}
+          </dd>
+        </div>
+      )}
     </dl>
   )
 }

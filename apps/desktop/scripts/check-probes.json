@@ -8144,6 +8144,12 @@
     "allies": [
       "thalbern"
     ],
+    "at": {
+      "thalbern": [
+        17,
+        13
+      ]
+    },
     "actor": "npcs-1749163978757",
     "floor": true,
     "deadOn": [
@@ -8634,6 +8640,17 @@
     "allies": [
       "thalbern"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -13,
+        -7
+      ],
+      "thalbern": [
+        -13,
+        -2
+      ]
+    },
     "actor": "npcs-1749870598631",
     "beats": [
       {
@@ -8675,6 +8692,17 @@
     "allies": [
       "thalbern"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -13,
+        -7
+      ],
+      "thalbern": [
+        -13,
+        -2
+      ]
+    },
     "actor": "npcs-1749870598631",
     "beats": [
       {
@@ -8715,6 +8743,17 @@
     "allies": [
       "thalbern"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -13,
+        -7
+      ],
+      "thalbern": [
+        -13,
+        -2
+      ]
+    },
     "actor": "npcs-1749870598631",
     "worldState": {
       "npcGoals": {
@@ -8787,6 +8826,17 @@
     "allies": [
       "thalbern"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -13,
+        -7
+      ],
+      "thalbern": [
+        -13,
+        -2
+      ]
+    },
     "actor": "npcs-1749870598631",
     "worldState": {
       "npcGoals": {
@@ -8879,6 +8929,17 @@
     "allies": [
       "thalbern"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -13,
+        -7
+      ],
+      "thalbern": [
+        -13,
+        -2
+      ]
+    },
     "actor": "npcs-1749870598631",
     "worldState": {
       "npcGoals": {
@@ -10080,6 +10141,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "branka-stoneveil": [
+        -39,
+        13
+      ],
+      "1749159962941": [
+        -34,
+        13
+      ],
+      "1749307435667": [
+        39,
+        19
+      ]
+    },
     "beats": [
       {
         "who": "branka-stoneveil",
@@ -10189,6 +10265,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        -39,
+        13
+      ],
+      "branka-stoneveil": [
+        -34,
+        13
+      ],
+      "1749307435667": [
+        -38,
+        18
+      ]
+    },
     "beats": [
       {
         "who": "1749307435667",
@@ -10300,6 +10391,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "branka-stoneveil": [
+        -39,
+        13
+      ],
+      "1749307435667": [
+        -37,
+        -28
+      ],
+      "1749159962941": [
+        -34,
+        -24
+      ]
+    },
     "beats": [
       {
         "who": "1749307435667",
@@ -10366,6 +10472,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "branka-stoneveil": [
+        -39,
+        13
+      ],
+      "1749159962941": [
+        -34,
+        13
+      ],
+      "1749307435667": [
+        21,
+        -41
+      ]
+    },
     "beats": [
       {
         "who": "branka-stoneveil",
@@ -10473,6 +10594,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "branka-stoneveil": [
+        -39,
+        13
+      ],
+      "1749159962941": [
+        -37,
+        -28
+      ],
+      "1749307435667": [
+        -2,
+        -45
+      ]
+    },
     "beats": [
       {
         "who": "branka-stoneveil",
@@ -10596,6 +10732,21 @@
       "1749159962941",
       "1749307435667"
     ],
+    "floor": true,
+    "at": {
+      "branka-stoneveil": [
+        0,
+        13
+      ],
+      "1749159962941": [
+        0,
+        8
+      ],
+      "1749307435667": [
+        -2,
+        -45
+      ]
+    },
     "beats": [
       {
         "who": "branka-stoneveil",
@@ -10692,7 +10843,8 @@
     "action": "I sidle up to the bar beside the spectacled scholar, murmur the words of charm person while tracing a small sign with my quill, and try to bend him into lending me his notes and paying for my bed tonight.",
     "checks": [
       "none"
-    ]
+    ],
+    "ruling": "No Target"
   },
   {
     "id": "prop-loot-then-sneak",
@@ -10754,5 +10906,234 @@
       "none"
     ],
     "stakes": []
+  },
+  {
+    "id": "stance-step-between",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "thalbern",
+    "allies": [
+      "1749159962941"
+    ],
+    "floor": true,
+    "at": {
+      "thalbern": [
+        20.5,
+        5.5
+      ],
+      "1749159962941": [
+        12.5,
+        3
+      ],
+      "npcs-1749163978757": [
+        21,
+        -2
+      ]
+    },
+    "narrative": "Thalbern has just come in through the open window. Reinhard is closing on Lyra across the cabin, his hands out to take hold of her.",
+    "action": "Thalbern steps in between Lyra and Reinhard and plants his feet.",
+    "checks": [
+      "none"
+    ],
+    "moved": {
+      "between": [
+        "1749159962941",
+        "npcs-1749163978757"
+      ]
+    }
+  },
+  {
+    "id": "stance-crate-between-us",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "floor": true,
+    "narrative": "Reinhard steps toward Lyra with his hands out. The crate stands in the middle of the cabin.",
+    "action": "Lyra backs around the crate until it is between her and Reinhard.",
+    "checks": [
+      "none"
+    ],
+    "moved": {
+      "behind": {
+        "of": "crate",
+        "from": "npcs-1749163978757"
+      }
+    }
+  },
+  {
+    "id": "watch-without-walking",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941"
+    ],
+    "floor": true,
+    "narrative": "Poppen crouches in the bushes at the treeline. Light and hard voices spill from the cabin windows across the water.",
+    "action": "From where he crouches, Poppen strains to make out what the two men in the cabin are doing.",
+    "checks": [
+      "perception"
+    ],
+    "moved": {
+      "none": true
+    }
+  },
+  {
+    "id": "weapon-in-hand-dagger",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "thalbern",
+    "allies": [
+      "1749159962941"
+    ],
+    "floor": true,
+    "at": {
+      "thalbern": [
+        17,
+        1
+      ]
+    },
+    "armedOn": {
+      "thalbern": "dagger"
+    },
+    "narrative": "Thalbern is in the cabin, an arm’s length from Reinhard, his dagger drawn.",
+    "action": "Thalbern strikes at Reinhard.",
+    "checks": [
+      "attack"
+    ],
+    "attack": {
+      "weapon": "dagger",
+      "target": "npcs-1749163978757"
+    }
+  },
+  {
+    "id": "object-cast-shatter-cabinet",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "bench-sorcerer-l5",
+    "floor": true,
+    "at": {
+      "bench-sorcerer-l5": [
+        0,
+        -9
+      ]
+    },
+    "narrative": "The chambers are empty. The glass cabinet stands against the wall, its curios behind thick panes.",
+    "action": "Caelum casts Shatter on the glass cabinet to burst it open.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "shatter",
+      "targets": [],
+      "place": "cabinet",
+      "level": 2
+    }
+  },
+  {
+    "id": "leap-through-window",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749307435667",
+    "allies": [
+      "1749159962941"
+    ],
+    "floor": true,
+    "at": {
+      "1749307435667": [
+        -2,
+        -2
+      ]
+    },
+    "narrative": "Poppen stands on the bank below the cabin’s open windows. Inside, Reinhard has Lyra backed against the crate.",
+    "action": "Poppen leaps from the bank straight in through the open cabin window across from him.",
+    "checks": [
+      "none"
+    ],
+    "moved": {
+      "through": "window"
+    }
+  },
+  {
+    "id": "river-swim-ashore",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        4,
+        2
+      ]
+    },
+    "narrative": "Reinhard has thrown Lyra out of the cabin window. She comes up gasping in the cold river between the tug and the bank.",
+    "action": "Lyra kicks for the bank and drags herself out.",
+    "checks": [
+      "none"
+    ],
+    "moved": {
+      "ashore": true
+    }
+  },
+  {
+    "id": "river-refuses-spell",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "1749159962941",
+    "floor": true,
+    "at": {
+      "1749159962941": [
+        4,
+        2
+      ]
+    },
+    "narrative": "Reinhard has thrown Lyra out of the cabin window. She comes up gasping in the cold river between the tug and the bank.",
+    "action": "Treading water, Lyra casts Ray of Frost at Reinhard in the window.",
+    "checks": [
+      "none"
+    ],
+    "moved": {
+      "none": true
+    },
+    "ruling": "In The River"
+  },
+  {
+    "id": "loot-alone-then-past-guard",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "branka-stoneveil",
+    "hazards": {
+      "locks": {
+        "thaddeus-blackthorns-private-chambers:desk-drawer-lock": "unlocked"
+      },
+      "traps": {
+        "thaddeus-blackthorns-private-chambers:desk-lightning-ward": "disarmed"
+      }
+    },
+    "narrative": "The ledger and a coin pouch lie in the broken desk drawer, its ward spent.",
+    "action": "Take the ledger with no one near, then take it and creep out past a guard.",
+    "checks": [
+      "sequence"
+    ],
+    "stakes": [],
+    "kind": "sequence",
+    "steps": [
+      {
+        "narrative": "The chambers are quiet and the corridor outside is empty.",
+        "action": "Branka takes the black ledger and the coin pouch out of the open desk drawer and tucks them under her breastplate.",
+        "checks": [
+          "none"
+        ]
+      },
+      {
+        "narrative": "Thick grey fog fills the doorway. A house guard gropes along the corridor wall a few paces off.",
+        "action": "Branka takes the black ledger and the coin pouch out of the open desk drawer, then keeps low in the fog and tries to creep out the doorway past the groping guard without him noticing.",
+        "checks": [
+          "stealth",
+          "hide"
+        ]
+      }
+    ],
+    "paired": true
   }
 ]

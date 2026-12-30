@@ -3,6 +3,7 @@ import { lockStatusOf, type HazardRuntimeState } from "@d20/gm-core/sheet/hazard
 import { checkSucceeds } from "@d20/gm-core/sheet/check"
 import { rollInitiative } from "@d20/gm-core/sheet/initiative"
 import { sideOf } from "@d20/gm-core/sheet/sides"
+import { type Floor, inWater } from "@d20/gm-core/sheet/space"
 import { hasFled, isDown } from "@d20/gm-core/utils/turn-actors"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
@@ -19,6 +20,12 @@ export function lineForFoe(line: FoeLine, characters: TurnRecord["characters"]) 
     if (foe && sideOf(foe) === "foe" && !isDown(foe) && !hasFled(foe)) return line.say.replaceAll("{foe}", foe.name)
   }
   return line.otherwise
+}
+
+/** What a hero in the water does in place of their next line, which they keep for after. The script cannot know who goes in. */
+export function lineInWater(lines: Record<string, string> | undefined, hero: TurnRecord["characters"][number], floor: Pick<Floor, "water"> | undefined) {
+  const line = lines?.[hero.id]
+  return line && hero.position && inWater(floor?.water, hero.position) ? line : undefined
 }
 
 // Only on a new scripted start. In the Sanctum the rogue can open the exit before the bard gets a turn.

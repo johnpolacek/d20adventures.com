@@ -16,6 +16,8 @@ export type GmBenchMetrics = {
   plansTotal: number
   probesPassed: number
   probesTotal: number
+  /** The score of an older model of the same line, `name`, since this one has not run on the bench. */
+  carried?: true
 }
 
 export type RecommendationBadge =
@@ -53,6 +55,7 @@ type BenchLookupEntry = {
   metrics: GmBenchMetrics
   provider: string
   modelSlug: string
+  alias?: string
   strippedSlug: string
   resolvedSlugs: string[]
   normName: string
@@ -87,7 +90,7 @@ function buildBenchIndex(results: Results): BenchLookupEntry[] {
     const resolvedSlugs = [
       ...new Set(
         row.stamps
-          .flatMap((st) => [st.resolvedModel, st.askedModel])
+          .map((st) => st.resolvedModel ?? st.askedModel)
           .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
           .map(stripOpenRouter)
       ),
@@ -96,6 +99,7 @@ function buildBenchIndex(results: Results): BenchLookupEntry[] {
       metrics,
       provider: meta.provider,
       modelSlug: normSlug(meta.model),
+      alias: meta.alias,
       strippedSlug: stripOpenRouter(meta.model),
       resolvedSlugs,
       normName: normName(meta.name),
@@ -106,14 +110,19 @@ function buildBenchIndex(results: Results): BenchLookupEntry[] {
 
 const defaultIndex = buildBenchIndex(publishedResults)
 
-/** Matches a runtime provider/model choice to its published D20 Bench metrics, if evaluated. */
+/**
+ * Matches a runtime provider/model choice to its published D20 Bench metrics, if evaluated. Claude's CLI lists aliases
+ * such as `opus`, which name its newest model, so the model behind one is matched first. An alias whose newest model
+ * has not run takes the score of the last one that did, marked `carried`.
+ */
 export function matchBenchMetrics(choice: GmChoice, results?: Results): GmBenchMetrics | undefined {
   const index = results ? buildBenchIndex(results) : defaultIndex
   const slug = choice.model ? normSlug(choice.model) : undefined
-  const stripped = choice.model ? stripOpenRouter(choice.model) : undefined
+  const real = choice.resolved ?? choice.model
+  const stripped = real ? stripOpenRouter(real) : undefined
 
   if (slug) {
-    // 1. Exact provider + CLI slug match (e.g. claude:opus, codex:gpt-6.2-sol, antigravity:gemini-helium-medium).
+    // 1. Exact provider + CLI slug match (e.g. codex:gpt-6.2-sol, antigravity:gemini-helium-medium).
     const exact = index.find((e) => e.provider === choice.provider && e.modelSlug === slug)
     if (exact) return exact.metrics
 
@@ -128,6 +137,10 @@ export function matchBenchMetrics(choice: GmChoice, results?: Results): GmBenchM
     const byName = index.find((e) => e.normName === candidateName)
     if (byName) return byName.metrics
   }
+
+  // 4. An alias that has moved to a model the bench has not run.
+  const line = index.find((e) => e.provider === choice.provider && e.alias !== undefined && e.alias === slug)
+  if (line) return { ...line.metrics, carried: true }
 
   return undefined
 }

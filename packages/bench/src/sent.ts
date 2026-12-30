@@ -6,8 +6,8 @@ import { probeIds, suites } from "./suite"
 // the schema line is runtime/llm.ts's, so their headings and labels are ours to match.
 
 const schemaLine = "\nReturn only a JSON value matching this schema:\n"
-// The scene's own sections, at the head of the prompt.
-const heads = ["Encounter Intro", "Encounter Instructions", "Recent Narrative Context", "Character Context"]
+// The scene's own sections of a call that reads an action.
+const heads = ["Encounter Intro", "Encounter Instructions", "Active World Objects", "Recent Narrative Context", "Character Context", "Actor Menus & Current Scene Details"]
 // The lists the prompt builds for this scene and this hero, inside its rules.
 const listLabels = ["Their attacks", "Who Is Here", "Away", "Their Bonus Actions", "Their Spells", "Spell Choices", "Places", "Everyone here"]
 
@@ -164,29 +164,25 @@ export function outlineSent(text: string): Sent {
   // The standing rules begin where the GM is told its job.
   const job = body.indexOf("You are a Dungeon Master")
   if (job < 0) throw new Error("no rules in the call")
-  const sections: SentSection[] = []
 
-  // The scene: each heading's text up to the next.
-  const head = body.slice(0, job)
-  const starts = heads.flatMap((h) => {
-    const i = head.search(new RegExp(`^${h}:$`, "m"))
-    return i < 0 ? [] : [{ h, i }]
+  // The scene's headings, wherever they stand: after the rules since 2026-12-25, so a provider can cache the rules, and
+  // before them in older calls.
+  const scene = heads.flatMap((title) => {
+    const i = body.search(new RegExp(`^${title}:$`, "m"))
+    return i < 0 ? [] : [{ i, title, scene: true, from: i + title.length + 1 }]
   })
-  starts.sort((a, b) => a.i - b.i)
-  starts.forEach(({ h, i }, n) => {
-    const end = starts[n + 1]?.i ?? head.length
-    sections.push(section(h, true, head.slice(i + h.length + 1, end).trim()))
-  })
-
-  // The rules: the job, then each numbered rule and note, each up to the next.
-  const rules = body.slice(job)
-  const marks = [...rules.matchAll(/^(\d+)\) |^IMPORTANT: /gm)].map((m) => ({ i: m.index, n: m[1] }))
-  const blocks = [{ i: 0, n: undefined as string | undefined }, ...marks]
-  blocks.forEach(({ i, n }, k) => {
-    const end = blocks[k + 1]?.i ?? rules.length
-    const text = rules.slice(i, end).trim()
-    const title = k === 0 ? "The GM’s Job" : n ? `Rule ${n}` : "Note"
-    sections.push(section(title, false, n ? text.slice(`${n}) `.length) : text))
-  })
+  if (!scene.length) throw new Error("no scene in the call")
+  // The rules run from the job to the scene, or to the end: the job, then each numbered rule and note. A numbered line in
+  // the scene's own notes is no rule.
+  const rulesEnd = Math.min(body.length, ...scene.map((s) => s.i).filter((i) => i > job))
+  const rules = [...body.slice(job, rulesEnd).matchAll(/^(\d+)\) |^IMPORTANT: |^Return roadAction /gm)].map((m) => ({
+    i: job + m.index,
+    title: m[1] ? `Rule ${m[1]}` : "Note",
+    scene: false,
+    from: job + m.index + (m[1] ? m[0].length : 0),
+  }))
+  // Each block runs up to the next.
+  const blocks = [...scene, { i: job, title: "The GM’s Job", scene: false, from: job }, ...rules].sort((a, b) => a.i - b.i)
+  const sections = blocks.map((block, k) => section(block.title, block.scene, body.slice(block.from, blocks[k + 1]?.i ?? body.length).trim()))
   return { chars: text.length, sections, action, schema }
 }

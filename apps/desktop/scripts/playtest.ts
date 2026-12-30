@@ -30,11 +30,12 @@ import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
 import { applyCharacterUpdates } from "../runtime/characters"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
+import { floorAt } from "../runtime/floor"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
 import { flushSessionCleanup } from "../runtime/sessions.mjs"
 import { LocalStore } from "../runtime/store"
-import { adjudicatePlaytest, checkExpectWorld, coherenceMetricsOf, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type FoeLine, lineForFoe, type NpcCoherenceMetrics, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
+import { adjudicatePlaytest, checkExpectWorld, coherenceMetricsOf, type DeadNpcViolation, deadNpcViolationsOf, type ExpectWorld, type FoeLine, lineForFoe, lineInWater, type NpcCoherenceMetrics, type PlaytestAdjudication, repeatsOf, setOpeningInitiative } from "./eval-reliability"
 import { loadRecordSuite, parseSuite } from "./eval-suites"
 import { pinnedJudge } from "./judge-pin"
 import { type Metered, meter, type Stamp, stamp } from "./run-stamp"
@@ -71,6 +72,8 @@ type Plan = {
   // hero's. With a party, each hero's list goes under their id.
   lines: Record<string, Line[] | Record<string, Line[]>>
   fallback: string | Record<string, string>
+  // What a hero who is in the water does instead, by hero, without using up a line. Nobody can cast or attack there.
+  inWater?: Record<string, string>
   // Steps before the run gives up.
   max?: number
   // Another plan, played next as the story going on: its adventure starts from this one's ending, as a player who
@@ -538,6 +541,8 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
   }
   // What a hero says next in this encounter: adaptive persona decision when --persona is set, else scripted line/click.
   async function replyFor(stage: Plan, actor: TurnRecord["characters"][number], turn: TurnRecord): Promise<Extract<GameCommand, { kind: "reply" }>> {
+    const swim = !persona && stage.inWater && lineInWater(stage.inWater, actor, await floorAt(turn))
+    if (swim) return { kind: "reply", turnId: turn._id, characterId: actor.id, text: swim }
     const k = `${turn.encounterId}:${actor.id}`
     const i = said[k] ?? 0
     said[k] = i + 1

@@ -106,7 +106,8 @@ export function remoteStore(post: HostPost): Store {
   }
 }
 
-function hostContent(packs: Packs): Content {
+/** The adventures' content as a hosted game reads it, and as D20 Bench's tests do (../scripts/check-probe.ts). */
+export function hostContent(packs: Packs): Content {
   const packFor = (plan: string) => {
     const pack = packs[plan]
     if (!pack) throw new Error("This adventure is not installed in the host's app.")

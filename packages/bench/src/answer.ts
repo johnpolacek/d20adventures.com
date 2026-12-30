@@ -53,6 +53,14 @@ export const gradedProbeKeys = [
   "expectImprovised",
 ] as const
 
+/** What a case asks the GM for: to read a hero's action, or one of the game's own decisions, each with its own call. */
+export type Asked = "action" | "exit" | "round-end" | "npc-turn"
+export function askedOf(check: Record<string, unknown>): Asked {
+  if ("expectExit" in check) return "exit"
+  if ("expectNext" in check) return "round-end"
+  return String(check.checks) === "npc-turn" ? "npc-turn" : "action"
+}
+
 /** A probe's grading fields alone, in the order the probe gives them. */
 export function checkOf(probe: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(probe).filter(([key]) => (gradedProbeKeys as readonly string[]).includes(key)))

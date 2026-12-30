@@ -10,13 +10,13 @@ import { type Details, detailsSchema, type PlanRun, probeIds, suites } from "@d2
 //   - Broken/impossible probes (0% pass across all models -> check probe or prompt bug)
 //   - Strongest model separators (largest pass-rate spread across models)
 //   - Flaky probes (mixed pass/fail within individual models' 3-run sets)
-//   - Plan telemetry totals (stageDrops, rulingFaults, pcLineHijacks, deadNpcViolations)
+//   - Plan telemetry totals (stageDrops, rulingFaults, pcLineHijacks, deadNpcViolations, misplaced)
 //
 // Usage:
 //   pnpm --dir apps/desktop bench:audit [--suite bench-v2] [--dir ../../apps/bench/data/details]
 
 export type ProbeRunDetail = { pass: boolean }
-export type PlanRunDetail = Pick<PlanRun, "pass"> & Partial<Pick<PlanRun, "stageDrops" | "rulingFaults" | "pcLineHijacks" | "deadNpcViolations">>
+export type PlanRunDetail = Pick<PlanRun, "pass"> & Partial<Pick<PlanRun, "stageDrops" | "rulingFaults" | "pcLineHijacks" | "deadNpcViolations" | "misplaced">>
 export type ModelDetailsFile = {
   suite?: string
   model?: string
@@ -63,6 +63,7 @@ export type SuiteAuditReport = {
       rulingFaults: number | null
       pcLineHijacks: number
       deadNpcViolations: number
+      misplaced: number
     }
   }
 }
@@ -136,7 +137,7 @@ export function auditSuiteDetails(suiteId: string, files: readonly ModelDetailsF
   )
 
   if (new Set(modelNames).size !== modelNames.length) throw new Error("Duplicate model in calibration panel")
-  const telemetry: SuiteAuditReport["plans"]["telemetry"] = { stageDrops: 0, rulingFaults: 0, pcLineHijacks: 0, deadNpcViolations: 0 }
+  const telemetry: SuiteAuditReport["plans"]["telemetry"] = { stageDrops: 0, rulingFaults: 0, pcLineHijacks: 0, deadNpcViolations: 0, misplaced: 0 }
   if (!planStats.length) telemetry.rulingFaults = null
   for (const f of matching) {
     for (const planId of suite.plans) {
@@ -146,6 +147,7 @@ export function auditSuiteDetails(suiteId: string, files: readonly ModelDetailsF
         else if (telemetry.rulingFaults !== null) telemetry.rulingFaults += run.rulingFaults.length
         telemetry.pcLineHijacks += run.pcLineHijacks ?? 0
         telemetry.deadNpcViolations += run.deadNpcViolations?.length ?? 0
+        telemetry.misplaced += run.misplaced?.length ?? 0
       }
     }
   }
@@ -197,7 +199,7 @@ export function formatAuditReport(report: SuiteAuditReport): string {
     )
   }
   lines.push(
-    `Plans: ${report.plans.evaluated}/${report.plans.total} evaluated | ${report.plans.saturated.length} saturated | telemetry: stageDrops=${report.plans.telemetry.stageDrops}, rulingFaults=${report.plans.telemetry.rulingFaults ?? "unavailable"}, pcLineHijacks=${report.plans.telemetry.pcLineHijacks}, deadNpcViolations=${report.plans.telemetry.deadNpcViolations}`
+    `Plans: ${report.plans.evaluated}/${report.plans.total} evaluated | ${report.plans.saturated.length} saturated | telemetry: stageDrops=${report.plans.telemetry.stageDrops}, rulingFaults=${report.plans.telemetry.rulingFaults ?? "unavailable"}, pcLineHijacks=${report.plans.telemetry.pcLineHijacks}, deadNpcViolations=${report.plans.telemetry.deadNpcViolations}, misplaced=${report.plans.telemetry.misplaced}`
   )
   lines.push("Repeated differences require two wins with no reversal. Counts follow the model order above. These are review candidates only.")
   for (const [label, items] of Object.entries({ probes: report.probes, plans: report.plans })) {
