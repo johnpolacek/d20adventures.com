@@ -567,13 +567,13 @@ export const warlock: ClassRules = {
     spell.level === 0 && spell.range.kind === "feet" && (spell.range.distance ?? 0) >= 10 && hasInvocation(caster, "eldritch-spear", spell.id)
       ? (spell.range.distance ?? 0) + SPEAR_FEET * (caster.sheet ? classLevelOf(caster.sheet, "warlock") : 1)
       : undefined,
-  spellHit: ({ caster, spell, target, floor }) => {
+  spellHit: ({ caster, spell, target, floor, everyone = [] }) => {
     const hits = []
     if (hasInvocation(caster, "agonizing-blast", spell.id)) hits.push({ name: "Agonizing Blast", bonus: charisma(caster) })
     // A push needs a floor to be walked over: with none, what stands in the way is unknown, and it is told. The floor is
     // the one in play, its walls raised by spells among its solid things (../spells `castSpell`).
     if (hasInvocation(caster, "repelling-blast", spell.id) && floor && caster.position && target.position && REPELLED.includes(sizeOf(target))) {
-      hits.push({ name: "Repelling Blast", to: shovedTo(floor, [], target.position, caster.position, REPEL_FEET) })
+      hits.push({ name: "Repelling Blast", to: shovedTo(floor, everyone, target.position, caster.position, REPEL_FEET) })
     }
     if (!hits.length) return undefined
     return {

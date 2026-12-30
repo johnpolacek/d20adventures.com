@@ -56,6 +56,7 @@ import {
   applySpellDamageReduction,
   cannotHealBySpell,
   deflectedHit,
+  endConcentration,
   endOnOffense,
   healsMost,
   heldByCaster,
@@ -351,7 +352,7 @@ export type KnownSpell = {
   given?: { feature: string; name: string; asAction?: true }
 }
 
-export type Slotted = Roller & { spellSlots?: readonly number[]; featureUses?: Record<string, number> }
+export type Slotted = Roller & { spellSlots?: readonly number[]; featureUses?: Record<string, number>; concentration?: Concentration }
 
 /**
  * The spells a hero can cast, from the sheet: the cantrips known, the spells prepared, for a Wizard the Ritual spells
@@ -550,6 +551,7 @@ export function spellWords(character: Slotted & { spells?: readonly { name: stri
         : "",
       counted.length ? `With casts left: ${counted.map((entry) => `${entry.spell.name} (${entry.free})`).join(", ")}` : "",
       written.length ? `Other magic, in the story's words: ${written.join(", ")}` : "",
+      heldWords(character, known),
     ]
       .filter(Boolean)
       .join(". ")
@@ -579,8 +581,17 @@ export function spellWords(character: Slotted & { spells?: readonly { name: stri
       : "",
     known.some((entry) => entry.item) ? `From magic items, with no slot: ${known.flatMap((entry) => (entry.item ? [`${entry.spell.name} (${itemCastingWords(entry.item)})`] : [])).join(", ")}` : "",
     left.length ? `Spell slots left: ${slotWords(character)}` : "",
+    heldWords(character, known),
   ]
   return parts.filter(Boolean).join(". ")
+}
+
+// The spell a caster holds by Concentration, and which of their others would end it. Nothing where they hold none.
+function heldWords(character: Slotted, known: readonly KnownSpell[]): string {
+  const held = character.concentration && spellById.get(character.concentration.spell)
+  if (!held) return ""
+  const others = [...new Set(known.filter((entry) => entry.spell.duration.concentration).map((entry) => entry.spell.name))]
+  return `Concentrating on ${held.name} now${others.length ? `, which ends if they cast another that takes Concentration (${others.join(", ")})` : ""}`
 }
 
 /** A hero's spell slots left, by spell level, the first for level 1. */
@@ -970,7 +981,11 @@ export function castSpell<T extends Castee>(args: {
     }
   }
   // A spell that takes Concentration is the one its caster now holds, and one held before ends.
-  if (spell.duration.concentration && !args.again) characters = withConcentration(characters, caster.id, spell.id)
+  if (spell.duration.concentration && !args.again) {
+    const before = endConcentration(characters, caster.id).ended
+    characters = withConcentration(characters, caster.id, spell.id)
+    if (before) facts.push(`${caster.name} concentrates on ${spell.name} now, so the ${before} they were holding ends.`)
+  }
   // A spell the engine only tells does nothing more here.
   if (spellLabel(spell) === "told") return done()
 
@@ -1257,7 +1272,7 @@ export function castSpell<T extends Castee>(args: {
       }
       if (roll.hit) {
         // What a class adds to this hit, beam by beam: a bonus to its damage (Agonizing Blast), a push (Repelling Blast).
-        const riders = classSpellHits({ caster: find(caster.id) as T, spell, target, floor: floorInPlay(args.floor, characters) })
+        const riders = classSpellHits({ caster: find(caster.id) as T, spell, target, floor: floorInPlay(args.floor, characters), everyone: characters })
         const bonus = riders.reduce((sum, rider) => sum + (rider.bonus ?? 0), 0)
         if (parts.length) {
           const [first, ...others] = parts
@@ -1328,7 +1343,7 @@ export function castSpell<T extends Castee>(args: {
       const target = find(id)
       if (target && wardedFrom(target, spell)) continue
       const dealt = hurt(id, plus(damageOf(sure.map(partOf))), (taken) => taken)
-      if (dealt) lost.set(id, { amount: (lost.get(id)?.amount ?? 0) + dealt.amount, fate: dealt.fate, type: dealt.type })
+      if (dealt) lost.set(id, { amount: (lost.get(id)?.amount ?? 0) + dealt.amount, fate: dealt.fate ?? lost.get(id)?.fate, type: dealt.type })
     }
     for (const id of new Set(falls)) if (!lost.has(id)) facts.push(`${find(id)?.name}'s Shield turns ${caster.name}'s ${spell.name} aside: no damage.`)
     for (const [id, dealt] of lost) facts.push(`${caster.name}'s ${spell.name} strikes ${find(id)?.name} for ${dealt.amount} ${dealt.type} damage. ${standing(find(id) as T, dealt.fate)}`)

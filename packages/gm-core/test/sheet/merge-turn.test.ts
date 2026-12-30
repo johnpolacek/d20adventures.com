@@ -62,3 +62,21 @@ test("a turn already taken is not merged again", () => {
   assert.deepEqual(mergeTurnFields(taken, again), {})
   assert.equal(mergeTurnFields({ ...taken, characters: [{ ...bandit, isComplete: false }] }, again).story?.length, 2)
 })
+
+test("one freed before their place in the order has their turn after all", () => {
+  type Hero = { id: string; type: string; initiative: number; hitPoints: number; hasReplied?: boolean; isComplete?: boolean; conditions?: { id: string; turns?: number }[] }
+  // Hold Person on Branka, at 2: Paralyzed as the round began, so she gave up her turn, lying where she fell.
+  const lyra: Hero = { id: "lyra", type: "pc", initiative: 18, hitPoints: 6, hasReplied: true, isComplete: true }
+  const cultist: Hero = { id: "cultist", type: "npc", initiative: 13, hitPoints: 9, hasReplied: false, isComplete: false }
+  const branka: Hero = { id: "branka", type: "pc", initiative: 2, hitPoints: 14, hasReplied: true, isComplete: true, conditions: [{ id: "paralyzed" }, { id: "prone", turns: 2 }] }
+  const freed = (before: Hero[], mode: "combat" | "exploration" = "combat") => {
+    const after = before.map((c) => (c.id === "branka" ? { ...c, conditions: [{ id: "prone", turns: 2 }] } : c.id === "cultist" ? { ...c, hasReplied: true, isComplete: true } : c))
+    return mergeTurnFields({ story: [] as string[], mode, characters: before }, { patchCharacters: diffCharacters(before, after) }).characters?.find((c) => c.id === "branka")
+  }
+  // The cultist lets the spell go on his own turn, at 13. Hers is still to come, and she stands on it.
+  assert.deepEqual([freed([branka, lyra, cultist])?.isComplete, freed([branka, lyra, cultist])?.conditions], [false, [{ id: "prone", turns: 1 }]])
+  // At 20 her place had passed before he let go, so she waits for the next round.
+  assert.equal(freed([{ ...branka, initiative: 20 }, lyra, cultist])?.isComplete, true)
+  // Outside a fight there is no order to have a place in.
+  assert.equal(freed([branka, lyra, cultist], "exploration")?.isComplete, true)
+})

@@ -1244,7 +1244,7 @@ export function resolveSurfacesOnMove<T extends SurfaceActor>(args: {
         saves.push(save)
         let next = markSurfaceTouched(mover, surface.id, surface.by ?? surface.id)
         if (!save.success) {
-          const proned = withCondition(next, { id: "prone", span: "turn" }, { present: characters })
+          const proned = withCondition(next, { id: "prone", span: "turn" }, { acted: true, present: characters })
           next = proned.character
           if (proned.given) conditions.push({ target: mover.id, condition: "prone" })
           facts.push(

@@ -43,8 +43,8 @@ const commandOn = (bearer: Bearer) => bearer.spellEffects?.find((effect) => effe
  * Drop: "The target drops whatever it is holding and then ends its turn." Flee: "The target spends its turn moving away
  * from you by the fastest available means", the Dash action. Grovel: "The target has the Prone condition and then ends
  * its turn." Halt: "On its turn, the target doesn't move and takes no action or Bonus Action." The word is kept on an
- * effect on the target until its next turn is over. Grovel's Prone is given as the save fails, and Approach's turn ends
- * after the move even where it stops short.
+ * effect on the target until its next turn is over. Grovel's Prone comes on that turn, not as the save fails, and lasts
+ * until the turn after it. Approach's turn ends after the move even where it stops short.
  */
 export const command: SpellRules = {
   spells: ["command"],
@@ -55,7 +55,6 @@ export const command: SpellRules = {
     if (!now) return
     cast.put(withSpellEffect(now, { spell: "command", by: cast.caster.id, turns: 1 + (now.isComplete ? 1 : 0), choice: cast.choice ?? "halt" }))
     cast.facts.push(`${target.name} must follow the command "${WORDS[(cast.choice ?? "halt") as Word]}" on their next turn.`)
-    if (cast.choice === "grovel") cast.give(target.id, "prone", "lasting")
   },
   rulesTurn: (bearer, characters) => {
     const held = commandOn(bearer)
@@ -66,13 +65,13 @@ export const command: SpellRules = {
       approach: `${bearer.name} obeys ${by}'s command "Approach" and moves toward them by the most direct route, and their turn ends.`,
       drop: `${bearer.name} obeys ${by}'s command "Drop": they drop whatever they are holding, and their turn ends.`,
       flee: `${bearer.name} obeys ${by}'s command "Flee": they take the Dash action and move away from ${by} as fast as they can.`,
-      grovel: `${bearer.name} obeys ${by}'s command "Grovel": they lie Prone, and their turn ends.`,
+      grovel: `${bearer.name} obeys ${by}'s command "Grovel": they fall Prone, and their turn ends.`,
       halt: `${bearer.name} obeys ${by}'s command "Halt": they do not move and take no action or Bonus Action.`,
     }[word]
     return {
       name: "Command",
       text,
-      ...(word === "approach" ? { move: { to: held.by } } : word === "flee" ? { move: { away: held.by }, dash: true as const } : {}),
+      ...(word === "approach" ? { move: { to: held.by } } : word === "flee" ? { move: { away: held.by }, dash: true as const } : word === "grovel" ? { prone: true as const } : {}),
     }
   },
 }

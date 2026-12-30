@@ -366,7 +366,7 @@ export function resolveJump<T extends Jumper>(args: {
     })
     checks.push({ purpose: "difficult-terrain", check: LANDING_CHECK, result })
     if (!result.success) {
-      const proned = withCondition(updatedMover, { id: "prone", span: "turn" }, { present: characters })
+      const proned = withCondition(updatedMover, { id: "prone", span: "turn" }, { acted: true, present: characters })
       updatedMover = proned.character
       landedProne = proned.given
     }

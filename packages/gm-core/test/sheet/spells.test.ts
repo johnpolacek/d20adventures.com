@@ -165,6 +165,10 @@ test("Magic Missile's three darts each deal 1d4 + 1 Force and need no roll to hi
   // At two targets the darts fall in turn: the first and third on the Owlbear for 3 and 5, the second on the Bandit for 4.
   const two = castSpell({ characters: [lyra, owlbear, bandit()], casterId: "lyra", spell: spell("magic-missile"), targets: ["owlbear", "bandit"], d20: falls(), roll: falls(2, 3, 4) })
   assert.deepEqual([find(two.characters, "owlbear").hitPoints, find(two.characters, "bandit").hitPoints], [51, 7])
+  // At 3 hit points the first dart kills the Bandit. The two that follow do not make it less dead.
+  const slain = castSpell({ characters: [lyra, { ...bandit(), hitPoints: 3 }], casterId: "lyra", spell: spell("magic-missile"), targets: ["bandit"], d20: falls(), roll: falls(2, 3, 4) })
+  assert.equal(find(slain.characters, "bandit").dead, true)
+  assert.deepEqual(slain.facts, ["Lyra's Magic Missile strikes Bandit for 12 force damage. Bandit dies."])
 })
 
 test("healing adds the caster's ability modifier, and a failed save gives the spell's condition from its caster", () => {
@@ -342,4 +346,15 @@ test("a passed save against a no-damage control spell like Hold Person explicitl
   assert.equal(failed.saves[0].success, false)
   assert.ok(failed.facts.some((f) => f.includes("Paralyzed")), failed.facts.join("\n"))
   assert.ok(find(failed.characters, "branka").conditions?.some((c) => c.id === "paralyzed"))
+})
+
+test("a caster is told which spell they hold, and that casting another that takes Concentration ends it", () => {
+  const cultist: Character = { id: "cultist", name: "Cultist", type: "npc", statBlock: "cultist-fanatic", hitPoints: 44 }
+  assert.doesNotMatch(spellWords(cultist), /Concentrating/)
+  const holding = castSpell({ characters: [cultist, branka], casterId: "cultist", spell: spell("hold-person"), targets: ["branka"], d20: falls(1), roll: falls() })
+  assert.match(spellWords(find(holding.characters, "cultist")), /Concentrating on Hold Person now, which ends if they cast another that takes Concentration \(.*Spiritual Weapon/)
+  // He casts Spiritual Weapon: Branka is free, and the story is told so.
+  const next = castSpell({ characters: holding.characters, casterId: "cultist", spell: spell("spiritual-weapon"), targets: ["branka"], attackDice: [2], d20: falls(), roll: falls() })
+  assert.equal(find(next.characters, "branka").conditions, undefined)
+  assert.ok(next.facts.includes("Cultist concentrates on Spiritual Weapon now, so the Hold Person they were holding ends."), next.facts.join("\n"))
 })

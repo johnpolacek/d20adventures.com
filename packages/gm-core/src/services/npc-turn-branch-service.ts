@@ -14,6 +14,7 @@ import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
 import type { Moved } from "../sheet/moves"
 import { type Ask, attackWithReactions, checkWithReactions, moveWithReactions, ordered, type ReactionTaken } from "../sheet/reactions"
+import { afterRuling } from "../sheet/ruled-turns"
 import type { Lighting } from "../sheet/sight"
 import { answeredSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, settleConcentration } from "../sheet/spell-effects"
@@ -608,6 +609,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // What the rules of space would not allow is told as an entry of its own. The NPC's own telling was written before
       // the ruling, as though the act were done (Silas "drives a dagger at Thalbern" from 7 feet off), so the turn is told
       // again from the ruling: what the NPC did instead, and nothing of what was not done.
+      updatedCharacters = afterRuling(updatedCharacters, args.npc.id, reading.ruling)
       const ruled: StoryBeat[] = reading.ruling ? [{ kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: reading.ruling.name, text: reading.ruling.text }] : []
       // If the NPC declared an attack but no roll, cast, or ruling was produced (e.g., reloading/repositioning without
       // a resolved attack roll), retell the turn so unrolled shot/strike prose never leaks into the story.

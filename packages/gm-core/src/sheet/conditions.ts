@@ -308,8 +308,9 @@ const without = <T extends Afflicted>(character: T, keep: (entry: ConditionEntry
  * kills: the caller sees `level` and applies the death. Any other condition is borne once, and a second giving renews
  * it. `span` is how long it lasts, by name, or the condition's usual span. A span is counted in the bearer's own
  * turns, so one who has already acted this round (`acted`) keeps it through their next turn. Prone takes no span: it
- * lasts until the bearer's own turn begins, when they stand. `present` is everyone in the scene, for an aura that
- * makes one near immune (Aura of Courage).
+ * lasts until the bearer's own turn begins, when they stand, so one whose turn is over this round is Prone until the
+ * next, whether or not the caller says so. One who falls on their own turn is told as `acted`. `present` is everyone in
+ * the scene, for an aura that makes one near immune (Aura of Courage).
  */
 export function withCondition<T extends Afflicted>(
   character: T,
@@ -325,7 +326,8 @@ export function withCondition<T extends Afflicted>(
     return { character: { ...character, conditions: [...others, { id: give.id, level: level as 1 }] }, given: true, level }
   }
   const span = CONDITION_SPANS[rules.stands ? rules.span : (give.span ?? rules.span)]
-  const turns = span === undefined ? undefined : span + (options.acted ? 1 : 0)
+  const acted = options.acted ?? (!!rules.stands && !!character.isComplete)
+  const turns = span === undefined ? undefined : span + (acted ? 1 : 0)
   const entry: ConditionEntry = {
     id: give.id,
     ...(give.source ? { source: give.source } : {}),
@@ -335,6 +337,16 @@ export function withCondition<T extends Afflicted>(
     ...(give.feature ? { feature: give.feature } : {}),
   }
   return { character: { ...character, conditions: [...others, entry] }, given: true }
+}
+
+/**
+ * One whose turn passes this round while they cannot act: Prone stays with them until a turn they can stand on, though
+ * what held them ends before it. Branka lay Prone and Paralyzed. The spell on her broke after her turn had passed, and
+ * the undead over her struck at her as if she stood.
+ */
+export function proneThroughTurn<T extends Afflicted>(character: T): T {
+  if (!character.conditions?.some((entry) => CONDITION_RULES[entry.id].stands && entry.turns === 1)) return character
+  return { ...character, conditions: character.conditions.map((entry) => (CONDITION_RULES[entry.id].stands && entry.turns === 1 ? { ...entry, turns: 2 } : entry)) }
 }
 
 /**

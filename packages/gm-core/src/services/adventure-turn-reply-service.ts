@@ -18,6 +18,7 @@ import { resolvePuzzleAttempt } from "../sheet/puzzles"
 import { heard } from "../sheet/hiding"
 import { hiddenStrangers } from "../sheet/strangers"
 import { ordered } from "../sheet/reactions"
+import { afterRuling } from "../sheet/ruled-turns"
 import { hasLongRestBeat, partyRest, playersChooseHitDice, restName, restRefused } from "../sheet/rest"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { advanceRestClock, type AdventureClock, canStartLongRest } from "../sheet/time"
@@ -296,7 +297,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     }
     // Voluntary Prone stance change (drop-prone costs 0 ft; standing up costs half Speed).
     if (stanceChange === "drop-prone") {
-      characters = characters.map((c) => (c.id === args.characterId ? withCondition(c, { id: "prone", span: "turn" }, { present: characters }).character : c))
+      characters = characters.map((c) => (c.id === args.characterId ? withCondition(c, { id: "prone", span: "turn" }, { acted: true, present: characters }).character : c))
       const actorName = characters.find((c) => c.id === args.characterId)?.name ?? "They"
       chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Prone", text: `${actorName} drops Prone.` })
     } else if (stanceChange === "stand") {
@@ -309,6 +310,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Stand Up", text: `${standing.name} stands up from Prone (spending ${half} feet of movement).` })
       }
     }
+    characters = afterRuling(characters, args.characterId, ruling)
     if (move) {
       const rawFloorForMove = await floorOf(ports.content, turn)
       const advForMove = rawFloorForMove ? await ports.store.getAdventure({ adventureId: turn.adventureId }) : undefined

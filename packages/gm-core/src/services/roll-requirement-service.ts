@@ -300,7 +300,7 @@ export type TurnReading = {
   /** A rest the party takes, which the hero's turn is given to. */
   rest?: RestKind
   /** Something the move asked for that the rules of space do not allow, to be told in the story: an attack out of reach. */
-  ruling?: { name: string; text: string; revise?: true; alternatives?: string[] }
+  ruling?: { name: string; text: string; revise?: true; alternatives?: string[]; prone?: true }
   /** Persistent dynamic traversal link or environmental modification created by validated creative adjudication. */
   worldObjectUpsert?: WorldObject
   /** Persistent ground surface (e.g. frozen ice bridge) created by validated creative adjudication. */

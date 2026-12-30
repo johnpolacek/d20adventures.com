@@ -99,6 +99,7 @@ export function heroMove(args: {
     const fell = resolveFall({
       characters: tracked as Parameters<typeof resolveFall>[0]["characters"],
       fallingId: moverId,
+      ownTurn: true,
       feet: move.fellFeet,
       floor: args.floor,
       roll: rollDie,
@@ -249,7 +250,7 @@ export function failedCrossing(args: {
   }
   const fail = crossing.onFail
   if (fail?.prone) {
-    characters = characters.map((c) => (c.id === moverId ? withCondition(c, { id: "prone", span: "turn" }, { present: characters }).character : c))
+    characters = characters.map((c) => (c.id === moverId ? withCondition(c, { id: "prone", span: "turn" }, { acted: true, present: characters }).character : c))
     const note = `${name} fails the check for ${crossing.label} and falls Prone.`
     facts.push(note)
     beats.push({ kind: "feature", by, character: moverId, name: "Prone", text: note })
@@ -259,6 +260,7 @@ export function failedCrossing(args: {
     const fell = resolveFall({
       characters: present as Parameters<typeof resolveFall>[0]["characters"],
       fallingId: moverId,
+      ownTurn: true,
       feet: fail.fallFeet,
       intoWater: fail.intoWater,
       floor,

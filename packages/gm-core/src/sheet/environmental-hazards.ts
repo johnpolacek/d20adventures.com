@@ -91,7 +91,7 @@ export function extinguish<T extends HazardBearer>(
   let next: T = { ...character, ...(turnEffects.length ? { turnEffects } : { turnEffects: [] }) }
   let proned = false
   if (reason === "action") {
-    const given = withCondition(next, { id: "prone", span: "turn" })
+    const given = withCondition(next, { id: "prone", span: "turn" }, { acted: true })
     next = given.character
     proned = given.given
   }

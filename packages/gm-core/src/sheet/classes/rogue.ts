@@ -392,7 +392,7 @@ export const rogue: ClassRules = {
     if (!cunningPicked(attacker, made.attack.choices).includes("withdraw")) return attacker
     const feet = Math.floor((speedOf(attacker) ?? 0) / 2)
     // The floor is the one in play, walls raised by spells among its solid things (../actions `afterRoll`).
-    return { ...attacker, position: shovedTo(made.floor, [], attacker.position, target.position, feet) }
+    return { ...attacker, position: shovedTo(made.floor, made.everyone ?? [], attacker.position, target.position, feet) }
   },
   staysHidden: (attacker, made) => made.dealt > 0 && made.attack.cover === "three-quarters" && sneakLanded(attacker) && cunningPicked(attacker, made.attack.choices).includes("stealth-attack"),
   // Knock Out's Unconscious ends "until it takes any damage".

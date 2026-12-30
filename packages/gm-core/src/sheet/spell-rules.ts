@@ -201,9 +201,9 @@ export type ShapeRules = { keepsMind?: true; casts?: true }
 
 /**
  * A turn a spell rules (`rulesTurn`): its name and what happens in words, and the move it makes, toward or straight
- * away from one, with the Dash action where `dash`. The turn is then over.
+ * away from one, with the Dash action where `dash`, or Prone where `prone`. The turn is then over.
  */
-export type RuledTurn = { name: string; text: string; move?: { to?: string; away?: string }; dash?: true }
+export type RuledTurn = { name: string; text: string; move?: { to?: string; away?: string }; dash?: true; prone?: true }
 
 /**
  * A choice a spell asks of its caster as it is cast. `values` are ids: damage types, abilities, a mode's condition. The

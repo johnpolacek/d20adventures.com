@@ -6,7 +6,7 @@ import { turnEffectsAtRoundStart } from "./actions"
 import { type CheckResult, type RollMode, resolveCheck } from "./check"
 import { classDeathSave, withDamageEndings } from "./class-rules"
 import type { ConditionEntry } from "./condition-entry"
-import { conditionsAtRoundStart, d20Penalty, withCondition, withoutCondition } from "./conditions"
+import { conditionsAtRoundStart, d20Penalty, proneThroughTurn, withCondition, withoutCondition } from "./conditions"
 import { hitPointsOf, withHitPoints } from "./hit-points"
 import { itemAttackDefenseModes, itemDeathSaveFloor } from "./item-effects"
 import { itemBonus } from "./items"
@@ -320,7 +320,7 @@ export function atRoundStart<T extends Mortal & TurnSlotFlags<RollRequirement>>(
     })
   // A creature down at 0 by its Regeneration (a Troll) has had its turn's start settled as the round turned (./spell-rounds
   // `roundTurns`): one still here at 0 takes no turn.
-  if (isDown(character) || isIncapacitated(character)) return withSlot(character, { phase: "complete" })
+  if (isDown(character) || isIncapacitated(character)) return withSlot(proneThroughTurn(character), { phase: "complete" })
   return withSlot(character, { phase: "pending" })
 }
 
@@ -333,5 +333,5 @@ export function afterHarm<T extends Mortal & TurnSlotFlags<RollRequirement>>(cha
   const slot = slotOf(character)
   if (isDying(character) && slot.phase === "awaiting_roll" && "deathSave" in slot.required) return character
   if (slot.phase === "complete" && !character.rollRequired) return character
-  return applySlotEvent(character, { type: "complete" })
+  return applySlotEvent(proneThroughTurn(character), { type: "complete" })
 }

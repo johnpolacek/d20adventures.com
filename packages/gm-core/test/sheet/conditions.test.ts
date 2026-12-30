@@ -99,6 +99,8 @@ test("Prone: Advantage for an attacker within 5 feet, Disadvantage from farther,
   // Knocked down after his turn, he is Prone for the rest of this round and until his turn in the next.
   const after = withCondition({ ...thalbern(), isComplete: true }, { id: "prone" }, { acted: true }).character
   assert.deepEqual(modes(attackModesFrom(owlbear(), after, true)), ["advantage"])
+  // His turn over, he cannot stand on it, whether or not the one who knocks him down says so.
+  assert.deepEqual(withCondition({ ...thalbern(), isComplete: true }, { id: "prone" }).character.conditions, after.conditions)
   const next = conditionsAtRoundStart({ ...after, isComplete: false })
   assert.deepEqual(modes(attackModesFrom(owlbear(), next, true)), ["advantage"])
   assert.deepEqual(attackModesFrom(owlbear(), { ...next, isComplete: true }, true), [])

@@ -1,4 +1,5 @@
 import type { TakenAction } from "./actions"
+import { type Afflicted, withCondition } from "./conditions"
 import { type Moved, takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { type Bearer, type RuledTurn, spellRule } from "./spell-rules"
@@ -30,7 +31,7 @@ export function ruledReading(
   character: Ruled,
   characters: readonly (Bearer & { id: string })[],
   floor: EncounterFloor | undefined
-): { roll: null; move?: Moved; action?: TakenAction; ruling: { name: string; text: string } } | undefined {
+): { roll: null; move?: Moved; action?: TakenAction; ruling: { name: string; text: string; prone?: true } } | undefined {
   const ruled = ruledTurnOf(character, characters)
   if (!ruled) return undefined
   const others = characters.filter((other) => other.id !== character.id)
@@ -39,5 +40,10 @@ export function ruledReading(
       ? takeMove({ floor, mover: character as Parameters<typeof takeMove>[0]["mover"], others: others as Parameters<typeof takeMove>[0]["others"], ask: ruled.move, dash: ruled.dash })
       : undefined
   if (ruled.move?.away && floor && character.position && !moved) return undefined
-  return { roll: null, ...(moved ? { move: moved } : {}), ...(ruled.dash ? { action: { action: "dash" as const } } : {}), ruling: { name: ruled.name, text: ruled.text } }
+  return { roll: null, ...(moved ? { move: moved } : {}), ...(ruled.dash ? { action: { action: "dash" as const } } : {}), ruling: { name: ruled.name, text: ruled.text, ...(ruled.prone ? { prone: true as const } : {}) } }
+}
+
+/** Everyone after a ruled turn that leaves its bearer Prone (Command's Grovel), until their next turn. */
+export function afterRuling<T extends Afflicted>(characters: readonly T[], id: string, ruling: { prone?: true } | undefined): T[] {
+  return characters.map((character) => (ruling?.prone && character.id === id ? withCondition(character, { id: "prone" }, { acted: true, present: characters }).character : character))
 }

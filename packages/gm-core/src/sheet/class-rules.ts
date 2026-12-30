@@ -12,6 +12,7 @@ import { houseSubclassRules } from "./subclasses"
 import type { ConditionEntry } from "./condition-entry"
 import type { ModeSource } from "./conditions"
 import type { DeathRules } from "./death"
+import type { Shoved } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
 import { registerClassMovement, registerClassSunlight, registerConcentrationKept, registerDowned, registerImmunities, registerSpeed } from "./late-rules"
 import type { SaveStakes } from "./legendary-resistance"
@@ -301,8 +302,8 @@ export type DieHolder = Roller & { inspiration?: Inspiration; featureUses?: Reco
 /** A die rolled on a failed d20 roll (`failedRollDie`): its sides, and the one who rolled it once it is rolled, by whether the roll then succeeded. */
 export type FailedRollDie = { die: number; spend: <T extends DieHolder>(character: T, success: boolean) => T }
 
-/** One of a hero's own attack rolls as it was made: what was asked (with the choices and the cover), the damage it dealt, and the floor. */
-export type AttackMade = { attack: { weapon: string; target: string; cover?: string; choices?: Record<string, string> }; dealt: number; floor?: Floor }
+/** One of a hero's own attack rolls as it was made: what was asked (with the choices and the cover), the damage it dealt, the floor, and everyone here. */
+export type AttackMade = { attack: { weapon: string; target: string; cover?: string; choices?: Record<string, string> }; dealt: number; floor?: Floor; everyone?: readonly Shoved[] }
 
 /**
  * A failed saving throw against harm, and what may still save it: the save as it then stands, the feature whose use it
@@ -357,8 +358,8 @@ export type RoundTurn = { everyone: readonly (Roller & { id: string; position?: 
 /** One a feature may be lasting on, with the spells and effects that last on them. */
 export type Lasting = Roller & { id?: string; spellEffects?: readonly SpellEffect[] }
 
-/** What a spell attack's hit hands a class: who cast it and who it hit, with where they stand, and the floor if any. */
-export type SpellHitArgs = { caster: Roller & { id: string; position?: Point }; spell: Spell; target: Roller & { id: string; position?: Point }; floor?: Floor }
+/** What a spell attack's hit hands a class: who cast it and who it hit, with where they stand, the floor if any, and everyone here. */
+export type SpellHitArgs = { caster: Roller & { id: string; position?: Point }; spell: Spell; target: Roller & { id: string; position?: Point }; floor?: Floor; everyone?: readonly Shoved[] }
 
 /** What a class adds to a spell attack's hit: `bonus` added to its damage, and `to`, where the one hit is pushed. */
 export type SpellHit = { name: string; bonus?: number; to?: Point }

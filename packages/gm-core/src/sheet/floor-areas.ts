@@ -1,7 +1,9 @@
 import type { Size } from "@d20/srd"
 import { spellById } from "@d20/srd/spells"
-import { type AreaOfEffect, between, type Floor, type Point, pushed, type Rough, type Solid, solidAt, spaceOf, spanThrough, walkOver } from "./space"
+import { hasFled, isDead } from "../utils/turn-actors"
+import { type AreaOfEffect, BASE_REACH, between, dropAt, type Floor, heightAt, inWater, moveToward, type Point, pushed, type Rough, type Solid, solidAt, spaceOf, spanThrough, walkOver } from "./space"
 import { type FloorArea, spellRule } from "./spell-rules"
+import { ON_TOP } from "./stand-spot"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
 
 /**
@@ -16,6 +18,9 @@ import type { SpellEffect, TurnEffect } from "./turn-effect"
  */
 
 type Holder = { id?: string; position?: Point; spellEffects?: readonly SpellEffect[] }
+
+/** One who may stand where another is pushed: the dead and those who are gone take no room. */
+export type Shoved = Holder & { dead?: true; fled?: true }
 
 /** The areas that stay on the floor, from the effects their casters hold, in the order the casters stand. */
 export function floorAreas(characters: readonly Holder[]): FloorArea[] {
@@ -105,11 +110,33 @@ export function floorInPlay<F extends Floor>(floor: F | undefined, characters: r
  * weapon's Push, Repelling Blast), or sent back from one (a Rogue's Withdraw), as far as the feet, and stopped at the
  * first solid thing on the floor in play, a wall a spell raised among them. With no floor, what stands in the way is
  * unknown, and they go the whole way. What areas they come into on the way is ./spell-rounds `areasForced`.
+ *
+ * No one ends on another's feet: a Zealot shoved straight at the Undead behind him goes past its shoulder, as far and as
+ * near to straight as is open, and never over an edge or into water the straight way would have missed. Where nothing is
+ * open he stops short of it.
  */
-export function shovedTo(floor: Floor | undefined, everyone: readonly Holder[], at: Point, awayFrom: Point, feet: number): Point {
-  const to = pushed(at, awayFrom, feet)
-  return floor ? walkOver(floorInPlay(floor, everyone).solids, at, to, feet).at : to
+export function shovedTo(floor: Floor | undefined, everyone: readonly Shoved[], at: Point, awayFrom: Point, feet: number): Point {
+  const solids = floor ? floorInPlay(floor, everyone).solids : []
+  const over = (to: Point) => (floor ? walkOver(solids, at, to, feet) : { at: to, blocked: false })
+  const straight = over(pushed(at, awayFrom, feet)).at
+  const others = everyone.flatMap((other) => (other.position && between(other.position, at) > 0 && !isDead(other) && !hasFled(other) ? [other.position] : []))
+  const taken = (spot: Point) => others.some((other) => between(other, spot) < ON_TOP && Math.abs(heightAt(other) - heightAt(spot)) < BASE_REACH)
+  if (!taken(straight)) return straight
+  for (const lean of LEANS) {
+    const turn = (lean * Math.PI) / 180
+    const [x, y] = [straight.x - at.x, straight.y - at.y]
+    const to = over({ ...straight, x: at.x + x * Math.cos(turn) - y * Math.sin(turn), y: at.y + x * Math.sin(turn) + y * Math.cos(turn) })
+    if (!to.blocked && !taken(to.at) && !dropAt(floor?.drops, to.at) && !inWater(floor?.water, to.at)) return to.at
+  }
+  for (let short = Math.ceil(between(at, straight)) - 1; short > 0; short--) {
+    const spot = moveToward(at, straight, short).at
+    if (!taken(spot)) return spot
+  }
+  return at
 }
+
+// How far off straight one pushed at another may go past them, in degrees, the nearest to straight first.
+const LEANS = [15, -15, 30, -30, 45, -45]
 
 // Whether a floor area's obscurement matches the requested kind: "fog" (physical obscurement, including legacy `true`) or "magical-darkness".
 const obscuresAs = (area: FloorArea, kind: "fog" | "magical-darkness"): boolean =>

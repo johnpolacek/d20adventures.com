@@ -2,9 +2,10 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
+import { hasCondition } from "../../src/sheet/conditions"
 import { boundWords } from "../../src/sheet/masters"
 import type { EncounterFloor } from "../../src/sheet/placement"
-import { ruledReading } from "../../src/sheet/ruled-turns"
+import { afterRuling, ruledReading } from "../../src/sheet/ruled-turns"
 import type { Sheet } from "../../src/sheet/sheet"
 import { areEnemies, sideOf } from "../../src/sheet/sides"
 import { endConcentration, settleConcentration } from "../../src/sheet/spell-effects"
@@ -79,11 +80,15 @@ test("Command's word rules its target's next turn", () => {
   // Approach: "moves toward you by the shortest and most direct route": 25 feet, to stand 5 feet from Lyra.
   const near = find(cast("command", [lyra, bandit], ["bandit"], "approach").characters, "bandit")
   assert.deepEqual(ruledReading(near, [lyra, near], floor)?.move?.at, { x: 5, y: 0 })
-  // Grovel: "The target has the Prone condition".
-  assert.deepEqual(
-    find(cast("command", [lyra, bandit], ["bandit"], "grovel").characters, "bandit").conditions?.map((entry) => entry.id),
-    ["prone"]
-  )
+  // Grovel: "The target has the Prone condition and then ends its turn", on its next turn and not as the save fails. It
+  // lies there until the turn after, since the one it fell on is over.
+  const told = find(cast("command", [lyra, bandit], ["bandit"], "grovel").characters, "bandit")
+  assert.equal(told.conditions, undefined)
+  const obeys = ruledReading(told, [lyra, told], floor)
+  assert.deepEqual([obeys?.roll, obeys?.move, obeys?.ruling.prone], [null, undefined, true])
+  const fallen = find(afterRuling([lyra, told], "bandit", obeys?.ruling), "bandit")
+  assert.deepEqual(fallen.conditions, [{ id: "prone", turns: 2 }])
+  assert.equal(hasCondition({ ...fallen, isComplete: true }, "prone"), true)
   // One who saves follows no command: a 20 passes DC 13.
   assert.equal(ruledReading(find(cast("command", [lyra, bandit], ["bandit"], "halt", 20).characters, "bandit"), [lyra, bandit], floor), undefined)
   assert.equal(spellLabel(spell("command")), "run")

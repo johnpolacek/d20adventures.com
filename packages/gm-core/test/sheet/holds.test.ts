@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { featureResolver } from "../../src/sheet/features"
+import { shovedTo } from "../../src/sheet/floor-areas"
 import { holdBarred, resolveHold } from "../../src/sheet/holds"
 import { escapeFrom, strengthAndProficiency } from "../../src/sheet/hit-riders"
 import type { Sheet } from "../../src/sheet/sheet"
@@ -146,4 +147,23 @@ test("a bystander may be shoved as an attack may be made on them, and an ally is
   assert.equal((await shove("the innkeeper", [barok])).ruling?.name, "No Hold")
   // With no one but a friend about, the choice is not offered at all.
   await assert.rejects(shove("milos", [{ ...at(npc("milos", "bandit"), 5), side: "party" }]))
+})
+
+test("a push at someone goes past them, and never onto their feet", () => {
+  const [pusher, zealot] = [{ x: 0, y: 0 }, { x: 5, y: 0 }]
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+  const undead = { ...at(npc("undead", "zombie"), 10) }
+  const open = { solids: [], doors: [] }
+  // The Undead is right behind him: he goes by its shoulder, still 5 feet and still away from the pusher.
+  const past = shovedTo(open, [undead], zealot, pusher, 5)
+  assert.ok(near(past, { x: 10, y: 0 }) >= 2 && Math.abs(near(past, zealot) - 5) < 1e-6 && near(past, pusher) > 9, JSON.stringify(past))
+  // Dead or gone, it takes no room.
+  assert.deepEqual(shovedTo(open, [{ ...undead, dead: true }], zealot, pusher, 5), { x: 10, y: 0 })
+  // Shoulder to shoulder with others, there is no way past, so he stops short.
+  const line = [-4, -2, 0, 2, 4].map((y) => ({ ...undead, id: `undead${y}`, position: { x: 10, y } }))
+  const short = shovedTo(open, line, zealot, pusher, 5)
+  assert.ok(short.x > 5 && short.x <= 8 && short.y === 0, JSON.stringify(short))
+  // Where the way past is over water, he stops short of it too.
+  const banks = [[{ x: 0, y: 1 }, { x: 20, y: 1 }, { x: 20, y: 20 }, { x: 0, y: 20 }], [{ x: 0, y: -1 }, { x: 20, y: -1 }, { x: 20, y: -20 }, { x: 0, y: -20 }]]
+  assert.equal(shovedTo({ ...open, water: banks }, [undead], zealot, pusher, 5).y, 0)
 })

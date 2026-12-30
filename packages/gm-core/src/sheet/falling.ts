@@ -85,6 +85,8 @@ export function resolveFall<T extends Faller>(args: {
   ask?: Ask
   lighting?: Lighting
   label?: string
+  /** The fall is the faller's own move: they lie Prone until their next turn. */
+  ownTurn?: true
 }): FallResult<T> {
   let characters = [...args.characters]
   const find = (id: string) => characters.find((character) => character.id === id)
@@ -240,7 +242,7 @@ export function resolveFall<T extends Faller>(args: {
   let proned = false
   if (taken > 0) {
     current = afterHarm(withDamage(current, taken, { rules: args.rules, types: ["bludgeoning"] }).character)
-    const given = withCondition(current, { id: "prone", span: "turn" }, { present: characters })
+    const given = withCondition(current, { id: "prone", span: "turn" }, { ...(args.ownTurn ? { acted: true } : {}), present: characters })
     current = given.character
     proned = given.given
     put(current)

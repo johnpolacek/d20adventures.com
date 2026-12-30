@@ -7,7 +7,8 @@
 
 import type { EncounterMode } from "../sheet/encounter-mode"
 import { type Focus, pullIn } from "../sheet/focus"
-import { slotOf, type TurnSlotFlags } from "../sheet/turn-slot"
+import { slotOf, type TurnSlotFlags, withSlot } from "../sheet/turn-slot"
+import { type ActorLike, isDown, isIncapacitated, takesTurn } from "../utils/turn-actors"
 import { sameValue } from "./gear-commit"
 
 /** `was` is the character as the beat read it, left out for one the beat brought in. */
@@ -53,6 +54,27 @@ function changesOnto<T extends object>(now: T, was: T, next: T): T {
   return out as T
 }
 
+type InOrder = Omit<ActorLike, "conditions"> & TurnSlotFlags & { conditions?: readonly { id: string; turns?: number }[] }
+
+/**
+ * In a fight, one who could not act gives up their turn as the round begins (../sheet/death `atRoundStart`). Freed
+ * before their place in the order comes, they have it after all: Hold Person on Branka, at 2, broke on the cultist's
+ * turn, at 13. Their place is still to come while anyone ahead of them had yet to act as the merge began. A Prone that
+ * was to last through the turn they gave up ends on it.
+ */
+function givenBack<Character extends { id: string }>(before: readonly Character[], after: readonly Character[]): Character[] {
+  const order = [...(before as readonly (Character & InOrder)[])].sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
+  return (after as readonly (Character & InOrder)[]).map((now) => {
+    const place = order.findIndex((one) => one.id === now.id)
+    const was = order[place]
+    if (!was || !isIncapacitated(was) || isDown(was) || slotOf(was).phase !== "complete") return now
+    if (isIncapacitated(now) || isDown(now) || slotOf(now).phase !== "complete") return now
+    if (!order.slice(0, place).some((one) => slotOf(one).phase !== "complete" && takesTurn(one))) return now
+    const conditions = now.conditions?.map((entry) => (entry.id === "prone" && entry.turns === 2 ? { ...entry, turns: 1 } : entry))
+    return withSlot({ ...now, ...(conditions ? { conditions } : {}) }, { phase: "pending" })
+  })
+}
+
 /** The fields a merge changes on `turn`, each present only when it changes. `undefined` focus or reaction clears it. */
 export function mergeTurnFields<Beat, Character extends { id: string }, Reaction>(
   turn: MergeableTurn<Beat, Character, Reaction>,
@@ -73,6 +95,7 @@ export function mergeTurnFields<Beat, Character extends { id: string }, Reaction
       }),
       ...merge.patchCharacters.filter((p) => !present.has(p.id) && !p.was).map((p) => p.character),
     ]
+    if (turn.mode === "combat") out.characters = givenBack(turn.characters, out.characters)
   }
   if (merge.mode === "combat" && turn.mode !== "combat") {
     out.mode = "combat"

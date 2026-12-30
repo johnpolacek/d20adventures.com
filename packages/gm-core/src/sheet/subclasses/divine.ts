@@ -547,11 +547,11 @@ export const clericSubclasses: ClassRules = {
       fact: `Thunderbolt Strike adds +${bonus} ${part.type} damage.`,
     }
   },
-  spellHit: ({ caster, spell, target, floor }) => {
+  spellHit: ({ caster, spell, target, floor, everyone = [] }) => {
     if (!hasFeature(caster, THUNDERBOLT_STRIKE)) return undefined
     const dealsLightning = spell.damage?.some((d) => d.types.includes("lightning"))
     if (!dealsLightning || !caster.position || !target.position) return undefined
-    const to = shovedTo(floor, [], target.position, caster.position, 10)
+    const to = shovedTo(floor, everyone, target.position, caster.position, 10)
     return { name: "Thunderbolt Strike", to }
   },
   attackModes: ({ attacker, target }) => {

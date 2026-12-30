@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { strike, strikeFacts } from "../../src/sheet/attack"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { conditionsOf } from "../../src/sheet/conditions"
-import { atRoundStart, type DeathSaves, deathSave, killed, withDamage, withHealing } from "../../src/sheet/death"
+import { afterHarm, atRoundStart, type DeathSaves, deathSave, killed, withDamage, withHealing } from "../../src/sheet/death"
 import type { Sheet } from "../../src/sheet/sheet"
 import { isDead, isDown, isDying, takesTurn } from "../../src/utils/turn-actors"
 import { DEATH_SAVE, type RollRequirement } from "../../src/validations/roll-requirement-schema"
@@ -135,4 +135,18 @@ test("a dying hero healed before their Death Saving Throw owes none and takes th
   assert.ok(asked.rollRequired && "deathSave" in asked.rollRequired)
   const healed = withHealing(asked, 4)
   assert.deepEqual([healed.hitPoints, isDying(healed), healed.rollRequired, healed.isComplete, healed.hasReplied], [4, false, undefined, false, false])
+})
+
+test("one knocked Prone who cannot take their turn lies there until the next they can", () => {
+  const bare = (turns: number): Character => ({ ...thalbern(), initiative: 12, conditions: [{ id: "paralyzed", source: "cultist", spell: "hold-person" }, { id: "prone", turns }] })
+  const prone = (character: Character) => character.conditions?.find((entry) => entry.id === "prone")?.turns
+  // Paralyzed as the round begins, his turn is given up and he has not stood on it.
+  const held = atRoundStart(bare(2))
+  assert.deepEqual([held.isComplete, prone(held)], [true, 2])
+  // Paralyzed in the middle of a round, before his turn: the same.
+  const caught = afterHarm({ ...bare(1), hasReplied: false, isComplete: false })
+  assert.deepEqual([caught.isComplete, prone(caught)], [true, 2])
+  // Free as the next round begins, he is Prone until his turn, and stands on it.
+  const free = atRoundStart({ ...held, conditions: held.conditions?.filter((entry) => entry.id === "prone") })
+  assert.deepEqual([free.isComplete, prone(free)], [false, 1])
 })

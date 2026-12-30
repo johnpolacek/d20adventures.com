@@ -243,7 +243,7 @@ export function afterRoll<T extends Acting & { conditions?: readonly ConditionEn
       if (character.id === rollerId) {
         // The attack as it was made, for a class feature that keeps the attacker hidden or moves them after it.
         // Its floor is the one in play, the walls spells raised among its solid things (./floor-areas `floorInPlay`).
-        const made = { attack: roll.attack, dealt, ...(activeFloor ? { floor: activeFloor } : {}) }
+        const made = { attack: roll.attack, dealt, everyone: characters, ...(activeFloor ? { floor: activeFloor } : {}) }
         const hidden = classStaysHidden(character, made) ? character : unhidden(character)
         const seen = drop(hidden, (effect) => effect.id === "sapped")
         return aimed && areEnemies(aimed, character) ? afterClassAttackRoll(seen, aimed, made) : seen
