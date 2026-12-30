@@ -45,3 +45,12 @@ test("a company name written inline in an action stays in the action rather than
   const { beats } = cleanStoryWithStats([{ kind: "action", who: "bram", text }], scene, { step: "npc", character: "bram" })
   assert.deepEqual(beats.map((b) => [b.kind, b.text]), [["action", text]])
 })
+
+test("a line keeps the marks of words it quotes, and loses only its own", () => {
+  const spoken = (text: string) => cleanStoryWithStats([{ kind: "line", who: "bram", text }], scene, { step: "npc", character: "bram" }).beats.map((b) => b.text)[0]
+  assert.equal(spoken("“Privately,” says the one in spectacles. Never liked that."), "“Privately,” says the one in spectacles. Never liked that.")
+  assert.equal(spoken('"Privately," says the one in spectacles.'), '"Privately," says the one in spectacles.')
+  assert.equal(spoken("He called us “thugs”"), "He called us “thugs”")
+  assert.equal(spoken("“Two silver a head.”"), "Two silver a head.")
+  assert.equal(spoken("“Take back “thugs”, here.”"), "Take back “thugs”, here.")
+})

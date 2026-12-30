@@ -33,6 +33,10 @@ test("one in the river is out of place only when nothing put them there", () => 
   assert.deepEqual(kinds([lyra]), ["lyra water"])
   assert.deepEqual(kinds([lyra], { story: moveBeats({ step: "roll", character: "lyra" }, "lyra", [bank, river]) }), [])
   assert.deepEqual(kinds([lyra], { before: [lyra] }), [])
+  // Reinhard shoved her out of the cabin window.
+  const shove = (target: string) => [{ kind: "feature" as const, by: { step: "npc" as const, character: "reinhard" }, character: "reinhard", name: "Shove", text: "Reinhard uses Shove.", target }]
+  assert.deepEqual(kinds([lyra], { story: shove("lyra"), before: [someone("lyra", bank)] }), [])
+  assert.deepEqual(kinds([lyra], { story: shove("poppen"), before: [someone("lyra", bank)] }), ["lyra water"])
   assert.deepEqual(kinds([lyra], { before: [someone("lyra", bank)] }), ["lyra water"])
 })
 

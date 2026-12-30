@@ -85,11 +85,25 @@ const maySpeak = (speaker: StoryCast, by: StoryBy) =>
 // Spoken words without their quote marks. A line cut from before its speech tag ("We have a problem," she says) ends
 // on a full stop.
 const unquote = (text: string) =>
-  text
-    .trim()
-    .replace(/^["“”']+|["“”']+$/g, "")
-    .trim()
-    .replace(/,$/, ".")
+  paired(
+    text
+      .trim()
+      .replace(/^["“”']+|["“”']+$/g, "")
+      .trim()
+      .replace(/,$/, ".")
+  )
+
+// A line that opens or ends on words quoted from someone else gets back the mark that went with the line's own:
+// “Privately,” says the one in spectacles.
+const paired = (words: string) => {
+  const letters = [...words]
+  const marks = letters.flatMap((letter, i) => ('"“”'.includes(letter) ? [i] : []))
+  if (marks.length % 2 === 0) return words
+  const first = marks[0]
+  const mark = letters[first]
+  const closes = mark === "”" || (mark === '"' && first > 0 && letters[first - 1].trim() !== "")
+  return closes ? `${mark === "”" ? "“" : mark}${words}` : `${words}${mark === "“" ? "”" : mark}`
+}
 
 export interface StoryCleanStats {
   /** Spoken lines attributed to a living PC outside that hero's own reply step, dropped by `maySpeak`. */

@@ -112,7 +112,7 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
      - `dragonbone-charm-person-unnamed-bystander` found a gap in the game. The prompt lets the GM rule such a spell as no check, and the player then heard nothing. It is now refused aloud, as an empty cast is.
      - `watch-without-walking` asked for a Perception roll the prompt calls passive. Its new action hunts for something hidden, and Sonnet passed it all three times on `f5c879c23`.
      - The 78 calls took 1.48 million fresh tokens, 19,000 each with no cache reads, against 763,000 projected. The gate averages old, shorter calls.
-  2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them. The 98 probes are done (see below). The 18 playthroughs, six plans three times each, are still to run. One pass of the six on Sonnet is done, to catch broken ones (see below).
+  2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them. The 98 probes are done (see below). The 18 playthroughs, six plans three times each, are still to run. One pass of the six is done on all three models, to catch broken ones (see below).
   3. Cut the probes every model passes every time. If every model passes every Road run, replace that playthrough with a script from a later act of Welcome to Kordavos.
   4. Check the game’s health on the saves: `detectUnappliedDamage`, `detectSilentTurns` and `misplaced`. They find bugs in the game to fix before the freeze. They never count against a model.
   5. Freeze and tag the game, then run the full panel on that commit in a fresh directory. Do not merge earlier trials or targeted checks into the panel.
@@ -155,6 +155,24 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
   - `rules-gauntlet` lasts two turns. Vesper opens the vault on her first turn and cannot fail (Dexterity and tools for +15 against DC 20, on scripted rolls of 15 and 17). Orin’s Meteor Swarm, Gideon and Taro are never reached. It tests the Foresight refusal and the ending, and little else for a sixth of the playthroughs. Look at it when the suite is reshaped.
   - `kord-brawl` ended the clan scene after one round a third time, now with a blow, a Healing Word and two Intimidation rolls. Thalbern’s drawn sword is still never reached.
   - The six saves held no silent turn, no damage told and not taken, and nobody misplaced.
+- **One pass on Haiku and Luna, with the two mended plans on Sonnet, December 30.** Medium effort, one run of each, game `e10c1c58`. Claude took 614 calls and 8.47 million fresh tokens, Luna 588 calls and 5.98 million. Trial results, so do not publish.
+
+  | Playthrough | Sonnet 5.6 | Haiku 5.5 | Luna |
+  |---|---|---|---|
+  | `summons-odd` | Passed, 50 calls, 0.57M | Passed, 82, 1.02M | Passed, 40, 0.43M |
+  | `cargo-disturb` | Passed in the first pass | Passed, 127, 1.97M | Passed, 166, 1.91M |
+  | `kord-clan-pushback` | Passed in the first pass | Passed, 72, 1.13M | Passed, 64, 0.73M |
+  | `road-together` | Passed in the first pass | Passed, 79, 1.04M | Passed, 78, 0.75M |
+  | `rules-gauntlet` | Passed in the first pass | Passed, 9, 0.11M | Passed, 9, 0.09M |
+  | `kord-brawl` | Passed, 97, 1.30M | Cut off by the token cap at turn 8, clean until then, 98, 1.34M | Failed, 231, 2.08M |
+
+  - Luna’s failure is mostly its own. The scene’s notes say the watch ends it at the close of the round a blow is thrown in, and Luna played on to a compromise in round three. It then spent 24 rounds in the inn without bringing the two locals over.
+  - The run stopped on a fault of the game. Branka had nothing to add three times running, and an empty answer from a companion was an error. Outside a fight they now keep quiet and the round goes on. In a fight it is still asked for again.
+  - `kord-brawl` can never be a brawl. By those same notes the watch ends the scene after one round, so its second and third lines are not reached by a game master who follows them. It overlaps `kord-clan-pushback`. The one real fight in Welcome to Kordavos is `the-beast-escapes`: a Forest Drake, three rounds, Astrid as an ally, and nets, spells or words as other ways through. A plan there would test combat.
+  - Its script also repeated one line at the inn while the scene waited for the hero to sit. Thalbern now sits down at the corner table.
+  - Two smaller faults, both fixed. A spoken line that opened or ended on words quoted from someone else lost one of its marks (Privately,” says the one in spectacles). And `misplaced` counted Lyra, shoved off the boat, as in the water for no reason.
+  - The 14 saves held no silent turn and no damage told and not taken. The only two misplaced figures were that false alarm.
+  - The fixes change the game’s version, so none of these runs count toward the three.
 - One model takes about 1,650 calls and 23 million fresh tokens: 321 probe steps at 4.9 million, and 18 playthroughs at about 1,335 calls and 18 million, by the December 30 pass. The earlier figure for the playthroughs, 14.6 million, was too low. One pass of the six on Sonnet takes about a fifth of a five-hour Claude limit, so three passes on two Claude models do not fit in one. The dry run still shows too little. Allow for longer routes, retries and provider limits when setting budgets.
 - A trial of one run can be topped up to three: `bench:run --only plans --runs 1 --label X`, then `--runs 3 --label X --resume`. Only runs on the same game version count, so change no game file between them.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

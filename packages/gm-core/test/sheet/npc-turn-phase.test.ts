@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { GmPorts } from "../../src/ports"
+import { createAiPcTurnService } from "../../src/services/ai-pc-turn-service"
 import { createNpcTurnService } from "../../src/services/npc-turn-service"
 import type { TurnCharacter } from "../../src/types/adventure"
 
@@ -160,4 +161,32 @@ test("processNpcTurnsAfterCurrent hoists a reaction holder ahead of a dying hero
   assert.equal(after.reaction ?? null, null)
   const bandit = (after.characters as TurnCharacter[]).find((c) => c.id === "bandit")
   assert.equal(bandit?.isComplete, true)
+})
+
+test("a companion with nothing to do or say keeps quiet outside a fight, and is asked again in one", async () => {
+  // Branka had nothing to add at the inn. The empty answer was an error, and the round stopped until it was asked again.
+  const play = async (mode: "exploration" | "combat") => {
+    const { ports, getTurn } = makePorts(
+      {
+        _id: "t1",
+        adventureId: "adv-1",
+        encounterId: "enc-1",
+        order: 1,
+        mode,
+        story: [],
+        characters: [
+          { id: "thalbern", name: "Thalbern", type: "pc", controlledBy: "player", hitPoints: 11, healthPercent: 100, hasReplied: true, isComplete: true },
+          { id: "branka", name: "Branka", type: "pc", controlledBy: "ai", hitPoints: 12, healthPercent: 100, hasReplied: false, isComplete: false },
+        ],
+      },
+      () => {}
+    )
+    Object.assign(ports, { llm: { ...ports.llm, generateObject: async () => ({ object: { beats: [] } }) } })
+    await createAiPcTurnService(ports).processAiPcTurn({ turnId: "t1", characterId: "branka", adventure: { _id: "adv-1", settingId: "realm-of-myr", planId: "test-plan" } })
+    return getTurn()
+  }
+  const quiet = await play("exploration")
+  assert.equal((quiet.characters as TurnCharacter[]).find((c) => c.id === "branka")?.isComplete, true)
+  assert.deepEqual(quiet.story, [])
+  await assert.rejects(play("combat"), /Empty intent/)
 })

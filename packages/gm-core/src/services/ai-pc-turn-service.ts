@@ -10,7 +10,7 @@ import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
 import { spottedBy } from "../sheet/strangers"
-import { slotOf } from "../sheet/turn-slot"
+import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
@@ -389,7 +389,8 @@ export function createAiPcTurnService(ports: GmPorts) {
     const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
-    if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
+    // Outside a fight one with nothing to do or say keeps quiet. In a fight a turn given to nothing is asked for again.
+    if (!beats.length && !args.exploration) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
     return beats
   }
 
@@ -518,6 +519,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       const actor = character
       const decide = async (refused?: { plan: string; why: string }) => {
         const beats = await generateAiPcIntent({ ...asked, ...(refused ? { refused } : {}) })
+        if (!beats.length) return undefined
         const intent = storyProse(beats)
         console.log("[AI PC] Intent for", actor.name, ":", intent)
         const reading = await readTurnReply({
@@ -539,10 +541,15 @@ export function createAiPcTurnService(ports: GmPorts) {
       let decided = await decide()
       // A plan refused before it is tried costs a player nothing, and they choose again (../orchestration/adventure). So
       // does a companion, once. Nyx made for a stair she could not climb that turn, and stood still for the round.
-      if (decided.primary.kind === "ruling" && decided.primary.ruling.revise) {
+      if (decided?.primary.kind === "ruling" && decided.primary.ruling.revise) {
         const { text, alternatives } = decided.primary.ruling
         const others = alternatives?.length && !text.includes("Alternative:") ? ` Alternatives: ${alternatives.join(" · ")}.` : ""
         decided = await decide({ plan: decided.intent, why: `${text}${others}` })
+      }
+      if (!decided) {
+        console.log("[AI PC] Nothing to do or say, staying quiet:", actor.name)
+        await commit(turnId, () => ports.store.mergeTurn({ turnId, patchCharacters: [{ id: actor.id, character: applySlotEvent(actor, { type: "complete" }), was: actor }], updatedAt: Date.now() }))
+        return
       }
       const { beats, reading, primary } = decided
       const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])

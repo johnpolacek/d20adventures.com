@@ -18,7 +18,7 @@ const SAME = 1
 export function misplaced(args: {
   floor: EncounterFloor
   characters: readonly TurnCharacter[]
-  /** The round's story so far. A move of theirs that ends in the water is why they are there. */
+  /** The round's story so far. A move of theirs that ends in the water, or a shove, is why they are there. */
   story?: readonly StoryBeat[]
   /** Everyone as they stood before. One already in the water is not put there again. */
   before?: readonly TurnCharacter[]
@@ -39,8 +39,9 @@ export function misplaced(args: {
       else if (drop && !drop.water && drop.feet > 0 && !flies) found.push({ id, name, kind: "drop", at, ...(drop.label ? { near: drop.label } : {}) })
       else if (inWater(floor.water, at) && !flies) {
         const went = (args.story ?? []).some((beat) => beat.kind === "move" && beat.character === id && between2D(beat.path.at(-1) as Point, at) <= SAME)
+        const shoved = (args.story ?? []).some((beat) => beat.kind === "feature" && beat.name === "Shove" && beat.target === id)
         const was = args.before?.find((other) => other.id === id)?.position
-        if (!went && !(was && inWater(floor.water, was))) found.push({ id, name, kind: "water", at })
+        if (!went && !shoved && !(was && inWater(floor.water, was))) found.push({ id, name, kind: "water", at })
       }
     }
     const under = here.slice(index + 1).find((other) => between(other.position as Point, at) < ON_TOP && Math.abs(heightAt(other.position) - heightAt(at)) < BASE_REACH)
