@@ -9,14 +9,14 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 312,
+    "totalEvaluatedItems": 313,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
       "parked": 38,
-      "rejected": 115,
+      "rejected": 116,
       "reference_only": 16
     },
     "byCategory": {
@@ -25,7 +25,7 @@
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 34,
       "3d-rendering-vfx-stage": 32,
-      "3d-trees-terrain-assets": 18,
+      "3d-trees-terrain-assets": 19,
       "ai-models-llms": 17,
       "ai-image-generation": 8,
       "ai-agents-dev-tooling": 27,
@@ -9653,6 +9653,58 @@
       "credit": {
         "author": null,
         "handle": null,
+        "discoveredVia": null,
+        "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "opengame-game-character-database",
+      "name": "OpenGame Game Character Database",
+      "aliases": [
+        "opengamehq/game-character-database",
+        "game-character-database",
+        "opengame.io/gcd",
+        "OpenGame GCD",
+        "https://characters.opengame.io/mcp",
+        "@opengamehq/cli"
+      ],
+      "category": "3d-trees-terrain-assets",
+      "kind": "asset-pack",
+      "url": "https://github.com/opengamehq/game-character-database",
+      "repo": "opengamehq/game-character-database",
+      "license": "Custom OpenGame Game Character Database License (free in own games, no redistribution, no packages/libraries/asset packs); repo docs/code MIT; animations are Mixamo",
+      "cost": "Free (no API key required)",
+      "status": "rejected",
+      "firstEvaluated": "2026-12-30",
+      "lastEvaluated": "2026-12-30",
+      "summary": "Catalog of 2,375 rigged 52-bone Mixamo-named 3D characters (552 fantasy-rpg) and 168 Mixamo animations served as GLB/FBX via a keyless remote HTTP MCP (https://characters.opengame.io/mcp), REST API, and CLI.",
+      "verdict": "Rejected. Its custom license forbids redistribution and inclusion in packages, libraries, asset packs, or game tools/engines, which conflicts with D20 Adventures' public S3 Asset Library (/settings/realm-of-myr/assets) and shared-shelf Adventure Packages architecture (plans/adventure-packages.md). Models are also heavy (~194k tris / 14.6 MB raw GLB, 7.4 MB Draco+WebP small variant vs D20's Meshopt 3-LOD pipeline), visually inconsistent with Realm of Myr's hand-painted 5e art direction, and its 168 animations are Mixamo's rather than CC0 (we already run CC0 Quaternius UAL + Mesh2Motion, Hi3D heroes, and our $0 local extras pipeline).",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "3d-characters",
+        "asset-pack",
+        "mcp",
+        "glb",
+        "fbx",
+        "mixamo",
+        "no-redistribution",
+        "license-blocker"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-30",
+          "sessionId": "efaf4384-9c46-4fdb-b212-07deb0471f99",
+          "title": "Evaluate OpenGame Game Character Database"
+        }
+      ],
+      "credit": {
+        "author": "OpenGame",
+        "handle": "@opengameio",
         "discoveredVia": null,
         "attribution": null,
         "updateCredit": "not_applicable",
