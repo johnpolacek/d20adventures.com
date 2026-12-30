@@ -378,13 +378,15 @@ export function createAiPcTurnService(ports: GmPorts) {
     sceneState?: string
     // Authored pre-existing relationships known to this companion.
     relationships?: readonly RelationshipDecl[]
+    // What the companion meant to do and the rule it ran into, when the engine sent the plan back to choose again.
+    refused?: { plan: string; why: string }
   }): Promise<StoryBeat[]> {
     const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard, args.relationships)
     const unheard = unheardNote(args.heard, args.character, args.allCharacters)
     // A hero a spell binds to another does their bidding (../sheet/masters).
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}`
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}`
     const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     if (!beats.length) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
@@ -484,7 +486,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
       const hiddenOthers = new Set((turn.characters as TurnCharacter[]).filter((c) => c.id !== characterId && isHidden(c)).map((c) => c.id))
-      const beats = await generateAiPcIntent({
+      const asked: Parameters<typeof generateAiPcIntent>[0] = {
         character,
         narrative: characterScript(turn, characterId),
         allCharacters: turn.characters as TurnCharacter[],
@@ -511,25 +513,38 @@ export function createAiPcTurnService(ports: GmPorts) {
           hiddenIds: hiddenOthers,
         }),
         relationships: plan?.relationships,
-      })
-      const intent = storyProse(beats)
-      console.log("[AI PC] Intent for", character.name, ":", intent)
-
-      const reading = await readTurnReply({
-        turn,
-        adventure: {
-          settingId: adventure.settingId,
-          planId: adventure.planId,
-          partyName: liveAdv?.partyName ?? adventure.partyName,
-          worldState: currentWorldState,
-          hazards: currentHazards,
-          crime: currentCrime,
-        },
-        characterPerformingAction: character,
-        narrativeAction: intent,
-      })
-      // A spell or feature with nothing to throw goes the same way as a roll: the companion's turn resolves it just below.
-      const primary = primaryReadingOf(reading)
+      }
+      const settled = turn
+      const actor = character
+      const decide = async (refused?: { plan: string; why: string }) => {
+        const beats = await generateAiPcIntent({ ...asked, ...(refused ? { refused } : {}) })
+        const intent = storyProse(beats)
+        console.log("[AI PC] Intent for", actor.name, ":", intent)
+        const reading = await readTurnReply({
+          turn: settled,
+          adventure: {
+            settingId: adventure.settingId,
+            planId: adventure.planId,
+            partyName: liveAdv?.partyName ?? adventure.partyName,
+            worldState: currentWorldState,
+            hazards: currentHazards,
+            crime: currentCrime,
+          },
+          characterPerformingAction: actor,
+          narrativeAction: intent,
+        })
+        // A spell or feature with nothing to throw goes the same way as a roll: the companion's turn resolves it just below.
+        return { beats, intent, reading, primary: primaryReadingOf(reading) }
+      }
+      let decided = await decide()
+      // A plan refused before it is tried costs a player nothing, and they choose again (../orchestration/adventure). So
+      // does a companion, once. Nyx made for a stair she could not climb that turn, and stood still for the round.
+      if (decided.primary.kind === "ruling" && decided.primary.ruling.revise) {
+        const { text, alternatives } = decided.primary.ruling
+        const others = alternatives?.length && !text.includes("Alternative:") ? ` Alternatives: ${alternatives.join(" · ")}.` : ""
+        decided = await decide({ plan: decided.intent, why: `${text}${others}` })
+      }
+      const { beats, reading, primary } = decided
       const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
       const visibleBeats = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name) ? beats.filter((b) => b.kind !== "action") : beats
       const rollRequirement =

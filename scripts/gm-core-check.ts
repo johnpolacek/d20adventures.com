@@ -1084,6 +1084,29 @@ async function companionTurn() {
   await createGmCore(strike.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: strike.game.records.get("fixture-adventure") })
   assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")
 
+  // A plan the rules refuse before it is tried does not cost a companion the turn: told why, they choose again, once.
+  for (const second of [{ check: "none" }, { check: "attack", weapon: "warhammer", target: "bandit" }]) {
+    const charmed = setup({ check: "none" })
+    const round = charmed.game.records.get("turn-1")
+    round.mode = "combat"
+    Object.assign(round.characters.find((c: { id: string }) => c.id === "branka"), { conditions: [{ id: "charmed", source: "bandit" }] })
+    const readings: object[] = [{ check: "attack", weapon: "warhammer", target: "bandit" }, second]
+    const plans: string[] = []
+    charmed.game.ports.llm.generateObject = (async (args: { prompt: string; schema: z.ZodTypeAny }) => {
+      const shape = (z.toJSONSchema(args.schema) as { properties?: Record<string, unknown> }).properties ?? {}
+      if ("check" in shape) return { object: args.schema.parse(readings.shift()) }
+      plans.push(args.prompt)
+      return { object: args.schema.parse({ beats: [{ kind: "action", who: "branka", text: plans.length === 1 ? "Branka swings at the bandit." : "Branka lowers her hammer." }] }) }
+    }) as GmPorts["llm"]["generateObject"]
+    await createGmCore(charmed.game.ports).processAiPcTurn({ turnId: "turn-1", characterId: "branka", adventure: charmed.game.records.get("fixture-adventure") })
+    const after = charmed.game.records.get("turn-1")
+    assert.equal(plans.length, 2, "a refused companion is asked once more, and no more than that")
+    assert.ok(!plans[0].includes("has not done it") && plans[1].includes("Branka swings at the bandit.") && plans[1].includes("has Branka Charmed"), "they are told what was refused, and why")
+    assert.ok(!JSON.stringify(after.story).includes("Branka swings at the bandit."), "the plan they gave up is not told")
+    assert.equal(JSON.stringify(after.story).includes("Branka lowers her hammer."), second.check === "none", "what they do instead is told")
+    assert.equal(after.characters.find((c: { id: string }) => c.id === "branka")?.isComplete, true)
+  }
+
   // A companion's spell leaves its mark on the place as a player's does: the light they lit still burns after their turn.
   const caster = JSON.parse(readFileSync("content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/milos-radan.json", "utf8")).sheet
   const kept = (game: ReturnType<typeof memoryGame>) => {
