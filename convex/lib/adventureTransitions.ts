@@ -5,6 +5,7 @@ import {
   adventureClockValidator,
   crimeRuntimeStateValidator,
   hazardRuntimeStateValidator,
+  knowledgeValidator,
   merchantsStateValidator,
   partyPackValidator,
   splitPartyValidator,
@@ -129,6 +130,8 @@ export const adventurePatchValidator = v.object({
   splitParty: v.optional(splitPartyValidator),
   worldState: v.optional(worldStateValidator),
   arrivals: v.optional(v.record(v.string(), v.string())),
+  // The names a hosted party already knows as it goes on to an adventure of strangers (lib/wiki-adventures/start.ts).
+  knowledge: v.optional(knowledgeValidator),
   honour: v.optional(
     v.object({
       failed: v.optional(v.boolean()),

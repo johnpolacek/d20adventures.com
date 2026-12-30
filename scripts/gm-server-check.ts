@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs"
 import vm from "node:vm"
 import { transformSync } from "esbuild"
 import { z } from "zod"
+import { adventurePatchValidator } from "../convex/lib/adventureTransitions"
+import { knowledgeValidator } from "../convex/story"
 import { assertPlayerCharacterControl } from "../packages/gm-core/src/access"
 import { askGM } from "../packages/gm-core/src/services/ask-gm"
 import { composeSystemPrompt } from "../lib/ai/style"
@@ -169,6 +171,11 @@ async function hostedTurnChecks() {
   assert.deepEqual(ran, ["moveHero", "applyInventoryAction", "applyTradeAction"])
 }
 
+// A hosted party that goes on to an adventure of strangers keeps the names it knows, written as that adventure starts.
+function continuationChecks() {
+  assert.deepEqual((adventurePatchValidator.fields.knowledge as any)?.element, knowledgeValidator.element, "an adventure's start may write what its heroes know")
+}
+
 // A refund or dispute at Stripe ends the sponsorship and lets the next sponsor pay, from the webhook to the stored row.
 async function sponsorRefundChecks() {
   const rows: any[] = []
@@ -276,6 +283,7 @@ async function main() {
   await createAdventureChecks()
   await deferTurnChecks()
   await hostedTurnChecks()
+  continuationChecks()
   await sponsorRefundChecks()
   const charges: any[] = [],
     requests: any[] = [],
