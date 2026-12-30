@@ -215,8 +215,8 @@ const lantern = { at: [2.44, 1.55, 4.86] as [number, number, number], color: WAR
 export const BERTH_LOOKS: Record<string, Look> = {
   "realm-of-myr/mordava-river-pier": {
     ...shared,
-    // Her own camera stands an arm's length from her.
-    close: ["lyra"],
+    // Lyra's own camera stands an arm's length from her, and Aelar is spoken to face to face.
+    close: ["lyra", "npcs-1749184389465"],
     // The river's blue edge is for whoever stands in the mist. In the lamplit cabin it drew a line round Lyra, Reinhard and Silas.
     rim: { lyra: 0.22, "npcs-1749163978757": 0.22, "npcs-1749181492795": 0.3 },
     atmosphere: { ...shared.atmosphere, lights: [

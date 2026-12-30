@@ -11,6 +11,9 @@ export interface Weave {
   thread: number
   // How deep the weave is cut, 0 to 1.
   strength: number
+  // How high the cloth goes, in metres over the model's own middle, where something above it has its hue: a charcoal
+  // cloak under grey hair. It fades out over the last 10 cm.
+  top?: number
 }
 
 type Shader = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }
@@ -22,6 +25,8 @@ export function createWeaveUniforms(weave: Weave) {
     // Threads to a unit of the model, set by `size` once it is known how big the model was made.
     uWeaveThreads: { value: 0 },
     uWeaveStrength: { value: weave.strength },
+    // In the model's own units, set by `size` too.
+    uWeaveTop: { value: new THREE.Vector2(1e6, 1) },
   }
 }
 export type WeaveUniforms = ReturnType<typeof createWeaveUniforms>
@@ -29,6 +34,7 @@ export type WeaveUniforms = ReturnType<typeof createWeaveUniforms>
 // `metres` is how much of the world one unit of the model's own space covers.
 export function sizeWeave(uniforms: WeaveUniforms, weave: Weave, metres: number) {
   uniforms.uWeaveThreads.value = (metres * 1000) / weave.thread
+  if (weave.top !== undefined) uniforms.uWeaveTop.value.set(weave.top / metres, 0.1 / metres)
 }
 
 export function patchWeave(s: Shader, uniforms: WeaveUniforms) {
@@ -45,6 +51,7 @@ varying vec3 vWeaveN;
 uniform vec3 uWeaveHue;
 uniform float uWeaveThreads;
 uniform float uWeaveStrength;
+uniform vec2 uWeaveTop;
 float weaveHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 // How light one thread is along its length, 0 to 1: it is spun thicker here and thinner there.
 float weaveSlub(float thread, float along) {
@@ -60,7 +67,7 @@ float weaveSlub(float thread, float along) {
   vec2 wAt = (abs(vWeaveN.x) > abs(vWeaveN.z) ? vWeaveAt.zy : vWeaveAt.xy) * uWeaveThreads;
   vec3 wP = vWeaveAt * uWeaveThreads;
   float wPixel = max(length(dFdx(wP)), length(dFdy(wP)));
-  float wCloth = smoothstep(0.93, 0.975, dot(normalize(diffuseColor.rgb + 1e-5), uWeaveHue)) * (1.0 - smoothstep(0.2, 0.5, metalnessFactor)) * uWeaveStrength;
+  float wCloth = smoothstep(0.93, 0.975, dot(normalize(diffuseColor.rgb + 1e-5), uWeaveHue)) * (1.0 - smoothstep(0.2, 0.5, metalnessFactor)) * (1.0 - smoothstep(uWeaveTop.x - uWeaveTop.y, uWeaveTop.x, vWeaveAt.y)) * uWeaveStrength;
   float wNear = wCloth * (1.0 - smoothstep(0.35, 0.8, wPixel));
   vec2 wCell = floor(wAt);
   vec2 wIn = wAt - wCell - 0.5;

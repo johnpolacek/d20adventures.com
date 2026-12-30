@@ -52,6 +52,11 @@ const FINISHES: Record<string, FigureFinish> = {
     hair: { width: 2, strength: 0.8 },
     growth: { color: "#483425", laid: 2600, loose: 260, length: 0.17, width: 0.0007, lift: 0.009, hang: 0.022 },
   },
+  "aelar": {
+    weave: { color: "#3f443c", thread: 1.5, strength: 0.9, top: 0.62 },
+    hair: { width: 2, strength: 0.35 },
+    growth: { color: "#86817d", laid: 3000, loose: 140, length: 0.14, width: 0.0005, lift: 0.005, hang: 0.003 },
+  },
 }
 
 const found = new Map<string, FigureFinish | undefined>()

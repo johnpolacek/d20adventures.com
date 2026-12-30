@@ -21,7 +21,7 @@ export interface PaintedEyes {
 }
 
 // Found on each painted face with MediaPipe's face landmarks. Thalbern's eyes are models of their own, and were
-// measured by hand. A face painted again needs its row measured again.
+// measured by hand, as were Aelar's irises. A face painted again needs its row measured again.
 const PAINTED: Record<string, PaintedEyes> = {
   "branka-hi3d": { aspect: 0.9115, tone: 0.2077, eyes: [
     [0.319, 0.4018, 0.0601, 0.007, -0.4732, 0.1465, 0.2263, -0.1895, -0.1534, -0.1437, 0.419],
@@ -39,9 +39,9 @@ const PAINTED: Record<string, PaintedEyes> = {
     [0.2997, 0.375, 0.0551, 0.0064, -0.4894, 0.1071, 0.217, -0.1896, -0.1959, -0.1612, 0.4427],
     [0.5388, 0.3743, -0.0569, 0.0075, -0.4862, 0.11, 0.2134, -0.195, -0.1872, -0.1651, 0.4373],
   ] },
-  "aelar": { aspect: 0.8065, tone: 0.1695, eyes: [
-    [0.2839, 0.3904, 0.0542, 0.0055, -0.4485, 0.0656, 0.2267, -0.2003, -0.1487, -0.1576, 0.4383],
-    [0.5202, 0.3912, -0.0553, 0.0059, -0.4536, 0.0605, 0.2316, -0.2082, -0.1861, -0.1414, 0.4371],
+  "aelar": { aspect: 0.7504, tone: 0.1548, matte: 0.8, eyes: [
+    [0.2695, 0.4168, 0.0454, 0.0024, -0.357, -0.0449, 0.2819, -0.1991, -0.006, -0.18, 0.44],
+    [0.4919, 0.4162, -0.0459, 0.0024, -0.3613, -0.0135, 0.275, -0.1691, -0.11, -0.2, 0.455],
   ] },
   "elf-fighter": { aspect: 0.8678, tone: 0.1324, eyes: [
     [0.3105, 0.3919, 0.0538, 0.0073, -0.4247, 0.06, 0.2305, -0.1914, -0.17, -0.1123, 0.4403],

@@ -11,10 +11,10 @@
   "thumb": "thumb.webp",
   "source": {
     "generator": "Hi3D v3.0 on fal, rigged by Hyper3D",
-    "triangles": 196890,
+    "triangles": 99998,
     "cost": 2.3,
     "made": "2026-11-20",
-    "built": "2026-12-08"
+    "built": "2026-12-30"
   },
   "rig": {
     "bones": 0,
@@ -68,20 +68,20 @@
   "lods": [
     {
       "file": "lod0.glb",
-      "triangles": 196890,
-      "megabytes": 3.19,
+      "triangles": 99998,
+      "megabytes": 2.78,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19990,
-      "megabytes": 0.75,
+      "megabytes": 0.85,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 6000,
-      "megabytes": 0.5,
+      "megabytes": 0.52,
       "texture": 512
     }
   ]

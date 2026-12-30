@@ -594,6 +594,9 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
     # moved by the difference, over the face.
     slip = np.zeros(2, dtype=np.float32)
     face_front = None
+    # The paint reaches this far behind the tip of the nose, and fades out over the last of it.
+    face_deep, face_fade = 0.06 * H / 1.8, 0.03 * H / 1.8
+    eyes_deep = 0.0
     if close:
         # The model's own face, flat, in the close head's frame: every triangle of the head that looks forward, drawn
         # where the sheet would see it with the colour the generator gave it, nearest in front.
@@ -640,6 +643,17 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
             tip = V[core].reshape(-1, 3)
             tip = tip[np.argmin(tip[:, 1])]
             face_front = float(tip[1])
+            # A long nose or a deep brow put the eyes in that fade, and they came out half painted and half the
+            # generator's own: Aelar's (2026-12-29). So it begins just behind them, and is shorter, for the cheeks at
+            # that depth turn away from the sheet and what is painted on them is drawn out into scratches.
+            for ex, ey, erx, ery in close.get("ownEyes", []) if fitted else []:
+                lid = (((csx - ex) / erx) ** 2 + ((csy - ey) / max(ery, erx * 0.5)) ** 2 < 1.0) & (facing > 0.2)
+                if lid.any():
+                    eyes_deep = max(eyes_deep, float(np.percentile(C[lid, 1], 90)) - face_front)
+            if eyes_deep + 0.005 * H / 1.8 > face_deep - face_fade:
+                begin = min(eyes_deep + 0.005 * H / 1.8, 0.07 * H / 1.8)
+                face_deep = max(face_deep, begin + 0.02 * H / 1.8)
+                face_fade = face_deep - begin
             found = np.array([close["nose"][0] - (middle + tip[0] / px), close["nose"][1] - (bottom - tip[2] / px)], dtype=np.float32)
             # Further than a centimetre and a half is not a slip but a wrong point: left alone. Fitted, there is none.
             if not fitted and np.hypot(*found) * px < 0.015:
@@ -647,11 +661,11 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
             # Within the face, everything on its front is painted, however it is turned: the underside of the nose
             # looks down, and left to the generator it kept a second pair of nostrils. The back of the head lies
             # behind the same oval, and is told from the face by how far back it is.
-            near = (((csx - ox) / rx) ** 2 + ((csy - oy) / ry) ** 2 < 1.0) & (V[:, :, 1].min(axis=1) < face_front + 0.06 * H / 1.8) & (facing > -0.7)
+            near = (((csx - ox) / rx) ** 2 + ((csy - oy) / ry) ** 2 < 1.0) & (V[:, :, 1].min(axis=1) < face_front + face_deep) & (facing > -0.7)
             head = head | (near & (V[:, :, 2].min(axis=1) > neck))
             if only_face:
                 # A little past the oval's edge, where the paint fades out.
-                head = (((csx - ox) / rx) ** 2 + ((csy - oy) / ry) ** 2 < 1.3) & (V[:, :, 1].min(axis=1) < face_front + 0.06 * H / 1.8) & (facing > -0.7) & (V[:, :, 2].min(axis=1) > neck)
+                head = (((csx - ox) / rx) ** 2 + ((csy - oy) / ry) ** 2 < 1.3) & (V[:, :, 1].min(axis=1) < face_front + face_deep) & (facing > -0.7) & (V[:, :, 2].min(axis=1) > neck)
     texels = 0
     for k in np.flatnonzero(head):
         (u0, v0), (u1, v1), (u2, v2) = uvs[k]
@@ -733,12 +747,12 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
                 oval = np.clip(1.15 - ((sx - ox) / rx) ** 2 - ((sy - oy) / ry) ** 2, 0, 1) ** 0.5
         # Most where the head looks straight out of the sheet, none where it turns away, and eased in above the neck.
         turn = np.clip((facing[k] - 0.12) / 0.4, 0, 1) ** 1.5
-        if within is not None and P[..., 1].min() < face_front + 0.06 * H / 1.8:
+        if within is not None and P[..., 1].min() < face_front + face_deep:
             turn = np.maximum(turn, within)
         if only_face:
             # Faded out toward the ears over the last centimetres of the face's depth. The paint used to stop at
             # that depth whole, and where the model's skin is another tone a ragged step stood on the cheek.
-            back = np.clip((face_front + 0.06 * H / 1.8 - P[..., 1]) / (0.03 * H / 1.8), 0, 1) if face_front is not None else 0.0
+            back = np.clip((face_front + face_deep - P[..., 1]) / face_fade, 0, 1) if face_front is not None else 0.0
             turn = within * back if within is not None else 0.0
         rise = np.clip((P[..., 2] - neck) / (0.025 * H), 0, 1)
         # Never the sheet's grey: a point of the model that falls outside the painted figure keeps its own colour.
@@ -768,6 +782,7 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         "fitted": fitted,
         "pbrFace": {"rough": F_rough is not None, "normal": F_norm is not None and has_normal_tex},
         "noseSlipMm": [round(float(v * px * 1000), 1) for v in slip],
+        "eyesBehindNoseMm": round(eyes_deep * 1000, 1),
     }
     # ── The face, in a texture of its own ──
     # The model's texture is cut into pieces for the whole body, and the face is one of them: 250 texels of 4096 across
@@ -793,7 +808,7 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         c_out = ((c_sx - ox) / rx) ** 2 + ((c_sy - oy) / ry) ** 2
         c_far = card_deep[c_y0:c_y1, c_x0:c_x1]
         c_has = np.isfinite(c_far)
-        c_back = np.where(c_has, np.clip((face_front + 0.06 * H / 1.8 - np.where(c_has, c_far, 0.0)) / (0.03 * H / 1.8), 0, 1), 1.0)
+        c_back = np.where(c_has, np.clip((face_front + face_deep - np.where(c_has, c_far, 0.0)) / face_fade, 0, 1), 1.0)
         c_rise = np.clip(((bottom - c_sy) * px - neck) / (0.025 * H), 0, 1)
         c_wt = (np.clip(1.15 - c_out, 0, 1) ** 0.5 * c_back * c_rise)[..., None]
         c_close = F[c_y0:c_y1, c_x0:c_x1, :3]
@@ -818,7 +833,7 @@ if (json.load(open(brief_file)) if os.path.exists(brief_file) else {}).get("face
         c_oval = ((middle + c_P[:, 0] / px - ox) / rx) ** 2 + ((bottom - c_P[:, 2] / px - oy) / ry) ** 2
         c_whole = (
             np.clip(1.15 - c_oval, 0, 1) ** 0.5
-            * np.clip((face_front + 0.06 * H / 1.8 - c_P[:, 1]) / (0.03 * H / 1.8), 0, 1)
+            * np.clip((face_front + face_deep - c_P[:, 1]) / face_fade, 0, 1)
             * np.clip((c_P[:, 2] - neck) / (0.025 * H), 0, 1)
         )
         c_front = ((c_oval < 2.2) & c_seen & (-c_lean[:, 1] > 0.3)) | ((c_whole > 0.9) & (-c_lean[:, 1] > -0.7))
