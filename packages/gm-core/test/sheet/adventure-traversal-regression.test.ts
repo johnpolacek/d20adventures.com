@@ -209,6 +209,17 @@ test("Rules Lab (v2 adventure-local plans) preserves multi-level Parapet Ridge g
   const parapetFloor = floorFromMetres({ ...parapetSet, ...parapetEnc } as FloorPlanInMetres)
   assert.ok((parapetFloor.levels?.length ?? 0) >= 1)
   assert.ok((parapetFloor.connectors?.length ?? 0) >= 1)
+  // The parapet is a place up on its wall, not the ground beneath it: 20 feet to the stair, 20 up it, and along the top.
+  const parapet = parapetFloor.places.find((p) => p.id === "upper-parapet")!.at
+  const climb = solveTraversal({
+    floor: parapetFloor,
+    mover: { ...heroBase, id: "nyx", type: "pc", position: { x: feetOf(-2.5), y: feetOf(2.4) } } as TraversalMover,
+    others: [],
+    destination: parapet,
+    constraint: { viaLinkId: "west-stone-stair", routeIntent: "explicit", allowDash: true },
+  })
+  assert.equal(Math.round(parapet.z ?? 0), 20)
+  assert.match(climb.reason ?? "", /requires 6\d ft/)
 
   const courtyard = parseEncounterFrontmatter("rules-lab", "tactical-sandbox", "courtyard-hub.md")
   const crate = courtyard.props?.find((p) => p.id === "iron-supply-crate")

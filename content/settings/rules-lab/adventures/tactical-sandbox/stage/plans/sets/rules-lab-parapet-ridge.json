@@ -9,7 +9,7 @@
   "places": [
     { "id": "lower-terrace", "label": "the gravel lower terrace", "x": 0, "z": 4.5 },
     { "id": "stone-merlons", "label": "the low stone barricade", "x": -2.5, "z": 2.2 },
-    { "id": "upper-parapet", "label": "the twenty-foot upper parapet", "x": 0, "z": -5.5 }
+    { "id": "upper-parapet", "label": "the twenty-foot upper parapet", "x": 0, "z": -5.5, "raised": 6.1 }
   ],
   "levels": [
     {

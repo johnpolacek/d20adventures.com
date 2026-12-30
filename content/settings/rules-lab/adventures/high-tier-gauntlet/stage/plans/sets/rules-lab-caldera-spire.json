@@ -8,7 +8,7 @@
   "doors": [],
   "places": [
     { "id": "caldera-rim", "label": "the volcanic caldera rim", "x": 0, "z": 6.5 },
-    { "id": "obsidian-crag", "label": "the 25-foot obsidian crag", "x": 0, "z": -6.5 }
+    { "id": "obsidian-crag", "label": "the 25-foot obsidian crag", "x": 0, "z": -6.5, "raised": 7.6 }
   ],
   "hazards": [
     { "id": "west-magma-vent", "kind": "fire", "label": "Glowing Magma Fissure (West)", "shape": "circle", "x": -6.5, "z": -1.5, "r": 1.8 },

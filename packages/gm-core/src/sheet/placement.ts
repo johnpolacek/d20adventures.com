@@ -121,7 +121,7 @@ export type DropInMetres = {
 export type FloorPlanInMetres = {
   solids: readonly SolidInMetres[]
   doors: readonly (readonly [Metres, Metres])[]
-  places: readonly ({ id: string; label: string; obscured?: boolean } & Metres)[]
+  places: readonly ({ id: string; label: string; raised?: number; obscured?: boolean } & Metres)[]
   /** Water to swim in, as rings read by the even-odd rule (the set's plan: `water`). */
   water?: readonly (readonly Metres[])[]
   waterDepth?: number

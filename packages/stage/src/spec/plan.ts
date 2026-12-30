@@ -42,8 +42,9 @@ export const solidSchema = z.discriminatedUnion("kind", [
 ])
 export type Solid = z.infer<typeof solidSchema>
 
-// `obscured` is a place where whoever stands in it is hard to see at all: thick ferns, a reed bed.
-export const placeSchema = z.object({ id: z.string(), label: z.string(), x: z.number(), z: z.number(), obscured: z.literal(true).optional() }).strict()
+// `obscured` is a place where whoever stands in it is hard to see at all: thick ferns, a reed bed. `raised` is its height
+// in metres when it is up on a level, such as a parapet: without it, the place is the ground under that level.
+export const placeSchema = z.object({ id: z.string(), label: z.string(), x: z.number(), z: z.number(), raised: z.number().optional(), obscured: z.literal(true).optional() }).strict()
 export type Place = z.infer<typeof placeSchema>
 
 // Water deep enough to swim in, as rings of points in metres read by the even-odd rule: a ring inside another is dry land
