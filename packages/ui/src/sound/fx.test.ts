@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { distanceFx, voiceCue } from "./fx"
+import { distanceFx, propCue, voiceCue } from "./fx"
 
 test("nearby and unplaced cues retain their authored timing and tone", () => {
   const cue = { gain: .4, delay: .03, pan: -.5 }
@@ -49,4 +49,15 @@ test("custom calls keep their pitch, wait for the roar and leave space for narra
   assert.equal(voiceCue("owlbear", "idle", 1.8, true), undefined)
   assert.ok(voiceCue("owlbear", "idle", 1.8, false)!.gain < cry.gain)
   assert.ok(voiceCue("beast", "struck", 1.8, false)!.takes[0].includes("/hurt-"))
+})
+
+test("papers and scroll cases rustle softly and fade with distance", () => {
+  for (const kind of ["scroll", "scrollcase", "letter", "map"] as const) {
+    const near = propCue(kind, 0)
+    assert.ok(near.takes.every(url => url.includes("/cloth-soft-")))
+    assert.ok(propCue(kind, 18).gain < near.gain)
+    assert.equal(propCue(kind).gain, near.gain)
+  }
+  assert.ok(propCue("coin").takes.every(url => url.includes("/coins-")))
+  assert.equal(propCue("coin", 18).gain, propCue("coin", 0).gain)
 })

@@ -14,6 +14,7 @@ const FX = {
   fire: takes("fire", 3),
   spell: takes("spell", 2),
   cloth: takes("cloth", 3),
+  clothSoft: takes("cloth-soft", 3),
   coins: takes("coins", 2),
   key: takes("key", 1),
   book: takes("book", 1),
@@ -130,9 +131,16 @@ const PROPS: Partial<Record<PropKind, string[]>> = {
   key: FX.key,
   book: FX.book,
   blade: FX.draw,
-  scroll: FX.cloth,
-  letter: FX.cloth,
-  map: FX.cloth,
+}
+// Papers and their cases, drawn or handed over in quiet talk: the softened cloth, fainter from far off as steps are.
+// Its takes are already some 13 dB under the others, so this gain stands without LEVEL.
+const PAPERS: ReadonlySet<PropKind> = new Set<PropKind>(["scroll", "scrollcase", "letter", "map"])
+const PAPER_GAIN = 0.55
+
+export function propCue(kind: PropKind, near?: number): { takes: string[]; gain: number } {
+  if (!PAPERS.has(kind)) return { takes: PROPS[kind] ?? FX.cloth, gain: 0.8 * LEVEL }
+  const far = near === undefined ? 1 : 0.35 + 0.65 / (1 + (near / 9) ** 2)
+  return { takes: FX.clothSoft, gain: PAPER_GAIN * far }
 }
 
 // A footstep on each kind of floor: its takes, how loud against the others, how far it is softened, and how much its
@@ -239,7 +247,10 @@ export function impactDuckFor(e: EffectEvent, outdoors = false): MusicDuckOption
 
 function playEffectSound(e: EffectEvent, outdoors: boolean) {
   if (e.type === "body") return bodySound(e, outdoors)
-  if (e.type === "prop") return recorded(e, outdoors, PROPS[e.kind] ?? FX.cloth, { gain: 0.8 * LEVEL, priority: 0 })
+  if (e.type === "prop") {
+    const { takes, gain } = propCue(e.kind, e.near)
+    return recorded(e, outdoors, takes, { gain, priority: 0 })
+  }
   if (e.type === "room" || e.type === "place") return
   if (e.type === "sound") {
     const cue = CUES[e.cue]
