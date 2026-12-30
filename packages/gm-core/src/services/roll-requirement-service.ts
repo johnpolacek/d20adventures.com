@@ -360,6 +360,9 @@ export function spellCalled(name: string | undefined): { id: string; name: strin
   const spell = name ? spellsByName.get(plainName(name)) : undefined
   return spell ? { id: spell.id, name: spell.name } : undefined
 }
+// A spell with no one here to take it, as it is told. Charm Person on a pot-seller in the crowd has no one to save
+// against it, and the player's cast would go unanswered.
+const noTarget = (spell: { name: string }) => ({ name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.` })
 // The spell named is the read's own word to this step, and is not passed on.
 function withUnknownSpell(character: Character, { named, ...read }: TurnReading, sight?: SightContext, urgent?: boolean): TurnReading {
   if (read.ruling || read.cast || (read.roll && "cast" in read.roll) || read.bonus || !("sheet" in character) || !character.sheet) return read
@@ -378,6 +381,11 @@ function withUnknownSpell(character: Character, { named, ...read }: TurnReading,
   const slow = !asActionFeature ? longCasting(known.spell) : undefined
   if (slow && named.inFight) return { ...read, ruling: { name: "Too Long For A Fight", text: `${known.spell.name} takes ${slow} to cast, and cannot be cast while a fight is on. The spell is not cast.`, ...again } }
   if (slow && urgent) return { ...read, ruling: { name: "Not Enough Time", text: `${known.spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.`, ...again } }
+  // One they know and can pay for, left uncast because it was aimed at someone with no part here: the read may say so
+  // with no check, as well as with a cast on no one. One that does harm may be aimed at a thing, and is let be.
+  const { spell } = known
+  const takes = spellLabel(spell) !== "told" && !!(spell.saves || spell.healing || spell.conditions || spellRule(spell.id)?.held?.away) && !spell.damage && !spell.attack
+  if (takes && !read.roll && !read.feature && !read.worldObjectUpsert && !read.surfaceAdd) return { ...read, ruling: { ...noTarget(spell), ...again } }
   return read
 }
 
@@ -1953,8 +1961,7 @@ Action: "${action}"
         const objectCast = !told && !idle && !chosen.length && !spellAimAt && !!(spell.damage || spell.attack) && !spellRule(spell.id)?.weaponStrike
         const falls = !told && !idle && !!(spell.attack || spell.saves || spell.damage || spell.healing || spell.conditions || spellRule(spell.id)?.held?.away)
         if (falls && !chosen.length && !spellAimAt && !objectCast) {
-          // Charm Person on a pot-seller in the crowd has no one to save against it. Say so, or the player's cast goes unanswered.
-          also.ruling = { name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.`, ...pcAgain }
+          also.ruling = { ...noTarget(spell), ...pcAgain }
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "no one here to cast it on" })
           return { roll: null, ...also }
         }

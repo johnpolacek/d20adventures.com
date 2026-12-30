@@ -107,7 +107,11 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
 ### Phase 5. Freeze and release
 
 - **Order agreed 2026-12-29.** Each step that calls a model needs John’s approval first.
-  1. Try the new and changed probes on one model, to catch broken ones.
+  1. Try the new and changed probes on one model, to catch broken ones. Done December 29 on Sonnet 5.6 at medium effort, game `ec35e280711f`: 22 of 25 passed all three times. The other three were at fault, not Sonnet, and are fixed:
+     - `road-remember-thalbern` failed a polite word aloud to Lyra before the whisper to Thalbern. The four promise and split-party probes now allow that. The warning must still be private and to him alone.
+     - `dragonbone-charm-person-unnamed-bystander` found a gap in the game. The prompt lets the GM rule such a spell as no check, and the player then heard nothing. It is now refused aloud, as an empty cast is.
+     - `watch-without-walking` asked for a Perception roll the prompt calls passive. Its new action hunts for something hidden. The new wording has not been tried on a model.
+     - The 78 calls took 1.48 million fresh tokens, 19,000 each with no cache reads, against 763,000 projected. The gate averages old, shorter calls.
   2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them.
   3. Cut the probes every model passes every time. If every model passes every Road run, replace that playthrough with a script from a later act of Welcome to Kordavos.
   4. Check the game’s health on the saves: `detectUnappliedDamage`, `detectSilentTurns` and `misplaced`. They find bugs in the game to fix before the freeze. They never count against a model.

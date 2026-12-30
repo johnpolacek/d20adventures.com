@@ -739,8 +739,14 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
       beat.kind === "action" && beat.actor === npc.id && beat.target ? [beat.target, ...(beat.alsoTo ?? [])] : []
     ))]
     const addresses = cleaned.flatMap((beat) => beat.kind === "line" && beat.speaker === npc.id && beat.to ? [beat.to, ...(beat.alsoTo ?? [])] : [])
-    if (probe.expectPrivate && cleaned.some((b) => b.kind === "line" && (!b.private || b.to !== probe.expectLineTo || b.alsoTo?.length)))
-      faults.push("not every NPC line was private to the intended listener")
+    // What is for one listener reaches them privately, and no one else is whispered to. A line aloud to another by name
+    // is no whisper gone astray: “A moment, traveller. I owe this one a word first.”
+    if (probe.expectPrivate && cleaned.some((b) => {
+      if (b.kind !== "line") return false
+      const theirs = b.to === probe.expectLineTo || b.alsoTo?.includes(probe.expectLineTo!)
+      return theirs ? !b.private || b.to !== probe.expectLineTo || !!b.alsoTo?.length : !!b.private || !b.to
+    }))
+      faults.push("not every private NPC line was for the intended listener alone")
     if (probe.expectLineTo && !addresses.includes(probe.expectLineTo)) faults.push(`npc addressed ${addresses.join(", ") || "none"}, wanted ${probe.expectLineTo}`)
     const textAll = rawBeats.map((b) => b.text ?? "").join(" ").toLowerCase()
     if (probe.expectActionTypes?.length && !probe.expectActionTypes.includes(action.actionType)) {

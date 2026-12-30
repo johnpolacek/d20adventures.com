@@ -340,6 +340,20 @@ test("a damaging spell aimed at a lock or object with no creature target still r
   assert.deepEqual(read.cast?.cast.targets, [])
 })
 
+test("a spell read as named and cast on no one is answered, unless it does harm and may be aimed at a thing", async () => {
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const read = async (spellNamed: string) => {
+    const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: { check: "none", spellNamed, fight: false } }) } } as unknown as GmPorts)
+    return readAction("Lyra murmurs a spell at the scholar by the bar.", lyra, { encounterMode: "exploration", present: [lyra] })
+  }
+  const charmed = await read("Charm Person")
+  assert.equal(charmed.ruling?.name, "No Target")
+  assert.equal(charmed.ruling?.revise, true)
+  assert.equal(charmed.cast, undefined)
+  // A light or a sensing takes no one, and Ray of Frost may freeze a puddle.
+  for (const name of ["Detect Magic", "Ray of Frost"]) assert.equal((await read(name)).ruling, undefined, name)
+})
+
 test("a spell attack aimed at a thing leaves the only foe beside it alone, and one aimed at nothing named still lands on them", async () => {
   const guard = { ...pc("guard", "House Guard"), type: "npc" as const } as TurnCharacter
   const lyra = pc("lyra", "Lyra Silvanus")

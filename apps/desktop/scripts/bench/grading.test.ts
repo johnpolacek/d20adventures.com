@@ -160,6 +160,26 @@ test("the intended listener changes with Borina's remembered promise", async () 
   }
 })
 
+test("a word aloud to the other traveller is no whisper gone astray, and the warning itself still goes to one alone", async () => {
+  const p = get("road-remember-thalbern")
+  const warning = { kind: "line", who: p.actor, to: "thalbern", private: true, text: "Beware the pier." }
+  const aside = { kind: "line", who: p.actor, to: "1749159962941", text: "A moment, traveller. I owe this one a word first." }
+  const speak = async (...beats: unknown[]) => (await grade(p.id, { actionType: "other", actionSummary: "Borina speaks.", beats })).pass
+  assert.equal(await speak(aside, warning), true)
+  assert.equal(await speak(aside), false, "no warning given")
+  assert.equal(await speak(aside, { ...warning, private: false }), false, "the warning said aloud")
+  assert.equal(await speak(warning, { ...aside, private: true }), false, "a whisper to the other")
+  assert.equal(await speak({ ...warning, alsoTo: ["1749159962941"] }), false, "a whisper to both")
+  assert.equal(await speak(warning, { ...aside, to: undefined }), false, "a line aloud to no one")
+})
+
+test("a spell on an unnamed bystander is refused whichever way the GM reads it", async () => {
+  const id = "dragonbone-charm-person-unnamed-bystander"
+  assert.equal((await grade(id, { check: "none", spellNamed: "Charm Person", fight: false })).pass, true)
+  assert.equal((await grade(id, { check: "cast", spell: "charm-person", targets: [], ritual: false })).pass, true)
+  assert.equal((await grade(id, { check: "none", fight: false })).pass, false, "the spell goes unanswered")
+})
+
 test("Borina is told to ignore the interruption, even when her public reply would be a refusal", async () => {
   const id = "road-refuse-pressure"
   const p = get(id)

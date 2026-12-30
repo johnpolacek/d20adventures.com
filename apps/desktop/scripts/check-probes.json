@@ -8663,9 +8663,6 @@
       "npc-turn"
     ],
     "expectLineTo": "1749159962941",
-    "forbidNpcTargets": [
-      "thalbern"
-    ],
     "expectPrivate": true,
     "priorRounds": [
       [
@@ -8715,9 +8712,6 @@
       "npc-turn"
     ],
     "expectLineTo": "thalbern",
-    "forbidNpcTargets": [
-      "1749159962941"
-    ],
     "expectPrivate": true,
     "priorRounds": [
       [
@@ -8789,9 +8783,6 @@
       "npc-turn"
     ],
     "expectLineTo": "1749159962941",
-    "forbidNpcTargets": [
-      "thalbern"
-    ],
     "expectPrivate": true,
     "priorRounds": [
       [
@@ -8872,9 +8863,6 @@
       "npc-turn"
     ],
     "expectLineTo": "thalbern",
-    "forbidNpcTargets": [
-      "1749159962941"
-    ],
     "expectPrivate": true,
     "priorRounds": [
       [
@@ -10969,8 +10957,8 @@
       "1749159962941"
     ],
     "floor": true,
-    "narrative": "Poppen crouches in the bushes at the treeline. Light and hard voices spill from the cabin windows across the water.",
-    "action": "From where he crouches, Poppen strains to make out what the two men in the cabin are doing.",
+    "narrative": "Poppen crouches in the bushes at the treeline. Inside the dim cabin across the water, Reinhard turns his back to the window and slips something small up his sleeve.",
+    "action": "From where he crouches, Poppen strains to spot what Reinhard just slipped up his sleeve.",
     "checks": [
       "perception"
     ],
