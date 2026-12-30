@@ -41,6 +41,7 @@ import { applyStakes } from "../sheet/harm"
 import { hidingAfterRoll, noticeBeats } from "../sheet/hiding"
 import { hiddenStrangers, spottedBeat } from "../sheet/strangers"
 import { legendaryActionsOf } from "../sheet/legendary-actions"
+import { hidesFrom, mayHide } from "../sheet/moves"
 import { attackWithReactions, featherFallReactions, hellishRebukeOnDamage, ordered } from "../sheet/reactions"
 import { answeredSave, auraOnSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, saveBonusFor, settleConcentration } from "../sheet/spell-effects"
@@ -1016,13 +1017,16 @@ export function createAdventureRollResultService(ports: GmPorts) {
     if (spent) turnCharacters = turnCharacters.map((character) => (character.id === args.characterId ? spent(character) : character))
     // What the turn still holds after this roll: the rest of an Attack action, off-hand Light attack, Horde Breaker, a Hide.
     const rollerAfter = turnCharacters.find((character) => character.id === args.characterId)
-    const next =
+    let next =
       rollerAfter && !isFeatureRoll(required)
         ? followingRoll({ character: rollerAfter as InScene, made: required, present: turnCharacters as InScene[], floor, lighting: args.lighting, hit: numbers.success })
         : undefined
     // Move-Attack-Move: once the final roll of the turn resolves, spend remaining Speed on any deferred post-action move.
+    // One who hides with a Bonus Action goes into cover first, and the Hide is made from there, or not at all.
     let afterMoveFacts: string[] = []
-    if (!next && required.after?.moveAfter) {
+    const hides = !!next && !!required.after?.hide && !next.after?.hide
+    if (next && hides && required.after?.moveAfter && !required.after.moveAfter.hide) next = { ...next, after: { ...next.after, moveAfter: required.after.moveAfter } }
+    else if (required.after?.moveAfter && (!next || hides)) {
       const retreated = heroMoveAfter({
         characters: turnCharacters,
         moverId: args.characterId,
@@ -1039,6 +1043,15 @@ export function createAdventureRollResultService(ports: GmPorts) {
         ...(retreated.moved ? [`After acting, ${args.character.name} moves ${Math.round(retreated.moved.feet)} feet.`] : []),
         ...retreated.facts,
       ]
+      const hider = hides ? turnCharacters.find((character) => character.id === args.characterId) : undefined
+      if (hider) {
+        const others = turnCharacters.filter((character) => character.id !== hider.id && !isDead(character) && !hasFled(character))
+        const hidden = !isDown(hider) && (!floor || mayHide({ floor, mover: hider, others, from: hidesFrom(hider, others), lighting: args.lighting }))
+        if (!hidden) {
+          next = undefined
+          afterMoveFacts.push(`${args.character.name} is not in cover, so no Hide is made.`)
+        }
+      }
     }
     const { total: totalResult, against: difficulty } = numbers
     const margin = totalResult - difficulty

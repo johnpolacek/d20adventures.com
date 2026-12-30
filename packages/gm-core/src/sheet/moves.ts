@@ -615,6 +615,10 @@ export function hidingCover(args: {
   return floor.solids.some((solid) => hidesCrouched(solid, size) && edgeGap(solid, at) <= BASE_REACH) && args.enemies.every((enemy) => outOfSight(floor.solids, areas, enemy, at, size))
 }
 
+/** The enemies one hides from, by id: those who can look for them. */
+export const hidesFrom = (mover: Mover, others: readonly Other[]): string[] =>
+  others.filter((other) => areEnemies(other, mover) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id)
+
 /**
  * Whether a mover may take the Hide action where they stand, or at `at` where a move has taken them, from the enemies
  * named by id (`hidingCover`). One with no position stands on no floor, and may (unless in bright/dim with no floor?

@@ -26,7 +26,7 @@ import { ROOM_SPOTS } from "../sheet/room"
 import { STANCES } from "../sheet/stand-spot"
 import { decodeMoveTarget } from "../sheet/floor-move"
 import { decodeSpellAimTarget } from "../sheet/floor-spell-aim"
-import { destinationOf, type MoveAsk, type Moved, mayHide, moveBudget, placeAsked, takeMove, takeTeleport, withMove } from "../sheet/moves"
+import { destinationOf, hidesFrom, type MoveAsk, type Moved, mayHide, moveBudget, placeAsked, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
 import { type RestKind, restRefused } from "../sheet/rest"
@@ -465,7 +465,7 @@ export function createRollRequirementService(ports: GmPorts) {
     // in plain sight, so it takes no Advantage from a hiding that is over.
     const struck = !!read.cast || (!!read.roll && ("attack" in read.roll || "cast" in read.roll))
     const seen = read.loud && struck && self ? (found(character as Hider) as Character) : undefined
-    const reading = seen
+    let reading: TurnReading = seen
       ? { ...withUnknownSpell(character, await readPicked(action, seen, { ...options, present: options?.present?.map((other) => (other.id === self ? (found(other as Hider) as Present) : other)) }), sightCtx, urgent), loud: true as const }
       : read
     const withAfterMove = (done: TurnReading): TurnReading => {
@@ -494,12 +494,29 @@ export function createRollRequirementService(ports: GmPorts) {
       const { bonus: _, ...rest } = reading
       return withAfterMove(rest)
     }
-    // A Hide taken with a Bonus Action needs somewhere to hide, as the action does, where the turn leaves them.
+    // A Hide taken with a Bonus Action needs somewhere to hide, as the action does, and goes into cover for it with the
+    // Speed the turn has left: after the turn's own roll, since the Hide follows it, or at once when there is none.
+    // Poppen, in the open 23 feet from the crates, hides and shoots Alaric: he shoots, slips behind them and hides.
     const floor = options?.floor
     if (follow?.key === "hide" && self && floor && character.position) {
       const others = (options?.present ?? []).filter((other) => other.id !== self && !isDead(other) && !hasFled(other))
-      const from = others.filter((other) => areEnemies(other, character) && !isDown(other) && !isIncapacitated(other)).map((other) => other.id)
-      if (!mayHide({ floor, mover: { ...character, id: self }, others, from, at: reading.move?.at, lighting: options?.lighting })) {
+      const from = hidesFrom(character, others)
+      const stood = { ...withMove(character, reading.move), id: self, movementUsed: ((character as TurnCharacter).movementUsed ?? 0) + (reading.move?.feet ?? 0) }
+      const after = reading.moveAfter
+      const extra = after?.extra ?? (reading.fight === false ? OUT_OF_FIGHT_FEET : undefined)
+      const into = takeMove({
+        floor,
+        mover: stood,
+        others,
+        ask: after ? { to: after.to, spot: after.spot, stance: after.stance } : {},
+        hide: { from },
+        ...(after?.dash ? { dash: true } : {}),
+        ...(extra ? { extra } : {}),
+        lighting: options?.lighting,
+      })
+      if (into && reading.roll) reading = { ...reading, moveAfter: { ...after, ...(extra ? { extra } : {}), ...(reading.fight === false ? { fight: false as const } : {}), hide: true } }
+      else if (into && !reading.move && !after && !reading.cast && !reading.feature) reading = { ...reading, move: into }
+      else if (!mayHide({ floor, mover: stood, others, from, lighting: options?.lighting })) {
         const { bonus: _, ...rest } = reading
         return withAfterMove({ ...rest, ruling: rest.ruling ?? noCover(character.name) })
       }

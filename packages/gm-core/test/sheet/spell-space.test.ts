@@ -98,6 +98,27 @@ test("an area takes whoever stands in it", () => {
   assert.deepEqual(walled.targets, ["bandit"])
 })
 
+test("a cone at several named foes turns to catch them all, and spares a friend the straight aim would", () => {
+  // Where they stood on the docks. The drake is Large, so its 15-foot cone starts 5 feet out. Straight at Thalbern,
+  // Poppen is 7.5 feet along it and 4.3 to the side, where it is 3.75 wide.
+  const breath = { name: "Poison Breath", range: { kind: "self" as const, area: { shape: "cone" as const, size: 15 } }, saveAbility: "con" }
+  const drake = { id: "forest-drake", name: "Forest Drake", type: "npc", statBlock: "green-dragon-wyrmling", size: "Large", position: { x: 20.48, y: 9.8 } }
+  const thalbern = who("thalbern", 24.02, 24.95, "pc")
+  const poppen = who("poppen", 19.12, 22.93, "pc")
+  const breathe = (named: string[], others = [thalbern, poppen]) => castInSpace({ spell: breath, caster: drake as typeof lyra, everyone: [drake as typeof lyra, ...others], named, floor: open }).targets
+  assert.deepEqual(breathe(["thalbern"]), ["thalbern"])
+  assert.deepEqual(breathe(["thalbern", "poppen"]), ["thalbern", "poppen"])
+  // One too far round stays out of it, and the first one named is still the aim.
+  assert.deepEqual(breathe(["thalbern", "poppen"], [thalbern, who("poppen", 10.42, 15.38, "pc")]), ["thalbern"])
+  // Lyra turns a quarter of the way to the second Bandit, which catches both. Thalbern beyond him is not in it. Were he
+  // between them, any turn would burn him, so she keeps to the first.
+  const burn = (friend: ReturnType<typeof who>[]) =>
+    castInSpace({ spell: spell("burning-hands"), caster: lyra, everyone: [lyra, who("a", 10), who("b", 10, 5), ...friend], named: ["a", "b"], floor: open }).targets
+  assert.deepEqual(burn([]), ["a", "b"])
+  assert.deepEqual(burn([who("thalbern", 9, 5.5, "pc")]), ["a", "b"])
+  assert.deepEqual(burn([who("thalbern", 8, 3.5, "pc")]), ["a"])
+})
+
 test("an area that harms no one may be put where its caster stands, and one that harms may not", () => {
   // Lyra fills the cabin with Fog Cloud, naming no one: its 20-foot Sphere is put on her, and takes the Bandit 15 feet off.
   assert.deepEqual(castInSpace({ spell: spell("fog-cloud"), caster: lyra, everyone: [lyra, who("bandit", 15)], named: [], floor: open }).targets, ["lyra", "bandit"])

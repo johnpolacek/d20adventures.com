@@ -2,7 +2,7 @@ import type { Spell } from "@d20/srd/schema/spells"
 import { classMoreTargets, classSpellRange } from "./class-rules"
 import { floorInPlay } from "./floor-areas"
 import { areEnemies } from "./sides"
-import { BASE_REACH, between, type Cover, caughtIn, coverBetween, distance, type Floor, moveToward, type Placed, type Point, placedOf, solidAt, type Standing, spaceOf, stopShortFor, TOLERANCE, within } from "./space"
+import { type AreaOfEffect, BASE_REACH, between, type Cover, caughtIn, coverBetween, distance, type Floor, moveToward, type Placed, type Point, placedOf, solidAt, type Standing, spaceOf, stopShortFor, TOLERANCE, within } from "./space"
 import { areaOfSpell, spellRule } from "./spell-rules"
 
 type Here = Standing & { id: string }
@@ -26,9 +26,9 @@ export type CastInSpace = {
 /**
  * Who a spell falls on, by where everyone stands. A spell with a range in feet reaches no farther, a touch needs the
  * caster within 5 feet, and neither passes total cover. A spell with an area takes everyone in it. A cone, cube or
- * line of the caster's own starts at the edge of their space and points at the first one named. An area at a range
- * is centred on the first one named, and reaches friend and foe alike: one that picks its creatures (Sleep) takes
- * those named among them. What stands in total cover from where the area starts is not caught. `named` are the ids the
+ * line of the caster's own starts at the edge of their space and points at the first one named, turned as far as it
+ * takes to catch the others named with them (`aimedAtMost`). An area at a range is centred on the first one named, and
+ * reaches friend and foe alike: one that picks its creatures (Sleep) takes those named among them. What stands in total cover from where the area starts is not caught. `named` are the ids the
  * game master read, the aim first. A caster with no position is not measured, and the named stand.
  *
  * Burning Hands, a 15-foot cone, aimed at a Bandit 10 feet off, catches the Bandit and the ally standing beside him.
@@ -45,6 +45,32 @@ export const rangeFeet = (range: Spell["range"]): number | undefined =>
 // A range in words: "60 feet", "1 mile".
 const rangeWords = (range: Spell["range"], feet: number): string =>
   range.kind === "miles" && range.distance !== undefined ? `${range.distance} mile${range.distance === 1 ? "" : "s"}` : `${feet} feet`
+
+// How far of the way round to another one named the aim is tried.
+const AIMS = [0.25, 0.5, 0.75, 1]
+
+/**
+ * Where a cone, cube or line points when several are named: at the first, or turned toward another of them where that
+ * catches more of those named, the first still among them, and no friend the straight aim would spare. The Forest Drake
+ * breathed on Thalbern and Poppen, a few steps apart, and pointed at Thalbern alone it missed Poppen by half a foot.
+ */
+function aimedAtMost<T extends Placed & { id: string }>(area: AreaOfEffect, from: Placed, first: T, named: readonly T[], others: readonly T[], friend: (other: T) => boolean): Point {
+  const rest = named.filter((other) => other.id !== first.id && others.includes(other))
+  if (!rest.length) return first.at
+  const angle = (at: Point) => Math.atan2(at.y - from.at.y, at.x - from.at.x)
+  const straight = angle(first.at)
+  const far = between(from.at, first.at)
+  const catches = (toward: Point) => {
+    const caught = caughtIn(area, from.at, toward, others, spaceOf(from.size))
+    return { toward, first: caught.includes(first), named: caught.filter((other) => named.includes(other)).length, friends: caught.filter((other) => friend(other) && !named.includes(other)).length }
+  }
+  const plain = catches(first.at)
+  const turned = rest.flatMap((other) => {
+    const turn = Math.atan2(Math.sin(angle(other.at) - straight), Math.cos(angle(other.at) - straight))
+    return AIMS.map((share) => ({ ...first.at, x: from.at.x + Math.cos(straight + turn * share) * far, y: from.at.y + Math.sin(straight + turn * share) * far })).map(catches)
+  })
+  return turned.reduce((best, aim) => (aim.first && aim.named > best.named && aim.friends <= plain.friends ? aim : best), plain).toward
+}
 
 export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone: readonly Here[]; named: readonly string[]; floor: Floor; again?: boolean; aimAt?: Point }): CastInSpace {
   const { spell, caster } = args
@@ -119,7 +145,7 @@ export function castInSpace(args: { spell: Spell | Aimed; caster: Here; everyone
       const aimAt = args.aimAt
       const aim = aimAt ? undefined : named.find((other) => other.id !== caster.id) ?? [...others].filter((other) => areEnemies(other, caster)).sort((a, b) => between(from.at, a.at) - between(from.at, b.at))[0]
       const directed = area.shape === "cone" || area.shape === "cube" || area.shape === "line"
-      const toward = aimAt ?? aim?.at
+      const toward = aimAt ?? (directed && aim ? aimedAtMost(area, from, aim, named, others, (other) => !areEnemies(other, caster)) : aim?.at)
       if (directed && !toward) return none("No One In The Way", `${who} has no one to aim ${spell.name} at.`)
       const caught = caughtIn(area, from.at, toward ?? from.at, others, spaceOf(from.size))
       // An aura of the caster's own that takes "you and each creature you choose" (Pass without Trace) takes the caster and those named in it.

@@ -8,7 +8,7 @@ import { resolveFall } from "../sheet/falling"
 import { companionMoves } from "../sheet/companions"
 import type { HazardRuntimeState } from "../sheet/hazards-state"
 import type { Moved } from "../sheet/moves"
-import { takeMove } from "../sheet/moves"
+import { hidesFrom, takeMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { moveWithReactions, ordered } from "../sheet/reactions"
 import type { Lighting } from "../sheet/sight"
@@ -318,6 +318,7 @@ export function heroMoveAfter(args: {
     },
     dash: moveAfter.dash,
     ...(moveAfter.extra ? { extra: moveAfter.extra } : {}),
+    ...(moveAfter.hide ? { hide: { from: hidesFrom(mover, others) } } : {}),
     lighting,
     hazards,
     encounterId,

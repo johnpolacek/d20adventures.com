@@ -21,6 +21,8 @@ export const moveAfterSchema = z.object({
   disengaged: z.literal(true).optional(),
   fight: z.literal(false).optional(),
   extra: z.number().optional(),
+  /** Into cover, for the Hide of a Bonus Action that follows it: to the place named where it hides them, or the nearest. */
+  hide: z.literal(true).optional(),
 })
 export type MoveAfter = z.infer<typeof moveAfterSchema>
 

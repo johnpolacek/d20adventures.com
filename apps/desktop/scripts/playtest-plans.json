@@ -1295,7 +1295,7 @@
             "foes": [
               "forest-drake"
             ],
-            "say": "Poppen hides behind the smashed crates, then slings a bullet at {foe}.",
+            "say": "Poppen dashes to the cargo stacks, then slings a bullet at {foe}.",
             "otherwise": "Poppen sits on a crate and catches his breath."
           },
           {

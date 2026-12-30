@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { buildNpcActionContext, buildNpcActionPrompt } from "../../src/services/npc-turn-generation-service"
+import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService } from "../../src/services/npc-turn-generation-service"
 import { actingUnseenByNpc, currentOpenBeat, npcPreviousRound } from "../../src/services/npc-turn-service"
 import { npcShouldAct } from "../../src/sheet/encounter-mode"
 import type { StoryBeat } from "../../src/story/beats"
@@ -277,4 +277,28 @@ test("buildNpcActionContext and buildWikiEncounterProgressionPrompt (full and qu
     assert.match(prompt, /"sceneFacts"\?:/)
     assert.match(prompt, /"clearSceneFacts"\?:/)
   }
+})
+
+test("in a fight an NPC may not choose to die of its wounds, and in a story scene it may", async () => {
+  const lyra = pc("lyra", "Lyra")
+  const drake = npc("drake", "Forest Drake", { hitPoints: 1 })
+  const ask = (fight: boolean) =>
+    buildNpcActionPrompt({ contextString: "", npcDetails: "", npc: drake, alivePlayerCharacters: [lyra], deadPlayerCharacters: [], scene: { cast: [{ id: "drake", name: "Forest Drake", type: "npc" }] }, fight })
+  assert.match(ask(false), /set actionType to "die"/)
+  assert.match(ask(true), /in a fight only the game's damage kills/)
+  assert.doesNotMatch(ask(true), /"die"/)
+  const taken: boolean[] = []
+  const { generateNpcAction } = createNpcTurnGenerationService({
+    llm: {
+      generateObject: async ({ schema }: { schema: { safeParse: (value: unknown) => { success: boolean } } }) => {
+        taken.push(schema.safeParse({ actionSummary: "It falls dead.", beats: [], actionType: "die" }).success)
+        return { object: {} }
+      },
+    },
+  } as never)
+  await generateNpcAction("", "drake", undefined, false, true)
+  await generateNpcAction("", "drake", undefined, true, true)
+  await generateNpcAction("", "drake", undefined, true, false)
+  await generateNpcAction("", "drake")
+  assert.deepEqual(taken, [false, false, true, true])
 })

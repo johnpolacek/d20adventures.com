@@ -391,6 +391,7 @@ export function npcTurnAsk(
     ways: ways && { words: ways.words, feet: moveBudget(npc, turn.characters) },
     firstTurn: args.firstTurn,
     hidden: hiders.map((character) => character.name),
+    fight: turn.mode === "combat",
   })
   return { prompt, npcActionContext, floor, hiders, ways }
 }
@@ -530,7 +531,7 @@ export function createNpcTurnService(ports: GmPorts) {
     const ruled = ruledReading(npc, turn.characters, floor)
     const chosen =
       (resume?.action as Awaited<ReturnType<typeof generateNpcAction>> | undefined) ??
-      (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, hiders.length > 0))
+      (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat"))
     // One that goes on its way on its first turn in the scene stays in it: the player gets a turn to answer it. One that
     // has yielded attacks no one, whatever the model chose: its turn passes with nothing told.
     const actionResult =
