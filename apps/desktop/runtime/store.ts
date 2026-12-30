@@ -5,6 +5,7 @@ import type { AdventureRecord, Store, TurnRecord, WikiTurnCommit } from "@d20/gm
 import type { HeroFigureRef } from "@d20/gm-core/host/figures"
 import { type DifficultyMode, type HonourState, isSingleSaveLocked } from "@d20/gm-core/sheet/difficulty"
 import { withoutCoatings } from "@d20/gm-core/sheet/poisons"
+import { answerPendingReaction, canAnswerReaction } from "@d20/gm-core/sheet/reaction-state"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { slotFlags, slotOf, transitionTurnSlot } from "@d20/gm-core/sheet/turn-slot"
 import { gearChanged } from "@d20/gm-core/story/gear-commit"
@@ -568,6 +569,14 @@ export class LocalStore implements Store, Roster {
     }
     this.save()
     return structuredClone(turn) as Awaited<ReturnType<Store["mergeTurn"]>>
+  }
+  async answerReaction({ turnId, characterId, take }: Parameters<Store["answerReaction"]>[0]) {
+    const turn = this.turn(turnId)
+    const check = canAnswerReaction(turn.reaction, characterId)
+    if (!check.ok) return check
+    turn.reaction = answerPendingReaction(turn.reaction, characterId, take)
+    this.save()
+    return check
   }
   async commitGear({ adventureId, turnId, patchCharacters, appendStory, partyPack, merchants, crime, expected }: Parameters<Store["commitGear"]>[0]) {
     const turn = this.turn(turnId)

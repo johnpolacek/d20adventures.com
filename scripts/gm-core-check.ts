@@ -26,7 +26,7 @@ import { z } from "zod"
 import { commitGearAndPack, commitWikiTurnAdvance, joinAdventure, patchAdventure, submitReply } from "../convex/adventure"
 import { claimJob, queueJob } from "../convex/hosting"
 import { claimTurnAudioGeneration, failTurnAudio, finalizeTurnAudio } from "../convex/turnAudio"
-import { createTurn as createTurnMinimal, mergeTurn, patchAdventure as patchAdventureMinimal } from "../convex/turns"
+import { answerReaction, createTurn as createTurnMinimal, mergeTurn, patchAdventure as patchAdventureMinimal } from "../convex/turns"
 import { compileAdventureSourceTree } from "../lib/wiki-adventures/compiler"
 import { getLocalWikiAdventureDefinition, loadLocalWikiAdventureRuntime, readLocalWikiAdventureSourceFiles } from "../lib/wiki-adventures/local-runtime"
 
@@ -117,6 +117,10 @@ function memoryGame() {
     mergeTurn: async (args) => {
       writes.push("turns:mergeTurn")
       return handler(mergeTurn)({ db }, args)
+    },
+    answerReaction: async (args) => {
+      writes.push("turns:answerReaction")
+      return handler(answerReaction)({ db }, args)
     },
     commitGear: async (args) => {
       writes.push("adventure:commitGearAndPack")
@@ -1081,6 +1085,43 @@ async function companionTurn() {
   assert.equal(strike.game.records.get("turn-1").mode, "combat", "the companion's strike starts the fight")
 }
 
+// A reaction answered from two tabs, or as the round plays past it: the first answer stands, and a late one is refused.
+async function reactionAnsweredOnce() {
+  const answer = async (take: boolean, meanwhile: (turn: any) => void) => {
+    const game = memoryGame()
+    game.ports.npcTurnsPerCall = 1
+    const turn = game.records.get("turn-1")
+    turn.reaction = {
+      status: "offered",
+      offer: { id: "opportunity-attack", to: "mira", from: "garlan-ironfist", matters: true },
+      text: "Garlan is leaving Mira's reach.",
+      expiresAt: Date.now() + 60_000,
+      npc: "garlan-ironfist",
+      resume: { action: {}, reading: {}, dice: [], answers: [] },
+    }
+    const getTurn = game.ports.store.getTurn
+    game.ports.store.getTurn = async (args) => {
+      const read = await getTurn(args)
+      meanwhile(game.records.get("turn-1"))
+      return read
+    }
+    const refused = await createGmCore(game.ports)
+      .answerReaction({ turnId: "turn-1", characterId: "mira", take })
+      .then(() => "", (error: Error) => error.message)
+    return { refused, reaction: game.records.get("turn-1").reaction }
+  }
+  const kept = await answer(true, () => undefined)
+  assert.deepEqual([kept.refused, kept.reaction.status, kept.reaction.answer], ["", "answered", true])
+  const second = await answer(false, (turn) => Object.assign(turn.reaction, { status: "answered", answer: true }))
+  assert.match(second.refused, /already been answered/)
+  assert.equal(second.reaction.answer, true, "the first answer stands")
+  const late = await answer(true, (turn) => {
+    delete turn.reaction
+  })
+  assert.match(late.refused, /No reaction is offered/)
+  assert.equal(late.reaction, undefined, "an offer the round played past is not put back")
+}
+
 // Parallel exploration: another beat's NPC answer may offer a hero a reaction while the NPCs' loop is under way. The loop
 // reads the reaction from the turn as it now stands, so the NPC waiting on it is not passed over and marked done.
 async function reactionReadFresh() {
@@ -1589,6 +1630,7 @@ async function main() {
     await roundEndStanding()
     await companionTurn()
     await reactionReadFresh()
+    await reactionAnsweredOnce()
     await castKeepsTurn()
     await fleeDrawsAttack()
     await slowMonsterKeepsTheTable()
@@ -1600,7 +1642,7 @@ async function main() {
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions, hosted queue and turn write guards passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop and answered once, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions, hosted queue and turn write guards passed."
   )
 }
 main().catch((error) => {

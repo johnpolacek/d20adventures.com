@@ -15,6 +15,7 @@ import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { summonCommandSchema } from "@d20/gm-core/sheet/summoned"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { availableRollAssists, type RollAssistOption } from "@d20/gm-core/sheet/roll-assist"
+import { isReactionWaiting } from "@d20/gm-core/sheet/reaction-state"
 import { respecCharacter, respecChoicesSchema } from "@d20/gm-core/sheet/respec"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { lightingWords } from "@d20/gm-core/sheet/sight"
@@ -278,7 +279,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
   // Some inherited web services recover failed inference with default prose or no roll.
   // Desktop must preserve a retryable checkpoint instead of committing that fallback.
   // Each command invocation gets its own `inferenceFailure` guard (matching host.ts) so overlapping calls never collide.
-  const writes = new Set(["submitReply", "updateTurn", "mergeTurn", "patchAdventure", "commitGear", "createTurn", "commitWikiTurnAdvance", "createAdventureWithFirstTurn"])
+  const writes = new Set(["submitReply", "updateTurn", "mergeTurn", "answerReaction", "patchAdventure", "commitGear", "createTurn", "commitWikiTurnAdvance", "createAdventureWithFirstTurn"])
   const createInvocation = () => {
     let inferenceFailure: unknown
     const tracked: Llm = {
@@ -338,7 +339,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       await core.processNpcTurnsAfterCurrent(store.current()._id)
       const actor = spotlightActor(store.current(), spotlight)
       // A turn that stopped to offer a hero a reaction or to wait for a player to command their summon is not a failure.
-      if (store.current().reaction) return
+      if (isReactionWaiting(store.current().reaction)) return
       if (actor && !isOpenSpotlight(store.current(), spotlight) && isHumanOwnedSummon(actor, store.current().characters)) return
       if (actor && progress() === before && (actor.type === "npc" || actor.controlledBy === "ai"))
         throw inferenceFailure ?? new Error("The GM could not finish this character's turn. Continue to retry.")
@@ -592,7 +593,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         await autonomous()
         for (let more = 0; more < 8; more++) {
           const now = store.current()
-          if (now._id !== turn._id || now.story.length !== told || now.reaction) break
+          if (now._id !== turn._id || now.story.length !== told || isReactionWaiting(now.reaction)) break
           const next = spotlightActor(now, spotlight)
           if (!next) {
             await core.advanceTurn({ turnId: turn._id, settingId: store.state!.adventure.settingId, adventurePlanId: store.state!.adventure.planId })

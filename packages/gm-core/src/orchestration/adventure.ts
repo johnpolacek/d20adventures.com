@@ -37,7 +37,7 @@ import { sameSetPredicate, sceneTurnsOf } from "../story/scene-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
 import { levelOwed, takeLevel } from "../sheet/milestone"
-import { answerPendingReaction } from "../sheet/reaction-state"
+import { reactionGuardMessage } from "../sheet/reaction-state"
 import { standingOrdersSchema } from "../sheet/reactions"
 import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
@@ -790,8 +790,8 @@ export function createAdventure(ports: GmPorts) {
     if (!userId) throw new Error("Unauthorized")
     const { turn } = await assertAdventureAccessByTurn(userId, turnId)
     assertPlayerCharacterControl(userId, turn, characterId)
-    const answered = answerPendingReaction(turn.reaction, characterId, take)
-    await ports.store.updateTurn({ turnId, patch: { reaction: answered, updatedAt: Date.now() } })
+    const answered = await ports.store.answerReaction({ turnId, characterId, take })
+    if (!answered.ok) throw new Error(reactionGuardMessage(answered.reason))
     if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
     return { answered: true }
   }

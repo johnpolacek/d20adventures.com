@@ -26,6 +26,7 @@ export const serverStore: Store = {
       ...(patchCharacters ? { patchCharacters: [...patchCharacters] } : {}),
       turnId: turnId as Id<"turns">,
     }) as Promise<TurnRecord>,
+  answerReaction: ({ turnId, ...args }) => convex.mutation(api.turns.answerReaction, { ...args, turnId: turnId as Id<"turns"> }),
   patchAdventure: ({ adventureId, patch }) =>
     convex.mutation(api.turns.patchAdventure, {
       adventureId: adventureId as Id<"adventures">,

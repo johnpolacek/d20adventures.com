@@ -1,5 +1,6 @@
 import { v } from "convex/values"
 import { adventurePatchValidator, applyAdventurePatch, assertCurrentTurn, createTurnArgs, insertTurn } from "./lib/adventureTransitions"
+import { answerPendingReaction, canAnswerReaction } from "../packages/gm-core/src/sheet/reaction-state"
 import { mergeTurnFields } from "../packages/gm-core/src/story/merge-turn"
 import type { Doc } from "./_generated/dataModel"
 import { serverMutation } from "./serverSecret"
@@ -62,6 +63,19 @@ export const mergeTurn = serverMutation({
     const fields = mergeTurnFields(turn as Parameters<typeof mergeTurnFields>[0], merge)
     if (Object.keys(fields).length) await ctx.db.patch(turnId, fields as Partial<Doc<"turns">>)
     return await ctx.db.get(turnId)
+  },
+})
+
+// A player's answer to a reaction, kept only while the offer still stands, so one sent twice or too late changes nothing.
+export const answerReaction = serverMutation({
+  args: { turnId: v.id("turns"), characterId: v.string(), take: v.boolean() },
+  handler: async (ctx, { turnId, characterId, take }) => {
+    const turn = await ctx.db.get(turnId)
+    if (!turn) throw new Error("Turn not found")
+    await assertCurrentTurn(ctx, turn)
+    const check = canAnswerReaction(turn.reaction, characterId)
+    if (check.ok) await ctx.db.patch(turnId, { reaction: answerPendingReaction(turn.reaction, characterId, take), updatedAt: Date.now() })
+    return check
   },
 })
 

@@ -6,6 +6,7 @@ import type { HazardRuntimeState } from "./sheet/hazards-state"
 import type { Misplaced } from "./sheet/misplaced"
 import type { MerchantRuntimeState, PartyPack } from "./sheet/party-pack"
 import type { EncounterFloor } from "./sheet/placement"
+import type { ReactionGuardResult } from "./sheet/reaction-state"
 import type { PendingReaction } from "./sheet/reactions"
 import type { Sheet } from "./sheet/sheet"
 import type { AdventureClock } from "./sheet/time"
@@ -189,6 +190,9 @@ export interface Store {
   // started but never ended, and the focus moment set or a hero pulled in. Parallel exploration writes through this
   // alone, so two heroes' beats never drop each other's (story/merge-turn.ts). Returns the turn as merged.
   mergeTurn(args: { turnId: string } & TurnMerge<StoryBeat, TurnCharacter, PendingReaction>): Promise<TurnRecord>
+  // Keeps a player's answer to the reaction offered to their hero, in one step with the check that it is still theirs to
+  // answer (sheet/reaction-state.ts). Refused, nothing is saved.
+  answerReaction(args: { turnId: string; characterId: string; take: boolean }): Promise<ReactionGuardResult>
   patchAdventure(args: {
     adventureId: string
     patch: {

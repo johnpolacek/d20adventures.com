@@ -339,6 +339,10 @@ test("an offer no one answers follows the hero's standing order when it runs out
     // The wait runs out. By default she takes every Opportunity Attack.
     store.current().reaction!.expiresAt = 0
     store.save()
+    // A game master that fails to play his turn on says so, and the next Continue tries again.
+    const down = async () => Promise.reject(new Error("The model is down."))
+    await assert.rejects(play({ generateText: down, generateObject: down }), /The model is down/)
+    assert.ok(store.current().reaction)
     await play(walksOff())
     assert.equal(store.current().reaction, undefined)
     assert.equal(
