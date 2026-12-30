@@ -9758,26 +9758,28 @@
       "id": "quixel-megascans",
       "name": "Quixel Megascans",
       "aliases": [
-        "Megascans"
+        "Megascans",
+        "Fab Quixel Megascans"
       ],
       "category": "3d-trees-terrain-assets",
       "kind": "asset-pack",
-      "url": null,
+      "url": "https://www.fab.com/sellers/Quixel%20Megascans",
       "repo": null,
-      "license": "Raw files cannot be redistributed in public repos/buckets",
-      "cost": null,
+      "license": "Fab Standard License (commercial multi-engine use OK in compiled apps, but prohibits redistributing raw/standalone files in public repos or open buckets)",
+      "cost": "Free ($0 on Fab as of Nov 2026; Epic account required)",
       "status": "rejected",
       "firstEvaluated": "2026-12-13",
-      "lastEvaluated": "2026-12-13",
-      "summary": "Photogrammetry 3D scan and surface texture library.",
-      "verdict": "Flagged as a license trap during the `awesome-blender` audit and rejected for D20's public repo and asset bucket because raw files cannot be redistributed publicly.",
+      "lastEvaluated": "2026-12-30",
+      "summary": "Photogrammetry 3D scan and surface texture library hosted on Epic Games' Fab marketplace.",
+      "verdict": "Flagged as a license trap during the `awesome-blender` audit and re-confirmed rejected on 2026-12-30: even though Epic made the library permanently free on Fab in Nov 2026 under the engine-agnostic Fab Standard License, the EULA still prohibits redistributing raw or standalone files in public GitHub repos or open public S3/CloudFront buckets (which both D20's current `public/stage` setup and `plans/stage-art-storage.md` rely on). Our CC0 baseline (Patch, Poly Haven, TextureCan, ambientCG, KayKit) plus local headless Blender props cover our needs cleanly without EULA risk or heavy 8K/Nanite decimation.",
       "adoptedParts": [],
       "whereUsed": [],
       "tags": [
         "photogrammetry",
         "textures",
         "license-trap",
-        "non-redistributable"
+        "non-redistributable",
+        "fab"
       ],
       "sources": [
         {
@@ -9785,10 +9787,16 @@
           "date": "2026-12-13",
           "sessionId": "59990c1d-d6f0-4198-a2b6-73b297c87198",
           "title": "Handoff prompts for further investigation"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-30",
+          "sessionId": "45590431-8fd4-4de4-b0aa-9a2e2c706a87",
+          "title": "Re-evaluation of Quixel Megascans on Fab"
         }
       ],
       "credit": {
-        "author": null,
+        "author": "Quixel (Epic Games)",
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
