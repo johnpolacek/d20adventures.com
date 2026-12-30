@@ -6,7 +6,7 @@ import { spellById } from "@d20/srd/spells"
 import { z } from "zod"
 import type { GmPorts } from "../ports"
 import { checkModesFromActions, dazedBlocks, HIDE_DC, hideRoll, type TakenAction } from "../sheet/actions"
-import { stockWords } from "../sheet/ammunition"
+import { attackStockRuling, isOutOf, stockWords } from "../sheet/ammunition"
 import { armedAttackOf, attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
 import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
@@ -270,6 +270,12 @@ export function readingStartsCombat(reading: TurnReading): boolean {
   return reading.fight !== false && (primary.kind === "cast" || primary.kind === "roll")
 }
 
+/**
+ * What a move asked for that the rules do not allow. The text is for the player who chose it. Where that speaks to them,
+ * "told" says the same in the third person, for an NPC or a companion whose turn the whole table reads.
+ */
+export type Refusal = { name: string; text: string; told?: string; revise?: true; alternatives?: string[]; prone?: true }
+
 /** What the game master reads a character's move as: a roll the engine asks for, an action that takes none, or neither. */
 export type TurnReading = {
   roll: ChosenRoll | null
@@ -300,7 +306,7 @@ export type TurnReading = {
   /** A rest the party takes, which the hero's turn is given to. */
   rest?: RestKind
   /** Something the move asked for that the rules of space do not allow, to be told in the story: an attack out of reach. */
-  ruling?: { name: string; text: string; revise?: true; alternatives?: string[]; prone?: true }
+  ruling?: Refusal
   /** Persistent dynamic traversal link or environmental modification created by validated creative adjudication. */
   worldObjectUpsert?: WorldObject
   /** Persistent ground surface (e.g. frozen ice bridge) created by validated creative adjudication. */
@@ -363,6 +369,14 @@ export function spellCalled(name: string | undefined): { id: string; name: strin
 // A spell with no one here to take it, as it is told. Charm Person on a pot-seller in the crowd has no one to save
 // against it, and the player's cast would go unanswered.
 const noTarget = (spell: { name: string }) => ({ name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.` })
+// A route refused, told of one no player moves. The advice beside it is written to the player who chose the route.
+const routeTold = (name: string | undefined, why: string): string => {
+  const who = name ?? "They"
+  if (why === "Needs Dash") return `${who} would have to take the Dash action to get that far this turn.`
+  if (why === "Out Of Reach") return `${who} cannot get that far this turn.`
+  return `${who} cannot get through that way.`
+}
+
 // The spell named is the read's own word to this step, and is not passed on.
 function withUnknownSpell(character: Character, { named, ...read }: TurnReading, sight?: SightContext, urgent?: boolean): TurnReading {
   if (read.ruling || read.cast || (read.roll && "cast" in read.roll) || read.bonus || !("sheet" in character) || !character.sheet) return read
@@ -608,6 +622,11 @@ export function createRollRequirementService(ports: GmPorts) {
           return `${attack.id} (${attack.name}, ${attack.kind === "melee-or-ranged" ? "melee or thrown" : attack.kind}${left ? `, ${left}` : ""})`
         })
         .join(", ") || "none"
+    // A weapon with none in hand or nothing left to shoot. Read as no check at all, the player was told nothing.
+    const spent = attacks.filter((attack) => isOutOf(character, attack))
+    const spentWords = spent.length
+      ? ` An attack with ${spent.map((attack) => attack.id).join(" or ")} is still "check": "attack" with that "weapon", though none is left: the game sees whether one lies close enough to pick up, and tells the player when the attack cannot be made.`
+      : ""
     // The choices of a hero's class the player makes in the moment, each only while it can be used (../sheet/classes).
     const hero = "type" in character && character.type === "pc"
     const choices = hero
@@ -942,7 +961,7 @@ ${atOak ? 'Return roadAction for this hero’s current action only. Use "reading
 Actor Menus & Current Scene Details:
    - "harm" "target" is an id from Who Is Here, or the character's own id${self ? `, ${self}` : ""}. Damage takes a "type": fire, cold, poison, psychic, bludgeoning and so on.
    - ATTACKS: when the character attacks a creature with a weapon, their fists or a natural weapon, "check" is "attack". "weapon" is the id of one of their own attacks and "target" is the id of who they attack, both from the lists below. The game rolls against the target's Armor Class and rolls the damage, so an attack takes no "difficulty". Never read an attack as a strength or dexterity check. An attack always gives both "weapon" and "target".
-     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.${(() => {
+     Their attacks: ${attackWords(attacks)}. For a weapon marked "melee or thrown", set "thrown": true when they throw it and "thrown": false when they strike with it in hand.${spentWords}${(() => {
        const armed = armedAttackOf(character)
        return armed ? ` Currently in hand: ${armed.id} (${armed.name}). When the player does not name a different weapon, prefer ${armed.id} whenever the target is within its reach or range.` : ""
      })()}
@@ -1520,6 +1539,7 @@ Action: "${action}"
             ruling: {
               name: "Traversal Blocked",
               text: validated.reason,
+              told: routeTold(character.name, "Traversal Blocked"),
               revise: true,
               ...(validated.alternatives ? { alternatives: validated.alternatives } : {}),
             },
@@ -1689,11 +1709,13 @@ Action: "${action}"
           respectVisibility: isPcTurn,
         })
         if (!prev.reachable && (routeConstraint.routeIntent === "explicit" || routeConstraint.routeIntent === "conditional")) {
+          const why = prev.blocked ? "Route Blocked" : prev.requiresDash ? "Needs Dash" : "Out Of Reach"
           return {
             kind: "revise" as const,
             ruling: {
-              name: prev.blocked ? "Route Blocked" : prev.requiresDash ? "Needs Dash" : "Out Of Reach",
+              name: why,
               text: prev.summary,
+              told: routeTold(character.name, why),
               revise: true as const,
               ...(prev.alternatives.length
                 ? { alternatives: prev.alternatives.map((a) => `${a.label} (${Math.round(a.costFeet)} ft${a.reachableWithoutDash ? "" : a.reachableWithDash ? ", needs Dash" : ", out of reach"})`) }
@@ -2174,6 +2196,7 @@ Action: "${action}"
                 ruling: {
                   name: "Needs Dash",
                   text: `Reaching ${target.name} requires Dash (${Math.round(previewDash.fullCostFeet ?? 0)} ft vs ${Math.round(previewDash.remainingBeforeFeet)} ft remaining), which uses your Action and leaves no Action to attack.${previewDash.rangedAlternativeNote ? ` ${previewDash.rangedAlternativeNote}` : ""}`,
+                  told: routeTold(character.name, "Needs Dash"),
                   ...(isPcTurn ? { revise: true as const } : {}),
                   ...(previewDash.alternatives.length ? { alternatives: previewDash.alternatives.map((a) => `${a.label} (${Math.round(a.costFeet)} ft)`) } : {}),
                 },
@@ -2255,7 +2278,9 @@ Action: "${action}"
           after: afterWithOffHand,
         })
         if ("ruling" in made) {
-          also.ruling = made.ruling
+          // With nothing left to shoot or throw, a hero is told before the turn is spent, as with no slot for a spell.
+          const empty = isPcTurn && attackStockRuling(stood, attack)?.name === made.ruling.name
+          also.ruling = empty ? { ...made.ruling, revise: true } : made.ruling
           delete also.choices
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }

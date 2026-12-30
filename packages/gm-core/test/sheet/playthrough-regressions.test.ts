@@ -84,6 +84,39 @@ test("a spell a hero cannot cast hands the turn back instead of spending it", as
   assert.equal(npc?.revise, undefined)
 })
 
+test("a hero with no dagger left is told so, and keeps the turn", async () => {
+  // Thalbern threw his only dagger, and it lies 60 feet off. The next throw was read as no check, and nothing was said.
+  const thalbern = JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/the-midnight-summons/characters/thalbern.json", import.meta.url), "utf8")) as { sheet: Sheet; equipment: TurnCharacter["equipment"] }
+  const armed = pc("thalbern", "Thalbern", { sheet: thalbern.sheet, equipment: thalbern.equipment, position: { x: 0, y: 0 } })
+  const out = { ...armed, sheet: { ...thalbern.sheet, stock: { carried: { dagger: 0 }, loose: [{ id: "dagger", at: { x: 0, y: 60 } }] } } } as TurnCharacter
+  const owlbear = { id: "owlbear", name: "Owlbear", type: "npc", statBlock: "owlbear", hitPoints: 59, healthPercent: 100, position: { x: 0, y: 5 } } as unknown as TurnCharacter
+  const floor = { places: [], solids: [], doors: [], water: [], walls: [] } as unknown as EncounterFloor
+  const prompts: string[] = []
+  const throwBy = async (hero: TurnCharacter) => {
+    const pick: Record<string, unknown> = { check: "attack", weapon: "dagger", target: "owlbear", thrown: true, fight: true }
+    const llm = {
+      generateObject: async ({ prompt }: { prompt: string }) => {
+        prompts.push(prompt)
+        return { object: pick }
+      },
+    }
+    const { readAction } = createRollRequirementService({ llm } as unknown as GmPorts)
+    return await readAction("Thalbern throws his dagger at the Owlbear.", hero, { encounterMode: "combat", present: [hero, owlbear], floor })
+  }
+  const first = await throwBy(armed)
+  assert.ok(first.roll)
+  const second = await throwBy(out)
+  assert.equal(second.roll, null)
+  assert.equal(second.ruling?.name, "Out Of Daggers")
+  assert.equal(second.ruling?.revise, true)
+  // The game master is told to name the attack all the same, and only when a weapon is out.
+  assert.doesNotMatch(prompts[0], /though none is left/)
+  assert.match(prompts[1], /An attack with dagger is still "check": "attack"/)
+  // One lying within 5 feet is picked up and thrown.
+  const beside = { ...out, sheet: { ...out.sheet, stock: { carried: { dagger: 0 }, loose: [{ id: "dagger", at: { x: 3, y: 0 } }] } } } as TurnCharacter
+  assert.ok((await throwBy(beside)).roll)
+})
+
 test("a hero who steps to a friend and strikes another goes on to the one struck", async () => {
   // Branka steps in front of Ilya, 9 feet off, and swings at Barok, who stands 10 feet past where that walk ends.
   const branka = JSON.parse(readFileSync(new URL("../../../../content/settings/realm-of-myr/adventures/welcome-to-kordavos/characters/branka-stoneveil.json", import.meta.url), "utf8")) as { sheet: Sheet }

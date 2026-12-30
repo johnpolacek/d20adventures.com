@@ -62,6 +62,21 @@ test("an NPC that prowls with no roll walks to the place its turn names, within 
   assert.match(prompts[0], /This is Owlbear's first turn in this scene\. Short of running away, the NPC does not go on its way and leave on it/)
 })
 
+test("an NPC whose way through is refused is told in the third person", async () => {
+  // Reinhard could not get Lyra through the cabin window in one turn, and the table read "You can reach the window".
+  const floor = prowl()
+  const turn = scene(floor)
+  const { processNpcTurnWithLLM } = play(floor, [
+    { actionSummary: "The owlbear bounds over the ground to the ferns.", beats: [beat("It bounds to the ferns.")], actionType: "other" },
+    { check: "none", moveTo: "ferns", moveMethod: "climb", routeIntent: "explicit", fight: true },
+    { beats: [beat("It paces, and does not come.")], effects: [] },
+  ])
+  const result = await processNpcTurnWithLLM({ turn, npcId: "owlbear" })
+  const refused = result.beatsToAppend.filter((entry) => entry.kind === "feature")
+  assert.equal(refused.length, 1)
+  assert.deepEqual(refused.map((entry) => entry.kind === "feature" && [entry.name, entry.text]), [["Needs Dash", "Owlbear would have to take the Dash action to get that far this turn."]])
+})
+
 test("an NPC that goes on its way after its first turn walks off and is gone for good", async () => {
   const floor = prowl()
   const turn = scene(floor)

@@ -530,7 +530,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const traversalPersist = Boolean(worldObjectUpsert || surfaceAdd)
     if (!used?.beats.length && !taken?.fact && !move && !afterBeats.length && !spendsBonus && !effectiveRuling && !resting && !choices && !noise?.text && !droppedConc?.ended && !autoUnlock && !puzzleBeats.length && !lightBeats.length && !chose.length && !traversalPersist) return {}
     // What the rules of space would not allow is told as an entry of its own, so the story does not keep an attack that was never made.
-    const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: effectiveRuling.text }] : []
+    const ruled: StoryBeat[] = effectiveRuling ? [{ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: effectiveRuling.name, text: ruling?.told ?? effectiveRuling.text }] : []
     const unlocked: StoryBeat[] = autoUnlock ? [autoUnlock.beat] : []
     const feature: StoryBeat[] = used?.beats ?? []
     const told = [...leaving, ...chose, ...feature, ...afterBeats, ...ruled, ...unlocked, ...puzzleBeats, ...lightBeats, ...restBeats]

@@ -610,7 +610,8 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // the ruling, as though the act were done (Silas "drives a dagger at Thalbern" from 7 feet off), so the turn is told
       // again from the ruling: what the NPC did instead, and nothing of what was not done.
       updatedCharacters = afterRuling(updatedCharacters, args.npc.id, reading.ruling)
-      const ruled: StoryBeat[] = reading.ruling ? [{ kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: reading.ruling.name, text: reading.ruling.text }] : []
+      const rulingTold = reading.ruling?.told ?? reading.ruling?.text ?? ""
+      const ruled: StoryBeat[] = reading.ruling ? [{ kind: "feature", by: npcStep(args.npc), character: args.npc.id, name: reading.ruling.name, text: rulingTold }] : []
       // If the NPC declared an attack but no roll, cast, or ruling was produced (e.g., reloading/repositioning without
       // a resolved attack roll), retell the turn so unrolled shot/strike prose never leaks into the story.
       // Likewise, if moving triggered settled effects (such as Grease knocking them Prone or an Opportunity Attack
@@ -634,7 +635,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
                 attacks: [
                   ...leavingFacts,
                   reading.ruling
-                    ? `${reading.ruling.text} Tell only what ${args.npc.name} does instead, and none of what was not done.`
+                    ? `${rulingTold} Tell only what ${args.npc.name} does instead, and none of what was not done.`
                     : movementInterrupt
                       ? `The events during ${args.npc.name}'s movement above already happened. Retell ${args.npc.name}'s turn honoring every settled effect (such as falling Prone, taking damage, or being halted) — never narrate them sprinting or acting as though untouched.`
                       : `No attack roll was made on this turn. Tell only ${args.npc.name}'s positioning, reload, or threat without narrating a shot, strike, or blow being fired or landing.`,

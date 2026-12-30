@@ -176,6 +176,12 @@ export function stockWords(character: Stocked, attack: Pick<Attack, "id">): stri
   return `${count} ${count === 1 ? use.name : use.plural} in hand, each thrown is gone until picked up`
 }
 
+/** Whether a hero has none of a thrown weapon in hand, or nothing left to shoot from one that takes ammunition. */
+export function isOutOf(character: Stocked, attack: Pick<Attack, "id">): boolean {
+  const use = carries(character, attack) ? useOf(attack.id) : undefined
+  return !!use && carriedCount(character, use.id) <= 0
+}
+
 const withStock = <T extends Stocked>(character: T, stock: Stock): T => {
   const tidy: Stock = {
     ...(stock.carried && Object.keys(stock.carried).length ? { carried: stock.carried } : {}),
