@@ -31,7 +31,7 @@ import { buildAdventurePlanViewFromArtifacts } from "@d20/gm-core/wiki-adventure
 import type { RuntimeArtifacts } from "@d20/gm-core/wiki-adventures/types"
 import { z } from "zod"
 import { scenePlaces } from "./scenes-node"
-import { applyCharacterUpdates, characterContext, desktopPatchSchema } from "./characters"
+import { applyCharacterUpdates, changesCharacters, characterContext, desktopPatchSchema, withCharacterState } from "./characters"
 import { dropInEncounter, dropInFlags, dropInHeroes, dropInSchema, withRoad } from "./drop-in"
 import { encounterFloor, floorAt } from "./floor"
 import { stoodAt, watchSpots } from "./spot-watch"
@@ -284,7 +284,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     const tracked: Llm = {
       async generateText(args) {
         try {
-          return await llm.generateText({ ...args, prompt: args.prompt + characterContext(store.current().characters, false, args.viewer) })
+          return await llm.generateText(withCharacterState(args, store.current().characters))
         } catch (error) {
           inferenceFailure = error
           throw error
@@ -292,9 +292,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       },
       async generateObject(args) {
         try {
-          const advancement = args.schema instanceof z.ZodObject && "adventurePatch" in args.schema.shape
-          const result = await llm.generateObject({ ...args, prompt: args.prompt + characterContext(store.current().characters, advancement, args.viewer) })
-          if (advancement) {
+          const result = await llm.generateObject(withCharacterState(args, store.current().characters))
+          if (changesCharacters(args.schema)) {
             const patch = desktopPatchSchema.parse((result.object as { adventurePatch?: unknown }).adventurePatch ?? {})
             applyCharacterUpdates(store.current().characters, patch.characterUpdates)
           }

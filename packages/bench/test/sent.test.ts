@@ -147,3 +147,30 @@ test("an exit-check call outlines into ways out, notes, round so far, job and sc
   assert.equal(sent.action, 'Lyra: "It is a fake, Silas."')
   assert.deepEqual(sent.schema, { type: "object", properties: { met: { type: "boolean" }, condition: { type: "integer" } } })
 })
+
+const saved = "\n\nCURRENT SAVED CHARACTER STATE (authoritative, after already resolved actions):\n"
+const state = '[{"id":"ilya","name":"Ilya Veles","hitPoints":9}]\nDead: Warehouse Thug.'
+
+test("the characters' saved state after an action's prompt is its own section, and no part of the action", () => {
+  const call = [...ruleLines, "", ...sceneLines, "", "Actor Menus & Current Scene Details:", ...lists, ...tail].join("\n")
+  const plain = outlineSent(call)
+  const played = call.replace("\n\nReturn only", `${saved}${state}\n\nReturn only`)
+  const sent = outlineSent(played)
+  assert.equal(sent.action, "I thrust my rapier at the thug.")
+  assert.equal(sent.chars, played.length)
+  assert.deepEqual(sent.sections, [...plain.sections, { title: "Saved Character State", scene: true, chars: state.length, excerpt: state.replace("\n", " "), lists: [] }])
+  assert.deepEqual(sent.schema, plain.schema)
+})
+
+test("the rules for changing the saved state, at a round's end, stand apart from the state", () => {
+  const call = [...ruleLines, "", ...sceneLines, ...tail].join("\n")
+  const rules = "Use exact character IDs and existing item/effect/spell names. State patches describe only additional changes."
+  const { sections } = outlineSent(call.replace("\n\nReturn only", `${saved}${state}\n${rules}\n\nReturn only`))
+  assert.deepEqual(
+    sections.slice(-2).map((s) => [s.title, s.scene, s.excerpt]),
+    [
+      ["Saved Character State", true, state.replace("\n", " ")],
+      ["Changing Saved State", false, rules],
+    ]
+  )
+})

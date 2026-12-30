@@ -1234,7 +1234,7 @@ Action: "${action}"
         // Where they may go: the floor's named places, others on it, and visible traversal links.
         ...(mover && floor
           ? {
-              moveTo: menu("moveTo", [...floor.places.map((place) => place.id), ...onFloor.flatMap((other) => (other.position ? [other.id] : []))]),
+              moveTo: menu("moveTo", [...new Set([...floor.places.map((place) => place.id), ...onFloor.flatMap((other) => (other.position ? [other.id] : [])), ...visibleLinks.map((link) => link.id)])]),
               moveAway: menu(
                 "moveAway",
                 others.flatMap((other) => (other.position ? [other.id] : []))
@@ -1932,9 +1932,11 @@ Action: "${action}"
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, cast: spell.id, refused: "the one named is away" })
           return { roll: null, ...also }
         }
-        // No one named: a spell on the caster alone is theirs, a spell attack lands on the only foe here, and healing is the caster's own.
+        // No one named: a spell on the caster alone is theirs, a spell attack lands on the only foe here, and healing is
+        // the caster's own. A spell attack aimed at a thing is no attack on the foe beside it.
         if (!chosen.length) {
-          if (attacking && standing.length === 1) chosen = [standing[0].id]
+          const atThing = places.some((id) => id === pick.spellPlace || asked.includes(id))
+          if (attacking && standing.length === 1 && !atThing) chosen = [standing[0].id]
           else if (self && ((spell.range.kind === "self" && !spell.range.area) || spell.healing)) chosen = [self]
         }
         // An invocation's spell cast with no slot "on yourself" (Armor of Shadows) is the caster's, whoever is named.

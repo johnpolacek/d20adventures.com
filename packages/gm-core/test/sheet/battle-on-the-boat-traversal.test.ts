@@ -733,6 +733,21 @@ test("Battle on the Boat river rule: casting or attacking from the water is revi
   assert.ok(srdCast.roll && "cast" in srdCast.roll, "SRD 5.2.1 does not bar casting in water when waterRecovery is not set")
 })
 
+test("a reply may name a window as where a leap lands, as the prompt tells it to", async () => {
+  const { createRollRequirementService } = await import("../../src/services/roll-requirement-service")
+  const { enc, rawFloor, floor, poppen: aboard, reinhard, silas } = loadBattleOnTheBoat()
+  const poppen = { ...aboard, position: { x: -2, y: -2 } }
+  const window = floor.links!.find((link) => link.id === "port-window-4")!
+  assert.ok(window)
+  const pick = { check: "none", moveTo: window.id, jumpKind: "long", jumpRunning: false, fight: true }
+  const llm = { generateText: async () => ({ text: "" }), generateObject: async ({ schema }: { schema: { parse: (v: unknown) => unknown } }) => ({ object: schema.parse(pick) }) }
+  const read = await createRollRequirementService({ llm } as never).readAction("Poppen leaps in through the open window.", poppen as never, {
+    encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [poppen, reinhard, silas] as never[], encounterMode: "combat",
+  })
+  assert.equal(read.ruling, undefined)
+  assert.ok(read.move?.usedLinkIds?.includes(window.id), "through the window named")
+})
+
 test("a shove goes out of a window only away from the shover, near the sill, with water beyond", () => {
   const { floor, lyra } = loadBattleOnTheBoat()
   const from = (x: number, z: number) => ({ x: feetOf(x), y: feetOf(z) })

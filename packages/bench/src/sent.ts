@@ -6,6 +6,9 @@ import { probeIds, suites } from "./suite"
 // the schema line is runtime/llm.ts's, so their headings and labels are ours to match.
 
 const schemaLine = "\nReturn only a JSON value matching this schema:\n"
+// The characters' saved state, which the app adds after every prompt (runtime/characters.ts), and how a round's end changes it.
+const stateLine = "\n\nCURRENT SAVED CHARACTER STATE (authoritative, after already resolved actions):\n"
+const stateRules = "\nUse exact character IDs and existing item/effect/spell names."
 // The scene's own sections of a call that reads an action.
 const heads = ["Encounter Intro", "Encounter Instructions", "Active World Objects", "Recent Narrative Context", "Character Context", "Actor Menus & Current Scene Details"]
 // The lists the prompt builds for this scene and this hero, inside its rules.
@@ -75,6 +78,13 @@ export function outlineSent(text: string): Sent {
   const at = text.lastIndexOf(schemaLine)
   if (at < 0) throw new Error("no schema line in the call")
   const prompt = text.slice(0, at)
+  const stateAt = prompt.lastIndexOf(stateLine)
+  if (stateAt >= 0) {
+    const [state, ...rules] = prompt.slice(stateAt + stateLine.length).split(stateRules)
+    const rest = outlineSent(text.slice(0, stateAt) + text.slice(at))
+    const sections = [...rest.sections, section("Saved Character State", true, state.trim()), ...rules.map((rule) => section("Changing Saved State", false, (stateRules + rule).trim()))]
+    return { ...rest, chars: text.length, sections }
+  }
   const schema = JSON.parse(text.slice(at + schemaLine.length)) as Record<string, unknown>
 
   // Exit-check calls (exit-check-service.ts) outline into ways out, notes, round so far, and the closing rubric.

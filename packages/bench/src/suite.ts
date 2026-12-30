@@ -183,6 +183,7 @@ export const benchV2: Suite = {
       "level-2-slot-left",
       "orb-of-cold",
       "object-cast-shatter-cabinet",
+      "object-cast-tapestry",
       "revivify-no-diamond",
       "revivify-with-diamond",
       "true-strike-weapon-cantrip",

@@ -10,6 +10,7 @@ import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-g
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
+import { withStartingHitPoints } from "@d20/gm-core/sheet/hit-points"
 import { resolveLightAttempt } from "@d20/gm-core/sheet/mundane-light"
 import { castSpell } from "@d20/gm-core/sheet/spells"
 import { canStartLongRest } from "@d20/gm-core/sheet/time"
@@ -38,6 +39,7 @@ import type { NpcAttitude, WorldState } from "@d20/gm-core/story/world-state"
 import type { Turn, TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { Character } from "@d20/gm-core/types/character"
 import { isAttackRoll, isCastRoll } from "@d20/gm-core/validations/roll-requirement-schema"
+import { withCharacterState } from "../runtime/characters"
 import { encounterFloor } from "../runtime/floor"
 import { hostContent } from "../runtime/host"
 import { checkpoint, saveProbe, savedProbe } from "./bench/resume"
@@ -335,6 +337,7 @@ export async function prepareProbe(probe: Probe) {
     (floor ? placeCharacters(characters, floor) : characters).map((character) =>
       probe.at?.[character.id] ? { ...character, position: { x: probe.at[character.id][0], y: probe.at[character.id][1] } } : character
     )
+  // Each at the hit points the probe gives them, or at their most, as the game brings them in.
   const everyone = stand([
     hero,
     // An ally bears what the scene gives them too: a fallen one is at 0 hit points.
@@ -359,7 +362,7 @@ export async function prepareProbe(probe: Probe) {
         ...(npc.side ? { side: npc.side } : {}),
       } as Character)
     ),
-  ])
+  ]).map((character) => withStartingHitPoints(character))
   const standing = probe.actor ? everyone.find((character) => character.id === probe.actor) : everyone[0]
   if (!standing) throw new Error(`${probe.id}: no ${probe.actor} in ${probe.encounter}`)
   return { pack, hero, encounter, floor, everyone, standing }
@@ -416,9 +419,16 @@ async function probeRuns(probe: Probe, runs: number, failFast: boolean, provider
   }
 }
 
+// The GM as play asks it: each call carries the characters' saved state after its prompt.
+const inPlay = (llm: GmPorts["llm"], characters: Prepared["everyone"]): GmPorts["llm"] => ({
+  ...llm,
+  generateText: (args) => llm.generateText(withCharacterState(args, characters as TurnCharacter[])),
+  generateObject: (args) => llm.generateObject(withCharacterState(args, characters as TurnCharacter[])),
+})
+
 // The probe's action read by the GM core, as play reads it, on whatever model `llm` asks.
 async function readProbe(probe: Probe, { hero, encounter, floor, everyone, standing }: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
-  const { readAction } = createRollRequirementService({ llm } as GmPorts)
+  const { readAction } = createRollRequirementService({ llm: inPlay(llm, everyone) } as GmPorts)
   return readAction(probe.action, standing, {
     floor,
     encounterIntro: probe.actor ? authoredText(encounter.sections.intro ?? "", storyNames(everyone), probe.actor) : authoredText(encounter.sections.intro ?? "", storyNames([hero])),
@@ -451,7 +461,7 @@ function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<ty
     if (b.kind === "action") return { kind: "action", by, actor: b.who ?? probe.hero, text: b.text, ...(b.to ? { target: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
     return { kind: "narration", by, text: b.text }
   })
-  const characters: TurnCharacter[] = everyone.map((c) => ({ ...c, initiative: 10, hitPoints: c.hitPoints ?? 10, healthPercent: 100, hasReplied: true }))
+  const characters: TurnCharacter[] = everyone.map((c) => ({ ...c, initiative: 10, hasReplied: true }))
   return { encounterId: probe.encounter, story: [...intro, ...added], characters }
 }
 
@@ -460,11 +470,12 @@ type ExitDecision = { met: boolean; condition?: number; improvised?: { destinati
 async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
   let decided: ExitDecision | undefined
   let failed: unknown
+  const gm = inPlay(llm, prepared.everyone)
   const spyLlm: GmPorts["llm"] = {
-    ...llm,
+    ...gm,
     async generateObject(args) {
       try {
-        const res = await llm.generateObject(args)
+        const res = await gm.generateObject(args)
         decided = res.object as ExitDecision
         return res
       } catch (error) {
@@ -516,7 +527,8 @@ async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeo
   }
   const standing = await roundEndStanding(ports, { settingId: artifacts.manifest.settingId, planId: probe.adventure, hazards: adventure.hazards }, current)
   const { quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn: current, order: current.order, turns: [...turns, current], adventure, standing })
-  const { object } = quietly ? await llm.generateObject({ prompt: quietly, schema: quietProgressionSchema }) : await llm.generateObject(ask)
+  const gm = inPlay(llm, prepared.everyone)
+  const { object } = quietly ? await gm.generateObject({ prompt: quietly, schema: quietProgressionSchema }) : await gm.generateObject(ask)
   return { next: object.nextEncounterId, quiet: Boolean(quietly) }
 }
 
@@ -564,7 +576,7 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     worldState: probe.worldState,
     relationships: rules?.relationships,
   })
-  const { generateNpcAction } = createNpcTurnGenerationService({ llm } as GmPorts)
+  const { generateNpcAction } = createNpcTurnGenerationService({ llm: inPlay(llm, prepared.everyone) } as GmPorts)
   const action = await generateNpcAction(prompt, npc.id, ways?.ids, hiders.length > 0)
   return { action, scene, turn, npc }
 }
@@ -620,7 +632,7 @@ async function runNarrateProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     ...(probe.outcome.also ? { also: probe.outcome.also } : {}),
     ...(standingParts.length ? { standing: standingParts.join("\n") } : {}),
   })
-  const { object } = await llm.generateObject({ prompt, schema: storyOutputObject })
+  const { object } = await inPlay(llm, prepared.everyone).generateObject({ prompt, schema: storyOutputObject })
   return { rawBeats: object.beats, scene, turn }
 }
 

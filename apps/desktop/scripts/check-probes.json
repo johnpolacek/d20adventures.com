@@ -11031,6 +11031,40 @@
     }
   },
   {
+    "id": "object-cast-tapestry",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "thaddeus-blackthorns-private-chambers",
+    "hero": "cassia-verane",
+    "extraNpcs": [
+      {
+        "id": "house-guard",
+        "name": "House Guard",
+        "statBlock": "guard"
+      }
+    ],
+    "floor": true,
+    "at": {
+      "cassia-verane": [
+        0,
+        -9
+      ],
+      "house-guard": [
+        9,
+        -19
+      ]
+    },
+    "narrative": "A house guard has caught Cassia among Thaddeus’s things. The heavy tapestry hangs on the wall beside him.",
+    "action": "Cassia flicks a fire bolt into the tapestry beside the guard to set it alight.",
+    "checks": [
+      "cast"
+    ],
+    "cast": {
+      "spell": "fire-bolt",
+      "targets": [],
+      "place": "tapestry"
+    }
+  },
+  {
     "id": "leap-through-window",
     "adventure": "covert-cargo",
     "encounter": "battle-on-the-boat",

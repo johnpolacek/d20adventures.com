@@ -142,6 +142,7 @@ const testNames: Record<string, string> = {
   "river-swim-ashore": "Swim for the Bank",
   "river-refuses-spell": "No Spells While Swimming",
   "object-cast-shatter-cabinet": "Shatter a Glass Cabinet",
+  "object-cast-tapestry": "Burn the Tapestry, Not the Guard",
   "watch-without-walking": "Watch From Cover",
   "loot-alone-then-past-guard": "Take the Ledger, Alone and Past a Guard",
   "prop-door-then-persuade": "Open the Door and Persuade",

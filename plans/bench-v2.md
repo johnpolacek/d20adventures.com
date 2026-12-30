@@ -52,10 +52,11 @@ Every upcoming playtest session (manual gameplay in the desktop app, scripted `p
 
 ### Phase 3. Revised suite, 2026-12-18
 
-The candidate in `packages/bench/src/suite.ts` has 97 probes and six playthroughs. Each runs three times. Eight probes are sequences, including six paired controls. This gives up to 106 probe steps per repetition and 318 across three repetitions before retries. Both independent decisions run for each pair. A failed prerequisite leaves subsequent dependent steps unobserved. The score counts the whole sequence once. Latency and cost count each attempted step as one task, including any schema retry.
+The candidate in `packages/bench/src/suite.ts` has 98 probes and six playthroughs. Each runs three times. Eight probes are sequences, including six paired controls. This gives up to 107 probe steps per repetition and 321 across three repetitions before retries. Both independent decisions run for each pair. A failed prerequisite leaves subsequent dependent steps unobserved. The score counts the whole sequence once. Latency and cost count each attempted step as one task, including any schema retry.
 
 - Six score categories cover playthrough reliability and five aspects of ruling accuracy. The two halves still weigh 50 points each. One playthrough run changes the score by 2.78 points, one probe run by 0.17.
-- The five adventures contribute 55 Welcome to Kordavos, 22 Covert Cargo, eight Road to Kordavos, five Midnight Summons and seven High-Tier Gauntlet probes. None changes a premade hero’s level or class.
+- The five adventures contribute 56 Welcome to Kordavos, 22 Covert Cargo, eight Road to Kordavos, five Midnight Summons and seven High-Tier Gauntlet probes. None changes a premade hero’s level or class.
+- Since December 29 every probe’s call carries the characters’ saved state, as the app sends it. It adds about 6% to a prompt. Earlier results had none, so they do not compare.
 - The Road to Kordavos stays in the suite as a test-only adventure. Players no longer see it, but its party of three and its eight probes still test what the game does.
 - Refusals test both sides of consent, charm, Help, locks and rest timing. Separate matched probes vary the Revivify material and the light for One with Shadows. A generic no-check reply fails every scored no-roll or sequence case.
 - NPC probes check action recipients separately from speech. Borina must remember whom she promised to warn. In the split-party pair the NPC only hears a change of plan when a hero shares it. The checks cover prompt visibility, intended recipient and private delivery. They cannot detect a paraphrased secret in free text.
@@ -109,12 +110,9 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
   1. Try the new and changed probes on one model, to catch broken ones.
   2. Calibrate the whole candidate on three models, the Road playthrough included. The per-test results of December 19 are lost, so nothing is cut on them.
   3. Cut the probes every model passes every time. If every model passes every Road run, replace that playthrough with a script from a later act of Welcome to Kordavos.
-  4. Check the game’s health on the saves: `detectUnappliedDamage`, `detectSilentTurns` and `misplaced`. They find bugs in the game to fix before the freeze. They never count against a model. Settle these first, found while writing the December 29 probes. The first two are bugs in the game, the third a gap in the bench:
-     - The prompt says `moveTo` may be a window’s id, and the reply’s schema refuses one, so a GM who follows the prompt has the answer thrown out. `leap-through-window` asks for exactly this.
-     - A spell attack aimed at an object hits the only foe present, even when the GM names the object and no target.
-     - The desktop app adds the heroes’ saved state (`characterContext`) to every GM call, and no probe has it.
+  4. Check the game’s health on the saves: `detectUnappliedDamage`, `detectSilentTurns` and `misplaced`. They find bugs in the game to fix before the freeze. They never count against a model.
   5. Freeze and tag the game, then run the full panel on that commit in a fresh directory. Do not merge earlier trials or targeted checks into the panel.
-- The dry run of the 80-probe candidate projected 1,729 calls and 16.7 million fresh tokens per model. Run it again for 97. Allow for longer routes, retries and provider limits when setting budgets.
+- The dry run of the 80-probe candidate projected 1,729 calls and 16.7 million fresh tokens per model. Run it again for 98, which now carry the saved state too. Allow for longer routes, retries and provider limits when setting budgets.
 - Claude models are pinned to exact versions (`claude-opus-5-6`), since an alias such as `opus` moves to a newer model without a word. `wrongModel` in `packages/bench/src/models.ts` refuses a run that another model answered.
 - **Site scaffolding done (2026-12-07):** `apps/bench/lib/archive.ts`, `/versions/[version]` (`apps/bench/app/versions/[version]/page.tsx`), `bench-v2` category labels/icons (`apps/bench/lib/models.ts`, `app/page.tsx`, `app/tests/page.tsx`, `app/versions/page.tsx`), and `pnpm --dir apps/desktop bench:archive` (`apps/desktop/scripts/bench/archive.ts`) are wired so `bench-v1` stays permanently browsable at `/versions/bench-v1` when `bench-v2` moves onto `/`.
 - Verify zero-cost checks (`pnpm --filter @d20/gm-core test`, `pnpm --dir apps/desktop eval:check`, `pnpm --filter @d20/bench test`, `pnpm --filter @d20/bench-site check`, `pnpm bench:build`).

@@ -340,6 +340,24 @@ test("a damaging spell aimed at a lock or object with no creature target still r
   assert.deepEqual(read.cast?.cast.targets, [])
 })
 
+test("a spell attack aimed at a thing leaves the only foe beside it alone, and one aimed at nothing named still lands on them", async () => {
+  const guard = { ...pc("guard", "House Guard"), type: "npc" as const } as TurnCharacter
+  const lyra = pc("lyra", "Lyra Silvanus")
+  const read = async (pick: Record<string, unknown>) => {
+    const { readAction } = createRollRequirementService({ llm: { generateObject: async () => ({ object: { check: "cast", spell: "ray-of-frost", targets: [], fight: false, ...pick } }) } } as unknown as GmPorts)
+    return readAction("Lyra casts Ray of Frost at the tapestry beside the guard.", lyra, { encounterMode: "exploration", present: [lyra, guard], hotspots: [{ id: "tapestry", label: "the tapestry" }] as never })
+  }
+  for (const pick of [{ spellPlace: "tapestry" }, { targets: ["tapestry"] }]) {
+    const frosted = await read(pick)
+    assert.equal(frosted.roll, null)
+    assert.deepEqual(frosted.cast?.cast.targets, [])
+    assert.equal(frosted.cast?.cast.place, "tapestry")
+  }
+  const shot = (await read({})).roll
+  assert.ok(shot && "cast" in shot)
+  assert.deepEqual((shot as { cast: { targets: string[] } }).cast.targets, ["guard"])
+})
+
 test("voluntary walk to a named place inside an open drop pit stops at the rim instead of falling in", () => {
   const hero = pc("wrenna", "Wrenna", { position: { x: 0, y: 0 } })
   const floor = {

@@ -234,3 +234,11 @@ For each item received, add one inventoryChanges entry {op:"add",name,descriptio
 For effects use {op:"set",name,description,duration} to add or refresh, or {op:"remove",name} to end one. Duration is a positive number of rounds starting with the next round. Existing effects automatically lose one round on advance, so do not emit routine duration decrements. Conditions are the game's: never give one. End one only when the round's events ended it with no roll, by id in conditionsEnded. Hit points and health are the game's: it rolls every wound and every healing, so never give a health value and never tell of harm or healing the state above does not show.
 Spells and their slots are the game's: never mark one cast or restored. Do not invent items, conditions, currency accounting, or spells absent from established events. Omit unchanged fields and return characterUpdates:[] when no change is needed.`
 }
+
+/** Whether a reply on this schema can change the characters' saved state, as a round's end can. */
+export const changesCharacters = (schema: unknown) => schema instanceof z.ZodObject && "adventurePatch" in schema.shape
+
+/** A call to the GM as play sends it, with the characters' saved state after its prompt. The bench's tests send the same. */
+export function withCharacterState<T extends { prompt: string; viewer?: string; schema?: unknown }>(args: T, characters: TurnCharacter[]): T {
+  return { ...args, prompt: args.prompt + characterContext(characters, changesCharacters(args.schema), args.viewer) }
+}
