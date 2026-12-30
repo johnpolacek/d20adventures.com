@@ -66,3 +66,19 @@ test("PollPace slows on once idle, and stir wakes it only then", async (t) => {
   assert.equal(pace.idling, false)
   assert.equal(pace.next(false), 1000)
 })
+
+test("PollPace.wake during a poll skips the pause after it, once", async () => {
+  const pace = new PollPace(1000, 4000)
+  const { signal } = new AbortController()
+  pace.wake()
+  const started = Date.now()
+  assert.equal(await pace.after(false, signal), true)
+  assert.ok(Date.now() - started < 500)
+  let done = false
+  const controller = new AbortController()
+  const next = pace.after(false, controller.signal).then(() => (done = true))
+  await new Promise((r) => setTimeout(r, 10))
+  assert.equal(done, false)
+  controller.abort()
+  await next
+})

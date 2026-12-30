@@ -63,6 +63,7 @@ export function useVRVoice(): VRVoiceState {
     setError(null)
   }, [])
 
+  // One started again aborts the last, whose end and error come after the new one has begun, and are not its own.
   const start = useCallback(() => {
     const Ctor = speechRecognition()
     if (!Ctor) {
@@ -79,6 +80,7 @@ export function useVRVoice(): VRVoiceState {
     rec.interimResults = true
     rec.continuous = false
     rec.onresult = (e) => {
+      if (recRef.current !== rec) return
       let text = ""
       for (let i = 0; i < e.results.length; i++) {
         text += e.results[i][0].transcript
@@ -86,13 +88,14 @@ export function useVRVoice(): VRVoiceState {
       setTranscript(text.trim())
     }
     rec.onerror = (e) => {
+      if (recRef.current !== rec) return
       setListening(false)
       // Voice is only ever an extra. Refused once, its button goes and the moves on the panel are left.
       if (NO_MICROPHONE.has(e.error ?? "")) return setSupported(false)
       setError("Could not hear voice input.")
     }
     rec.onend = () => {
-      setListening(false)
+      if (recRef.current === rec) setListening(false)
     }
     recRef.current = rec
     setError(null)
@@ -108,8 +111,10 @@ export function useVRVoice(): VRVoiceState {
 
   useEffect(() => {
     return () => {
+      const rec = recRef.current
+      recRef.current = null
       try {
-        recRef.current?.abort()
+        rec?.abort()
       } catch {
         // Ignore.
       }

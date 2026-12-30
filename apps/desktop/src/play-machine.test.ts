@@ -124,3 +124,43 @@ test("HostedPollController runs sequentially, aborts on stop, and discards polls
   // Stopped loop does not fire further polls.
   assert.equal(pollNum, countAtStop)
 })
+
+test("HostedPollController drops a poll that set out while a mutation was on its way, and shows the next whatever it reads", async () => {
+  const controller = new HostedPollController<{ v: string }, null>()
+  const shown: string[] = []
+  const release: (() => void)[] = []
+  let site = "before"
+  controller.start("adv-1", {
+    intervalMs: 5,
+    poll: async () => {
+      const read = site
+      await new Promise<void>((r) => release.push(r))
+      return { state: { v: read }, worker: null }
+    },
+    onState: (s) => shown.push(s.v),
+    onWorker: () => {},
+    onError: () => {},
+  })
+  const tick = () => new Promise((r) => setTimeout(r, 15))
+  release.shift()!()
+  await tick()
+  assert.deepEqual(shown, ["before"])
+  // The action goes out, then a poll reads the game as it was, and the action lands.
+  controller.beginMutation()
+  release.shift()!()
+  await tick()
+  site = "after"
+  controller.beginMutation()
+  shown.push("landed")
+  release.shift()!()
+  await tick()
+  assert.deepEqual(shown.slice(-1), ["landed"])
+  // Undone by someone else since, the game reads as it did before the action, which is still news here.
+  site = "before"
+  release.shift()?.()
+  await tick()
+  release.shift()?.()
+  await tick()
+  controller.stop()
+  assert.equal(shown.at(-1), "before")
+})

@@ -13,7 +13,8 @@ export function voiceQueue() {
       return current?.abort.signal ?? null
     },
     add(signal: AbortSignal, job: (signal: AbortSignal) => Promise<void>) {
-      chain = chain.then(() => (signal.aborted ? undefined : job(signal).catch(() => {})))
+      // A clip that fails, even as it starts, never holds up the ones after it.
+      chain = chain.then(() => (signal.aborted ? undefined : job(signal))).catch(() => {})
     },
     idle: () => chain,
   }

@@ -1,7 +1,7 @@
 import type { Ask } from "@d20/gm-core/ask"
 import { type HeroFigureRef, resolveHeroFigureMap } from "@d20/gm-core/host/figures"
 import { isParallelExploration, type ModeCharacter, type SpotlightMode } from "@d20/gm-core/sheet/encounter-mode"
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { HostedJob } from "../runtime/host-commands"
 import type { Save } from "../runtime/store"
 import type { FigureArt } from "./figures"
@@ -99,60 +99,87 @@ type Suggestions = NonNullable<HostedJob["suggestions"]>
  * its id, and the replies come with a later poll of the game. None are offered if the job fails or takes too long.
  */
 export function useHostedSuggest(state: Hosted | null, queue: (turnId: string, characterId: string) => Promise<string | undefined>) {
-  const waiting = useRef(new Map<string, (list: Suggestions, error?: string) => void>())
+  const answers = useAnswers<Suggestions>(state, () => (state?.jobs ?? []).map((j) => ({ id: j._id, status: j.status, value: j.suggestions, error: j.error })))
+  const turn = useRef(state?.turn?._id)
+  turn.current = state?.turn?._id
   const queueRef = useRef(queue)
   queueRef.current = queue
-  useEffect(() => {
-    for (const job of state?.jobs ?? []) {
-      if (job.status === "done" || job.status === "failed") waiting.current.get(job._id)?.(job.suggestions ?? [], job.error)
-    }
-  }, [state])
-  return useCallback(async (turnId: string, characterId: string) => {
-    const jobId = await queueRef.current(turnId, characterId)
-    if (!jobId) return []
-    return new Promise<Suggestions>((resolve, reject) => {
-      const done = (list: Suggestions, error?: string) => {
-        clearTimeout(timer)
-        waiting.current.delete(jobId)
-        if (error) reject(new Error(error))
-        else resolve(list)
-      }
-      const timer = setTimeout(() => done([]), 60_000)
-      waiting.current.set(jobId, done)
-    })
-  }, [])
+  return useCallback(
+    async (turnId: string, characterId: string) => {
+      const jobId = await queueRef.current(turnId, characterId)
+      if (!jobId || turn.current !== turnId) return []
+      const { value, error } = await answers.wait(jobId, 60_000)
+      if (error) throw new Error(error)
+      return value ?? []
+    },
+    [answers]
+  )
 }
 
 // Private answers arrive with this viewer’s snapshot, never via the shared job or chat list.
-// The snapshot may arrive before the queue call returns its id.
 export function useHostedAsk(state: Hosted | null, queue: (...args: Parameters<Ask>) => Promise<string | undefined>): Ask {
-  const waiting = useRef(new Map<string, (value?: string) => void>())
-  const latest = useRef(state)
-  const deliver = () => {
-    for (const result of latest.current?.answers ?? []) {
-      if (result.status === "done" || result.status === "failed") waiting.current.get(result._id)?.(result.answer)
-    }
-  }
-  useEffect(() => {
-    latest.current = state
-    deliver()
-  }, [state])
-  useEffect(() => () => {
-    for (const done of waiting.current.values()) done()
-  }, [state?.adventure._id, state?.turn?._id])
+  const answers = useAnswers<string>(state, () => (state?.answers ?? []).map((a) => ({ id: a._id, status: a.status, value: a.answer })))
+  const turn = useRef(state?.turn?._id)
+  turn.current = state?.turn?._id
   return async (...args) => {
     const id = await queue(...args)
-    if (!id || latest.current?.turn?._id !== args[0]) throw new Error("Question unavailable.")
-    return new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => done(), 90000)
-      const done = (answer?: string) => {
+    const { value } = !id || turn.current !== args[0] ? {} : await answers.wait(id, 90_000)
+    if (!value) throw new Error("Question unavailable.")
+    return value
+  }
+}
+
+type Finished<T> = { value?: T; error?: string }
+
+/**
+ * Answers asked of the GM as jobs, which come with a later snapshot of the game. A snapshot may bring the answer before
+ * the call that asked for it has returned the job's id, so the newest one is kept to look in.
+ */
+export class JobAnswers<T> {
+  private waiting = new Map<string, (answer: Finished<T>) => void>()
+  private finished = new Map<string, Finished<T>>()
+  private open = true
+
+  /** Takes the jobs of the newest snapshot, and hands each finished one to whoever waits on it. */
+  show(jobs: ({ id: string; status: string } & Finished<T>)[]) {
+    this.finished = new Map(jobs.filter((j) => j.status === "done" || j.status === "failed").map(({ id, value, error }) => [id, { value, error }]))
+    for (const [id, answer] of this.finished) this.waiting.get(id)?.(answer)
+  }
+
+  /** The answer of the job `id`. An empty one once `ms` have passed, or the turn or the game it was asked in is over. */
+  wait(id: string, ms: number): Promise<Finished<T>> {
+    const answer = this.finished.get(id)
+    if (answer || !this.open) return Promise.resolve(answer ?? {})
+    return new Promise((resolve) => {
+      const done = (answer: Finished<T>) => {
         clearTimeout(timer)
-        waiting.current.delete(id)
-        if (answer) resolve(answer)
-        else reject(new Error("Question unavailable."))
+        this.waiting.delete(id)
+        resolve(answer)
       }
-      waiting.current.set(id, done)
-      deliver()
+      const timer = setTimeout(() => done({}), ms)
+      this.waiting.set(id, done)
     })
   }
+
+  start() {
+    this.open = true
+  }
+
+  /** Lets go of everyone waiting, with nothing. */
+  stop() {
+    this.open = false
+    for (const done of [...this.waiting.values()]) done({})
+  }
+}
+
+function useAnswers<T>(state: Hosted | null, jobs: () => Parameters<JobAnswers<T>["show"]>[0]): JobAnswers<T> {
+  const [answers] = useState(() => new JobAnswers<T>())
+  useEffect(() => {
+    answers.show(jobs())
+  }, [state])
+  useEffect(() => {
+    answers.start()
+    return () => answers.stop()
+  }, [state?.adventure._id, state?.turn?._id])
+  return answers
 }

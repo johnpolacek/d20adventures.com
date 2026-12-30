@@ -129,13 +129,19 @@ export class HostedPollController<S, W> {
   private epoch = 0
   private activeAdventureId: string | null = null
   private pace: PollPace | null = null
+  // The state last shown from a poll, as text.
+  private last = ""
 
   get active(): string | null {
     return this.activeAdventureId
   }
 
-  /** Marks a local mutation (`act` / `say`) so any already-in-flight poll won't overwrite its state. */
+  /**
+   * Marks a local mutation so any already-in-flight poll won't overwrite its state. Called as it starts, and again as it
+   * lands, for a poll that set out in between and read the game as it was. The next poll is shown whatever it reads.
+   */
   beginMutation(): number {
+    this.last = ""
     return ++this.epoch
   }
 
@@ -180,7 +186,7 @@ export class HostedPollController<S, W> {
     const signal = controller.signal
 
     void (async () => {
-      let last = ""
+      this.last = ""
       while (!signal.aborted) {
         const startedEpoch = this.epoch
         let busy = false
@@ -189,12 +195,12 @@ export class HostedPollController<S, W> {
           if (signal.aborted) return
           // Only apply polled state when no mutation superseded this poll while it was in flight.
           // Only a changed state is applied, and it counts as seen only once applied.
-          const seen = result.state ? JSON.stringify(result.state) : last
-          const changed = seen !== last
+          const seen = result.state ? JSON.stringify(result.state) : this.last
+          const changed = seen !== this.last
           busy = changed || Boolean(result.state && opts.busy?.(result.state))
           if (startedEpoch === this.epoch) {
             if (result.state && changed) {
-              last = seen
+              this.last = seen
               opts.onState(result.state)
             }
             if (result.error) opts.onError(result.error)

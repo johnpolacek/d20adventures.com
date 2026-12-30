@@ -34,3 +34,15 @@ test("the same scope again keeps its queue, and leaving drops it", async () => {
   assert.equal(q.enter(null), null)
   assert.equal(a?.aborted, true)
 })
+
+test("a clip that fails as it starts does not hold up the next", async () => {
+  const queue = voiceQueue()
+  const signal = queue.enter("a")!
+  const made: string[] = []
+  queue.add(signal, () => {
+    throw new Error("No voice")
+  })
+  queue.add(signal, async () => void made.push("second"))
+  await queue.idle()
+  assert.deepEqual(made, ["second"])
+})

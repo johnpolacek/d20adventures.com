@@ -6,6 +6,8 @@ export class PollPace {
   private quiet = 0
   private busyAt = Date.now()
   private waker: (() => void) | null = null
+  // Asked to poll at once while a poll was under way, which may have read what was there before.
+  private woken = false
 
   constructor(
     readonly baseMs: number,
@@ -37,10 +39,11 @@ export class PollPace {
     return Math.min(this.idling ? this.idle!.maxMs : this.maxMs, this.baseMs * 2 ** Math.max(0, this.quiet - 2))
   }
 
-  /** Back to the base pace, ending the pause under way. */
+  /** Back to the base pace, ending the pause under way. Called during a poll, it skips the pause after it. */
   wake() {
     this.restart()
-    this.waker?.()
+    if (this.waker) this.waker()
+    else this.woken = true
   }
 
   /** Waits out the pause after a poll. False once `signal` aborts. */
@@ -50,6 +53,10 @@ export class PollPace {
 
   wait(ms: number, signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) return Promise.resolve(false)
+    if (this.woken) {
+      this.woken = false
+      return Promise.resolve(true)
+    }
     const doc = typeof document === "undefined" ? null : document
     const win = typeof window === "undefined" ? null : window
     return new Promise((resolve) => {

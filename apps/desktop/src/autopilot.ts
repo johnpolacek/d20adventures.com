@@ -123,6 +123,8 @@ export const logShot = (turn: string | undefined, paragraph: number, shot: strin
 const TYPE_MS = 28
 const THINK_MS = 1400
 const SEND_MS = 700
+// How long after an action the card may take to show it.
+const LANDED_MS = 1000
 const ROLL_MS = 1600
 // After the end, how long the last screen stays before the recording stops.
 const END_MS = 7000
@@ -204,6 +206,16 @@ export function useAutopilot(seat: Seat) {
   const now_ = useRef({ key, free })
   now_.current = { key, free }
   const pending = useRef(false)
+  // An action refused leaves the card as it was, so it is tried again, a few times.
+  const failures = useRef({ key: "", count: 0 })
+  const [retry, setRetry] = useState(0)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
   useEffect(() => {
     if (!autopilot || !free || pending.current || acted.current === key) return
     if (kind !== "hold" && kind !== "roll") return
@@ -214,8 +226,12 @@ export function useAutopilot(seat: Seat) {
       return void mark("turn", { key, spans: spans.current, at: Date.now() })
     }
     pending.current = true
-    const still = () => now_.current.key === key && now_.current.free
+    const still = () => alive.current && now_.current.key === key && now_.current.free
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    const taken = async () => {
+      await wait(LANDED_MS)
+      if (still()) throw new Error("The card is as it was.")
+    }
     void (async () => {
       try {
         if (kind === "roll") {
@@ -227,7 +243,7 @@ export function useAutopilot(seat: Seat) {
           const dice = play.rolls?.length || play.random ? (two ? [next(), next()] : [next()]) : two ? [play.roll, play.second] : [play.roll]
           log("roll", key, dice)
           await s.current.roll(dice)
-          return
+          return await taken()
         }
         if (replies.current >= play.maxReplies) return void end(["The autopilot ran out of replies."])
         const encounter = s.current.encounter ?? ""
@@ -263,12 +279,21 @@ export function useAutopilot(seat: Seat) {
         replies.current++
         log("reply", key, line)
         await s.current.reply(line)
+        await taken()
+      } catch (err) {
+        log(`${kind} failed`, key, err instanceof Error ? err.message : String(err))
+        const { count } = failures.current.key === key ? failures.current : { count: 0 }
+        failures.current = { key, count: count + 1 }
+        if (count < 2 && alive.current) {
+          acted.current = null
+          setRetry((n) => n + 1)
+        }
       } finally {
         pending.current = false
         redraw((n) => n + 1)
       }
     })()
-  }, [free, key, kind])
+  }, [free, key, kind, retry])
   const deferLevel = seat.deferLevel
   useEffect(() => {
     if (!autopilot || autopilot.hand || !deferLevel) return

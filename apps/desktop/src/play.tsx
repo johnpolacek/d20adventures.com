@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import type { HostedSummary } from "../../../lib/host/server"
 import type { AdventureInfo, CatalogInfo, GameCommand } from "../runtime/game"
 import type { Hero, HeroCommand, PartyChoice } from "../runtime/heroes"
-import type { HostedState } from "../runtime/host-commands"
+import type { HostedState, HostResponse } from "../runtime/host-commands"
 import type { LocalFigureOption } from "../runtime/local-figures"
 import type { Save, SaveSummary } from "../runtime/store"
 import { AccountBadge, AccountNotice, FeedbackLink, LinkGate, useAccount } from "./account"
@@ -68,6 +68,9 @@ import { UpdateDialog, UpdatePill, useUpdateCheck } from "./update-notice"
 import { clearDiagnosticSceneContext, formatDiagnosticsForFeedback, getDiagnostics, setDiagnosticSceneContext, subscribeDiagnostics } from "./diagnostics"
 import { usePlaytesting } from "./playtesting"
 import { PlaytestingOptInDialog } from "./playtesting-prompt"
+
+// A call the app could not make at all, told as one the website refused.
+const failed = (error: unknown): HostResponse => ({ error: String(error) })
 
 export function DesktopGame() {
   const [save, setSave] = useState<Save | null>(null)
@@ -252,7 +255,8 @@ export function DesktopGame() {
 
   // Playing needs a linked account. Home holds at the link step until there is one.
   const acct = useAccount({
-    onPacks: () => void invoke({ kind: "load" }),
+    // Not dropped behind the first load, which may have read the packs before these came.
+    onPacks: () => void invoke({ kind: "load" }, "quiet"),
     onSiteChange: () => {
       pollRef.current?.stop()
       setHosted(null)
@@ -292,16 +296,20 @@ export function DesktopGame() {
       linkedAccount: acct.state.linked === true,
     })
   }, [loaded, acct.ready, acct.state, providers, telemetry.trackAppLaunch])
-  // Fetch painted art once for roster heroes, the saved party and the parties of archived saves.
+  // Painted art is fetched once for each hero, 24 at a time, the most the runtime answers in one go.
+  const askArt = useCallback(
+    (wanted: string[]) => {
+      const ids = [...new Set(wanted)].filter((id) => !askedArt.current.has(id))
+      for (const id of ids) askedArt.current.add(id)
+      for (let i = 0; i < ids.length; i += 24) void invoke({ kind: "art", ids: ids.slice(i, i + 24) }, "quiet")
+    },
+    [invoke]
+  )
+  // For roster heroes, the saved party and the parties of archived saves.
   useEffect(() => {
     if (working || !loaded) return
-    const ids = [...new Set([...heroes.filter((h) => h.painted).map((h) => h.id), ...(save?.painted ?? []), ...saves.flatMap((s) => s.painted ?? [])])].filter(
-      (id) => !askedArt.current.has(id)
-    )
-    if (!ids.length) return
-    for (const id of ids) askedArt.current.add(id)
-    void invoke({ kind: "art", ids: ids.slice(0, 24) }, "quiet")
-  }, [working, loaded, heroes, save?.painted, saves, invoke])
+    askArt([...heroes.filter((h) => h.painted).map((h) => h.id), ...(save?.painted ?? []), ...saves.flatMap((s) => s.painted ?? [])])
+  }, [working, loaded, heroes, save?.painted, saves, askArt])
   // A new game moves the saved adventure to the archive, where home lists it. Party setup stays open if the start fails.
   const start = async (chosenParty: PartyChoice[], difficulty: DifficultyMode = "balanced") => {
     const next = (
@@ -348,20 +356,22 @@ export function DesktopGame() {
       else await mark("done", { spans: [], problems: [res?.error ?? "The game did not start."], at: Date.now() })
     })()
   }, [ready, providers, provider, pickedModel, invoke])
-  const resume = async (archiveId: number) => {
+  const resume = async (archiveId: number, fromStart = false) => {
     const res = await invoke({ kind: "resume", archiveId })
     if (!res || res.error) return
     if (res.state) {
       telemetryRef.current.beginSession({ save: res.state, launchKind: "resume", mode: "solo", settings: currentStageSettings() })
     }
+    if (fromStart) setWatchFromStart((n) => n + 1)
     setUserRoute({ kind: "local_play" })
   }
-  // A finished adventure replayed from its first round: the play screen takes it up once it shows.
+  // A finished adventure replayed from its first round: the play screen takes it up once it shows. One that cannot be
+  // opened leaves the game on screen where it is.
   const [watchFromStart, setWatchFromStart] = useState(0)
   const watch = (archiveId?: number) => {
+    if (archiveId !== undefined) return void resume(archiveId, true)
     setWatchFromStart((n) => n + 1)
-    if (archiveId === undefined) setUserRoute({ kind: "local_play" })
-    else void resume(archiveId)
+    setUserRoute({ kind: "local_play" })
   }
   // The heroes of the adventure just finished, offered to the next one's party when the player continues the story.
   const [carried, setCarried] = useState<PartyChoice[] | null>(null)
@@ -409,11 +419,8 @@ export function DesktopGame() {
   const guestArt = hosted ? Object.keys(hostedArt(hosted)).join() : ""
   useEffect(() => {
     if (working || !guestArt) return
-    const ids = guestArt.split(",").filter((id) => !askedArt.current.has(id))
-    if (!ids.length) return
-    for (const id of ids) askedArt.current.add(id)
-    void invoke({ kind: "art", ids: ids.slice(0, 24) }, "quiet")
-  }, [working, guestArt, invoke])
+    askArt(guestArt.split(","))
+  }, [working, guestArt, askArt])
   // Assigned hero 3D figures are cached locally so the desktop host's 127.0.0.1 file server can serve them.
   const syncedFigures = useRef(new Set<string>())
   const guestFigureFolders = hosted
@@ -495,12 +502,26 @@ export function DesktopGame() {
     await clearFalKey()
     refreshCapabilities()
   }
-  const [sending, setSending] = useState(false)
+  // How many of this app's calls the website is still answering. A second may go out before the first is back.
+  const [sent, setSent] = useState(0)
+  const sending = sent > 0
+  const whileSending = async <T,>(work: () => Promise<T>): Promise<T> => {
+    setSent((n) => n + 1)
+    try {
+      return await work()
+    } finally {
+      setSent((n) => n - 1)
+    }
+  }
+  const hostingRef = useRef(hosting)
+  hostingRef.current = hosting
   const shownFailure = useRef<string | null>(null)
   const linked = acct.state?.linked === true
   useEffect(() => {
     if (!linked || route.kind !== "menu" || (route.page !== "home" && route.page !== "adventures")) return
-    void host({ kind: "hostList" }).then((r) => r.hosted && setHostedList(r.hosted))
+    void host({ kind: "hostList" })
+      .then((r) => r.hosted && setHostedList(r.hosted))
+      .catch(() => {})
   }, [linked, acct.site, route.kind, route.kind === "menu" ? route.page : null])
   // Sequential host poll loop: active ONLY when route.kind === "hosted" (stops immediately on acct.gated or route exit).
   useEffect(() => {
@@ -580,39 +601,35 @@ export function DesktopGame() {
     portraitPolicy?: PortraitPolicy,
     portraitRepaints?: number
   ) => {
-    setSending(true)
-    const res = await host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy, portraitPolicy, portraitRepaints })
-    setSending(false)
+    const res = await whileSending(() =>
+      host({ kind: "hostCreate", planId: adventure, characterIds: you, invites, ais, open, flex, approve, watch, each, bring, figurePolicy, portraitPolicy, portraitRepaints })
+    ).catch(failed)
     if (res.error || !res.created) return setError(res.error ?? "Could not host the game.")
     await openHosted(res.created.adventureId)
   }
   // Deletes a hosted game from the website, after stopping its GM if this app runs it.
   const removeHosted = async (adventureId: string) => {
     if (worker?.adventureId === adventureId) await hostStop().catch(() => {})
-    const res = await host({ kind: "hostDelete", adventureId })
+    const res = await host({ kind: "hostDelete", adventureId }).catch(failed)
     if (res.hosted) setHostedList(res.hosted)
     if (res.error) setError(res.error)
   }
-  const act = async (fn: () => ReturnType<typeof host>) => {
+  // Changes the hosted game on the website and shows what comes back, unless another game has been opened since. It does
+  // not mark the GM busy, as an action does.
+  const change = async (fn: () => ReturnType<typeof host>) => {
+    const at = hosting
     pollRef.current?.beginMutation()
-    setSending(true)
-    const res = await fn()
-    setSending(false)
+    const res = await fn().catch(failed)
+    if (hostingRef.current !== at) return !res.error
+    pollRef.current?.beginMutation()
     pollRef.current?.wake()
     if (res.state) setHosted(res.state)
     if (res.error) setError(res.error)
     return !res.error
   }
-  // A line in the table chat. It does not mark the GM busy, as an action does.
-  const say = async (text: string) => {
-    if (!hosting) return false
-    pollRef.current?.beginMutation()
-    const res = await host({ kind: "hostChat", adventureId: hosting, text })
-    pollRef.current?.wake()
-    if (res.state) setHosted(res.state)
-    if (res.error) setError(res.error)
-    return !res.error
-  }
+  const act = (fn: () => ReturnType<typeof host>) => whileSending(() => change(fn))
+  // A line in the table chat.
+  const say = async (text: string) => (hosting ? change(() => host({ kind: "hostChat", adventureId: hosting, text })) : false)
   // A private question leaves the hero’s action draft and turn alone.
   const askHosted = useHostedAsk(hosting ? hosted : null, async (turnId, characterId, request) => {
     if (!hosting) return undefined
@@ -703,9 +720,7 @@ export function DesktopGame() {
   const hostedNextUp = hostedNextId ? (adventures.find((a) => a.id === hostedNextId) ?? locked.find((a) => a.id === hostedNextId)) : undefined
   const continueHostedStory = async () => {
     if (!hosting || sending) return
-    setSending(true)
-    const res = await host({ kind: "hostContinue", adventureId: hosting })
-    setSending(false)
+    const res = await whileSending(() => host({ kind: "hostContinue", adventureId: hosting })).catch(failed)
     if (res.error || !res.created) return setError(res.error ?? "Could not continue this hosted party.")
     if (worker?.adventureId === hosting) await hostStop().catch(() => {})
     await openHosted(res.created.adventureId)
@@ -907,38 +922,19 @@ export function DesktopGame() {
       }}
       onOrders={async (turnId, characterId, orders) => {
         // A hosted game keeps them on the website, where the host's GM reads them from the turn. No job is queued.
-        if (hosting) {
-          const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "orders", characterId, orders } })
-          if (res.state) setHosted(res.state)
-          if (res.error) setError(res.error)
-          return !res.error
-        }
+        if (hosting) return change(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "orders", characterId, orders } }))
         const res = await invoke({ kind: "orders", turnId, characterId, orders }, "quiet")
         return Boolean(res && !res.error)
       }}
       onHitDice={async (turnId, characterId, count) => {
         // A hosted game rolls them on the website at once. No job is queued.
-        if (hosting) {
-          const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "hitDice", characterId, ...(count === undefined ? {} : { count }) } })
-          if (res.state) setHosted(res.state)
-          if (res.error) setError(res.error)
-          return !res.error
-        }
+        if (hosting) return change(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "hitDice", characterId, ...(count === undefined ? {} : { count }) } }))
         const res = await invoke({ kind: "hitDice", turnId, characterId, ...(count === undefined ? {} : { count }) }, "quiet")
         return Boolean(res && !res.error)
       }}
       onPrepareSpells={async (turnId, characterId, spells, classId) => {
-        if (hosting) {
-          const res = await host({
-            kind: "hostAct",
-            adventureId: hosting,
-            turnId,
-            action: { kind: "prepareSpells", characterId, spells, ...(classId ? { classId } : {}) },
-          })
-          if (res.state) setHosted(res.state)
-          if (res.error) setError(res.error)
-          return !res.error
-        }
+        if (hosting)
+          return change(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "prepareSpells", characterId, spells, ...(classId ? { classId } : {}) } }))
         const res = await invoke({ kind: "prepareSpells", turnId, characterId, spells, ...(classId ? { classId } : {}) }, "quiet")
         return Boolean(res && !res.error)
       }}
@@ -948,22 +944,12 @@ export function DesktopGame() {
       hostedJobs={hosting ? hosted?.jobs : undefined}
       onVote={
         hosting
-          ? async (turnId, vote) => {
-              const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "vote", ...vote } })
-              if (res.state) setHosted(res.state)
-              if (res.error) setError(res.error)
-              return !res.error
-            }
+          ? (turnId, vote) => change(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "vote", ...vote } }))
           : undefined
       }
       onClearVote={
         hosting
-          ? async (turnId, speakerId) => {
-              const res = await host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "clearVote", speakerId } })
-              if (res.state) setHosted(res.state)
-              if (res.error) setError(res.error)
-              return !res.error
-            }
+          ? (turnId, speakerId) => change(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "clearVote", speakerId } }))
           : undefined
       }
       // A hosted game's heroes level on the website, where their players' accounts keep them.
@@ -1049,9 +1035,11 @@ export function DesktopGame() {
             accountLabel={acct.state?.linked === true ? acct.state.account : undefined}
             onSaveHostProfile={async (input) => {
               pollRef.current?.beginMutation()
-              const res = await host({ kind: "hostProfileSave", ...input })
-              pollRef.current?.wake()
+              const res = await host({ kind: "hostProfileSave", ...input }).catch(failed)
               if (res.error) return res.error
+              if (hostingRef.current !== hosting) return null
+              pollRef.current?.beginMutation()
+              pollRef.current?.wake()
               if (res.hostProfile?.hostUrl) {
                 setHosted((cur) =>
                   cur
