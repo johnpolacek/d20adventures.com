@@ -29,10 +29,9 @@ import {
   resolveChosenCast,
   shapedCast,
 } from "../sheet/class-rules"
-import { cannotMove, saveFailedBy, withCondition } from "../sheet/conditions"
+import { cannotMove, saveFailedBy } from "../sheet/conditions"
 import { costWhenCountered, reactionsToCast } from "../sheet/counterspell"
 import { afterHarm, thrownDeathSave } from "../sheet/death"
-import { resolveFall } from "../sheet/falling"
 import { settleFlight } from "../sheet/flight"
 import { normalizeHazardState } from "../sheet/hazards-state"
 import { upsertWorldObject } from "../sheet/world-objects"
@@ -69,7 +68,7 @@ import { modeOf } from "../sheet/encounter-mode"
 import { hasFled, isDead, isDown, isHumanOwnedSummon, takesTurn } from "../utils/turn-actors"
 import { DEATH_SAVE, isAttackRoll, isCastRoll, isDeathSaveRoll, isFeatureRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
 import { gmNotesWithRules } from "../wiki-adventures/player-safety"
-import { heroMove, heroMoveAfter } from "./hero-move"
+import { failedCrossing, heroMove, heroMoveAfter } from "./hero-move"
 import { legendaryAfterTurn } from "./legendary-action-service"
 import { applyToldMoves, type ToldMove, toldMoves } from "./told-moves"
 
@@ -747,50 +746,20 @@ export function createAdventureRollResultService(ports: GmPorts) {
         }
       } else {
         // Failed risky traversal: spend attempted movement and apply legitimate onFail consequences (partial execution!).
-        const spentAttempt = traversalSpec.attemptFeet ?? Math.min(15, traversalSpec.move?.feet ?? 0)
-        if (spentAttempt > 0 && traversalSpec.fight !== false) {
-          turnCharacters = turnCharacters.map((c) =>
-            c.id === args.characterId
-              ? {
-                  ...c,
-                  ...(traversalSpec.entryAt && traversalSpec.onFail?.stopBefore !== false ? { position: traversalSpec.entryAt } : {}),
-                  movementUsed: (c.movementUsed ?? 0) + spentAttempt,
-                }
-              : c
-          )
-        }
-        const fail = traversalSpec.onFail
-        if (fail?.prone) {
-          turnCharacters = turnCharacters.map((c) =>
-            c.id === args.characterId ? withCondition(c, { id: "prone", span: "turn" }, { present: turnCharacters }).character : c
-          )
-          const note = `${args.character.name} fails the check for ${traversalSpec.label} and falls Prone.`
-          traversalFacts.push(note)
-          rolls = [...rolls, { kind: "feature", by, character: args.characterId, name: "Prone", text: note }]
-        }
-        if (fail?.fallFeet && fail.fallFeet > 0) {
-          const fellRes = resolveFall({
-            characters: turnCharacters as Parameters<typeof resolveFall>[0]["characters"],
-            fallingId: args.characterId,
-            feet: fail.fallFeet,
-            intoWater: fail.intoWater,
-            floor,
-            roll: rollDie,
-            d20: rollD20,
-            rules,
-            ask: (offer) => ordered(turnCharacters.find((c) => c.id === offer.to)?.standingOrders, offer.id, offer.matters),
-            lighting: args.lighting,
-            label: traversalSpec.label,
-          })
-          turnCharacters = fellRes.characters as TurnCharacter[]
-          if (fellRes.fact) {
-            traversalFacts.push(fellRes.fact)
-            rolls = [...rolls, { kind: "feature", by, character: args.characterId, name: "Fall", text: fellRes.fact }]
-          }
-          rolls = [...rolls, ...fellRes.reactions.map((taken) => reactionBeat(by, taken))]
-        } else if (fail?.note) {
-          traversalFacts.push(fail.note)
-        }
+        const failed = failedCrossing({
+          characters: turnCharacters,
+          moverId: args.characterId,
+          crossing: traversalSpec,
+          floor,
+          hazards: nextHazards,
+          encounterId: args.turn.encounterId,
+          by,
+          rules,
+          lighting: args.lighting,
+        })
+        turnCharacters = failed.characters
+        rolls = [...rolls, ...failed.beats]
+        traversalFacts.push(...failed.facts)
       }
     }
     // Free of the grapple, the roller makes the move their words asked for, with all a move draws: the one who held

@@ -7,10 +7,11 @@ import { createAdventureRollResultService, getEncounterInstructionsFromPlan } fr
 import { createAdventureTurnReplyService } from "../services/adventure-turn-reply-service"
 import { createLegendaryActionService } from "../services/legendary-action-service"
 import { createStrangerService } from "../services/stranger-service"
+import { takeStep } from "../services/hero-step"
 import { createNarrativeGenerationService } from "../services/narrative-generation-service"
 import { characterKey, createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
-import { canCommandSummon, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
+import { canActInTurn, canCommandSummon, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import {
   attuneItem,
@@ -38,7 +39,9 @@ import { answerPendingReaction } from "../sheet/reaction-state"
 import { standingOrdersSchema } from "../sheet/reactions"
 import type { StandingOrders } from "../sheet/turn-effect"
 import { type Focus, focusWays, isFocusGathering, startFocus } from "../sheet/focus"
-import { slotOf } from "../sheet/turn-slot"
+import { slotOf, withSlot } from "../sheet/turn-slot"
+import { type StepCommand, stepCommandSchema, stepOf } from "../sheet/step"
+import { effectiveFloor } from "../sheet/traversal"
 import { applyOfferedRestSpells, spendOfferedHitDice } from "../sheet/rest"
 import { resolveSummonCommand, type SummonCommand, summonCommandSchema } from "../sheet/summoned"
 import { spendOnThrow } from "../sheet/heroic-inspiration"
@@ -1231,7 +1234,60 @@ export function createAdventure(ports: GmPorts) {
     return { ok: true, summary: outcome.summary, facts: outcome.facts }
   }
 
+  /**
+   * A step the player took by pointing at the scene: walk here, jump there, go quietly (../sheet/step). The engine makes
+   * it with no game master, and the hero's turn is still theirs. In a fight it spends their feet, and hiding their Action.
+   */
+  async function moveHero({ turnId, characterId, command }: { turnId: string; characterId: string; command: StepCommand }): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const userId = await ports.identity()
+    if (!userId) throw new Error("Unauthorized")
+    const parsed = stepCommandSchema.parse(command)
+    const { adventure, turn } = await assertAdventureAccessByTurn(userId, turnId)
+    assertPlayerCharacterControl(userId, turn, characterId)
+    const floor = await ports.content.floor?.(turn.encounterId)
+    if (!floor) return { ok: false, reason: "There is no floor to walk here." }
+    const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId).catch(() => null)
+    const rules = resolveDeathRules(plan?.playerDeath, adventure.difficulty)
+
+    const outcome = await commit(turnId, async (): Promise<{ ok: true; stopped: boolean } | { ok: false; reason: string }> => {
+      const latest = (await ports.store.getTurn({ turnId })) ?? turn
+      const game = (await ports.store.getAdventure({ adventureId: turn.adventureId })) ?? adventure
+      const characters = latest.characters as TurnCharacter[]
+      const hero = canActInTurn({ ...latest, characters }, characterId, adventure.spotlight)
+      if (!hero || slotOf(hero).phase !== "pending") return { ok: false, reason: "Not this hero's turn." }
+      const { lighting, encounter } = await encounterFor(adventure.settingId, adventure.planId, latest.encounterId, game.worldState)
+      const fight = inCombat({ ...latest, characters })
+      const ground = effectiveFloor(floor, { encounterId: latest.encounterId, encounter, characters, hazards: game.hazards, worldObjects: game.worldObjects, worldState: game.worldState, nowSeconds: game.clock?.seconds })
+      const step = stepOf({ floor: ground, hero, others: characters.filter((other) => other.id !== characterId), command: parsed, fight, lighting, hazards: game.hazards, encounterId: latest.encounterId })
+      if (!step.ok) return step
+      const taken = takeStep({ characters, heroId: characterId, step, fight, floor: ground, hazards: game.hazards, encounterId: latest.encounterId, rules, lighting, turn: { ...latest, characters } })
+      // One a blow dropped has no more turn to take.
+      const after = taken.stopped ? taken.characters.map((character) => (character.id === characterId ? withSlot(character, { phase: "complete" }) : character)) : taken.characters
+      await ports.store.mergeTurn({ turnId, appendStory: taken.beats, patchCharacters: diffCharacters(characters, after), updatedAt: Date.now() })
+      const burning = !!taken.hazards && JSON.stringify(taken.hazards.surfaces ?? []) !== JSON.stringify(game.hazards?.surfaces ?? [])
+      const honour =
+        adventure.difficulty === "honour" && !game.honour?.failed && isPartyWiped(after)
+          ? recordHonourWipe(adventure.difficulty, game.honour, { encounterId: latest.encounterId, turnOrder: latest.order })
+          : undefined
+      if (burning || honour) {
+        await ports.store.patchAdventure({ adventureId: turn.adventureId, patch: { ...(burning ? { hazards: taken.hazards } : {}), ...(honour ? { honour } : {}), updatedAt: Date.now() } })
+      }
+      if (taken.stopped) {
+        await afterHeroTurn(turnId, characterId)
+        await beatDone(turnId, characterId, adventure.spotlight)
+      } else await noticeStrangers(turnId)
+      return { ok: true, stopped: !!taken.stopped }
+    })
+    if (!outcome.ok) return outcome
+    if (outcome.stopped) {
+      ports.narration.afterTurn(turnId)
+      if (ports.npcTurnsPerCall === undefined) await processNpcTurnsAfterCurrent(turnId)
+    }
+    return { ok: true }
+  }
+
   return {
+    moveHero,
     processTurnReply,
     processPlayerReply,
     createAdventureWithFirstTurn,

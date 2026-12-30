@@ -147,6 +147,8 @@ function sameLinkEndpoints(aFrom: Point, aTo: Point, bFrom: Point, bTo: Point): 
 export function normalizeFloorLinks(floor: Pick<Floor, "doors" | "connectors" | "links">): TraversalLink[] {
   const out: TraversalLink[] = (floor.links ?? []).map((link) => ({
     ...link,
+    // Whoever can climb in at a window can jump in at it (./leap).
+    ...(link.kind === "window" && !link.methods.includes("jump") && link.methods.some((method) => method === "climb" || method === "vault") ? { methods: [...link.methods, "jump" as const] } : {}),
     bidirectional: link.bidirectional ?? true,
     animation: link.animation ?? defaultAnimationFor(link.kind, link.methods[0]),
   }))

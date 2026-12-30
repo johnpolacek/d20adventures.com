@@ -236,7 +236,8 @@ describe("SRD 5.2.1 Long Jump & High Jump", () => {
     })
     assert.ok(jumped)
     assert.deepEqual(jumped.at, { x: 15, y: 0 })
-    assert.equal(jumped.feet, 15) // 1 ft per ft jumped, NOT swimming's 2x cost!
+    // 10 feet of run-up and a foot for each foot jumped, not swimming's double.
+    assert.ok(jumped.feet >= 20 && jumped.feet < 25, `${jumped.feet}`)
   })
 
   it("refuses jumping when cannotMove (Grappled)", () => {

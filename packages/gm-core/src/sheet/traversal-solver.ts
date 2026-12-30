@@ -8,6 +8,7 @@ import { floorAreas, floorInPlay, roughGround } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
 import { jumpDistances } from "./jump"
+import { type Leap, leapTo, type NoLeap, STRETCH_DC, windowAt } from "./leap"
 import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { canReact, opportunityWeapon } from "./reactions"
 import { areEnemies, sameSide, type Sided } from "./sides"
@@ -119,6 +120,8 @@ export type TraversalCheckRequired = {
   linkLabel: string
   check: TraversalCheckSpec
   onFail?: TraversalLink["onFail"]
+  /** Where a jumper comes down when the check fails, short of the far side (./leap). */
+  short?: Point
 }
 
 export type TraversalAlternative = {
@@ -158,6 +161,8 @@ export type TraversalSolveOptions = {
   crawling?: boolean
   /** Explicit flying movement (uses Fly Speed in 3D). */
   flying?: boolean
+  /** A jump is made from standing, with no run-up. */
+  standingJump?: boolean
   /** Whether combat rules (Opportunity Attacks) apply. Defaults to true. */
   fight?: boolean
   /** Whether the mover has taken Disengage. */
@@ -223,6 +228,8 @@ export type TraversalSolveResult = {
   crawling: boolean
   squeezing: boolean
   jumping: boolean
+  /** The Jump spell's one leap of the turn is spent on it. */
+  jumpSpell?: true
   flying: boolean
   /** Vertical fall distance triggered along the path (if stepping off a `dropEdge` or `drops` zone). */
   fellFeet: number
@@ -626,8 +633,12 @@ function exitPointOnSegment(from: Point, to: Point, watcherAt: Point, threshold:
   return { x: from.x + lo * dx, y: from.y + lo * dy }
 }
 
+/** Who may strike at a mover as they go along a path on a floor, and where they leave each one's reach. */
+export const threatsAlong = (args: { floor: Floor; mover: TraversalMover; others: readonly TraversalCreature[]; path: readonly Point[]; disengaged?: boolean; lighting?: Lighting }): TraversalThreat[] =>
+  detectOpportunityThreats({ moverSize: sizeOf(args.mover), playFloor: floorInPlay(args.floor, [args.mover, ...args.others]) }, args.mover, args.others, args.path, args)
+
 function detectOpportunityThreats(
-  env: SolverEnv,
+  env: Pick<SolverEnv, "moverSize" | "playFloor">,
   mover: TraversalMover,
   others: readonly TraversalCreature[],
   path: readonly Point[],
@@ -1518,6 +1529,12 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     return alts.slice(0, 3)
   }
 
+  // --- A JUMP (./leap): to a spot, or in at a window. A gap with a way of its own is crossed as that way says. ---
+  if (constraint.method === "jump" && !flying) {
+    const jumped = solveJump()
+    if (jumped) return jumped
+  }
+
   // --- CONSTRAINED ROUTE SOLVER (viaLinkId or viaKind explicitly requested) ---
   if (constraint.viaLinkId || constraint.viaKind) {
     const matching = env.allLinks.filter((l) => {
@@ -1986,5 +2003,153 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
         }
       : {}),
     alternatives: reached ? [] : computeAlternatives(),
+  }
+
+  function solveJump(): TraversalSolveResult | undefined {
+    const named = constraint.viaLinkId || constraint.viaKind ? env.allLinks.filter((link) => (constraint.viaLinkId ? link.id === constraint.viaLinkId : link.kind === constraint.viaKind)) : []
+    const windows = env.allLinks.filter((link) => link.kind === "window")
+    if (constraint.viaLinkId || constraint.viaKind) {
+      const seen = named.filter((link) => link.state !== "hidden" && link.state !== "removed")
+      if (!seen.length || seen.some((link) => link.kind !== "window")) return undefined
+    }
+    const why = (link: TraversalLink) => linkUnavailableReason(link, args.mover, args.others as readonly GuardBlocker[], { hasItem: (id) => moverHasItem(args.mover, id, args.hasItem), hasAbility })
+    const leap = (to: Point, link?: TraversalLink): Leap | NoLeap =>
+      leapTo({
+        ground: { floor: env.playFloor, solids: env.allSolids, rough: env.allRough, climb: env.climb, standing: env.standing, ...(env.swimSpeed ? { swims: true } : {}), ...(env.frozen.length ? { frozen: env.frozen } : {}) },
+        from,
+        to,
+        ...(link ? { link } : {}),
+        jumps: jumpDistances(args.mover),
+        size: env.moverSize,
+        budget: effectiveBudget,
+        dash: constraint.allowDash ? 0 : dashExtra,
+        ranUp: args.mover.movementUsed ?? 0,
+        ...(args.standingJump ? { standing: true } : {}),
+      })
+    const through = (links: readonly TraversalLink[]): Leap | NoLeap | undefined => {
+      const ways = links
+        .map((link) => ({ link, far: between2D(from, link.from) + between2D(link.from, args.destination) }))
+        .sort((a, b) => a.far - b.far)
+        .slice(0, 6)
+      let best: Leap | NoLeap | undefined
+      for (const { link } of ways) {
+        const shut = why(link)
+        const found: Leap | NoLeap = shut ? { ok: false, reason: shut } : leap(args.destination, link)
+        const value = (one: Leap | NoLeap) => ("takeoff" in one ? (one.ok ? 0 : one.needsDash ? 1000 : 2000) + (one.short ? 500 : 0) + one.cost : 9000)
+        if (!best || value(found) < value(best)) best = found
+      }
+      return best
+    }
+    let found: Leap | NoLeap | undefined
+    if (named.length) found = through(named)
+    else {
+      const at = windowAt(windows, args.destination)
+      found = at ? through([at]) : leap(args.destination)
+      if (!found?.ok && !at) {
+        // Too far for one jump, or a wall is in the way: over the first thing to be leapt, or in at a window, and on from there.
+        const direct = found
+        const line = between2D(from, args.destination)
+        const crossed: Leap[] = []
+        for (let step = 2; step < line; step += 1) {
+          const spot = { x: from.x + ((args.destination.x - from.x) * step) / line, y: from.y + ((args.destination.y - from.y) * step) / line }
+          if (solidAt(env.allSolids, spot) || env.inOpenWater(spot)) continue
+          const before = { x: from.x + ((args.destination.x - from.x) * (step - 1)) / line, y: from.y + ((args.destination.y - from.y) * (step - 1)) / line }
+          if (!solidAt(env.allSolids, before) && !env.inOpenWater(before)) continue
+          const over = leap(spot)
+          if (over.ok) crossed.push(over)
+          break
+        }
+        const other = crossed[0] ?? through(windows.filter((link) => between2D(link.from, args.destination) <= line))
+        if (other?.ok) found = other
+        else found = direct
+      }
+    }
+    if (!found || !("takeoff" in found)) return failResult(found?.reason ?? "There is nowhere to jump to there.", { alternatives: computeAlternatives(constraint.viaLinkId, constraint.viaKind) })
+    const made = found
+    const label = made.link?.label ?? "the jump"
+    if (!made.ok) {
+      return failResult(
+        made.needsDash
+          ? `That jump takes ${Math.round(made.cost)} ft (${Math.round(effectiveBudget)} ft remaining), which requires Dash.`
+          : `That jump takes ${Math.round(made.cost)} ft with the way to it, out of reach this turn (${Math.round(effectiveBudget)} ft remaining).`,
+        { blocked: false, needsDash: Boolean(made.needsDash), fullCost: round1(made.cost), jumping: true, alternatives: computeAlternatives(constraint.viaLinkId, constraint.viaKind) }
+      )
+    }
+    const path = [from, ...made.walked.map(roundPoint)]
+    const segments: MoveSegment[] = []
+    if (path.length > 1) segments.push({ fromIndex: 0, toIndex: path.length - 1, method: "walk", animation: "walk" })
+    const landing = roundPoint(made.landing)
+    path.push(made.inside ? roundPoint(made.inside) : landing)
+    segments.push({ fromIndex: path.length - 2, toIndex: path.length - 1, method: "jump", animation: "jump", peakZ: round1(made.peak), ...(made.link ? { linkId: made.link.id } : {}) })
+    if (made.inside) {
+      path.push(landing)
+      segments.push({ fromIndex: path.length - 2, toIndex: path.length - 1, method: "walk", animation: "walk" })
+    }
+    const checksRequired: TraversalCheckRequired[] = []
+    if (made.short) {
+      checksRequired.push({
+        linkId: made.link?.id ?? "jump",
+        linkLabel: made.link ? `the jump to ${made.link.label}` : "a jump past what they can clear",
+        check: { skill: "athletics", dc: STRETCH_DC },
+        onFail: { stopBefore: true },
+        short: roundPoint(made.short),
+      })
+    }
+    if (made.link?.check && checkApplies(made.link.check, { hasClimbSpeed: env.hasClimbSpeed, hasSwimSpeed: env.swimSpeed, squeezing: false, dash: Boolean(constraint.allowDash) }))
+      checksRequired.push({ linkId: made.link.id, linkLabel: label, check: made.link.check, ...(made.link.onFail ? { onFail: made.link.onFail } : {}) })
+    // SRD 5.2.1, Long Jump: one who lands in Difficult Terrain keeps their feet with Dexterity (Acrobatics), DC 10.
+    if (env.allRough.some((rough) => inSolid(rough.shape, landing))) checksRequired.push({ linkId: made.link?.id ?? "jump", linkLabel: "a landing on bad ground", check: { skill: "acrobatics", dc: 10 }, onFail: { prone: true, stopBefore: false } })
+    let cost = made.cost
+    let fellFeet = made.falls ? Math.round(made.falls) : 0
+    const drop = dropAt(env.playFloor.drops, landing)
+    if (drop && drop.feet > 0 && !made.link) fellFeet = Math.max(fellFeet, drop.feet)
+    // Down on the far side with feet to spare, they go on to where they were bound.
+    let reached = made.link || made.takesAll ? !args.targetId || between(landing, args.destination) <= stopShort + TOLERANCE : between2D(landing, args.destination) <= Math.max(stopShort, BASE_REACH) + TOLERANCE
+    const beyond = between2D(landing, args.destination) > Math.max(stopShort, BASE_REACH) + TOLERANCE
+    if (beyond && !made.takesAll && !checksRequired.length && effectiveBudget - cost > 1) {
+      const onward = solveTraversal({ ...args, mover: { ...args.mover, position: landing }, budget: effectiveBudget - cost, dashExtra: 0, constraint: { routeIntent: "flexible" }, skipAlternatives: true })
+      if (onward.path.length > 1 && !onward.swimming) {
+        const start = path.length - 1
+        path.push(...onward.path.slice(1))
+        segments.push(...onward.segments.map((segment) => ({ ...segment, fromIndex: segment.fromIndex + start, toIndex: segment.toIndex + start })))
+        cost += onward.cost
+        reached = onward.reachable
+      }
+    }
+    const spent = made.takesAll ? effectiveBudget : Math.min(cost, effectiveBudget)
+    return {
+      ok: reached,
+      reachable: reached,
+      clamped: !reached,
+      blocked: false,
+      needsDash: false,
+      from,
+      endpoint: path[path.length - 1],
+      path,
+      segments,
+      cost: round1(spent),
+      straightFeet: round1(path.reduce((sum, point, index) => sum + (index ? between(path[index - 1], point) : 0), 0)),
+      fullCost: round1(cost),
+      remainingBefore: round1(effectiveBudget),
+      remainingAfter: round1(Math.max(0, effectiveBudget - spent)),
+      usedAllMovement: Boolean(made.takesAll),
+      usedLinkIds: made.link ? [made.link.id] : [],
+      plannedLinkIds: made.link ? [made.link.id] : [],
+      difficultTerrain: false,
+      swimming: false,
+      swimmingExtraCost: false,
+      climbing: false,
+      crawling: false,
+      squeezing: false,
+      jumping: true,
+      ...(made.spell ? { jumpSpell: true as const } : {}),
+      flying: false,
+      fellFeet,
+      checksRequired,
+      linkActionCost: "none",
+      opportunityAttackers: detectOpportunityThreats(env, args.mover, args.others, path, args),
+      ...(!reached ? { reason: `They land there, with ${Math.round(effectiveBudget - spent)} ft left and farther to go.` } : {}),
+      alternatives: [],
+    }
   }
 }

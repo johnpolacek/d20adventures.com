@@ -231,6 +231,7 @@ export function HostedPlay({ adventureId, readOnly = false }: { adventureId: str
       onReact={readOnly ? undefined : (turnId, characterId, take) => act({ turnId: turnId as Id<"turns">, kind: "react", characterId, take })}
       // Kept on the website at once: it queues nothing for the host's GM, so it does not mark the table busy.
       onNameParty={readOnly ? undefined : (turnId, name) => act({ turnId: turnId as Id<"turns">, kind: "nameParty", name })}
+      onStep={readOnly ? undefined : (turnId, characterId, command) => act({ turnId: turnId as Id<"turns">, kind: "step", characterId, command })}
       onInventory={readOnly ? undefined : (turnId, characterId, action) => act({ turnId: turnId as Id<"turns">, kind: "inventory", characterId, action })}
       onOrders={
         readOnly

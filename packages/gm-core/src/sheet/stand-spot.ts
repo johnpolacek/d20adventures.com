@@ -6,8 +6,11 @@ import { BASE_REACH, between2D, edgeGap, type Floor, heightAt, inWater, type Poi
  * a spot, and nothing else in the game should work one out for itself.
  */
 
-/** How one stands to what they go to: next to it, on its far side, in its doorway, in the way to it, or between it and another. */
-export const STANCES = ["beside", "behind", "doorway", "blocking", "between"] as const
+/**
+ * How one stands to what they go to: next to it, on its far side, in its doorway, in the way to it, between it and
+ * another, or level with it on their own side of what lies between, as on the bank across from a boat's middle window.
+ */
+export const STANCES = ["beside", "behind", "doorway", "blocking", "between", "abreast"] as const
 export type Stance = (typeof STANCES)[number]
 
 // The grid the floor is read on, in feet, and how far from a target a spot may be.
@@ -134,6 +137,16 @@ export function standSpot(args: {
     const spots = [ahead.mid, ...(between2D(ahead.inside, walker) <= between2D(ahead.outside, walker) ? [ahead.inside, ahead.outside] : [ahead.outside, ahead.inside])]
     const spot = spots.find((point) => standable(floor, point) && clearOf(others, floor.solids, point, CLOSE))
     if (spot) return rounded(spot)
+  }
+  if (stance === "abreast") {
+    // The nearest they can get on foot to it, through no door and over nothing.
+    const { cells, near } = floorAround(floor, walker, Math.min(60, between2D(to, walker) + BASE_REACH))
+    const spots = cells
+      .filter((point) => near.every((solid) => solid.illusory || edgeGap(solid, point) >= BODY))
+      .map((point) => ({ point, cost: between2D(point, to) + between2D(point, walker) * 0.05 }))
+      .sort((a, b) => a.cost - b.cost)
+    const spot = spots.find(({ point }) => clearOf(others, near, point, CLOSE))
+    return spot && rounded(spot.point)
   }
   const other = args.other
   if ((stance === "between" || stance === "blocking") && other) {

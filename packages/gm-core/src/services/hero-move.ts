@@ -1,6 +1,7 @@
 import { fallen } from "../sheet/attack"
 import { checkBonus } from "../sheet/check"
 import { classConcentrationModes } from "../sheet/class-rules"
+import { withCondition } from "../sheet/conditions"
 import type { DeathRules } from "../sheet/death"
 import { afterHarm } from "../sheet/death"
 import { resolveFall } from "../sheet/falling"
@@ -11,7 +12,9 @@ import { takeMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { moveWithReactions, ordered } from "../sheet/reactions"
 import type { Lighting } from "../sheet/sight"
+import { inWater } from "../sheet/space"
 import { settleConcentration } from "../sheet/spell-effects"
+import type { TraversalLink } from "../sheet/traversal-types"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import { storyNames } from "../story/render"
 import { reactionBeat, attackBeat, concentrationBeat, concentrationEndedBeat } from "../story/turn"
@@ -81,6 +84,11 @@ export function heroMove(args: {
             turnEffects: [...(character.turnEffects ?? []).filter((e) => e.id !== "squeezing"), { id: "squeezing", by: moverId, turns: 1 }],
           }
         : character
+    )
+  }
+  if (move.jumpSpell) {
+    tracked = tracked.map((character) =>
+      character.id === moverId ? { ...character, turnEffects: [...(character.turnEffects ?? []), { id: "jump-spell-used", by: moverId, turns: 1 }] } : character
     )
   }
   const fallBeats: StoryBeat[] = []
@@ -185,6 +193,88 @@ export function heroMove(args: {
     facts.push(text)
   }
   return { characters: kept.characters, beats, facts, stopped: true, ...(went.hazards ? { hazards: went.hazards } : {}) }
+}
+
+/**
+ * A leap that fell short (../sheet/leap): the same way to the take-off, and down where their own legs took them. None
+ * for a move with no jump in it.
+ */
+export function shortJump(move: Pick<Moved, "path" | "segments">, at: Moved["at"], feet: number): Moved | undefined {
+  const index = (move.segments ?? []).findIndex((segment) => segment.method === "jump")
+  const jump = move.segments?.[index]
+  if (!jump) return undefined
+  const path = [...move.path.slice(0, jump.fromIndex), at]
+  const { linkId: _link, ...leg } = jump
+  return { at, feet, path, segments: [...(move.segments ?? []).slice(0, index), { ...leg, toIndex: path.length }] }
+}
+
+/**
+ * A way that asked a check of the hero, tried and failed: what the attempt cost, and where it leaves them. A leap that
+ * fell short plays as one and comes down short. Whatever else the way does to one who fails it (Prone, a fall) is done.
+ */
+export function failedCrossing(args: {
+  characters: TurnCharacter[]
+  moverId: string
+  crossing: { label: string; move?: Moved; entryAt?: Moved["at"]; attemptFeet?: number; fight?: false; disengaged?: boolean; onFail?: TraversalLink["onFail"] }
+  floor?: EncounterFloor
+  hazards?: Partial<HazardRuntimeState>
+  encounterId?: string
+  by: StoryBeat["by"]
+  rules?: DeathRules
+  lighting?: Lighting
+}): { characters: TurnCharacter[]; beats: StoryBeat[]; facts: string[]; stopped?: true } {
+  const { moverId, crossing, floor, by, rules, lighting } = args
+  const name = args.characters.find((character) => character.id === moverId)?.name ?? "They"
+  const spent = crossing.attemptFeet ?? Math.min(15, crossing.move?.feet ?? 0)
+  const leapt = crossing.entryAt && crossing.move ? shortJump(crossing.move, crossing.entryAt, spent) : undefined
+  let characters = args.characters
+  const beats: StoryBeat[] = []
+  const facts: string[] = []
+  let stopped: true | undefined
+  if (leapt) {
+    const fell = heroMove({ characters, moverId, move: leapt, fight: crossing.fight, disengaged: crossing.disengaged, floor, hazards: args.hazards, encounterId: args.encounterId, by, rules, lighting })
+    characters = fell.characters
+    stopped = fell.stopped
+    const note = `${name} jumps short and comes down ${floor && inWater(floor.water, leapt.at) ? "in the water" : "before the far side"}.`
+    beats.push(...fell.beats, ...(stopped ? [] : [{ kind: "feature" as const, by, character: moverId, name: "Jump", text: note }]))
+    facts.push(...fell.facts, ...(stopped ? [] : [note]))
+  } else if (spent > 0 && crossing.fight !== false) {
+    characters = characters.map((c) =>
+      c.id === moverId
+        ? { ...c, ...(crossing.entryAt && crossing.onFail?.stopBefore !== false ? { position: crossing.entryAt } : {}), movementUsed: (c.movementUsed ?? 0) + spent }
+        : c
+    )
+  }
+  const fail = crossing.onFail
+  if (fail?.prone) {
+    characters = characters.map((c) => (c.id === moverId ? withCondition(c, { id: "prone", span: "turn" }, { present: characters }).character : c))
+    const note = `${name} fails the check for ${crossing.label} and falls Prone.`
+    facts.push(note)
+    beats.push({ kind: "feature", by, character: moverId, name: "Prone", text: note })
+  }
+  if (fail?.fallFeet && fail.fallFeet > 0) {
+    const present = characters
+    const fell = resolveFall({
+      characters: present as Parameters<typeof resolveFall>[0]["characters"],
+      fallingId: moverId,
+      feet: fail.fallFeet,
+      intoWater: fail.intoWater,
+      floor,
+      roll: rollDie,
+      d20: rollD20,
+      rules,
+      ask: (offer) => ordered(present.find((c) => c.id === offer.to)?.standingOrders, offer.id, offer.matters),
+      lighting,
+      label: crossing.label,
+    })
+    characters = fell.characters as TurnCharacter[]
+    if (fell.fact) {
+      facts.push(fell.fact)
+      beats.push({ kind: "feature", by, character: moverId, name: "Fall", text: fell.fact })
+    }
+    beats.push(...fell.reactions.map((taken) => reactionBeat(by, taken)))
+  } else if (fail?.note) facts.push(fail.note)
+  return { characters, beats, facts, ...(stopped ? { stopped } : {}) }
 }
 
 /**

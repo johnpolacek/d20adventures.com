@@ -251,7 +251,7 @@ export default defineSchema({
     // A react job is a player's answer to a reaction offered to their hero, `take` or not, and plays the turn on.
     // A heroIdea job asks the host's GM to generate a starting name and background for a new character in the lobby, or,
     // where its text holds a `story` request, to write the story of one whose rules are made.
-    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea")),
+    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("arrival"), v.literal("paint"), v.literal("figure"), v.literal("react"), v.literal("heroIdea"), v.literal("step")),
     // Who asked, and for which character. Continue jobs have no character.
     userId: v.string(),
     characterId: v.optional(v.string()),

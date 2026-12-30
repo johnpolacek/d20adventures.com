@@ -17,6 +17,7 @@ import { type Afflicted, CONDITION_RULES, cannotAttack, checkModesFrom, conditio
 import { type ActiveHotspot, castHotspots, type EncounterMode, type ReplyTarget } from "../sheet/encounter-mode"
 import { aidPotions } from "../sheet/item-use"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
+import { OUT_OF_FIGHT_FEET } from "../sheet/step"
 import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
 import { itemCastingWords, menuId } from "../sheet/item-use"
@@ -25,7 +26,7 @@ import { ROOM_SPOTS } from "../sheet/room"
 import { STANCES } from "../sheet/stand-spot"
 import { decodeMoveTarget } from "../sheet/floor-move"
 import { decodeSpellAimTarget } from "../sheet/floor-spell-aim"
-import { destinationOf, type MoveAsk, type Moved, mayHide, moveBudget, takeMove, takeTeleport, withMove } from "../sheet/moves"
+import { destinationOf, type MoveAsk, type Moved, mayHide, moveBudget, placeAsked, takeMove, takeTeleport, withMove } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { prepareReady, READY_TRIGGERS, type ReadyAction, type ReadyTrigger } from "../sheet/ready"
 import { type RestKind, restRefused } from "../sheet/rest"
@@ -36,7 +37,7 @@ import { shapeOf } from "../sheet/shape"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
-import { attackReach, coverBonus, feetBetween, inWater, placedOf, within } from "../sheet/space"
+import { attackReach, between, coverBonus, feetBetween, inWater, placedOf, within } from "../sheet/space"
 import { attackModesFromSpells, saveBonusFor, saveModesFor } from "../sheet/spell-effects"
 import { endsThings } from "../sheet/spell-ends"
 import { areaOfSpell, type SpellChoice, spellRule } from "../sheet/spell-rules"
@@ -156,7 +157,7 @@ const rollPickSchema = z.object({
     .max(8)
     .optional()
     .describe("For a Bonus Action spell that takes several creatures: the id of each one it is cast on, from Who Is Here or the character's own id"),
-  moveTo: z.string().max(80).optional().describe("Where the character goes before they act: the id of a place or of someone here, from Where Things Are"),
+  moveTo: z.string().max(80).optional().describe("Where the character goes before they act: the id of a place, of an opening or of someone here, from Where Things Are"),
   moveAway: z.string().max(80).optional().describe("Instead of moveTo: the id of someone here they back straight away from"),
   staysPut: z.boolean().optional().catch(undefined).describe("True when the words keep them where they are: they stay in their seat, hold still, or look at something from where they stand"),
   moveSpot: z
@@ -167,7 +168,7 @@ const rollPickSchema = z.object({
     .enum(STANCES)
     .optional()
     .catch(undefined)
-    .describe('How they stand to "moveTo" when their words say: "beside" it, "behind" it, in its "doorway", "blocking" the way to it, or "between" it and "moveAgainst"'),
+    .describe('How they stand to "moveTo" when their words say: "beside" it, "behind" it, in its "doorway", "blocking" the way to it, "between" it and "moveAgainst", or "abreast", level with it on their own side and no nearer'),
   moveAgainst: z.string().max(80).optional().describe('Who or what "moveStance" is against: whom they hide behind a thing from, whom they block, or the other of the two they stand between. An id from Where Things Are'),
   moveFeet: z.number().min(0).max(240).optional().describe("How far they go, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10"),
   moveMethod: z
@@ -379,9 +380,6 @@ function withUnknownSpell(character: Character, { named, ...read }: TurnReading,
   if (slow && urgent) return { ...read, ruling: { name: "Not Enough Time", text: `${known.spell.name} takes ${slow} to cast, and there is no time for it in this brief moment. The spell is not cast.`, ...again } }
   return read
 }
-
-// How far a hero may walk at once beside their Speed when no fight is on: any set's whole floor.
-const OUT_OF_FIGHT_FEET = 500
 
 export function createRollRequirementService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
@@ -970,7 +968,7 @@ ${
     ? `12) MOVING: a character can move before they act ("moveTo"/"moveAway") and also split their movement to move AFTER they act ("moveAfterTo"/"moveAfterAway") using whatever Speed remains (Move-Attack-Move). "moveTo" / "moveAfterTo" is the id of a place or of someone here, from Where Things Are. "moveAway" / "moveAfterAway" is instead the id of someone they back straight away from. Leave them out when they stay where they are. "moveFeet" / "moveAfterFeet" is how far, when they do not go the whole way: a step is 5, and backing off or edging toward something is 10.
    - Example of split movement: "I rush up to Barok, slash him, and duck back behind the crate" → melee attack closes with Barok (or "moveTo" Barok), and "moveAfterTo" is the crate (or "moveAfterAway" is Barok). Use "moveAfter*" ONLY when the player explicitly moves after acting (retreating, falling back, repositioning after an attack or spell).
    - "moveSpot" / "moveAfterSpot" is a spot within a room that Places do not name: "corner", "wall", "far side" or "middle". With it, "moveTo" / "moveAfterTo" is the place whose room it is, left out for the room they stand in, and "moveAway" / "moveAfterAway" is someone the spot is as far as it can be from. Going "to the corner", "against the wall", "across the room" or "to the back corner, away from the guard" is "moveSpot", never a place they already stand at.
-   - "moveStance" / "moveAfterStance" says how they stand to what they go to, whenever the words say it: "behind" the crate or a friend, in its "doorway", "blocking" the way to a door or a person, "between" two of them, or "beside". "moveAgainst" is the other one: the guard they hide behind the crate from, the man they keep from the door, the second of the two they step between. Stepping between Lyra and Silas is "moveTo" Lyra, "moveStance" "between", "moveAgainst" Silas. The game finds the exact spot, so never pick another place because it is nearer the one meant.
+   - "moveStance" / "moveAfterStance" says how they stand to what they go to, whenever the words say it: "behind" the crate or a friend, in its "doorway", "blocking" the way to a door or a person, "between" two of them, or "beside". "moveAgainst" is the other one: the guard they hide behind the crate from, the man they keep from the door, the second of the two they step between. Stepping between Lyra and Silas is "moveTo" Lyra, "moveStance" "between", "moveAgainst" Silas. "abreast" is level with a thing from their own side, never crossing to it: creeping along the bank to the middle of a moored boat is "moveTo" its middle window, "moveStance" "abreast". The game finds the exact spot, so never pick another place because it is nearer the one meant.
    - An action that goes anywhere moves them, however short the way. Creeping to the edge of the cover they are in, or stepping up to a rail or a window, is "moveTo" what they come closer to, with "moveFeet" 5. Leave the move out only when they stay where they are.
    - A place they only watch, study or listen to from where they are is not where they go. When the words keep them in place, such as staying seated or watching from the table, set "staysPut": true and leave the move out.
    - They can move ${moveBudget(mover, others)} feet this turn, and twice that when the whole turn is "dash". When a character spends their whole turn rushing, climbing, or hurrying to reach someone or somewhere farther than ${moveBudget(mover, others)} feet away (with no attack, spell, or other action), set "check" to "dash" so they can cover twice their Speed.
@@ -978,7 +976,7 @@ ${
    - A melee attack on someone out of reach closes with them by itself: it needs no "moveTo" UNLESS the player specified a route or traversal method (e.g. "climb through the window and attack Silas"), in which case set "moveVia" (to the opening id or kind such as "window" or "door"), "moveMethod" ("climb", "vault", "jump", "crawl", "swim", "fly"), and "routeIntent": "explicit". NEVER drop the player's stated route or silently substitute a different path.
    - Distinguish "routeIntent": "explicit" when the player named a specific route/method ("I climb through the window and attack", "I go around to the door"), "conditional" when they asked conditionally ("if I can reach him through the window..."), and "flexible" when they only named a destination ("I run up to Silas").
    - Set "wantsDash": true whenever the player explicitly asks to sprint or Dash (even alongside an attack, so the engine can explain any Dash-vs-Attack tradeoff honestly).
-   - For an explicit jump ("I jump the gap / leap onto the deck"), set "jumpKind" ("long" or "high") and "jumpRunning" (true with 10 ft run-up, false standing). For dropping flat or crawling without standing, set "stanceChange" ("drop-prone", "stay-prone", or "stand"). For flying to a height, set "altitude" in feet.
+   - For an explicit jump ("I jump the gap / leap onto the deck"), set "jumpKind" ("long" or "high") and "jumpRunning" (true with 10 ft run-up, false standing). A jump goes over water and rails and in at any open window, from wherever the best take-off is: "moveTo" is where they land, a place or the window's id, and for a window that is all it needs. The game measures the jump and asks for any roll itself. For dropping flat or crawling without standing, set "stanceChange" ("drop-prone", "stay-prone", or "stand"). For flying to a height, set "altitude" in feet.
    - CREATIVE TRAVERSAL: When the player invents a creative environmental maneuver not listed below (stacking crates, throwing a rope over a beam, ally boost, swinging from a chandelier, breaking floorboards, using Mage Hand to unlatch a window, freezing water), populate "creativeTraversal" with how the established environment is used. Do NOT invent openings through unbroken solid stone walls or grant unowned gear/spells — the engine validates inventory, spells, allies, geometry, and persists approved changes. Leave "checkSkill" as "none" for reasonable routine actions; require a check only for uncertain outcomes with real stakes.
    - Breaking free of a hold and then going somewhere still names where they go in "moveTo" or "moveAway": the game moves them once they are free.
    - Every turn that moves sets "fight": true when a fight is on in the scene, false when it is not. A scene of talk or trade is no fight, whoever stands near.
@@ -988,7 +986,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
    - The game reads cover from the walls and furniture of the place. Set "cover" only for something the story put between the two that the place does not hold.
      Where Things Are, from where the character stands:
      Places: ${floor.places.map((place) => `${place.id} (${place.label}, ${Math.round(Math.hypot(place.at.x - (mover.position?.x ?? 0), place.at.y - (mover.position?.y ?? 0)))} feet away)`).join(", ") || "none named"}.
-     ${visibleLinks.length ? `Traversable Routes (for "moveVia"): ${visibleLinks.map((l) => `${l.id} (${l.label}, ${l.kind}, ${l.state}, methods: ${l.methods.join("/")})`).join("; ")}.\n     ` : ""}${extras.length ? `Bystanders you can approach with "moveTo": ${extras.map((e) => `${e.id} (${e.name})`).join(", ")}. Use their id, never a nearby place.\n     ` : ""}Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
+     ${visibleLinks.length ? `Openings and Routes (for "moveVia", or "moveTo" to go up to one): ${visibleLinks.map((l) => `${l.id} (${l.label}, ${l.kind}, ${l.state}, ${mover.position ? `${Math.round(Math.min(between(mover.position, l.from), between(mover.position, l.to)))} feet away, ` : ""}methods: ${l.methods.join("/")})`).join("; ")}.\n     ` : ""}${extras.length ? `Bystanders you can approach with "moveTo": ${extras.map((e) => `${e.id} (${e.name})`).join(", ")}. Use their id, never a nearby place.\n     ` : ""}Everyone here: ${others.flatMap((other) => (other.position ? [`${other.id} (${[other.name, formWord(other), feetAway(other)].filter(Boolean).join(", ")})`] : [])).join(", ") || "no one"}.
 
 `
     : ""
@@ -1443,7 +1441,9 @@ Action: "${action}"
       const pickedMethod =
         typeof pick.moveMethod === "string" && (TRAVERSAL_METHODS as readonly string[]).includes(pick.moveMethod)
           ? (pick.moveMethod as TraversalMethod)
-          : undefined
+          : pick.jumpKind === "long"
+            ? "jump"
+            : undefined
       const hasExplicitConstraint = Boolean(matchedViaLink || matchedViaKind || (pickedMethod && pickedMethod !== "walk"))
       const routeIntent: RouteIntent = pick.routeIntent ?? (hasExplicitConstraint ? "explicit" : "flexible")
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action, Step of the Wind, Adrenaline Rush).
@@ -1464,7 +1464,7 @@ Action: "${action}"
       const markId = pick.check === "pickpocket" ? (pocketed ?? (pick.target?.trim() || undefined)) : undefined
       const mark = markId && !pick.staysPut ? others.find((o) => o.id === markId && o.position)?.id : undefined
       const ask: MoveAsk = pickedPoint
-        ? { at: pickedPoint }
+        ? { at: pickedPoint, ...(pickedMethod === "jump" && routeConstraint ? { constraint: routeConstraint } : {}) }
         : clickedExtra && !pick.moveAway && !pick.moveSpot
           ? { to: clickedExtra.id }
           : {
@@ -1646,13 +1646,14 @@ Action: "${action}"
       // never silently substitute another route and never spend resources on an impossible/unaffordable explicit route.
       const isPcTurn = "type" in character && character.type === "pc"
       const checkConstrainedRoute = (targetForAttack?: { id: string; reach?: number; weaponId?: string }) => {
-        if (!activeMover || !floor || !routeConstraint || outOfFight) return undefined
+        // Outside a fight nothing bars a way round, but a long jump is still a long jump.
+        if (!activeMover || !floor || !routeConstraint || (outOfFight && routeConstraint.method !== "jump")) return undefined
         const targetActor = targetForAttack
           ? onFloor.find((o) => o.id === targetForAttack.id)
           : ask.to
             ? onFloor.find((o) => o.id === ask.to)
             : undefined
-        const destPlace = !targetActor && ask.to ? floor.places.find((p) => p.id === ask.to) : undefined
+        const destPlace = targetActor ? undefined : placeAsked(floor, ask, activeMover.position)
         const destPoint = ask.at ?? targetActor?.position ?? (destPlace && (destinationOf({ floor, mover: activeMover, others: onFloor, ask, place: destPlace }) ?? destPlace.at))
         if (!destPoint) return undefined
         const prev = previewMovementAction({
@@ -1662,7 +1663,8 @@ Action: "${action}"
           destination: destPoint,
           ...(targetActor ? { targetId: targetActor.id } : {}),
           ...(destPlace ? { placeId: destPlace.id } : {}),
-          constraint: routeConstraint,
+          constraint: destPlace && routeConstraint.method === "jump" && !routeConstraint.viaLinkId && !routeConstraint.viaKind && visibleLinks.some((link) => link.id === destPlace.id) ? { ...routeConstraint, viaLinkId: destPlace.id } : routeConstraint,
+          ...(extra ? { extra } : {}),
           followUp: targetForAttack ? "attack" : pick.check === "cast" ? "cast" : "none",
           ...(targetForAttack?.weaponId ? { weaponId: targetForAttack.weaponId } : {}),
           fight: !outOfFight,
@@ -1709,6 +1711,7 @@ Action: "${action}"
                   ...(prev.segments.length ? { segments: prev.segments } : {}),
                   ...(dash ? { dash: true as const } : {}),
                 },
+                ...(req.short ? { entryAt: req.short, attemptFeet: Math.round(prev.movementCostFeet) } : {}),
                 ...(req.onFail ? { onFail: req.onFail } : {}),
                 ...(outOfFight ? { fight: false as const } : {}),
               },

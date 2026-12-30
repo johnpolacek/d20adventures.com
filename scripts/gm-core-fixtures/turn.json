@@ -1307,14 +1307,15 @@
             }
           },
           "moveStance": {
-            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, or \"between\" it and \"moveAgainst\"",
+            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, \"between\" it and \"moveAgainst\", or \"abreast\", level with it on their own side and no nearer",
             "type": "string",
             "enum": [
               "beside",
               "behind",
               "doorway",
               "blocking",
-              "between"
+              "between",
+              "abreast"
             ]
           },
           "moveAgainst": {
@@ -1330,7 +1331,8 @@
               "behind",
               "doorway",
               "blocking",
-              "between"
+              "between",
+              "abreast"
             ]
           },
           "harm": {
@@ -1946,7 +1948,8 @@
               "behind",
               "doorway",
               "blocking",
-              "between"
+              "between",
+              "abreast"
             ]
           },
           "against": {
@@ -2187,14 +2190,15 @@
             }
           },
           "moveStance": {
-            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, or \"between\" it and \"moveAgainst\"",
+            "description": "How they stand to \"moveTo\" when their words say: \"beside\" it, \"behind\" it, in its \"doorway\", \"blocking\" the way to it, \"between\" it and \"moveAgainst\", or \"abreast\", level with it on their own side and no nearer",
             "type": "string",
             "enum": [
               "beside",
               "behind",
               "doorway",
               "blocking",
-              "between"
+              "between",
+              "abreast"
             ]
           },
           "moveAgainst": {
@@ -2210,7 +2214,8 @@
               "behind",
               "doorway",
               "blocking",
-              "between"
+              "between",
+              "abreast"
             ]
           },
           "harm": {

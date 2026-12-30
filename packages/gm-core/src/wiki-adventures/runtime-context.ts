@@ -457,10 +457,10 @@ export function firstHitRound(turns: RuntimeTurnRow[], current: Pick<Turn, "enco
   return hit === -1 ? undefined : hit + 1
 }
 
-/** Heroes who took a turn of their own in a round: a reply or a roll of theirs is in its story. */
+/** Heroes who took a turn of their own in a round: a reply or a roll of theirs is in its story, and more than a walk. */
 export function heroTurns(story: readonly StoryBeat[], characters: readonly { id: string; type: string }[] = []): number {
   const heroes = new Set(characters.filter((c) => c.type === "pc").map((c) => c.id))
-  return new Set(story.flatMap((b) => ((b.by.step === "reply" || b.by.step === "roll") && b.by.character && heroes.has(b.by.character) ? [b.by.character] : []))).size
+  return new Set(story.flatMap((b) => (b.kind !== "move" && (b.by.step === "reply" || b.by.step === "roll") && b.by.character && heroes.has(b.by.character) ? [b.by.character] : []))).size
 }
 
 /**

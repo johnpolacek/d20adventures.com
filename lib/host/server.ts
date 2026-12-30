@@ -14,6 +14,7 @@ import { hostOnline, hostSeenOnline } from "@d20/gm-core/host/table"
 import { inCombat, type ModeCharacter, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
 import { applyOfferedRestSpells, spendOfferedHitDice } from "@d20/gm-core/sheet/rest"
+import { type StepCommand, stepCommandSchema } from "@d20/gm-core/sheet/step"
 import { rollDie } from "@d20/gm-core/utils/game-utils"
 import {
   attuneItem,
@@ -664,6 +665,8 @@ export type HostedAction =
   // spent their hero's Heroic Inspiration on the throw.
   | { turnId: string; kind: "roll"; characterId: string; result: number; second?: number; rerolled?: number }
   | { turnId: string; kind: "skip"; characterId: string }
+  // A step the player pointed at on the stage. The host's app makes it, with no GM call.
+  | { turnId: string; kind: "step"; characterId: string; command: StepCommand }
   | { turnId: string; kind: "continue" }
   // A player's answer to a reaction offered to their hero in the middle of an NPC's turn.
   | { turnId: string; kind: "react"; characterId: string; take: boolean }
@@ -771,6 +774,11 @@ export async function queueAction(adventure: Doc<"adventures">, userId: string, 
   }
   if (action.kind === "suggest") return convex.mutation(api.hosting.queueJob, { ...base, kind: "suggest", characterId: action.characterId })
   if (action.kind === "skip") return convex.mutation(api.hosting.queueJob, { ...base, kind: "skip", characterId: action.characterId })
+  if (action.kind === "step") {
+    const command = stepCommandSchema.safeParse(action.command)
+    if (!command.success) throw new HostError(400, "Choose a spot to move to.")
+    return convex.mutation(api.hosting.queueJob, { ...base, kind: "step", characterId: action.characterId, text: JSON.stringify(command.data) })
+  }
   if (action.kind === "react") {
     if (typeof action.take !== "boolean") throw new HostError(400, "An answer is to take the reaction or not.")
     const check = canAnswerReaction(turn.reaction as Parameters<typeof canAnswerReaction>[0], action.characterId)

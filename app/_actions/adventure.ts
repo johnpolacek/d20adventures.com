@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server"
 import type { ReplyTarget } from "@d20/gm-core/sheet/encounter-mode"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
+import { stepCommandSchema } from "@d20/gm-core/sheet/step"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { levelUpChoicesSchema } from "@d20/gm-core/sheet/milestone"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
@@ -64,6 +65,11 @@ export async function nameParty(turnId: Id<"turns">, name: string) {
   const { userId } = await auth()
   const { adventure } = await assertAdventureAccessByTurn(userId, turnId)
   return convex.mutation(api.adventure.nameParty, { adventureId: adventure._id, userId: userId!, name })
+}
+
+// A step the player pointed at on the stage: walk here, jump there. The engine makes it, with no GM call.
+export async function stepHero(args: { turnId: Id<"turns">; characterId: string; command: unknown }) {
+  return createServerCore().moveHero({ ...args, command: stepCommandSchema.parse(args.command) })
 }
 
 // Deterministic equip/swap/attune/transfer action. Zero LLM calls, works on both local-hosted and website tables.

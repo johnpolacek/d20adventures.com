@@ -28,7 +28,7 @@ export function hasAllArtKinds(uploaded: readonly string[] | null | undefined): 
   return missingArtKinds(uploaded).length === 0
 }
 
-export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
+export type GmJobKind = "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea" | "step"
 
 /** Visual-asset jobs (`paint` standees and `figure` 3D builds) run on the slow background lane beside gameplay. */
 export const isAssetJob = (kind: GmJobKind): boolean => kind === "paint" || kind === "figure"
@@ -61,14 +61,14 @@ export type LaneJob = { kind: GmJobKind; characterId?: string; target?: LaneTarg
  * - A reply clicked on an NPC, prop or place locks that target, so two heroes on one target queue. A typed reply with
  *   no target locks nothing here: what it names is only known once the GM reads it.
  * - A roll locks the target its hero is rolling against (`rollTarget`).
- * - A skip writes no story, and a suggest writes nothing, so neither locks a target.
+ * - A skip writes no story, a suggest writes nothing, and a step is made with no GM, so none locks a target.
  * Every job also locks its hero, so one hero's jobs never overlap.
  */
 export function jobLane(job: LaneJob, ctx: { gathering: boolean; rollTarget?: (characterId: string) => LaneTarget | null | undefined; splitParty?: boolean }): JobLane {
   // When the party is split across different encounters, lock at the encounter level so sub-groups
   // in Encounter A and Encounter B execute independently without deadlocking each other (Phase 4.3).
   const scenePrefix = ctx.splitParty && job.encounterId ? `scene:${job.encounterId}:` : ""
-  if (job.kind !== "reply" && job.kind !== "roll" && job.kind !== "skip" && job.kind !== "suggest") {
+  if (job.kind !== "reply" && job.kind !== "roll" && job.kind !== "skip" && job.kind !== "step" && job.kind !== "suggest") {
     return ctx.splitParty && job.encounterId ? { exclusive: false, keys: [`scene:${job.encounterId}`] } : { exclusive: true }
   }
   if ((job.kind === "reply" || job.kind === "roll") && ctx.gathering) {
@@ -111,7 +111,7 @@ export function staleJobs<T extends { turnId?: string }>(queued: readonly T[], g
  * - At most 1 gameplay job and 1 background visual-asset job (`paint` or `figure`) may run at once.
  * - While a gameplay job is still active, no new job (including `paint` / `figure`) is claimed.
  * - Priority among queued jobs (assumed ordered oldest-first):
- *   1. Player/GM actions (`reply`, `roll`, `continue`, `skip`, `arrival`, `react`, `heroIdea`)
+ *   1. Player/GM actions (`reply`, `roll`, `continue`, `skip`, `step`, `arrival`, `react`, `heroIdea`)
  *   2. Suggested replies (`suggest`)
  *   3. Visual-asset jobs (`paint`, `figure`), only if no asset job is already running.
  *

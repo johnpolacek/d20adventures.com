@@ -138,6 +138,7 @@ test("jobLane locks the hero and the clicked or rolled-against target, and runs 
   assert.deepEqual(jobLane({ kind: "reply", characterId: "branka" }, ctx), { exclusive: false, keys: ["hero:branka"] })
   assert.deepEqual(jobLane({ kind: "roll", characterId: "branka" }, ctx), { exclusive: false, keys: ["hero:branka", "npc:dmitri"] })
   assert.deepEqual(jobLane({ kind: "skip", characterId: "milos" }, ctx), { exclusive: false, keys: ["hero:milos"] })
+  assert.deepEqual(jobLane({ kind: "step", characterId: "milos" }, ctx), { exclusive: false, keys: ["hero:milos"] })
   assert.deepEqual(jobLane({ kind: "reply", characterId: "branka", target: { id: "gate", kind: "exit" } }, ctx), { exclusive: true })
   assert.deepEqual(jobLane({ kind: "continue" }, ctx), { exclusive: true })
   assert.deepEqual(jobLane({ kind: "react", characterId: "branka" }, ctx), { exclusive: true })

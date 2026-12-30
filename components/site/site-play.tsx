@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, nameParty, prepareRestSpells, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, toggleRollAssist } from "@/app/_actions/adventure"
+import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, nameParty, prepareRestSpells, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, stepHero, toggleRollAssist } from "@/app/_actions/adventure"
 import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
 import { askSiteGM, continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
 import { hostedSave } from "@/apps/desktop/src/hosted"
@@ -206,6 +206,7 @@ export function SitePlay({
             }
       }
       onNameParty={readOnly ? undefined : (turnId, name) => quiet(() => nameParty(turn(turnId), name))}
+      onStep={readOnly ? undefined : (turnId, characterId, command) => quiet(() => stepHero({ turnId: turn(turnId), characterId, command }))}
       onInventory={readOnly ? undefined : (turnId, characterId, action) => quiet(() => applyInventoryAction({ turnId: turn(turnId), characterId, action }))}
       onTrade={readOnly ? undefined : (turnId, characterId, action) => quiet(() => applyTradeAction({ turnId: turn(turnId), characterId, action }))}
       onFeedback={readOnly ? undefined : (draft) => sendFeedback({ ...draft, context: { ...draft.context, site: "demo" } })}

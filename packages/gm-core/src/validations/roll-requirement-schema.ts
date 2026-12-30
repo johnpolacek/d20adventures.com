@@ -155,6 +155,7 @@ export const rollRequirementSchema = z.union([
             segments: z.array(moveSegmentSchema).optional(),
             dash: z.literal(true).optional(),
             squeezing: z.boolean().optional(),
+            jumpSpell: z.literal(true).optional(),
           })
           .optional(),
         entryAt: point.optional(),

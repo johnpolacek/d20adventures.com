@@ -13,6 +13,7 @@ import type { Aware, AwareFloor } from "@d20/gm-core/sheet/awareness"
 import type { MoveDestination } from "@d20/gm-core/sheet/floor-move"
 import type { SpellAimCreature, SpellAimDestination } from "@d20/gm-core/sheet/floor-spell-aim"
 import type { InventoryAction } from "@d20/gm-core/sheet/inventory"
+import type { StepCommand } from "@d20/gm-core/sheet/step"
 import type { MerchantDef, TradeAction } from "@d20/gm-core/sheet/merchants"
 import { isPartyPackEmpty } from "@d20/gm-core/sheet/party-pack"
 import { availableRollAssists } from "@d20/gm-core/sheet/roll-assist"
@@ -327,6 +328,9 @@ export function StagePlay(props: {
   onNameParty?: (turnId: string, name: string) => Promise<boolean>
   // Deterministic inventory mutation (equip/swap/attune/transfer), zero LLM calls.
   onInventory?: (turnId: string, characterId: string, action: InventoryAction) => Promise<boolean>
+  // A step the player to act takes by pointing at the scene: walk there, jump there, go quietly. The engine alone rules
+  // on it, zero LLM calls, and their turn waits for their words as before. Without it the floor is not clickable.
+  onStep?: (turnId: string, characterId: string, command: StepCommand) => Promise<boolean>
   // Authored merchants present in the current encounter, and deterministic trade handler (zero LLM calls).
   merchants?: readonly MerchantDef[]
   onTrade?: (turnId: string, characterId: string, action: TradeAction) => Promise<boolean>

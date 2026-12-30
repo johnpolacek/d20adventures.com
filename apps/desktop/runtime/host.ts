@@ -11,6 +11,7 @@ import { lightingWords } from "@d20/gm-core/sheet/sight"
 import { sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
 import { canAnswerReaction, isReactionWaiting, reactionGuardMessage, reactionPhaseOf } from "@d20/gm-core/sheet/reaction-state"
 import { applySlotEvent, slotOf } from "@d20/gm-core/sheet/turn-slot"
+import { stepCommandSchema } from "@d20/gm-core/sheet/step"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { PCTemplate } from "@d20/gm-core/types/character"
 import { isDown, isDying } from "@d20/gm-core/utils/turn-actors"
@@ -33,10 +34,10 @@ export type HostJob = {
   adventureId: string
   // None for an arrival job, which is written before the first turn.
   turnId?: string
-  kind: "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea"
+  kind: "reply" | "roll" | "continue" | "suggest" | "ask" | "skip" | "arrival" | "paint" | "figure" | "react" | "heroIdea" | "step"
   userId: string
   characterId?: string
-  // A reply's text, or the hook a created hero's player chose for an arrival job.
+  // A reply's text, a step's command as JSON, or the hook a created hero's player chose for an arrival job.
   text?: string
   // Structured stage hotspot or NPC clicked before sending a reply.
   target?: ReplyTarget
@@ -309,6 +310,12 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
       await store.mergeTurn({ turnId: turn._id, patchCharacters: [{ id: hero.id, character: applySlotEvent(hero, { type: "complete" }) }], ...(latest.focus ? { focus: { pullIn: hero.id } } : {}), updatedAt: Date.now() })
     }
     await (locks ? locks.commit(turn._id, pass) : pass())
+    return
+  }
+  // A step the player pointed at: the engine makes it, and the hero's turn is still theirs.
+  if (job.kind === "step") {
+    const moved = await core.moveHero({ turnId: turn._id, characterId: acting.id, command: stepCommandSchema.parse(JSON.parse(job.text ?? "null")) })
+    if (!moved.ok) throw new Error(moved.reason)
     return
   }
   if (job.kind === "reply") {
@@ -772,7 +779,7 @@ export async function hostLoop(opts: {
   const runGameplay = async (job: HostJob) => {
     let result: { suggestions?: ActionSuggestion[] } | { error: string }
     try {
-      if (job.turnId && closed.has(job.turnId) && (job.kind === "reply" || job.kind === "skip" || job.kind === "roll")) {
+      if (job.turnId && closed.has(job.turnId) && (job.kind === "reply" || job.kind === "skip" || job.kind === "step" || job.kind === "roll")) {
         throw new Error("The party moved on from this scene before this action ran.")
       }
       const now = async () => (opts.meter?.misplaced && job.turnId ? await opts.store.getTurn({ turnId: job.turnId }) : null)

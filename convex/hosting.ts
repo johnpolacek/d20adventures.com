@@ -640,7 +640,7 @@ const seatTargetValidator = v.union(
   v.object({ kind: v.literal("guest"), userId: v.string() })
 )
 
-const HUMAN_JOB_KINDS = new Set(["reply", "roll", "skip", "suggest", "ask", "react"])
+const HUMAN_JOB_KINDS = new Set(["reply", "roll", "skip", "step", "suggest", "ask", "react"])
 
 /**
  * Host-authorized mid-game (or lobby) seat transfer between Host, Guest user, and AI companion.
@@ -826,7 +826,7 @@ export const queueJob = mutation({
     secret: v.string(),
     adventureId: v.id("adventures"),
     turnId: v.id("turns"),
-    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("react")),
+    kind: v.union(v.literal("reply"), v.literal("roll"), v.literal("continue"), v.literal("suggest"), v.literal("ask"), v.literal("skip"), v.literal("react"), v.literal("step")),
     userId: v.string(),
     characterId: v.optional(v.string()),
     text: v.optional(v.string()),

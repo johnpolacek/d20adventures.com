@@ -61,6 +61,8 @@ export type MovementPreviewRequest = {
   placeId?: string
   /** Optional explicit/conditional/flexible route constraint. */
   constraint?: RouteConstraint
+  /** Feet there are beyond the turn's own movement: outside a fight no one counts them. */
+  extra?: number
   /** Whether the mover also wants to follow up with an attack, cast, or other Action. */
   followUp?: "attack" | "cast" | "action" | "none"
   /** Optional specific weapon id for melee/ranged reach checks. */
@@ -221,8 +223,9 @@ export function previewMovementAction(args: MovementPreviewRequest): MovementAct
   const meleeReach = chosenAttack?.reach ?? (args.mover.sheet || args.mover.statBlock ? meleeReachOf(args.mover) : BASE_REACH)
   const stopShort = targetCreature ? stopShortFor(sizeOf(args.mover), sizeOf(targetCreature), meleeReach) : 0
 
-  const remainingBefore = moveBudget(args.mover, visibleOthers, false)
-  const dashBudget = moveBudget(args.mover, visibleOthers, true)
+  const own = moveBudget(args.mover, visibleOthers, false)
+  const remainingBefore = own > 0 ? own + (args.extra ?? 0) : 0
+  const dashBudget = moveBudget(args.mover, visibleOthers, true) + (own > 0 ? (args.extra ?? 0) : 0)
   const dashExtra = Math.max(0, dashBudget - remainingBefore)
   const bonusDash = bonusDashFor(args.mover)
   const actionDashAvailable = !args.mover.actionUsed && dashExtra > 0

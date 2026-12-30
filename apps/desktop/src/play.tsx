@@ -988,6 +988,11 @@ export function DesktopGame() {
         const res = await invoke({ kind: "nameParty", turnId, name }, "quiet")
         return Boolean(res && !res.error)
       }}
+      onStep={async (turnId, characterId, command) => {
+        if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "step", characterId, command } }))
+        const res = await invoke({ kind: "step", turnId, characterId, command }, "quiet")
+        return Boolean(res && !res.error)
+      }}
       onInventory={async (turnId, characterId, action) => {
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "inventory", characterId, action } }))
         const res = await invoke({ kind: "inventory", turnId, characterId, action }, "quiet")

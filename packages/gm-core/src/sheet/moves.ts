@@ -42,8 +42,9 @@ import {
 } from "./space"
 import { activeSurfaces, frozenWaterShapes, pointInSurface, surfaceRoughGround } from "./surface-reactions"
 import { ON_TOP, type Stance, standable, standSpot } from "./stand-spot"
-import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover } from "./traversal-solver"
-import type { MoveSegment, RouteConstraint } from "./traversal-types"
+import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover, type TraversalSolveResult } from "./traversal-solver"
+import { visibleTraversalLinks } from "./traversal"
+import type { MoveSegment, RouteConstraint, TraversalLink } from "./traversal-types"
 import type { TurnEffect } from "./turn-effect"
 
 /**
@@ -104,6 +105,8 @@ export type Moved = {
   crawling?: boolean
   fellFeet?: number
   checksRequired?: TraversalCheckRequired[]
+  /** The Jump spell's one leap of the turn was spent on it. */
+  jumpSpell?: true
   /** Who or what they turn to as they stop, by id. */
   faces?: string
 }
@@ -174,6 +177,28 @@ function stepOutsideFire(target: Point, from: Point, fires: readonly Solid[]): P
     }
   }
   return out
+}
+
+// The ways of crossing that go through an opening named, and do not stop at it.
+const CROSSES: ReadonlySet<string> = new Set(["climb", "vault", "jump", "crawl", "squeeze", "drop"])
+
+/**
+ * The place a move names. An opening may be named like any place, a window by the id its route has: one goes up to it,
+ * on their own side, or through it when that is the way they go. "I jump in at the middle window" names no more than
+ * the window, and lands inside it.
+ */
+export function placeAsked(floor: EncounterFloor, ask: MoveAsk, from: Point | undefined): Place | undefined {
+  const named = ask.to ? floor.places.find((entry) => entry.id === ask.to) : undefined
+  const { viaLinkId, viaKind, method } = ask.constraint ?? {}
+  if (named || !from || ask.at || (ask.to === undefined && (ask.away || ask.spot || (!viaLinkId && !viaKind)))) return named
+  const far = (link: TraversalLink) => Math.min(between(from, link.from), between(from, link.to))
+  const link = visibleTraversalLinks(floor)
+    .filter((entry) => (ask.to !== undefined ? entry.id === ask.to : viaLinkId ? entry.id === viaLinkId : entry.kind === viaKind))
+    .sort((a, b) => far(a) - far(b))[0]
+  if (!link) return undefined
+  const through = ask.to === undefined || viaLinkId === link.id || viaKind === link.kind || (method !== undefined && CROSSES.has(method)) || ask.jump === "long"
+  const [near, beyond] = between(from, link.from) <= between(from, link.to) ? [link.from, link.to] : [link.to, link.from]
+  return { id: link.id, label: link.label, at: through ? beyond : near }
 }
 
 /**
@@ -308,6 +333,8 @@ type MoveArgs = {
   lighting?: Lighting
   hazards?: Partial<HazardRuntimeState>
   encounterId?: string
+  /** Told what the solver made of the way, a refusal's reason included. */
+  solved?: (result: TraversalSolveResult) => void
 }
 
 function moveTaken(args: MoveArgs): Moved | undefined {
@@ -357,7 +384,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
     )
   const walker = { size: sizeOf(args.mover), nimble: movesThroughLarger(args.mover) }
   const someone = (id: string | undefined) => (id ? args.others.find((other) => other.id === id && other.position) : undefined)
-  const named = spotPlace(floor, ask, args.mover, args.others) ?? (ask.to ? args.floor.places.find((entry) => entry.id === ask.to) : undefined)
+  const named = spotPlace(floor, ask, args.mover, args.others) ?? (ask.to !== undefined || !args.close ? placeAsked(floor, ask, from) : undefined)
   // Where they come to stand by it (./stand-spot): beside a crate and not in it, and in a doorway someone else is near.
   // One who means to climb, jump or fly there goes to the mark itself.
   const stood = destinationOf({ floor: walkFloor, mover: args.mover, others: args.others, ask: args.hide && named && !standable(floor, named.at) ? { stance: "behind", ...ask } : ask, ...(named ? { place: named } : {}) })
@@ -384,8 +411,11 @@ function moveTaken(args: MoveArgs): Moved | undefined {
   }
   const toward = someone(ask.to) ?? (!place && !ask.away ? someone(args.close?.target) : undefined)
   const fleeing = !place && !toward ? someone(ask.away) : undefined
-  if (ask.jump) {
-    const dest = ask.at ?? place?.at ?? toward?.position ?? (fleeing?.position ? pushed(from, fleeing.position, budget) : undefined)
+  // A leap to somewhere is worked out by ./leap, from the best take-off in reach. One that only says how far goes straight on.
+  const bound = ask.at ?? place?.at ?? toward?.position
+  const leaping = ask.constraint?.method === "jump" || (ask.jump === "long" && !!bound && ask.feet === undefined)
+  if (ask.jump && !leaping) {
+    const dest = bound ?? (fleeing?.position ? pushed(from, fleeing.position, budget) : undefined)
     const moverId = args.mover.id ?? "mover"
     const jumped = resolveJump({
       characters: [
@@ -409,9 +439,11 @@ function moveTaken(args: MoveArgs): Moved | undefined {
     }
   }
   const useTraversalSolver = Boolean(
-    ask.constraint?.viaLinkId ||
+    leaping ||
+      ask.constraint?.viaLinkId ||
       ask.constraint?.viaKind ||
       ask.constraint?.method ||
+      ask.constraint?.allowSwim !== undefined ||
       ask.crawling ||
       ask.flying ||
       ask.altitude !== undefined ||
@@ -452,7 +484,10 @@ function moveTaken(args: MoveArgs): Moved | undefined {
         ...(stood && place && !ask.at ? { settled: true } : {}),
         ...(targetId ? { targetId } : {}),
         budget,
-        constraint: ask.constraint
+        ...(leaping && ask.running === false ? { standingJump: true } : {}),
+        constraint: leaping
+          ? { routeIntent: "explicit", ...(named && !args.floor.places.includes(named) && !ask.constraint?.viaKind && ask.to === named.id ? { viaLinkId: named.id } : {}), ...ask.constraint, method: "jump", ...(args.dash ? { allowDash: true } : {}) }
+          : ask.constraint
           ? {
               ...ask.constraint,
               ...(args.dash ? { allowDash: true } : {}),
@@ -471,10 +506,12 @@ function moveTaken(args: MoveArgs): Moved | undefined {
         hazards: args.hazards,
         encounterId: args.encounterId,
       })
+      args.solved?.(solved)
       // Preserve explicit/conditional route constraints: never silently take a partial/different move when rejected.
       if (ask.constraint && (ask.constraint.routeIntent === "explicit" || ask.constraint.routeIntent === "conditional") && !solved.ok) {
         return undefined
       }
+      if (leaping && solved.path.length <= 1) return undefined
       // Never auto-walk a creature off a damaging drop/balcony edge (>= 10 ft, SRD 5.2.1) when closing implicitly for a Touch spell or melee attack.
       if (solved.fellFeet >= 10 && args.close && !ask.to && !ask.at) {
         return undefined
@@ -491,6 +528,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
         ...(solved.crawling ? { crawling: true } : {}),
         ...(solved.fellFeet > 0 ? { fellFeet: solved.fellFeet } : {}),
         ...(solved.checksRequired.length ? { checksRequired: solved.checksRequired } : {}),
+        ...(solved.jumpSpell ? { jumpSpell: true as const } : {}),
       }
     }
   }
@@ -596,6 +634,25 @@ export function mayHide(args: { floor: EncounterFloor; mover: Mover; others: rea
     everyone,
     lighting: args.lighting,
     areas: floorAreas(everyone),
+  })
+}
+
+/**
+ * Which of those looking on, by id, would see a mover at a spot: no wall or low thing hides them crouched, and the
+ * light, or the looker's own eyes, let them. One sneaks where no one named does, whatever hides them and however far off.
+ */
+export function onlookers(args: { floor: EncounterFloor; mover: Mover; others: readonly Other[]; from: readonly string[]; at?: Point; lighting?: Lighting }): string[] {
+  const at = args.at ?? args.mover.position
+  if (!at) return []
+  const everyone = [args.mover, ...args.others]
+  const floor = floorInPlay(args.floor, everyone)
+  const areas = floorAreas(everyone)
+  const size = sizeOf(args.mover)
+  return args.others.flatMap((other) => {
+    if (!args.from.includes(other.id) || !other.position || isAway(other)) return []
+    if (inGrowth(floor, at)) return blindsightReaches(other, at) ? [other.id] : []
+    const hides = solidBlocks(floor.solids, other.position, at, size) || sightBlocked(areas, other.position, at) || !seesThrough(other, at, everyone, args.lighting)
+    return hides ? [] : [other.id]
   })
 }
 

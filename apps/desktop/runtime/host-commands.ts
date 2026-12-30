@@ -6,6 +6,7 @@ import { type ConversationVote, MAX_VOTE_NUDGE_LENGTH, MAX_VOTE_SUGGESTION_LABEL
 import { FIGURE_POLICIES, PORTRAIT_POLICIES, type FigureJobRequest, HERO_FIGURE_FILE_RULES, type HeroFigureFile, type HostFigureCapabilities, resolveStock3DId, STOCK_3D_BY_ID } from "@d20/gm-core/host/figures"
 import { partyNameSchema } from "@d20/gm-core/story/party-name"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
+import { stepCommandSchema } from "@d20/gm-core/sheet/step"
 import { tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
@@ -181,6 +182,8 @@ export const hostCommandSchema = z.discriminatedUnion("kind", [
         rerolled: z.number().int().min(1).max(20).optional(),
       }),
       z.object({ kind: z.literal("skip"), characterId: id }),
+      // A step the player pointed at on the stage, made by the engine with no GM call.
+      z.object({ kind: z.literal("step"), characterId: id, command: stepCommandSchema }),
       z.object({ kind: z.literal("continue") }),
       // A player's answer to a reaction offered to their hero.
       z.object({ kind: z.literal("react"), characterId: id, take: z.boolean() }),
@@ -220,7 +223,7 @@ export type HostedJob = {
   _id: string
   // None for an arrival job, which is written before the first turn.
   turnId?: string
-  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react"
+  kind: "reply" | "roll" | "continue" | "suggest" | "skip" | "arrival" | "paint" | "figure" | "react" | "step"
   characterId?: string
   // What a reply was clicked on, so a player sees what their queued action waits on.
   target?: { id: string; kind: "npc" | "prop" | "exit" | "place"; label: string }

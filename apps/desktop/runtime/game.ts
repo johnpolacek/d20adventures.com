@@ -9,6 +9,7 @@ import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficult
 import { pullIn } from "@d20/gm-core/sheet/focus"
 import { partyNameSchema } from "@d20/gm-core/story/party-name"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
+import { stepCommandSchema } from "@d20/gm-core/sheet/step"
 import { type MerchantDef, tradeActionSchema } from "@d20/gm-core/sheet/merchants"
 import { crimeCommandSchema } from "@d20/gm-core/story/crime-state"
 import { summonCommandSchema } from "@d20/gm-core/sheet/summoned"
@@ -154,6 +155,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
   }),
   // Ends a hero's turn with no reply. Nothing is written into the story and the GM is not asked.
   z.object({ kind: z.literal("skip"), turnId: z.string(), characterId: z.string() }),
+  // A step the player pointed at on the stage: walk here, jump there. The engine makes it with no GM call.
+  z.object({ kind: z.literal("step"), turnId: z.string(), characterId: z.string(), command: stepCommandSchema }),
   z.object({ kind: z.literal("continue"), turnId: z.string() }),
   // Unprompted party banter between present AI/recruited companions on arrival in an exploration scene.
   z.object({ kind: z.literal("banter"), turnId: z.string() }),
@@ -537,6 +540,11 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
     }
     if (command.kind === "prepareSpells") {
       const res = await core.prepareRestSpells({ turnId: turn._id, characterId: command.characterId, spells: command.spells, classId: command.classId })
+      if (!res.ok) throw new Error(res.reason)
+      return store.state
+    }
+    if (command.kind === "step") {
+      const res = await core.moveHero({ turnId: turn._id, characterId: command.characterId, command: command.command })
       if (!res.ok) throw new Error(res.reason)
       return store.state
     }
