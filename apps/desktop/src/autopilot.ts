@@ -25,6 +25,8 @@ type Play = {
   second: number
   // Replies before the autopilot gives up, so a GM that keeps asking never records forever.
   maxReplies: number
+  // Ends once this many rounds have been played and read.
+  rounds?: number
   // Live: each turn is handed out as turn.json for someone to play, and their reply.json is typed in. `lines` and
   // `fallback` go unused, and the dice roll in turn from `rolls`.
   live?: boolean
@@ -125,6 +127,8 @@ export const logShot = (turn: string | undefined, paragraph: number, shot: strin
 const TYPE_MS = 28
 const THINK_MS = 1400
 const SEND_MS = 700
+// How long a live turn must stand before it is handed out. A new round's card shows for a moment before it is read.
+const ASK_SETTLE_MS = 2000
 // How long after an action the card may take to show it.
 const LANDED_MS = 1000
 const ROLL_MS = 1600
@@ -218,8 +222,17 @@ export function useAutopilot(seat: Seat) {
       alive.current = false
     }
   }, [])
+  // Every round shown so far. The one after the last is on screen only once the last has been read to its end.
+  const rounds = useRef(new Set<string>())
   useEffect(() => {
-    if (!autopilot || !free || pending.current || acted.current === key) return
+    if (!autopilot?.rounds || !seat.turn) return
+    rounds.current.add(seat.turn)
+    if (rounds.current.size <= autopilot.rounds) return
+    log("end", `${autopilot.rounds} rounds played`)
+    end()
+  }, [seat.turn])
+  useEffect(() => {
+    if (!autopilot || !free || finished.current || pending.current || acted.current === key) return
     if (kind !== "hold" && kind !== "roll") return
     const play = autopilot
     // By hand, the waits so far are kept for the recorder each time the turn comes back to the player.
@@ -253,6 +266,8 @@ export function useAutopilot(seat: Seat) {
         const n = said.current[encounter] ?? 0
         let line = lines.length ? lines[Math.min(n, lines.length - 1)] : play.fallback
         if (play.live) {
+          await wait(ASK_SETTLE_MS)
+          if (!still()) return
           const asked = Date.now()
           await mark("turn", { key, actor: s.current.actor, encounter, story: s.current.story ?? [], replies: replies.current, spans: spans.current, at: asked })
           line = ""
@@ -292,7 +307,8 @@ export function useAutopilot(seat: Seat) {
         }
       } finally {
         pending.current = false
-        redraw((n) => n + 1)
+        // The card may have moved on while this one was in hand, so it is looked at again.
+        setRetry((n) => n + 1)
       }
     })()
   }, [free, key, kind, retry])

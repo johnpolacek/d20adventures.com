@@ -5,6 +5,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { prunePlaythroughs } from "./playthrough-prune"
 import { SKIRMISHES } from "./skirmish"
+import { stopApp } from "./stop-app"
 
 // Records the desktop app playing an adventure on its own (src/autopilot.ts), with its sound, as a video on the Desktop.
 // By default the app opens in a borderless 16:9 window (up to 1440×810 logical, 2880×1620 on Retina) and the recording
@@ -227,19 +228,6 @@ function lsofBusy() {
   }
 }
 
-function stopApp(app: ChildProcess) {
-  if (app.pid) {
-    try {
-      process.kill(-app.pid, "SIGTERM")
-    } catch {}
-  }
-  // The dev server, by the port it listens on.
-  try {
-    const pids = execFileSync("lsof", ["-ti", `tcp:${PORT}`], { stdio: "pipe" }).toString().trim().split("\n").filter(Boolean)
-    for (const pid of pids) process.kill(Number(pid), "SIGTERM")
-  } catch {}
-}
-
 // A Swift tool beside this script, built when its source is newer.
 function swiftTool(name: string) {
   const source = join(desktop, `scripts/${name}.swift`)
@@ -367,7 +355,7 @@ async function main() {
   }
   const quit = () => {
     for (const r of recorders) r.kill("SIGINT")
-    stopApp(app)
+    stopApp(app, PORT)
     process.exit(1)
   }
   process.on("SIGINT", quit)
@@ -394,7 +382,7 @@ async function main() {
       return { spans: existsSync(turn) ? (JSON.parse(readFileSync(turn, "utf8")).spans ?? []) : [], problems: [] }
     })
     await stopRecording()
-    stopApp(app)
+    stopApp(app, PORT)
     restore()
     for (const p of done.problems) say(`problem: ${p}`)
 
@@ -416,7 +404,7 @@ async function main() {
     else say(String(e instanceof Error ? e.message : e))
     say(`app log: ${join(base, "app.log")}`)
     await stopRecording()
-    stopApp(app)
+    stopApp(app, PORT)
     restore()
     // What was recorded, cut up to the last turn a live autopilot asked for, a few seconds after it was asked.
     if (start && existsSync(raw)) {

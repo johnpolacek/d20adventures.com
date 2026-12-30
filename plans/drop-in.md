@@ -45,8 +45,8 @@ pnpm drop temple-skirmish --persona faithful --goal "Shove a cultist, then win t
 
 - The personas are `faithful`, `munchkin`, `staller`, `sneak` and `tactician` (`packages/gm-core/src/playtest/personas.ts`). The goal comes before the persona’s habits. `faithful` is used when only a goal is given.
 - `--ai` is something else: those heroes are the game’s own companions, who follow the party’s lead and have no goal of their own.
-- It prints what it may spend first, and starts only with `--yes` or a yes in the terminal. It stops after `--rounds`, 3 unless told, and `--max-calls` is a hard stop on the player and the GM together, twice the estimate unless told.
-- The dice are real. At the end it lists silent turns and lost damage found in the save, and the window stays open.
+- It prints what it may spend first, and starts only with `--yes` or a yes in the terminal. It stops once `--rounds` have been played and read, 3 unless told, and `--max-calls` is a hard stop on the player and the GM together, twice the estimate unless told.
+- The dice are real. At the end it lists silent turns and lost damage found in the save, and the app closes. `--stay` keeps the window open.
 - To check rules without a window, which is faster, use `playtest --adventure <id> --persona <id> --goal "..."`.
 
 Named setups live in `apps/desktop/scripts/drops.json`, such as `drake`, so a good one can be used again: `pnpm drop drake --record`.

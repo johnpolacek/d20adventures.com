@@ -89,45 +89,61 @@ export async function driveLiveBridge(opts: {
   const replyFile = join(opts.dir, "reply.json")
   const doneFile = join(opts.dir, "done.json")
   const seen = new Set<string>()
+  const askOf = (payload: LiveTurnPayload) => `${payload.key}@${payload.at ?? ""}`
+  // The turn the app waits on, or none while the file is missing or half written.
+  const asking = (): LiveTurnPayload | undefined => {
+    if (!existsSync(turnFile)) return undefined
+    try {
+      const payload = JSON.parse(readFileSync(turnFile, "utf8")) as LiveTurnPayload
+      return payload.key ? payload : undefined
+    } catch {
+      return undefined
+    }
+  }
   const recentTurns: TurnRecord[] = []
   // Each hero's own, since one player may take several.
   const replies: Record<string, string[]> = {}
   const encounterRounds: Record<string, number> = {}
   let handled = 0
   let failures = 0
+  // The turn the last reply was for.
+  let answered: string | undefined
 
   while (!opts.signal?.aborted) {
     if (existsSync(doneFile)) return { handled, stoppedBy: "done" }
     if (handled >= opts.maxReplies) return { handled, stoppedBy: "max-replies" }
 
-    if (existsSync(turnFile) && !existsSync(replyFile)) {
-      let payload: LiveTurnPayload | undefined
+    const payload = asking()
+    if (payload && answered && existsSync(replyFile)) {
+      // The app has asked again before taking the reply. For the same turn, that reply is its answer. For another, the
+      // reply came too late to be played.
+      if (answered === payload.key) seen.add(askOf(payload))
+      else rmSync(replyFile, { force: true })
+    }
+    // The app asks for a turn again, under the same key, when the reply to it was refused.
+    if (payload && !existsSync(replyFile) && !seen.has(askOf(payload))) {
+      const enc = payload.encounter ?? "unknown"
+      const turn = liveTurnToRecord(payload, handled + 1)
+      const own = (replies[payload.actor?.id ?? ""] ??= [])
       try {
-        payload = JSON.parse(readFileSync(turnFile, "utf8")) as LiveTurnPayload
-      } catch {
-        // Half written. The next look reads it whole.
-      }
-      // The app asks for a turn again, under the same key, when the reply to it was refused.
-      const asked = payload?.key ? `${payload.key}@${payload.at ?? ""}` : undefined
-      if (payload && asked && !seen.has(asked)) {
-        const enc = payload.encounter ?? "unknown"
-        const turn = liveTurnToRecord(payload, handled + 1)
-        const own = (replies[payload.actor?.id ?? ""] ??= [])
-        try {
-          const { text, intent } = await opts.ask(turn, [...recentTurns.slice(-4), turn], (encounterRounds[enc] ?? 0) + 1, own, payload)
-          writeFileSync(replyFile, `${JSON.stringify({ key: payload.key, text })}\n`)
-          seen.add(asked)
-          encounterRounds[enc] = (encounterRounds[enc] ?? 0) + 1
-          recentTurns.push(turn)
-          own.push(text)
-          failures = 0
-          handled++
-          opts.log?.(`[live:${opts.persona.id}] #${handled} ${enc} (${intent}) -> ${text}`)
-        } catch (err) {
-          failures++
-          opts.log?.(`[live:${opts.persona.id}] could not choose a move, try ${failures} of ${TRIES}: ${err instanceof Error ? err.message : String(err)}`)
-          if (failures >= TRIES) return { handled, stoppedBy: "failed" }
-        }
+        const { text, intent } = await opts.ask(turn, [...recentTurns.slice(-4), turn], (encounterRounds[enc] ?? 0) + 1, own, payload)
+        seen.add(askOf(payload))
+        const now = asking()
+        // Asked again while the move was chosen, the same turn is answered by it. A turn that has passed is not.
+        if (now && now.key !== payload.key) continue
+        if (now) seen.add(askOf(now))
+        writeFileSync(replyFile, `${JSON.stringify({ key: payload.key, text })}\n`)
+        answered = payload.key
+        encounterRounds[enc] = (encounterRounds[enc] ?? 0) + 1
+        recentTurns.push(turn)
+        own.push(text)
+        failures = 0
+        handled++
+        opts.log?.(`[live:${opts.persona.id}] #${handled} ${enc} (${intent}) -> ${text}`)
+      } catch (err) {
+        failures++
+        opts.log?.(`[live:${opts.persona.id}] could not choose a move, try ${failures} of ${TRIES}: ${err instanceof Error ? err.message : String(err)}`)
+        if (failures >= TRIES) return { handled, stoppedBy: "failed" }
       }
     }
     await new Promise((r) => setTimeout(r, pollMs))

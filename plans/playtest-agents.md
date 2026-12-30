@@ -46,7 +46,7 @@ Goal: build one shared playtester core that powers both (1) an **in-app Creator 
   - Also supports `--persona <id>` on an existing plan name (uses the plan's adventure/party/until/expectWorld with adaptive replies instead of brittle static lines).
   - Writes `report.json` (the unified `PlaytestReport`) alongside `summary.json`, `log.txt`, and `adventure.sqlite`.
 - **`playtest-live.ts`**:
-  - Drives `apps/desktop/src/autopilot.ts`'s existing `live: true` (`turn.json` → `reply.json`) bridge using the same `decidePlaytesterTurn()` persona agent, letting creators and developers watch an AI persona play live on the 3D stage while logging camera shots and stage faults. With `--save` it reads the game’s save, so the player knows its gear, spells and distances. `pnpm drop <encounter> --persona <id> --goal "..."` opens the app and starts it in one command ([drop-in.md](drop-in.md)).
+  - Drives `apps/desktop/src/autopilot.ts`'s existing `live: true` (`turn.json` → `reply.json`) bridge using the same `decidePlaytesterTurn()` persona agent, letting creators and developers watch an AI persona play live on the 3D stage while logging camera shots and stage faults. With `--save` it reads the game’s save, so the player knows its gear, spells and distances. `pnpm drop <encounter> --persona <id> --goal "..."` opens the app, starts it and closes the app after, in one command ([drop-in.md](drop-in.md)).
 
 ### Layer 3 — Dev Autonomous Climb Loop (`apps/desktop/scripts/climb-loop.ts`)
 

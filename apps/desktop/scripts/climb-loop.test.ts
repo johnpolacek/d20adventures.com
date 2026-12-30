@@ -871,6 +871,45 @@ describe("playtest-live autopilot bridge", () => {
     }
   })
 
+  it("chooses one move for a turn asked twice, and drops one chosen for a turn that has passed", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-live-test-"))
+    const reply = join(dir, "reply.json")
+    const ask = (key: string, at: number) => writeFileSync(join(dir, "turn.json"), JSON.stringify({ key, actor: { id: "hero-1", name: "Branka" }, encounter: "gate", at }))
+    try {
+      ask("turn-1:3:hold", 1)
+      const chosen: string[] = []
+      const played: string[] = []
+      const res = await driveLiveBridge({
+        dir,
+        persona: getPlaytestPersona("faithful"),
+        maxReplies: 5,
+        pollMs: 5,
+        ask: async (_turn, _recent, _round, _replies, payload) => {
+          chosen.push(payload.key)
+          // The app asks for the first turn again while its move is chosen, and once more before it takes the reply.
+          if (payload.key === "turn-1:3:hold") {
+            ask(payload.key, 2)
+            setTimeout(() => ask(payload.key, 3), 20)
+            setTimeout(() => {
+              played.push(JSON.parse(readFileSync(reply, "utf8")).text)
+              rmSync(reply)
+            }, 40)
+            setTimeout(() => ask("turn-1:5:hold", 4), 60)
+          }
+          // The second passes to a third while its move is chosen.
+          if (payload.key === "turn-1:5:hold") ask("turn-2:1:hold", 5)
+          if (payload.key === "turn-2:1:hold") setTimeout(() => writeFileSync(join(dir, "done.json"), "{}"), 20)
+          return { text: `Move for ${payload.key}.`, intent: "test" }
+        },
+      })
+      assert.deepEqual(chosen, ["turn-1:3:hold", "turn-1:5:hold", "turn-2:1:hold"])
+      assert.deepEqual([...played, JSON.parse(readFileSync(reply, "utf8")).text], ["Move for turn-1:3:hold.", "Move for turn-2:1:hold."])
+      assert.deepEqual(res, { handled: 2, stoppedBy: "done" })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it("plays from the save: the whole hero, the road there, and distances without a foe in hiding", async () => {
     const at = (x: number) => ({ position: { x, y: 0 } })
     const hero = { id: "hero-1", name: "Branka", type: "pc", equipment: [{ name: "Warhammer" }], ...at(5) }
