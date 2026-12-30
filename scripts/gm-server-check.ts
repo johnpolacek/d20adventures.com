@@ -7,6 +7,8 @@ import { z } from "zod"
 import { adventurePatchValidator } from "../convex/lib/adventureTransitions"
 import { knowledgeValidator } from "../convex/story"
 import { assertPlayerCharacterControl } from "../packages/gm-core/src/access"
+import { canActInTurn } from "../packages/gm-core/src/sheet/encounter-mode"
+import { applySlotEvent, slotOf } from "../packages/gm-core/src/sheet/turn-slot"
 import { askGM } from "../packages/gm-core/src/services/ask-gm"
 import { composeSystemPrompt } from "../lib/ai/style"
 import { runSiteContinue, trackServerLlmErrors } from "../lib/gm-server/site-continue"
@@ -104,40 +106,52 @@ async function createAdventureChecks() {
   await assert.rejects(createAdventure({ settingId: "myr", adventurePlanId: "covert-cargo", characterChoices: [] }), /desktop app/)
 }
 
-// Skipping or deferring runs NPC turns on the site's GM, so a hosted game's turn is refused before anything is written.
-async function deferTurnChecks() {
-  let host: { userId: string } | undefined
-  let npcRuns = 0
-  const writes: unknown[] = []
-  const turn = { _id: "t1", adventureId: "a1", encounterId: "e1", characters: [{ id: "pc", name: "Lyra", type: "pc", userId: "player", initiative: 5 }] }
+// Skipping ends one hero's turn. A hosted game's is refused, as is a skip out of turn or over a roll still to make, and
+// only the hero's own slot is written.
+async function skipTurnChecks() {
+  let host: { userId: string } | undefined = { userId: "host" }
+  const merges: any[] = []
+  const hero = { id: "pc", name: "Lyra", type: "pc", userId: "player", initiative: 5 }
+  const goblin = { id: "goblin", name: "Goblin", type: "npc", initiative: 9, hasReplied: true, isComplete: true }
+  let turn: any = { _id: "t1", adventureId: "a1", encounterId: "e1", mode: "combat", characters: [goblin, hero] }
   const convexStub = {
-    "@/convex/_generated/api": { api: { adventure: { getTurnById: "turn", getAdventureById: "adventure" }, turns: { updateTurn: "updateTurn" } } },
-    "@/lib/convex/server": {
-      convex: { query: async (name: string) => (name === "turn" ? turn : { _id: "a1", host }), mutation: async (_name: string, args: unknown) => writes.push(args) },
-    },
+    "@/convex/_generated/api": { api: { adventure: { getTurnById: "turn", getAdventureById: "adventure" } } },
+    "@/lib/convex/server": { convex: { query: async (name: string) => (name === "turn" ? turn : { _id: "a1", host }) } },
   }
-  const { deferOrSkipTurn } = load(
-    "app/_actions/defer-turn.ts",
+  const { skipTurn } = load(
+    "app/_actions/skip-turn.ts",
     {
-      ...convexStub,
       "@clerk/nextjs/server": { auth: async () => ({ userId: "player" }) },
+      "@d20/gm-core/sheet/encounter-mode": { canActInTurn },
+      "@d20/gm-core/sheet/turn-slot": { applySlotEvent, slotOf },
       "next/server": { after: () => undefined },
       "@/lib/adventure-access": { assertPlayerCharacterControl, assertAdventureAccessByTurn: async () => ({ adventure: { _id: "a1", host }, turn }) },
+      "@/lib/gm-server/store": { serverStore: { mergeTurn: async (args: unknown) => void merges.push(args) } },
       "@/lib/host/guard": load("lib/host/guard.ts", convexStub, []),
-      "@/lib/services/npc-turn-service": { processNpcTurnsAfterCurrent: async () => void npcRuns++ },
       "@/lib/services/turn-audio-service": {},
     },
     []
   )
-  host = { userId: "host" }
-  for (const how of [{}, { skipEntire: true }, { afterCharacterId: "pc" }]) {
-    await assert.rejects(deferOrSkipTurn({ turnId: "t1", characterId: "pc", ...how }), /runs in the host's app/)
-  }
-  assert.equal(npcRuns + writes.length, 0, "a hosted game's skip writes nothing and calls no model")
+  const skip = () => skipTurn({ turnId: "t1", characterId: "pc" })
+  await assert.rejects(skip(), /runs in the host's app/)
   host = undefined
-  assert.equal((await deferOrSkipTurn({ turnId: "t1", characterId: "pc" })).status, "skipped")
-  assert.equal(npcRuns, 1)
-  assert.equal(writes.length, 1)
+  turn = { ...turn, characters: [{ ...goblin, hasReplied: false, isComplete: false }, hero] }
+  await assert.rejects(skip(), /not this character's turn/, "the goblin goes first")
+  turn = { ...turn, characters: [goblin, { ...hero, hasReplied: true, rollRequired: { type: "stealth" } }] }
+  await assert.rejects(skip(), /already saved/)
+  turn = { ...turn, characters: [goblin, { ...hero, hasReplied: true, isComplete: true }] }
+  await assert.rejects(skip(), /not this character's turn/, "a turn already taken")
+  assert.equal(merges.length, 0, "a refused skip writes nothing")
+
+  turn = { ...turn, characters: [goblin, hero] }
+  await skip()
+  assert.equal(merges.length, 1)
+  const [{ updatedAt: _, ...merge }] = merges
+  assert.deepEqual(JSON.parse(JSON.stringify(merge)), {
+    turnId: "t1",
+    actor: "pc",
+    patchCharacters: [{ id: "pc", character: { ...hero, hasReplied: true, isComplete: true }, was: hero }],
+  })
 }
 
 // Gear, trade and steps take no model call, but they write to the turn beside the host's app, so a hosted game's are refused too.
@@ -346,7 +360,7 @@ async function sponsorRefundChecks() {
 async function main() {
   await startAdventureChecks()
   await createAdventureChecks()
-  await deferTurnChecks()
+  await skipTurnChecks()
   await hostedTurnChecks()
   await gearCommitChecks()
   continuationChecks()

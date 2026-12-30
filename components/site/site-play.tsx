@@ -3,8 +3,8 @@
 import { useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { answerReaction, applyInventoryAction, applyTradeAction, levelUpHero, nameParty, prepareRestSpells, processPlayerReply, resolvePlayerRollResult, setStandingOrders, spendHitPointDice, stepHero, toggleRollAssist } from "@/app/_actions/adventure"
-import { deferOrSkipTurn } from "@/app/_actions/defer-turn"
 import { askSiteGM, continueSiteTurn, suggestSiteReplies } from "@/app/_actions/site-play"
+import { skipTurn } from "@/app/_actions/skip-turn"
 import { hostedSave } from "@/apps/desktop/src/hosted"
 import { useScenes } from "@/apps/desktop/src/stage-data"
 import { StagePlay } from "@/apps/desktop/src/stage-play"
@@ -156,7 +156,7 @@ export function SitePlay({
           ? async () => false
           : (turnId, characterId, text, target) => act(() => processPlayerReply({ turnId: turn(turnId), characterId, playerInput: text, ...(target ? { target } : {}) }))
       }
-      onSkip={readOnly ? undefined : (turnId, characterId) => act(() => deferOrSkipTurn({ turnId: turn(turnId), characterId, skipEntire: true }))}
+      onSkip={readOnly ? undefined : (turnId, characterId) => act(() => skipTurn({ turnId: turn(turnId), characterId }))}
       onAsk={readOnly ? undefined : (turnId, characterId, request) => askSiteGM(turn(turnId), characterId, request)}
       onSuggest={
         readOnly
