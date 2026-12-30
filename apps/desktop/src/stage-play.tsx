@@ -205,7 +205,8 @@ function StoryArt({ src, fallback }: { src: string; fallback?: string }) {
   }, [src])
   const loaded = (at: string) => {
     setLayers((all) => all.map((l) => (l.src === at ? { ...l, loaded: true } : l)))
-    setTimeout(() => setLayers((all) => all.slice(all.findIndex((l) => l.src === at))), FADE_MS)
+    // The ones under it go once it is up. By then it may be gone itself, and those there stay.
+    setTimeout(() => setLayers((all) => all.slice(Math.max(0, all.findIndex((l) => l.src === at)))), FADE_MS)
   }
   const failed = (at: string) => {
     setLayers((all) => {
@@ -2819,8 +2820,8 @@ export function StagePlay(props: {
   )
   const unseen = reading || !taken
   // Levels are offered between rounds: once the latest narration has been read and nothing waits on a roll, before
-  // the next action card comes up or the game moves on.
-  const levelStep = Boolean(owed.length > 0 && !ended && !past && !busy && !held && !reading && taken && turn === latest && levelLater !== latest?._id)
+  // the next action card comes up or the game moves on. Not while the next round is being written, which has moved on.
+  const levelStep = Boolean(owed.length > 0 && !ended && !past && !busy && !props.writing && !held && !reading && taken && turn === latest && levelLater !== latest?._id)
   const ahead = Boolean(autoContinue && !props.writing && (!mode || (held && !props.busy)) && (next || latest === turn))
   const { pauseEvery } = props
   const [watchMark, setWatchMark] = useState<WatchMark | null>(null)
