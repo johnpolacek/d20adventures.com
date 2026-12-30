@@ -1342,8 +1342,11 @@ export class StageChoreographer {
         this.stage.shot(take ? which : alive(which, current.paragraph), { instant: true })
         return
       }
-      const sig = `${current.turnId}:${current.paragraph}:${JSON.stringify(which)}`
-      if (!isCut && !take?.cut && this.lastShotSig === sig) {
+      // A cut, or a take on one person, is made once for its moment. It is composed again on every sync, from wherever
+      // the cast stand by then, and taking it again would jerk the camera back to the start of its move.
+      const once = take && which === take.shot && (take.cut || (typeof which !== "string" && "subject" in which))
+      const sig = `${current.turnId}:${current.paragraph}:${once ? `${take.label}:${JSON.stringify(current.plan)}` : JSON.stringify(which)}`
+      if (!isCut && this.lastShotSig === sig) {
         this.callbacks.traceLine?.(`shot p${current.paragraph} repeat skipped`)
         return
       }

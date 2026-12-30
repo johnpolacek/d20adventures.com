@@ -1434,3 +1434,30 @@ test("no one is drawn anywhere the engine does not have them", async () => {
     c.dispose()
   }
 })
+
+test("an orbiting introduction is taken once a paragraph, however often the story syncs or the cast shifts", () => {
+  const { stage, shotsCalled } = mockStage()
+  const c = new StageChoreographer(stage, { onProwlingChange: () => {}, onHandedOver: () => {}, onActiveShotChange: () => {}, onError: () => {} })
+  const plan = { moment: { kind: "introduction", who: "branka" }, side: 1, variant: 0 } as const
+  try {
+    c.sync(baseSnapshot({ paragraph: 0 }))
+    const before = shotsCalled.length
+    c.sync(baseSnapshot({ paragraph: 1, plan, heard: 0 }))
+    assert.equal(shotsCalled.length, before + 1)
+    assert.ok((shotsCalled.at(-1)?.which as { orbit?: number }).orbit)
+    c.sync(baseSnapshot({ paragraph: 1, plan, heard: 1 }))
+    // Someone steps into the first view, so composed afresh it would pick another.
+    const other = stage.cast.find((m) => m.id === "owlbear")!
+    Object.assign(other, { x: 0.8, z: 1.2 })
+    c.sync(baseSnapshot({ paragraph: 1, plan, heard: 2 }))
+    assert.equal(shotsCalled.length, before + 1)
+    // The next paragraph, and a replay, take theirs.
+    c.sync(baseSnapshot({ paragraph: 2, plan }))
+    assert.equal(shotsCalled.length, before + 2)
+    c.clearReplayShot()
+    c.sync(baseSnapshot({ paragraph: 2, plan }))
+    assert.equal(shotsCalled.length, before + 3)
+  } finally {
+    c.dispose()
+  }
+})
