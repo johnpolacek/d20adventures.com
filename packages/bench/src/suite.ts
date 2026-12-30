@@ -149,7 +149,7 @@ export const benchV1: Suite = {
 
 export const benchV2: Suite = {
   id: "bench-v2",
-  plans: ["summons-odd", "cargo-disturb", "kord-clan-pushback", "road-together", "kord-brawl", "rules-gauntlet"],
+  plans: ["summons-odd", "cargo-disturb", "kord-clan-pushback", "road-together", "kord-drake", "rules-gauntlet"],
   probes: {
     "Combat & Hazards": [
       "tactical-sap",

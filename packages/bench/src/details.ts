@@ -67,6 +67,10 @@ export const planCaseSchema = z.object({
   inWater: z.array(spoken).optional(),
   /** Optional starting encounter when the plan jumps straight into a mid-adventure scene. */
   startAt: named.optional(),
+  /** The level the heroes start at, where the plan sets one. */
+  level: z.number().int().min(1).max(20).optional(),
+  /** What the GM is told happened before the starting encounter. */
+  road: z.string().optional(),
   /** Optional turn-order pacing override for scripted parties. */
   spotlight: z.enum(["open", "order"]).optional(),
   /** The encounter the run stops at, where it does not play to the adventure's end. */

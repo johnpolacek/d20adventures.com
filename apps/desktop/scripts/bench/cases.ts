@@ -39,6 +39,7 @@ type Plan = {
   fallback?: string | Record<string, string>
   inWater?: Record<string, string>
   startAt?: string
+  dropIn?: { level?: number; story?: string }
   spotlight?: "open" | "order"
   then?: string
   until?: string
@@ -297,7 +298,9 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     typeof line === "string"
       ? line
       : "foes" in line
-        ? `${line.say.replaceAll("{foe}", "the first active foe")} In order, try ${line.foes.map(name).join(", then ")}. With none left, ${line.otherwise}`
+        ? line.foes.length === 1
+          ? `${line.say.replaceAll("{foe}", name(line.foes[0]))} With them out of the fight, ${line.otherwise}`
+          : `${line.say.replaceAll("{foe}", "the first active foe")} In order, try ${line.foes.map(name).join(", then ")}. With none left, ${line.otherwise}`
         : line.say
           ? `[Clicks ${titled(line.click)}] ${line.say}`
           : `[Clicks ${titled(line.click)}]`
@@ -341,6 +344,8 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     fallback,
     ...(plan.inWater ? { inWater: Object.entries(plan.inWater).map(([who, text]) => ({ who: name(who), text })) } : {}),
     ...(plan.startAt ? { startAt: { id: plan.startAt, title: adventureOf(plan.adventure).encounters[plan.startAt] ?? titled(plan.startAt) } } : {}),
+    ...(plan.dropIn?.level ? { level: plan.dropIn.level } : {}),
+    ...(plan.dropIn?.story ? { road: plan.dropIn.story } : {}),
     ...(plan.spotlight ? { spotlight: plan.spotlight } : {}),
     ...(last.until ? { until: { id: last.until, title: adventureOf(last.adventure).encounters[last.until] ?? titled(last.until) } } : {}),
     ...(worldChecks.length ? { worldChecks } : {}),

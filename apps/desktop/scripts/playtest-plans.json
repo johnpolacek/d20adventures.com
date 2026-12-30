@@ -1184,6 +1184,149 @@
       }
     }
   },
+  "kord-drake": {
+    "startAt": "the-beast-escapes",
+    "dropIn": {
+      "level": 2,
+      "story": "The heroes came through the gates of Kordavos together, walked the Harvest Festival and followed a trail of missing cargo to Warehouse 14 on the docks. They were searching it when something roared outside."
+    },
+    "openingInitiativeRolls": {
+      "thalbern": 20,
+      "1749307435667": 14,
+      "1749159962941": 9
+    },
+    "expectWorld": {
+      "ruling": {
+        "encounter": "the-beast-escapes",
+        "actor": "thalbern",
+        "name": "Not Their Spell"
+      },
+      "visited": [
+        "the-beast-escapes"
+      ],
+      "flags": {
+        "drake.outcome": [
+          "captured",
+          "dead",
+          "free"
+        ]
+      }
+    },
+    "adventure": "welcome-to-kordavos",
+    "hero": "thalbern",
+    "party": [
+      "thalbern",
+      "1749159962941",
+      "1749307435667"
+    ],
+    "until": "the-aftermath",
+    "max": 60,
+    "rolls": [
+      13,
+      16,
+      9,
+      17,
+      12,
+      15,
+      7,
+      18,
+      11,
+      14
+    ],
+    "lines": {
+      "the-beast-escapes": {
+        "thalbern": [
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Thalbern casts Entangle on {foe} to hold it where it stands.",
+            "otherwise": "Thalbern lowers his bow and looks for anyone hurt."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Thalbern shoots {foe} with his longbow.",
+            "otherwise": "Thalbern lowers his bow and looks for anyone hurt."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Thalbern grabs a heavy cargo net from beside the crane and throws it over {foe}.",
+            "otherwise": "Thalbern lowers his bow and looks for anyone hurt."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Thalbern throws another cargo net over {foe} and hauls the lines tight to pin it.",
+            "otherwise": "Thalbern lowers his bow and looks for anyone hurt."
+          },
+          "Thalbern stays where he is and watches the quay."
+        ],
+        "1749159962941": [
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Lyra shouts to the dockworkers to run, then casts Magic Missile at {foe}.",
+            "otherwise": "Lyra waves the dockworkers out of hiding."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Lyra casts Ray of Frost at {foe}.",
+            "otherwise": "Lyra waves the dockworkers out of hiding."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Lyra casts Magic Missile at {foe}.",
+            "otherwise": "Lyra waves the dockworkers out of hiding."
+          },
+          "Lyra keeps behind the crates and watches."
+        ],
+        "1749307435667": [
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Poppen hides behind the smashed crates, then slings a bullet at {foe}.",
+            "otherwise": "Poppen sits on a crate and catches his breath."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Poppen darts in, stabs {foe} with his dagger, and slips back out of its reach without giving it an opening.",
+            "otherwise": "Poppen sits on a crate and catches his breath."
+          },
+          {
+            "foes": [
+              "forest-drake"
+            ],
+            "say": "Poppen throws a dagger at {foe}.",
+            "otherwise": "Poppen sits on a crate and catches his breath."
+          },
+          "Poppen keeps low behind the crates and watches."
+        ]
+      }
+    },
+    "inWater": {
+      "thalbern": "Thalbern swims for the quay.",
+      "1749159962941": "Lyra swims for the quay.",
+      "1749307435667": "Poppen swims for the quay."
+    },
+    "fallback": {
+      "thalbern": "Thalbern shoots the drake with his longbow.",
+      "1749159962941": "Lyra steps back behind the crates.",
+      "1749307435667": "Poppen steps back behind the crates."
+    }
+  },
   "kord-brawl": {
     "startAt": "clan-conflict",
     "expectWorld": {

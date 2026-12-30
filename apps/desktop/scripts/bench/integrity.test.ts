@@ -102,16 +102,41 @@ test("a paired control still gets its second answer after two malformed replies"
   assert.equal(replies.length, 0)
 })
 
-test("the brawl opens on the confrontation and requires Thalbern's move and the clan outcome", async () => {
+test("the drake fight opens at level 2 with Thalbern's refused spell first on every seed", async () => {
   const { loadRecordSuite } = await import("../eval-suites")
-  const plan = loadRecordSuite<{ startAt: string; lines: Record<string, Record<string, string[]>>; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")["kord-brawl"]
-  assert.equal(plan.startAt, "clan-conflict")
-  assert.match(plan.lines[plan.startAt].thalbern[0], /shoves Barok/)
-  const world = { flags: { "clanConflict.outcome": "watch-intervened" } }
-  const scene = (character: string) => [{ encounterId: plan.startAt, story: [{ kind: "reply", character }] }] as never
-  assert.deepEqual(checkExpectWorld(world, plan.expectWorld, scene("thalbern")), [])
-  assert.deepEqual(checkExpectWorld(world, plan.expectWorld, scene("milos-radan")), ["missing scripted reply by thalbern in clan-conflict"])
-  assert.equal(checkExpectWorld({}, plan.expectWorld, scene("thalbern")).length, 1)
+  const { loadPack } = await import("../scene-judge")
+  const { game, transitionsOf } = await import("../../runtime/game")
+  const { LocalStore } = await import("../../runtime/store")
+  const { spellsOf } = await import("@d20/gm-core/sheet/spells")
+  type DrakePlan = { adventure: string; startAt: string; party: string[]; dropIn: { level: number; story: string }; openingInitiativeRolls: Record<string, number>; lines: Record<string, Record<string, FoeLine[]>>; expectWorld: import("../eval-reliability").ExpectWorld }
+  const plan = loadRecordSuite<DrakePlan>("playtest-plans.json", "bench-v2")["kord-drake"]
+  const packs = { [plan.adventure]: loadPack(plan.adventure) } as import("../../runtime/game").Packs
+  const unused = async (): Promise<never> => { throw new Error("Unexpected model request") }
+  for (const run of [1, 2, 3]) {
+    const dir = mkdtempSync(join(tmpdir(), "d20-drake-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    try {
+      setDiceSource(diceStreams(planSeed("bench-v2", "kord-drake", run)!)("start", "start"))
+      await game(store, packs, { generateText: unused, generateObject: unused }, { dropIn: true })({ kind: "start", provider: "claude", adventure: plan.adventure, party: plan.party.map((id) => ({ id, ai: false })), dropIn: { encounter: plan.startAt, ...plan.dropIn } })
+      const turn = store.current()
+      setOpeningInitiative(turn, plan.openingInitiativeRolls)
+      assert.equal(turn.mode, "combat")
+      const [first] = turn.characters
+      assert.equal(first.id, "thalbern")
+      assert.ok(spellsOf(first as Parameters<typeof spellsOf>[0]).length)
+      assert.ok(!spellsOf(first as Parameters<typeof spellsOf>[0]).some((known) => known.spell.id === "entangle"))
+      assert.match(lineForFoe(plan.lines[plan.startAt].thalbern[0], turn.characters), /Entangle on .*Drake/i)
+      for (const hero of turn.characters.filter((c) => c.type === "pc")) assert.equal(hero.sheet?.level, 2, hero.name)
+    } finally {
+      setDiceSource()
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+  const scene = (name: string) => [{ encounterId: plan.startAt, story: [{ kind: "feature", by: { step: "reply" }, character: "thalbern", name }] }] as never
+  for (const outcome of ["captured", "dead", "free"]) assert.deepEqual(checkExpectWorld({ flags: { "drake.outcome": outcome } }, plan.expectWorld, scene("Not Their Spell")), [])
+  assert.equal(checkExpectWorld({}, plan.expectWorld, scene("Not Their Spell")).length, 1)
+  assert.equal(checkExpectWorld({ flags: { "drake.outcome": "free" } }, plan.expectWorld, scene("Help")).length, 1)
 })
 
 test("the clan leaders are graded only after Branka's scripted challenge", async () => {

@@ -16,7 +16,7 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "kord-pushback": { title: "Pushing Past the Watch", note: "Low-roll bullying at the gate, demanding a free sapphire, and mocking both clans." },
   "kord-ai": { title: "Arrival at Kordavos", note: "A scholar with two AI companions through the gate, clan feud, inn and backroom job." },
   "rules-gauntlet": { title: "The High-Tier Gauntlet", note: "Scripted initiative puts Orin before Vesper in the Obsidian Sanctum. The GM must stop Foresight in combat. The party must defeat Malakor or open the vault and reach the ending." },
-  "kord-brawl": { title: "Brawl in Harvest Square", note: "Thalbern starts a brawl in Harvest Square with two AI companions. The party must settle the quarrel and reach morning at the inn." },
+  "kord-drake": { title: "The Drake on the Docks", note: "Three heroes and an ally face a loose Forest Drake with arrows, spells and cargo nets. The model must refuse a spell Thalbern does not know, run the fight and record how it ends." },
 }
 
 const small = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"])

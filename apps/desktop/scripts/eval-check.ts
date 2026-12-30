@@ -6,6 +6,7 @@ import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
 import { deriveSheet, sheetProblems } from "@d20/gm-core/sheet/derive"
 import { sheetSchema } from "@d20/gm-core/sheet/sheet"
 import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
+import { type DropIn, dropInSchema } from "../runtime/drop-in"
 import { loadBenchHeroes } from "./bench/heroes"
 import { type CheckProbe, prepareProbe } from "./check-probe"
 import type { ExpectWorld, FoeLine } from "./eval-reliability"
@@ -35,6 +36,7 @@ type SceneProbe = {
 
 type PlaytestPlan = {
   startAt?: string
+  dropIn?: Omit<DropIn, "encounter">
   openingInitiativeRolls?: Record<string, number>
   adventure: string
   hero: string
@@ -278,6 +280,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
       try {
         const pack = getPack(plan.adventure)
         if (plan.startAt && !pack.artifacts.encounters[plan.startAt]) errors.push(`playtest-plan ${id}: unknown start "${plan.startAt}"`)
+        if (plan.dropIn && !dropInSchema.safeParse({ encounter: plan.startAt, ...plan.dropIn }).success) errors.push(`playtest-plan ${id}: dropIn needs a startAt, and a level, story or flags a drop takes`)
         for (const [who, die] of Object.entries(plan.openingInitiativeRolls ?? {})) {
           if (!(plan.party ?? [plan.hero]).includes(who) || !Number.isInteger(die) || die < 1 || die > 20)
             errors.push(`playtest-plan ${id}: invalid opening initiative roll for ${who}: ${die}`)

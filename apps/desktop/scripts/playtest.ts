@@ -30,6 +30,7 @@ import { hitDiceOffered } from "@d20/gm-core/sheet/rest"
 import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
 import { applyCharacterUpdates } from "../runtime/characters"
+import type { DropIn } from "../runtime/drop-in"
 import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
 import { floorAt } from "../runtime/floor"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
@@ -87,6 +88,9 @@ type Plan = {
   spotlight?: "open" | "order"
   // Start fresh at a specific encounter, with no history or rewards from earlier scenes.
   startAt?: string
+  // With `startAt`, begin there as a drop does (runtime/drop-in.ts): the heroes at this level, by default the one the
+  // encounter or the adventure is played at, and what happened on the road here told to the GM.
+  dropIn?: Omit<DropIn, "encounter">
   openingInitiativeRolls?: Record<string, number>
   // End-of-run worldState invariants graded deterministically against store.state.adventure.worldState.
   expectWorld?: ExpectWorld
@@ -265,7 +269,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const beforeTurn = store.state ? store.current()._id : undefined
     const location = command.kind === "continue" && store.state ? continueLocation(store.current(), store.state.turns.at(-2)) : undefined
     try {
-      await game(store, packs, m.llm, { meter: storyMeter })(command)
+      await game(store, packs, m.llm, { meter: storyMeter, dropIn: !!plan.dropIn })(command)
       const beats = storyLength() - before
       const roundEnded = beforeTurn !== undefined && store.state?.turns.at(-1)?._id !== beforeTurn
       calls.push({ kind: command.kind, ms: Date.now() - t0, beats, offer: !!store.current().reaction && store.current().reaction?.answer === undefined, roundEnded, location })
@@ -409,7 +413,7 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
           if (extra) store.putHero({ ...extra, id } as never)
         }
       }
-      await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })) })
+      await step({ kind: "start", provider, ...(modelName ? { model: modelName } : {}), ...(difficultyOpt ? { difficulty: difficultyOpt } : {}), adventure: plan.adventure, party: party.map((id) => ({ id, ai: ai.has(id) })), ...(plan.startAt && plan.dropIn ? { dropIn: { encounter: plan.startAt, ...plan.dropIn } } : {}) })
       if (plan.openingInitiativeRolls) {
         setOpeningInitiative(store.current(), plan.openingInitiativeRolls)
         store.save()
