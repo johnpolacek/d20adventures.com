@@ -222,6 +222,14 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
   const activeFigureJobRef = useRef(false)
   activeFigureJobRef.current = Boolean([...(figuresState?.jobs ?? []), ...(figuresState?.paints ?? [])].some((j) => j.status === "queued" || j.status === "running"))
 
+  const paceRef = useRef<PollPace | null>(null)
+  // Art just asked for or chosen. A poll already on its way read the table before it, and the next comes at once.
+  const updateFigures = (next: LobbyFiguresState) => {
+    mutationSeqRef.current++
+    setFiguresState(next)
+    paceRef.current?.wake()
+  }
+
   // Sequential AbortController poller for adventure updates (only when signed in). Every 6s while the lobby changes,
   // slowing to 30s while it waits, and not at all while hidden.
   useEffect(() => {
@@ -229,6 +237,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
 
     const controller = new AbortController()
     const pace = new PollPace(6000, 30000)
+    paceRef.current = pace
 
     void (async () => {
       let last = ""
@@ -275,15 +284,23 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
     const userCharacter = party?.find((pc) => pc.userId === user?.id && pc.controlledBy !== "ai")
 
     // A seated guest may still bring more of their own heroes to open seats.
-    if (isSignedIn && (!userCharacter || (invite?.open ?? 0) > 0) && !hasFetchedUserChars.current) {
+    if (isSignedIn && (!userCharacter || seat.open > 0) && !hasFetchedUserChars.current) {
       hasFetchedUserChars.current = true
       setIsLoadingUserChars(true)
       fetch(`/api/user-characters?userId=${user?.id}`)
-        .then((res) => res.json())
-        .then(setUserCharacters)
+        .then(async (res) => {
+          const heroes = res.ok ? await res.json() : null
+          if (!Array.isArray(heroes)) throw new Error(`Could not load your heroes (${res.status}).`)
+          setUserCharacters(heroes)
+        })
+        .catch((error) => {
+          // Asked for again the next time a seat opens.
+          hasFetchedUserChars.current = false
+          console.error(error)
+        })
         .finally(() => setIsLoadingUserChars(false))
     }
-  }, [isSignedIn, user?.id])
+  }, [isSignedIn, user?.id, seat.open > 0])
 
   // Fetch player names for characters in the party, once per change in who is at the table.
   const partyUserIds = [...new Set((adventure.party || []).map((pc) => pc.userId).filter(Boolean))].sort().join(",")
@@ -794,7 +811,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
                 target={target}
                 state={figuresState}
                 hostOnline={online}
-                onUpdate={setFiguresState}
+                onUpdate={updateFigures}
                 onOpenSheet={() => handlePartySlotClick(target.pc)}
               />
             ))}
@@ -855,7 +872,7 @@ export default function AdventureLobby({ adventure: initialAdventure, adventureP
               state={figuresState}
               isHost={hostOfGame}
               hostOnline={online}
-              onUpdate={setFiguresState}
+              onUpdate={updateFigures}
             />
           )}
 

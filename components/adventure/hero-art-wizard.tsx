@@ -48,13 +48,14 @@ function PortraitCanvas({
 }) {
   const [top, setTop] = useState(src)
   const [under, setUnder] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(true)
+  const [loaded, setLoaded] = useState<boolean | "failed">(true)
   if (src !== top) {
-    setUnder(top)
+    // One that never loaded is not what the next comes up over. The picture still showing under it is.
+    if (loaded !== "failed" || !under) setUnder(top)
     setTop(src)
     setLoaded(false)
   }
-  const arriving = Boolean(under) && !loaded
+  const arriving = Boolean(under) && loaded === false
   const busy = working || arriving
   const interactive = Boolean(onExpand) && !busy
   const picture = "absolute inset-0 size-full object-cover object-[50%_15%]"
@@ -67,11 +68,12 @@ function PortraitCanvas({
         src={top}
         alt={`${name}’s portrait`}
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded("failed")}
         onAnimationEnd={() => setUnder(null)}
         className={cn(
           picture,
           interactive && "transition-transform duration-300 ease-max group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
-          under && (loaded ? "portrait-reveal" : "opacity-0")
+          under && (loaded === true ? "portrait-reveal" : "opacity-0")
         )}
       />
       {busy && (
@@ -429,7 +431,9 @@ export function HeroArtWizard({
   const doneKey = `d20:hero-art-done:${adventureId}:${characterId}`
   // Unknown until the browser's note is read, so neither face flashes first.
   const [done, setDone] = useState<boolean | null>(null)
-  const [step, setStep] = useState<Step>(steps[0] ?? "portrait")
+  const [chosen, setStep] = useState<Step>(steps[0] ?? "portrait")
+  // The host may stop offering the step a guest is on.
+  const step = steps.includes(chosen) ? chosen : (steps[0] ?? "portrait")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -438,7 +442,14 @@ export function HeroArtWizard({
   const asked = useRef(false)
 
   // Opens the first time a hero is seated here, and stays folded once its player has finished.
-  useEffect(() => setDone(localStorage.getItem(doneKey) === "1"), [doneKey])
+  useEffect(() => {
+    try {
+      setDone(localStorage.getItem(doneKey) === "1")
+    } catch {
+      // A browser that keeps nothing opens it each time.
+      setDone(false)
+    }
+  }, [doneKey])
 
   const paint = state.paints?.find((j) => j.characterId === characterId)
   const waiting = !pc.image || isHeroSilhouette(pc.image)
@@ -498,7 +509,9 @@ export function HeroArtWizard({
   const canInspectPortrait = !workingPortrait && Boolean(largePortrait)
 
   const finish = (value: boolean, targetStep?: Step) => {
-    localStorage.setItem(doneKey, value ? "1" : "0")
+    try {
+      localStorage.setItem(doneKey, value ? "1" : "0")
+    } catch {}
     setDone(value)
     if (!value) setStep(targetStep && steps.includes(targetStep) ? targetStep : steps[0])
   }

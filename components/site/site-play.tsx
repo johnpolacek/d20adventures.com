@@ -33,7 +33,9 @@ const browserEngine = typeof window !== "undefined" ? browserNarrator() : null
 if (typeof window !== "undefined") setNarratorDefault(null)
 
 type Save = NonNullable<ReturnType<typeof hostedSave>>
-type Activity = { kind: "idle" } | { kind: "acting" } | { kind: "writing" }
+// How many calls of each kind are out. A reaction may be answered while Continue is still writing, and the first to come
+// back must not end the wait for the other.
+type Activity = { acting: number; writing: number }
 
 // A game the site's own GM runs, played on the stage as the desktop app plays it. The table is followed live through
 // Convex (convex/watch.ts), and each action runs the GM on the server before it resolves.
@@ -52,7 +54,7 @@ export function SitePlay({
 }) {
   const { watch, refused, renew } = useWatch(adventureId, true)
   const live = useQuery(api.watch.siteTable, watch ? { watch, recent: true } : "skip")
-  const [activity, setActivity] = useState<Activity>({ kind: "idle" })
+  const [activity, setActivity] = useState<Activity>({ acting: 0, writing: 0 })
   const [error, setError] = useState<string | null>(null)
   const table = useWholeTable(live?.status === "ok" ? live : null, watch)
   const userId = table?.userId
@@ -96,8 +98,8 @@ export function SitePlay({
     const told = e instanceof Error && !("digest" in e) ? e.message : ""
     setError((await demoLimitReached()) ? DEMO_LIMIT_MESSAGE : told || fallback)
   }, [])
-  const run = async (kind: Activity["kind"], work: () => Promise<unknown>, fallback: string) => {
-    setActivity({ kind } as Activity)
+  const run = async (kind: keyof Activity, work: () => Promise<unknown>, fallback: string) => {
+    setActivity((a) => ({ ...a, [kind]: a[kind] + 1 }))
     setError(null)
     try {
       await work()
@@ -106,7 +108,7 @@ export function SitePlay({
       await fail(e, fallback)
       return false
     } finally {
-      setActivity({ kind: "idle" })
+      setActivity((a) => ({ ...a, [kind]: a[kind] - 1 }))
     }
   }
   const act = (work: () => Promise<unknown>) => run("acting", work, "The action was not taken. Try again.")
@@ -128,9 +130,9 @@ export function SitePlay({
     <StagePlay
       save={save}
       journal={journal}
-      busy={activity.kind === "acting"}
+      busy={activity.acting > 0}
       problem={error}
-      writing={activity.kind === "writing"}
+      writing={activity.writing > 0}
       art={{}}
       fallbackEncounter={fallbackEncounter}
       controls={(c) => !readOnly && (c as { userId?: string }).userId === userId && (c as { controlledBy?: string }).controlledBy !== "ai"}
