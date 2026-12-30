@@ -259,6 +259,16 @@ test("witnesses spot failed lift or low-margin theft, shift attitudes, and suppo
   assert.equal(bailed.transitionTo, "the-harvest-festival")
   assert.equal(bailed.crime.incidents[0].status, "fined")
 
+  // A crime once settled is never paid for again, and a fine does not open a cell: that is what bail is for.
+  for (const settled of [fined, bribed, talked, bailed]) {
+    for (const action of ["pay-fine", "post-bail", "bribe", "surrender"] as const) {
+      const again = resolveCrimeResponse({ incidentId: spotted.incident.id, action, sheet: settled.sheet, crime: settled.crime })
+      assert.equal(again.ok, false, `${action} on a crime ${settled.crime.incidents[0].status}`)
+    }
+  }
+  assert.equal(resolveCrimeResponse({ incidentId: spotted.incident.id, action: "pay-fine", sheet: jailed.sheet, crime: jailed.crime }).ok, false)
+  assert.equal(resolveCrimeResponse({ incidentId: spotted.incident.id, action: "post-bail", sheet: spotted.updatedHeroSheet!, crime: spotted.crime }).ok, false)
+
   // Non-pickpocket witnessed lockpicking records incident cleanly
   const lockCrime = recordWitnessedCrime({
     encounterId: "the-wine-cellar",

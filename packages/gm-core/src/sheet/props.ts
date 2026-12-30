@@ -237,6 +237,9 @@ export function evaluatePropAction(args: {
     if (prop.kind !== "lever") {
       return { kind: "ruling", ruling: { name: "Cannot Pull", text: `${prop.label} is not a lever or latch.` } }
     }
+    if (st.destroyed) {
+      return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} is broken and can no longer be pulled.` } }
+    }
     if (st.pulled && !prop.toggleable) {
       return { kind: "ruling", ruling: { name: "Already Pulled", text: `${prop.label} has already been pulled.` } }
     }
@@ -246,6 +249,9 @@ export function evaluatePropAction(args: {
   // read
   if (prop.kind !== "book" || !prop.readText) {
     return { kind: "ruling", ruling: { name: "Nothing to Read", text: `${prop.label} has nothing written to read.` } }
+  }
+  if (st.destroyed) {
+    return { kind: "ruling", ruling: { name: "Destroyed", text: `${prop.label} has been destroyed and can no longer be read.` } }
   }
   return { kind: "prop-attempt", prop, attempt: { propId: prop.id, action: "read" } }
 }
@@ -295,6 +301,8 @@ export function resolvePropAttempt<T extends HazardCharacter>(args: {
   if (!actor) return empty
 
   const st = propStateOf(state, encounterId, prop)
+  // Smashed since the hero chose it, by a beat taken beside theirs: only what it held can still be taken.
+  if (st.destroyed && attempt.action !== "loot") return empty
   const setFlags: Record<string, boolean> = {}
   const beats: StoryBeat[] = []
   const facts: string[] = []

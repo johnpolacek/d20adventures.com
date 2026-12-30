@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 import { hasCondition } from "../../src/sheet/conditions"
 import { attackProp, damageProp, type DestructibleActor, dropBrazier, propCombatStats } from "../../src/sheet/destructible-props"
 import { isBurning } from "../../src/sheet/environmental-hazards"
-import { type EncounterHazards, lockStatusOf, propPromptLines, propStateOf, revealedHotspotIds } from "../../src/sheet/hazards-state"
+import { type EncounterHazards, lockStatusOf, normalizeHazardState, propPromptLines, propStateOf, revealedHotspotIds } from "../../src/sheet/hazards-state"
 import { evaluatePropAction, resolvePropAttempt } from "../../src/sheet/props"
 import type { Sheet } from "../../src/sheet/sheet"
 
@@ -186,6 +186,32 @@ describe("SRD 5.2.1 Destructible Props (Doors, Chests, Barrels, Braziers)", () =
       by: { step: "roll", character: "hero" },
     })
     assert.equal(looted.characters[0].sheet?.copper, 500)
+  })
+
+  it("a smashed lever opens nothing and a burnt book tells nothing", () => {
+    const encounter: EncounterHazards = {
+      locks: [{ id: "gate-lock", label: "Gate Lock", dc: 15, unlocksFlag: "keep.gateOpen" }],
+      props: [
+        { id: "winch", label: "Gate Winch", kind: "lever", unlocksLockId: "gate-lock", setsFlag: "keep.winchPulled" },
+        { id: "diary", label: "Diary", kind: "book", readText: "The steward did it.", setsFlag: "keep.knowsSteward" },
+      ],
+    }
+    const hero = makeHero("hero", { x: 5, y: 0 })
+    const intact = normalizeHazardState(undefined)
+    for (const [propId, action, damageType] of [
+      ["winch", "pull", "bludgeoning"],
+      ["diary", "read", "fire"],
+    ] as const) {
+      const act = (state: typeof intact) => evaluatePropAction({ encounterId: "enc", encounter, state, character: hero, propId, action })
+      assert.equal(act(intact)?.kind, "prop-attempt")
+      const smashed = damageProp({ encounterId: "enc", encounter, state: intact, propId, damage: 200, damageType, characters: [hero], d20: falls(), roll: falls() })
+      assert.equal(smashed.destroyed, true)
+      const refused = act(smashed.state)
+      assert.equal(refused?.kind === "ruling" && refused.ruling.name, "Destroyed")
+      // Smashed by another hero after this one chose to use it: nothing comes of it either.
+      const late = resolvePropAttempt({ encounterId: "enc", encounter, state: smashed.state, actorId: "hero", characters: [hero], attempt: { propId, action }, d20: falls(), roll: falls(), by: { step: "roll", character: "hero" } })
+      assert.deepEqual([late.beats, late.worldEffects, late.state.locks], [[], {}, smashed.state.locks])
+    }
   })
 
   it("detonates an oil/powder barrel on Fire damage with Burning and chain-detonates an adjacent barrel", () => {

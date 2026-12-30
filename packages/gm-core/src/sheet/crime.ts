@@ -423,10 +423,10 @@ export function resolveCrimeResponse(args: {
   currentEncounterId?: string
 }): CrimeResolutionResult {
   const crime = normalizeCrimeState(args.crime)
-  const targetStatus = args.action === "post-bail" ? "jailed" : undefined
-  const idx = args.incidentId
-    ? crime.incidents.findIndex((i) => i.id === args.incidentId)
-    : crime.incidents.findIndex((i) => (targetStatus ? i.status === targetStatus : i.status === "reported" || i.status === "confronted"))
+  // Bail frees one who is held. Everything else answers the watch while the crime is still open. One already settled is
+  // never settled, or paid for, again.
+  const answerable = (status: CrimeIncident["status"]) => (args.action === "post-bail" ? status === "jailed" : status === "reported" || status === "confronted")
+  const idx = crime.incidents.findIndex((i) => answerable(i.status) && (!args.incidentId || i.id === args.incidentId))
   if (idx < 0) return { ok: false, reason: "No active crime incident to resolve." }
   const incident = crime.incidents[idx]
   const payFrom = args.payFrom ?? "hero"
