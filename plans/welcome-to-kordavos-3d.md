@@ -389,13 +389,13 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 47. The New Dawn
 
-- [x] Played look for `kordavos-square-dawn`, Opus 5.6. Scored 6.9 of 10, third in line for the loop ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
+- [x] Played look for `kordavos-square-dawn`, Opus 5.6. Looped 30 December, 6.9 to 8.2 ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Joran Antonov, Seraphina Valtor
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-new-dawn&look=play`
 
 ### 48. Vengeance of the Blackthorn
 
-- [x] Played look for `kordavos-square-funeral`, Opus 5.6. Scored 6.8 of 10, second in line for the loop ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
+- [x] Played look for `kordavos-square-funeral`, Opus 5.6. Looped 30 December, 6.8 to 8.4 ([review](../asset-library/scorecards/kordavos-square-opus-5.6.md#scored-again-29-december-2026))
 - Figures from earlier: Lady Astrid Blackthorn
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/vengeance-of-the-blackthorn&look=play`
 
@@ -412,5 +412,5 @@ Track scores and unfinished visual details in the [environment review](../asset-
 
 ### 51. Kordavos Watchhouse Cell
 
-- [x] Played look for `kordavos-watchhouse-cell`, Opus 5.6. Scored 7.2 of 10, last in line for the loop ([review](../asset-library/scorecards/kordavos-watchhouse-cell-opus-5.6.md#scored-again-29-december-2026))
+- [x] Played look for `kordavos-watchhouse-cell`, Opus 5.6. Looped 30 December, 7.2 to 8.1 ([review](../asset-library/scorecards/kordavos-watchhouse-cell-opus-5.6.md#scored-again-29-december-2026))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/kordavos-watchhouse-cell&look=play`

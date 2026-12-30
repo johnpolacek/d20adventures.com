@@ -1368,7 +1368,7 @@ export const laneKeep = defineBuilder(z.object({ as: held, w: size(30).default(9
 
 // What lies about a dead quay: `stones` a heap of fallen blocks, `scrap` boards stacked and slid, `weeds` dry stalks in the
 // joints, `twigs` a bare bush.
-export const laneScrap = defineBuilder(z.object({ as: held, kind: z.enum(["stones", "scrap", "weeds", "twigs"]).default("stones"), size: num(0.1, 4).default(1), count: z.number().int().min(1).max(400).optional() }).strict(), (ctx, p) => {
+export const laneScrap = defineBuilder(z.object({ as: held, kind: z.enum(["stones", "scrap", "weeds", "twigs", "litter", "leaves"]).default("stones"), size: num(0.1, 4).default(1), count: z.number().int().min(1).max(400).optional() }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const r = ctx.rand
@@ -1404,6 +1404,30 @@ export const laneScrap = defineBuilder(z.object({ as: held, kind: z.enum(["stone
     s.quad(sub(o, side), add(o, side), add(m, side, 0.8), sub(m, side), [0, 0], [0.02, 0], [0.02, 0.2], [0, 0.2], mul(tone, 0.5), mul(tone, 0.5), tone, tone)
     s.tri(sub(m, side), add(m, side, 0.8), e, [0, 0], [0.02, 0], [0.01, 0.2], tone)
   }
+  // Straw off the carts and last year's leaves, blown flat along a wall.
+  if (p.kind === "litter" || p.kind === "leaves") for (let i = 0; i < (p.count ?? 160); i++) {
+    const s = y.of("laneLeaf")
+    const [a, t] = [r(0, TAU), r(0, TAU)]
+    // It lies in drifts, thickest in the middle of each.
+    const g = Math.floor(r(0, 9))
+    const heart: P2 = [(lump(g * 3.1, k * 7) - 0.5) * 1.8 * k, (lump(g * 5.7, k * 3) - 0.5) * 0.5 * k]
+    const q = r(0, 1) ** 1.3 * 0.42 * k
+    const o: P3 = [heart[0] + Math.cos(a) * q, r(0.013, 0.026), heart[1] + Math.sin(a) * q * 0.45]
+    const d: P3 = [Math.cos(t), 0, Math.sin(t)]
+    const w: P3 = [-d[2], 0, d[0]]
+    if (p.kind === "leaves" ? i % 5 !== 3 : i % 110 === 7) {
+      // One dry leaf, curled up at its edges.
+      const [L, hue] = [p.kind === "leaves" ? r(0.03, 0.075) : r(0.07, 0.13), dye(r.pick(["#c08a4c", "#b07a3e", "#cfa262", "#94693c"]), r(0.9, 1.5))]
+      const rim: [number, number, number][] = [[0, 0, 0.004], [0.3, 0.34, 0.03], [0.62, 0.26, 0.022], [1, 0, 0.034], [0.62, -0.26, 0.03], [0.3, -0.34, 0.018]]
+      const pt = ([x, z0, h]: [number, number, number]): P3 => add(add(add(o, d, x * L), w, z0 * L * 1.3), UP, h * r(0.4, 1.2))
+      const [ring, heart] = [rim.map(pt), add(o, d, L * 0.5)]
+      for (let j = 0; j < 6; j++) s.tri(heart, ring[(j + 1) % 6], ring[j], [0.02, 0.02], [0.04, 0], [0, 0], mul(hue, j < 3 ? 1 : 0.8))
+      continue
+    }
+    const [L, thin, hue] = [r(0.07, 0.26), r(0.0016, 0.0034), dye(r.pick(["#8a6d42", "#a3834f", "#bd9d68", "#5f4a2e"]), r(0.55, 1.2))]
+    const e = add(add(o, d, L), UP, r(-0.006, 0.02))
+    s.quad(sub(o, mul(w, thin)), add(o, w, thin), add(e, w, thin), sub(e, mul(w, thin)), [0, 0], [0.01, 0], [0.01, 0.1], [0, 0.1], hue)
+  }
   if (p.kind === "twigs") {
     const s = y.of("laneTwig")
     const grow = (o: P3, d: P3, L: number, thick: number, left: number) => {
@@ -1418,10 +1442,116 @@ export const laneScrap = defineBuilder(z.object({ as: held, kind: z.enum(["stone
 })
 
 // ── The great square ─────────────────────────────────────────────────────────
+// Mortar behind an arch's stones, all the way in, so no daylight shows between two of them.
+function lined(y: Yard, f: Face, a: Arch, deep: number) {
+  const s = y.of("laneStone")
+  const at = (k: number, q: number): P3 => on(f, a.u - Math.cos((k / 24) * Math.PI) * (a.w / 2 + 0.06), a.spring + Math.sin((k / 24) * Math.PI) * (a.w / 2 + 0.06), q)
+  for (let k = 0; k < 24; k++) {
+    const [c, e, g, h] = [at(k, 0.02), at(k, -deep - 0.06), at(k + 1, -deep - 0.06), at(k + 1, 0.02)]
+    s.quad(c, e, g, h, [0, 0], [deep, 0], [deep, 0.1], [0, 0.1], grey(0.14))
+    s.quad(h, g, e, c, [0, 0], [deep, 0], [deep, 0.1], [0, 0.1], grey(0.05))
+  }
+  // A lining under the arch, stone by stone, over the ends of the wall's courses where they stand proud of the curve. They
+  // reach furthest at its crown.
+  const R = a.w / 2
+  const under = (k: number, q: number, d: number): P3 => { const g = (k / 13) * Math.PI; const D = d ? d + 0.05 * Math.sin(g) ** 8 : 0; return on(f, a.u - Math.cos(g) * (R - D), a.spring + Math.sin(g) * (R - D), q) }
+  for (let k = 0; k < 13; k++) {
+    const g = 0.94 + 0.1 * Math.sin(k * 5.3)
+    const c = (m: number): P3 => [g * m, g * m * 0.88, g * m * 0.7]
+    const [k0, k1] = [k + 0.03, k + 0.97]
+    s.quad(under(k0, 0.1, 0.045), under(k0, -deep, 0.045), under(k1, -deep, 0.045), under(k1, 0.1, 0.045), [k, 0], [k, deep], [k + 0.4, deep], [k + 0.4, 0], c(0.6), c(0.3), c(0.3), c(0.6))
+    s.quad(under(k0, 0.1, 0.045), under(k1, 0.1, 0.045), under(k1, 0.1, 0), under(k0, 0.1, 0), [k, 0], [k + 0.4, 0], [k + 0.4, 0.05], [k, 0.05], c(0.86))
+    s.quad(under(k + 0.95, 0.09, 0.04), under(k + 0.95, -deep, 0.04), under(k + 1.05, -deep, 0.04), under(k + 1.05, 0.09, 0.04), [0, 0], [0, deep], [0.04, deep], [0.04, 0], grey(0.14))
+  }
+}
+// Nails in rows down a great door, and a frame round its head.
+function studded(y: Yard, f: Face, a: Arch, deep: number, shine = 1) {
+  lined(y, f, a, deep)
+  const [R, iron, wood] = [a.w / 2, y.of("quayIron"), y.of("fairBoards")]
+  const rim = (k: number, d: number): P3 => on(f, a.u - Math.cos((k / 24) * Math.PI) * (R - d), a.spring + Math.sin((k / 24) * Math.PI) * (R - d), -deep + 0.075)
+  for (let k = 0; k < 24; k++) wood.quad(rim(k, 0.085), rim(k + 1, 0.085), rim(k + 1, -0.02), rim(k, -0.02), [0, k * 0.1], [0, k * 0.1 + 0.1], [0.1, k * 0.1 + 0.1], [0.1, k * 0.1], dye("#3a271b", 1.1))
+  const n = Math.max(3, Math.round(a.w / 0.19))
+  for (let i = 0; i < n; i++) for (let v = a.foot + 0.22; v < a.spring + R; v += 0.31) {
+    const x = -R + ((i + 0.5) * a.w) / n
+    if (v > a.spring + Math.sqrt(Math.max(0, R * R - x * x)) - 0.14) continue
+    turned(iron, on(f, a.u + x + 0.014 * Math.sin(i * 7.1 + v * 31), v + 0.018 * Math.sin(i * 3.7 + v * 17), -deep + 0.034), [[0.021, 0], [0.017, 0.01], [0.001, 0.016]], grey(shine * (1.9 + 0.7 * Math.sin(i * 5 + v * 9))), { sides: 7, axis: f.out })
+  }
+}
+// The great house's old balcony, its front `q` out from the middle of the house: a thick moulded slab on four square-cut
+// scroll brackets, and turned stone balusters between panelled posts, a ball on each of the end ones.
+function oldBalcony(y: Yard, G: number, q: number, tone: number, r: Rand, scrolled: boolean) {
+  const s = y.of("laneCarved")
+  const [B, out] = [5.6, 1.28]
+  const hue = (k: number) => grey(tone * (k > 0.8 ? k * k : k * 0.9))
+  // The wall below the rail, where the rain splashes.
+  for (const e of [-1, 1]) { const [a, b] = [Math.min(e * 1.24, (e * B) / 2), Math.max(e * 1.24, (e * B) / 2)]; s.quad([a, G, q + 0.034], [b, G, q + 0.034], [b, G + 0.62, q + 0.034], [a, G + 0.62, q + 0.034], [0, 0], [1.6, 0], [1.6, 0.62], [0, 0.62], hue(0.16), hue(0.16), hue(0.34), hue(0.34)) }
+  moulding(s, { o: [0, G - 0.26, q + out], right: X, out: Z }, -B / 2, B / 2, 0, 0.26, 0.07, hue(1.12))
+  for (const e of [-1, 1]) moulding(s, { o: [e * (B / 2), G - 0.26, q + out / 2], right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, -out / 2, out / 2, 0, 0.26, 0.07, hue(1.06))
+  s.quad([-B / 2, G, q + out], [B / 2, G, q + out], [B / 2, G, q - 0.4], [-B / 2, G, q - 0.4], [0, 0], [B, 0], [B, out], [0, out], hue(0.9))
+  s.quad([-B / 2 - 0.01, G - 0.264, q - 0.02], [B / 2 + 0.01, G - 0.264, q - 0.02], [B / 2 + 0.01, G - 0.264, q + out + 0.02], [-B / 2 - 0.01, G - 0.264, q + out + 0.02], [0, 0], [B, 0], [B, out], [0, out], hue(0.3))
+  const warm = (k: number): P3 => { const c = hue(k); return [c[0] * 1.3, c[1] * 1.17, c[2] * 1] }
+  // A bracket is one block, cut square and scooped down its face, with a cap on its head. A `scrolled` one is worked round,
+  // and curls over at the top.
+  if (scrolled) for (const x of [-2.45, -1.62, 1.62, 2.45]) {
+    const high = G - 0.26
+    tube(s, [[x, high - 0.96, q - 0.08], [x, high - 0.92, q + 0.1], [x, high - 0.77, q + 0.33], [x, high - 0.57, q + 0.57], [x, high - 0.37, q + 0.8], [x, high - 0.21, q + 0.96], [x, high - 0.12, q + 1.06]], (f): P2 => [lerp(0.122, 0.182, f ** 1.15), lerp(0.122, 0.142, f)], (f, a) => warm((0.52 + 0.24 * f) * (0.84 + 0.16 * Math.cos(a))), { sides: 22, across: X })
+    // Its curl. `ear` is how far a ring of it reaches for the point of its shell.
+    const curl: [number, number, number, number][] = [[0.001, -0.206, 0, 0.62], [0.05, -0.2, 0.1, 0.56], [0.1, -0.194, 0.5, 0.66], [0.15, -0.206, 1, 0.84], [0.152, -0.188, 0.8, 0.82], [0.145, -0.155, 0.25, 0.6], [0.142, -0.1, 0, 0.72], [0.142, 0.1, 0, 0.72], [0.145, 0.155, 0.25, 0.6], [0.152, 0.188, 0.8, 0.82], [0.15, 0.206, 1, 0.84], [0.1, 0.194, 0.5, 0.66], [0.05, 0.2, 0.1, 0.56], [0.001, 0.206, 0, 0.62]]
+    s.sheet(30, 13, (u, v) => { const [r0, dx, ear] = curl[Math.round(v * 13)]; const a = u * Math.PI * 2; const R = r0 + ear * 0.085 * Math.max(0, Math.sin(a - 0.2)) ** 5; return [x + dx * 0.93, high - 0.12 + Math.sin(a) * R, q + 1.05 - Math.cos(a) * R] }, (u, v) => [u, v * 0.6], (u, v) => { const [, , ear, k] = curl[Math.round(v * 13)]; return warm(k * (1 - 0.22 * Math.min(1, ear * 1.6) * (0.5 + 0.5 * Math.cos(u * Math.PI * 2 * 13)))) })
+  }
+  else for (const x of [-2.45, -1.62, 1.62, 2.45]) {
+    const [w, high] = [0.135, G - 0.26]
+    const line: P2[] = [[1.09, -0.17], [1.08, -0.25], [1.0, -0.34], [0.85, -0.47], [0.69, -0.61], [0.54, -0.75], [0.42, -0.87], [0.34, -0.96], [0.31, -1.04], [0.25, -1.1], [0.02, -1.12]]
+    let run = 0
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [[a, b], [c, e]] = [line[i], line[i + 1]]
+      const L = Math.hypot(c - a, e - b)
+      const k = 1.5 - 0.3 * (i / line.length)
+      for (const [u0, u1, dip, m] of [[-w, -w + 0.034, 0, 1.16], [-w + 0.034, w - 0.034, 0.024, 0.8], [w - 0.034, w, 0, 1.16]]) s.quad([x + u0, high + e, q + c - dip], [x + u1, high + e, q + c - dip], [x + u1, high + b, q + a - dip], [x + u0, high + b, q + a - dip], [u0, run + L], [u1, run + L], [u1, run], [u0, run], hue(k * m))
+      for (const g of [-1, 1]) {
+        const v: [P3, P3, P3, P3] = [[x + g * w, high + e, q], [x + g * w, high + e, q + c], [x + g * w, high + b, q + a], [x + g * w, high + b, q]]
+        const uv: [P2, P2, P2, P2] = [[0, e], [c, e], [a, b], [0, b]]
+        if (g < 0) s.quad(v[0], v[1], v[2], v[3], uv[0], uv[1], uv[2], uv[3], hue(k * 0.74))
+        else s.quad(v[1], v[0], v[3], v[2], uv[1], uv[0], uv[3], uv[2], hue(k * 0.74))
+      }
+      run += L
+    }
+    timber(s, [x - w - 0.035, high - 0.055, q + 0.6], [x + w + 0.035, high - 0.055, q + 0.6], 1.2, 0.11, UP, hue(1.5), r, { back: true, wander: 0 })
+    timber(s, [x - w - 0.012, high - 0.145, q + 0.572], [x + w + 0.012, high - 0.145, q + 0.572], 1.144, 0.07, UP, hue(1.3), r, { back: true, wander: 0 })
+  }
+  const turning: P2[] = [[0.052, 0], [0.066, 0.012], [0.066, 0.026], [0.042, 0.042], [0.045, 0.058], [0.064, 0.1], [0.078, 0.155], [0.081, 0.2], [0.073, 0.265], [0.056, 0.34], [0.041, 0.42], [0.037, 0.475], [0.056, 0.492], [0.058, 0.51], [0.04, 0.524], [0.054, 0.552]]
+  const groove = [0.8, 1, 0.9, 0.56, 0.7, 0.96, 1.02, 1.04, 1.03, 1, 0.92, 0.74, 1, 0.96, 0.6, 0.9]
+  const rail = (a: P3, b: P3) => {
+    const n = Math.max(2, Math.round(Math.hypot(...sub(b, a)) / 0.25))
+    for (let i = 0; i < n; i++) {
+      const [o, k] = [lerp3(a, b, (i + 0.5) / n), r(1, 1.14)]
+      timber(s, add(o, UP, 0.045), add(o, UP, 0.105), 0.145, 0.145, Z, hue(k), r, { back: true })
+      turned(s, add(o, UP, 0.1), turning, (f) => hue(k * groove[Math.round(f * (turning.length - 1))]), { sides: 14 })
+      timber(s, add(o, UP, 0.65), add(o, UP, 0.71), 0.14, 0.14, Z, hue(k), r, { back: true })
+    }
+    timber(s, add(a, UP, 0.02), add(b, UP, 0.02), 0.2, 0.055, UP, hue(1.02), r, { back: true, wander: 0 })
+    timber(s, add(a, UP, 0.735), add(b, UP, 0.735), 0.17, 0.05, UP, hue(0.7), r, { back: true, wander: 0 })
+    timber(s, add(a, UP, 0.805), add(b, UP, 0.805), 0.25, 0.092, UP, hue(1.12), r, { back: true, wander: 0 })
+  }
+  const [zed, half] = [q + out - 0.17, B / 2 - 0.17]
+  const posts: P3[] = [[-half, G, zed], [-half / 3, G, zed], [half / 3, G, zed], [half, G, zed]]
+  for (const c of posts) {
+    timber(s, c, add(c, UP, 0.9), 0.24, 0.24, Z, hue(0.74), r, { back: true, wander: 0 })
+    // The panel in its face is sunk, so the frame stands out round it.
+    const f: Face = { o: [c[0], G, zed + 0.128], right: X, out: Z }
+    for (const e of [-1, 1]) timber(s, on(f, e * 0.105, 0, 0), on(f, e * 0.105, 0.9, 0), 0.05, 0.035, Z, hue(1.08), r, { wander: 0 })
+    for (const [v, k] of [[0.055, 0.11], [0.845, 0.11]]) timber(s, on(f, -0.08, v, 0), on(f, 0.08, v, 0), k, 0.034, Z, hue(1.06), r, { wander: 0 })
+    timber(s, add(c, UP, 0.885), add(c, UP, 0.925), 0.29, 0.29, Z, hue(0.86), r, { back: true, wander: 0 })
+    timber(s, add(c, UP, 0.92), add(c, UP, 0.985), 0.34, 0.34, Z, hue(1.16), r, { back: true, wander: 0 })
+    if (Math.abs(c[0]) > 1) turned(s, add(c, UP, 0.98), [[0.09, 0], [0.095, 0.022], [0.056, 0.05], [0.056, 0.066], [0.1, 0.09], [0.138, 0.135], [0.156, 0.195], [0.156, 0.245], [0.137, 0.305], [0.098, 0.352], [0.045, 0.38], [0.001, 0.386]], (g) => hue([0.9, 1, 0.6, 0.66, 0.84, 0.92, 0.98, 1.02, 1.06, 1.1, 1.12, 1.12][Math.round(g * 11)]), { sides: 22 })
+  }
+  for (let i = 0; i < 3; i++) rail(add(posts[i], X, 0.13), add(posts[i + 1], X, -0.13))
+  for (const e of [-1, 1]) rail([e * half, G, q], [e * half, G, zed - 0.13])
+}
 // The house at the head of the square: rusticated below, smooth above, a carved door up three steps with a balcony over it
 // on great corbels, tall windows under hoods, a cornice, and dormers in a hipped roof. `h` is its eaves, `floor` the
 // balcony's. Its front is toward +z.
-export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(12), d: size(20).default(10), h: size(30).default(11.2), floor: size(10).default(4.24), middle: z.boolean().default(true), steps: z.array(vec2).max(5).default([]), tone: num(0.2, 2).default(1) }).strict(), (ctx, p) => {
+export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(12), d: size(20).default(10), h: size(30).default(11.2), floor: size(10).default(4.24), middle: z.boolean().default(true), steps: z.array(vec2).max(5).default([]), tone: num(0.2, 2).default(1), aged: z.boolean().default(false), velvet: hexed.default("#8c1d1d"), scrolled: z.boolean().default(false)}).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const web = new Yard(seen(ctx))
@@ -1429,6 +1559,8 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
   const { w, d, h: H, floor: G, tone } = p
   const s = y.of("laneStone")
   const flat = y.of("laneAshlar")
+  // `aged`: its trim has gone the colour of the wall, and the balcony is older and browner than either.
+  const pale = (k: number): P3 => (p.aged ? mul([0.8, 0.755, 0.68], tone * k) : grey(tone * k))
   const front: Face = { o: [0, 0, d / 2], right: X, out: Z }
   const bays = Math.max(3, Math.round(w / 2.4) | 1)
   const bay = w / bays
@@ -1441,29 +1573,29 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
   const [first, second] = [upper(G + 0.75, 1.95), upper(mid + 0.6, 1.5)]
   const stops = (holes: Hole[]) => holes.flatMap((q) => (q.arch ? [q.arch.foot, q.arch.spring] : [q.v, q.v + q.h])).filter((v) => v > 0.1).sort((a, b) => a - b)
   // Below, big blocks with deep joints. Above, fine ones.
-  coursed(s, front, -w / 2, w / 2, 0, G - 0.24, r, gaps(low), { high: [0.38, 0.5], long: [0.7, 1.3], shade: tone * 0.92, stops: stops(low) })
+  coursed(s, front, -w / 2, w / 2, 0, G - 0.24, r, gaps(low), { high: [0.38, 0.5], long: [0.7, 1.3], shade: tone * (p.scrolled ? 0.76 : 0.92), stops: stops(low) })
   const back: Face = { ...front, o: [0, 0, d / 2 - 0.08] }
   coursed(s, back, -w / 2, w / 2, G - 0.24, mid, r, gaps(first), { high: [0.26, 0.36], long: [0.45, 0.95], shade: tone * 1.06, stops: stops(first) })
   coursed(s, back, -w / 2, w / 2, mid, H, r, gaps(second), { high: [0.26, 0.36], long: [0.45, 0.95], shade: tone * 1.06, stops: stops(second) })
   for (const [f, L] of [[{ o: [w / 2, 0, 0], right: [0, 0, -1], out: X }, d / 2], [{ o: [-w / 2, 0, 0], right: Z, out: [-1, 0, 0] }, d / 2], [{ o: [0, 0, -d / 2], right: [-1, 0, 0], out: [0, 0, -1] }, w / 2]] as [Face, number][]) flat.quad(on(f, -L, 0), on(f, L, 0), on(f, L, H), on(f, -L, H), [0, 0], [2 * L, 0], [2 * L, H], [0, H], grey(tone * 0.8), grey(tone * 0.8), grey(tone), grey(tone))
   moulding(s, front, -w / 2 - 0.1, w / 2 + 0.1, 0, 0.46, 0.14, grey(tone * 0.9))
-  moulding(s, front, -w / 2 - 0.08, w / 2 + 0.08, G - 0.3, 0.32, 0.24, grey(tone * 1.3))
-  moulding(s, front, -w / 2 - 0.08, w / 2 + 0.08, mid - 0.1, 0.24, 0.16, grey(tone * 1.25))
-  for (const e of [-1, 1]) for (let v = 0.46, i = 0; v < H - 0.5; v += 0.42, i++) { const L = i % 2 ? 0.75 : 0.48; const x = e * (w / 2 + 0.01); block(s, front, Math.min(x, x - e * L), v + 0.012, Math.max(x, x - e * L), Math.min(H - 0.5, v + 0.42) - 0.012, 0.06, grey(tone * r(1.05, 1.35)), r, 0.04) }
+  moulding(s, front, -w / 2 - 0.08, w / 2 + 0.08, G - 0.3, 0.32, 0.24, pale(1.3))
+  moulding(s, front, -w / 2 - 0.08, w / 2 + 0.08, mid - 0.1, 0.24, 0.16, pale(1.25))
+  for (const e of [-1, 1]) for (let v = 0.46, i = 0; v < H - 0.5; v += 0.42, i++) { const L = i % 2 ? 0.75 : 0.48; const x = e * (w / 2 + 0.01); block(s, front, Math.min(x, x - e * L), v + 0.012, Math.max(x, x - e * L), Math.min(H - 0.5, v + 0.42) - 0.012, 0.06, pale(r(1.05, 1.35)), r, 0.04) }
   // A deep cornice on small brackets.
-  moulding(s, front, -w / 2 - 0.3, w / 2 + 0.3, H - 0.4, 0.5, 0.55, grey(tone * 1.3))
-  for (let u = -w / 2 + 0.2; u < w / 2; u += 0.62) block(s, back, u, H - 0.72, u + 0.24, H - 0.36, 0.42, grey(tone * r(1, 1.25)), r)
+  moulding(s, front, -w / 2 - 0.3, w / 2 + 0.3, H - 0.4, 0.5, 0.55, pale(1.3))
+  for (let u = -w / 2 + 0.2; u < w / 2; u += 0.62) block(s, back, u, H - 0.72, u + 0.24, H - 0.36, 0.42, pale(r(1, 1.25)), r)
   // Windows: a moulded frame, a sill, and a hood that is pointed or curved by turns.
   const dressed = (q: Hole, i: number, hood: boolean) => {
     lightAt(y, back, q, r, 2, { lit: false, stone: true })
-    block(s, back, q.u - q.w / 2 - 0.34, q.v - 0.3, q.u + q.w / 2 + 0.34, q.v - 0.14, 0.26, grey(tone * 1.3), r)
-    for (const e of [-1, 1]) block(s, back, q.u + e * (q.w / 2 + 0.2) - 0.1, q.v - 0.62, q.u + e * (q.w / 2 + 0.2) + 0.1, q.v - 0.3, 0.2, grey(tone * 1.2), r)
+    block(s, back, q.u - q.w / 2 - 0.34, q.v - 0.3, q.u + q.w / 2 + 0.34, q.v - 0.14, 0.26, pale(1.3), r)
+    for (const e of [-1, 1]) block(s, back, q.u + e * (q.w / 2 + 0.2) - 0.1, q.v - 0.62, q.u + e * (q.w / 2 + 0.2) + 0.1, q.v - 0.3, 0.2, pale(1.2), r)
     if (!hood) return
     const v = q.v + q.h + 0.24
-    moulding(s, back, q.u - q.w / 2 - 0.36, q.u + q.w / 2 + 0.36, v, 0.16, 0.26, grey(tone * 1.3))
+    moulding(s, back, q.u - q.w / 2 - 0.36, q.u + q.w / 2 + 0.36, v, 0.16, 0.26, pale(1.3))
     const top = Array.from({ length: 13 }, (_, k): P2 => { const t = k / 12; const u = lerp(-1, 1, t) * (q.w / 2 + 0.34); return [q.u + u, v + 0.17 + (i % 2 ? 0.42 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)) : 0.44 * (1 - Math.abs(2 * t - 1)))] })
     for (let k = 0; k < 12; k++) s.quad(on(back, top[k][0], v + 0.15, 0.1), on(back, top[k + 1][0], v + 0.15, 0.1), on(back, ...top[k + 1], 0.1), on(back, ...top[k], 0.1), [k * 0.12, 0], [k * 0.12 + 0.12, 0], [k * 0.12 + 0.12, 0.4], [k * 0.12, 0.4], grey(tone * 0.9))
-    tube(s, top.map(([a, b]) => on(back, a, b, 0.17)), 0.085, grey(tone * 1.35), { sides: 6 })
+    tube(s, top.map(([a, b]) => on(back, a, b, 0.17)), 0.085, pale(1.35), { sides: 6 })
   }
   low.forEach((q) => { if (!q.arch) { lightAt(y, front, q, r, 2, { lit: false, stone: true }); for (let i = 0; i < 5; i++) turned(y.of("quayIron"), on(front, q.u - q.w / 2 + (q.w * (i + 0.5)) / 5, q.v, 0.02), [[0.014, 0], [0.014, q.h]], grey(1), { sides: 5 }) } })
   first.forEach((q, i) => { if (!q.arch) dressed(q, i, true) })
@@ -1471,7 +1603,8 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
   if (p.middle) {
     // The door, its ring of stones between half columns, and a shield over it.
     archway(s, front, door, r, { deep: 0.6, ring: 0.42, stones: 13, proud: 0.12, tone: tone * 1.2 })
-    doorAt(y, front, door, r, 2, dye("#5b3c28", 1.4), 2, 0.55)
+    doorAt(y, front, door, r, 2, p.scrolled ? dye("#5e3f2b", 1.52) : dye("#5b3c28", 1.4), 2, 0.55, p.scrolled)
+    if (p.aged) studded(y, front, door, 0.55, p.scrolled ? 0.62 : 1)
     s.quad(on(front, -1.05, 0.48, 0.3), on(front, 1.05, 0.48, 0.3), on(front, 1.05, 0.48, -0.7), on(front, -1.05, 0.48, -0.7), [0, 0], [2.1, 0], [2.1, 1], [0, 1], grey(tone * 1.1))
     for (const e of [-1, 1]) turned(s, on(front, e * 1.62, 0.46, 0.2), [[0.24, 0], [0.24, 0.16], [0.19, 0.22], [0.21, 0.28], [0.165, 0.36], [0.17, 1.4], [0.145, 2.5], [0.18, 2.56], [0.15, 2.62], [0.24, 2.86], [0.26, 2.96]], (_f, a) => grey(tone * (1.2 + 0.12 * Math.sin(a * TAU * 12))), { sides: 24 })
     // Three steps up to it, worn in the middle.
@@ -1482,36 +1615,43 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
       for (const e of [-1, 1]) block(s, { o: [e * (wide / 2), v, d / 2 + deep / 2], right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, -deep / 2, -0.02, deep / 2, 0.155, 0, grey(tone), r)
     })
     // The balcony: a moulded slab on four scrolled corbels, a balustrade between square posts, and the tall window behind.
-    const [B, out] = [5.6, 1.28]
-    const slab: Face = { o: [0, G - 0.26, d / 2 + out], right: X, out: Z }
-    moulding(s, slab, -B / 2, B / 2, 0, 0.26, 0.07, grey(tone * 1.35))
-    for (const e of [-1, 1]) moulding(s, { o: [e * (B / 2), G - 0.26, d / 2 + out / 2], right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, -out / 2, out / 2, 0, 0.26, 0.07, grey(tone * 1.3))
-    s.quad([-B / 2, G, d / 2 + out], [B / 2, G, d / 2 + out], [B / 2, G, d / 2 - 0.4], [-B / 2, G, d / 2 - 0.4], [0, 0], [B, 0], [B, out], [0, out], grey(tone * 1.1))
-    s.quad([-B / 2, G - 0.26, d / 2], [B / 2, G - 0.26, d / 2], [B / 2, G - 0.26, d / 2 + out], [-B / 2, G - 0.26, d / 2 + out], [0, 0], [B, 0], [B, out], [0, out], grey(tone * 0.4))
-    for (const x of [-2.45, -1.62, 1.62, 2.45]) {
-      const roll = Array.from({ length: 15 }, (_, i): P3 => { const t = i / 14; return [x, G - 0.3 - 0.85 * t ** 0.8, d / 2 + (out - 0.16) * (1 - t) ** 1.3 + 0.12] })
-      tube(s, roll, (t) => [0.15, 0.17 + 0.05 * Math.sin(t * 9)], (t) => grey(tone * (1.25 - 0.3 * t)), { sides: 10, across: X })
-      turned(s, add(roll[0], [-0.17, -0.06, 0]), [[0.02, 0], [0.18, 0.01], [0.13, 0.05], [0.13, 0.29], [0.18, 0.33], [0.02, 0.34]], grey(tone * 1.3), { sides: 14, axis: X })
+    if (p.aged) oldBalcony(y, G, d / 2, tone, r, p.scrolled)
+    else {
+      const [B, out] = [5.6, 1.28]
+      const slab: Face = { o: [0, G - 0.26, d / 2 + out], right: X, out: Z }
+      moulding(s, slab, -B / 2, B / 2, 0, 0.26, 0.07, grey(tone * 1.35))
+      for (const e of [-1, 1]) moulding(s, { o: [e * (B / 2), G - 0.26, d / 2 + out / 2], right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, -out / 2, out / 2, 0, 0.26, 0.07, grey(tone * 1.3))
+      s.quad([-B / 2, G, d / 2 + out], [B / 2, G, d / 2 + out], [B / 2, G, d / 2 - 0.4], [-B / 2, G, d / 2 - 0.4], [0, 0], [B, 0], [B, out], [0, out], grey(tone * 1.1))
+      s.quad([-B / 2, G - 0.26, d / 2], [B / 2, G - 0.26, d / 2], [B / 2, G - 0.26, d / 2 + out], [-B / 2, G - 0.26, d / 2 + out], [0, 0], [B, 0], [B, out], [0, out], grey(tone * 0.4))
+      for (const x of [-2.45, -1.62, 1.62, 2.45]) {
+        const roll = Array.from({ length: 15 }, (_, i): P3 => { const t = i / 14; return [x, G - 0.3 - 0.85 * t ** 0.8, d / 2 + (out - 0.16) * (1 - t) ** 1.3 + 0.12] })
+        tube(s, roll, (t) => [0.15, 0.17 + 0.05 * Math.sin(t * 9)], (t) => grey(tone * (1.25 - 0.3 * t)), { sides: 10, across: X })
+        turned(s, add(roll[0], [-0.17, -0.06, 0]), [[0.02, 0], [0.18, 0.01], [0.13, 0.05], [0.13, 0.29], [0.18, 0.33], [0.02, 0.34]], grey(tone * 1.3), { sides: 14, axis: X })
+      }
+      const rail = (a: P3, b: P3) => {
+        const L = Math.hypot(...sub(b, a))
+        const n = Math.max(2, Math.round(L / 0.24))
+        const along = unit(sub(b, a))
+        const over = unit(cross(along, UP))
+        for (let i = 0; i < n; i++) turned(s, lerp3(a, b, (i + 0.5) / n), [[0.075, 0], [0.075, 0.06], [0.04, 0.1], [0.08, 0.26], [0.075, 0.36], [0.035, 0.56], [0.06, 0.62], [0.075, 0.66], [0.075, 0.72]], grey(tone * r(1.1, 1.3)), { sides: 9 })
+        timber(s, add(a, UP, 0.8), add(b, UP, 0.8), 0.24, 0.15, UP, grey(tone * 1.35), r, { back: true })
+        timber(s, add(a, UP, 0.7), add(b, UP, 0.7), 0.16, 0.06, UP, grey(tone * 1.1), r, { back: true })
+        void over
+      }
+      const [zed, half] = [d / 2 + out - 0.17, B / 2 - 0.17]
+      const posts: P3[] = [[-half, G, zed], [-half / 3, G, zed], [half / 3, G, zed], [half, G, zed]]
+      for (const c of posts) { timber(s, c, add(c, UP, 0.9), 0.26, 0.26, Z, grey(tone * 1.25), r, { back: true }); timber(s, add(c, UP, 0.88), add(c, UP, 0.98), 0.34, 0.34, Z, grey(tone * 1.4), r, { back: true }); if (Math.abs(c[0]) > 1) turned(s, add(c, UP, 0.98), [[0.07, 0], [0.06, 0.05], [0.15, 0.14], [0.17, 0.24], [0.12, 0.36], [0.03, 0.44], [0.001, 0.46]], grey(tone * 1.3), { sides: 14 }) }
+      for (let i = 0; i < 3; i++) rail(add(posts[i], X, 0.13), add(posts[i + 1], X, -0.13))
+      for (const e of [-1, 1]) rail([e * half, G, d / 2], [e * half, G, zed - 0.13])
     }
-    const rail = (a: P3, b: P3) => {
-      const L = Math.hypot(...sub(b, a))
-      const n = Math.max(2, Math.round(L / 0.24))
-      const along = unit(sub(b, a))
-      const over = unit(cross(along, UP))
-      for (let i = 0; i < n; i++) turned(s, lerp3(a, b, (i + 0.5) / n), [[0.075, 0], [0.075, 0.06], [0.04, 0.1], [0.08, 0.26], [0.075, 0.36], [0.035, 0.56], [0.06, 0.62], [0.075, 0.66], [0.075, 0.72]], grey(tone * r(1.1, 1.3)), { sides: 9 })
-      timber(s, add(a, UP, 0.8), add(b, UP, 0.8), 0.24, 0.15, UP, grey(tone * 1.35), r, { back: true })
-      timber(s, add(a, UP, 0.7), add(b, UP, 0.7), 0.16, 0.06, UP, grey(tone * 1.1), r, { back: true })
-      void over
-    }
-    const [zed, half] = [d / 2 + out - 0.17, B / 2 - 0.17]
-    const posts: P3[] = [[-half, G, zed], [-half / 3, G, zed], [half / 3, G, zed], [half, G, zed]]
-    for (const c of posts) { timber(s, c, add(c, UP, 0.9), 0.26, 0.26, Z, grey(tone * 1.25), r, { back: true }); timber(s, add(c, UP, 0.88), add(c, UP, 0.98), 0.34, 0.34, Z, grey(tone * 1.4), r, { back: true }); if (Math.abs(c[0]) > 1) turned(s, add(c, UP, 0.98), [[0.07, 0], [0.06, 0.05], [0.15, 0.14], [0.17, 0.24], [0.12, 0.36], [0.03, 0.44], [0.001, 0.46]], grey(tone * 1.3), { sides: 14 }) }
-    for (let i = 0; i < 3; i++) rail(add(posts[i], X, 0.13), add(posts[i + 1], X, -0.13))
-    for (const e of [-1, 1]) rail([e * half, G, d / 2], [e * half, G, zed - 0.13])
     const tall: Arch = { u: 0, w: 1.7, foot: G, spring: G + 1.95 }
     archway(s, back, tall, r, { deep: 0.4, ring: 0.3, stones: 11, proud: 0.12, tone: tone * 1.25 })
-    y.of("fairVoid").quad(on(back, -0.85, G, -0.5), on(back, 0.85, G, -0.5), on(back, 0.85, G + 2.8, -0.5), on(back, -0.85, G + 2.8, -0.5), [0, 0], [1, 0], [1, 1], [0, 1], WHITE)
-    for (const e of [-1, 1]) web.of("fairDrape").sheet(12, 14, (u, v) => { const t = 1 - v; const wide = lerp(0.78, 0.42 + 0.2 * t, Math.sin(t * Math.PI) ** 0.6); return on(back, e * (0.84 - u * wide), G + 0.05 + v * 2.5, -0.34 + 0.05 * Math.sin(u * 22 + t * 2)) }, (u, v) => [u * 0.9, v * 2.5], (u) => dye("#7c2c26", 0.7 + 0.4 * Math.abs(Math.sin(u * 11))))
+    if (p.aged) lined(y, back, tall, 0.4)
+    if (p.aged) y.of("laneBlack").quad(on(back, -2.2, G - 0.1, -1.7), on(back, 2.2, G - 0.1, -1.7), on(back, 2.2, G + 3.7, -1.7), on(back, -2.2, G + 3.7, -1.7), [0, 0], [1, 0], [1, 1], [0, 1], WHITE)
+    else y.of("fairVoid").quad(on(back, -0.85, G, -0.5), on(back, 0.85, G, -0.5), on(back, 0.85, G + 2.8, -0.5), on(back, -0.85, G + 2.8, -0.5), [0, 0], [1, 0], [1, 1], [0, 1], WHITE)
+    // Heavy velvet, drawn back to either side in deep folds.
+    if (p.aged) for (const e of [-1, 1]) { const pleat = (u: number, t: number) => (p.scrolled ? 0.78 : 1) * Math.sin(u * 21 + 1.7 * Math.sin(u * 7 + e) + t * 1.9 * e) + (p.scrolled ? 0.34 * Math.sin(u * 53 + 2.2 * Math.sin(u * 11) + t * 3) : 0); web.of("fairDrape").sheet(40, 16, (u, v) => { const t = 1 - v; const wide = p.scrolled ? lerp(0.84, 0.46 + 0.22 * t, Math.sin(t * Math.PI) ** 1.15) : lerp(0.8, 0.44 + 0.2 * t, Math.sin(t * Math.PI) ** 0.6); return on(back, e * (0.86 - u * wide), G + 0.04 + v * 2.72, -0.36 + 0.062 * pleat(u, t)) }, (u, v) => [u * 0.9, v * 2.5], (u, v) => dye(p.velvet, (p.scrolled ? 1.3 : 1) * (0.42 + 0.62 * Math.max(0, 0.5 + 0.5 * pleat(u, 1 - v)) ** 1.3) * (0.72 + 0.34 * v) * (0.8 + 0.4 * lumps(u * 7, v * 5)))) }
+    else for (const e of [-1, 1]) web.of("fairDrape").sheet(12, 14, (u, v) => { const t = 1 - v; const wide = lerp(0.78, 0.42 + 0.2 * t, Math.sin(t * Math.PI) ** 0.6); return on(back, e * (0.84 - u * wide), G + 0.05 + v * 2.5, -0.34 + 0.05 * Math.sin(u * 22 + t * 2)) }, (u, v) => [u * 0.9, v * 2.5], (u) => dye("#7c2c26", 0.7 + 0.4 * Math.abs(Math.sin(u * 11))))
   }
   // A hipped roof with a flat top, dormers, and chimneys at its ends.
   const tiles = y.of("laneSlate")
@@ -1527,7 +1667,7 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
   for (const u of w > 9 ? [-w * 0.3, 0, w * 0.3] : [0]) {
     const f: Face = { o: [u, H + 0.35, run - 1.05], right: X, out: Z }
     const q: Hole = { u: 0, v: 0.3, w: 0.8, h: 1.05 }
-    for (const e of [-1, 1]) block(s, f, e * 0.58 - 0.17, 0, e * 0.58 + 0.17, 1.5, 0.02, grey(tone * 1.2), r)
+    for (const e of [-1, 1]) block(s, f, e * 0.58 - 0.17, 0, e * 0.58 + 0.17, 1.5, 0.02, pale(1.2), r)
     block(s, f, -0.42, 0, 0.42, 0.28, 0.02, grey(tone * 1.1), r)
     lightAt(y, f, q, r, 1, { lit: false })
     s.tri(on(f, -0.85, 1.48, 0.03), on(f, 0.85, 1.48, 0.03), on(f, 0, 2.15, 0.03), [0, 0], [1.7, 0], [0.85, 0.7], grey(tone * 1.1))
@@ -1535,21 +1675,168 @@ export const laneHall = defineBuilder(z.object({ as: held, w: size(40).default(1
   }
   for (const e of [-1, 1]) {
     const o: P3 = [e * (w / 2 - 0.75), H + rise * 0.4, -0.6]
-    for (const [g, L] of [[{ o: add(o, Z, 0.5), right: X, out: Z }, 0.42], [{ o: add(o, X, e * 0.42), right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, 0.5], [{ o: add(o, X, -e * 0.42), right: e > 0 ? Z : [0, 0, -1], out: [-e, 0, 0] }, 0.5]] as [Face, number][]) { laid(s, g, -L, L, 0, 3.4, r, [], { high: [0.2, 0.3], long: [0.3, 0.6], shade: tone }); moulding(s, g, -L - 0.1, L + 0.1, 3.2, 0.26, 0.14, grey(tone * 1.25)) }
+    for (const [g, L] of [[{ o: add(o, Z, 0.5), right: X, out: Z }, 0.42], [{ o: add(o, X, e * 0.42), right: e > 0 ? [0, 0, -1] : Z, out: [e, 0, 0] }, 0.5], [{ o: add(o, X, -e * 0.42), right: e > 0 ? Z : [0, 0, -1], out: [-e, 0, 0] }, 0.5]] as [Face, number][]) { laid(s, g, -L, L, 0, 3.4, r, [], { high: [0.2, 0.3], long: [0.3, 0.6], shade: tone }); moulding(s, g, -L - 0.1, L + 0.1, 3.2, 0.26, 0.14, pale(1.25)) }
     for (const q of [-0.22, 0.22]) turned(y.of("fairPot"), add(o, [0, 3.44, q]), [[0.16, 0], [0.12, 0.1], [0.11, 0.5], [0.15, 0.56], [0.09, 0.62], [0.08, 0.3]], dye("#8a5a3c"), { sides: 12 })
   }
   y.pour()
   web.pour()
 })
 
+// One step of a bier: rough-faced blocks under a proud course of slabs, every edge broken by feet and frost.
+function wornStep(y: Yard, w: number, d: number, v: number, r: Rand) {
+  const s = y.of("laneOld")
+  const [rise, lip, out] = [0.3, 0.118, 0.06]
+  const hues: P3[] = [[1.02, 0.97, 0.88], [0.92, 0.89, 0.84], [1.06, 0.99, 0.86], [0.86, 0.84, 0.8]]
+  const front = 0.6
+  const faces: [Face, number, boolean][] = [[{ o: [0, v, d / 2], right: X, out: Z }, w / 2, true], [{ o: [0, v, -d / 2], right: [-1, 0, 0], out: [0, 0, -1] }, w / 2, true], [{ o: [w / 2, v, 0], right: [0, 0, -1], out: X }, d / 2, false], [{ o: [-w / 2, v, 0], right: Z, out: [-1, 0, 0] }, d / 2, false]]
+  // Dark behind every joint.
+  s.quad([-w / 2 + 0.03, v + rise - 0.034, d / 2 - 0.03], [w / 2 - 0.03, v + rise - 0.034, d / 2 - 0.03], [w / 2 - 0.03, v + rise - 0.034, -d / 2 + 0.03], [-w / 2 + 0.03, v + rise - 0.034, -d / 2 + 0.03], [0, 0], [w, 0], [w, d], [0, d], grey(0.2))
+  // A run of slabs along a face, from under their lip, up over its edge and back `deep` across the top.
+  const slabs = (f: Face, u0: number, u1: number, deep: number, lift: number) => {
+    // Up from the bed: a fillet, a hollow over it, the tread's proud edge, and its worn back.
+    const line: P2[] = [[-0.06, rise - lip - 0.004], [0.004, rise - lip], [0.014, rise - lip + 0.007], [0.017, rise - lip + 0.042], [0.03, rise - 0.062], [out - 0.007, rise - 0.056], [out, rise - 0.044], [out + 0.001, rise - 0.017], [out - 0.009, rise - 0.004], [-Math.min(0.03, deep * 0.3), rise + 0.001], [-deep * 0.45, rise + 0.002], [-deep * 0.8, rise], [-deep, rise - 0.004]]
+    const last = line.length - 1
+    const shade = [0.2, 0.34, 0.74, 0.8, 0.4, 0.42, 0.98, 1.1, 1.24, 1.16, 1.1, 1.02, 0.6]
+    for (let u = u0; u < u1 - 0.02; ) {
+      let end = u + r(0.95, 1.7)
+      if (u1 - end < 0.7) end = u1
+      const [a, L, k, hue] = [u, end - u, r(0, 60), mul(r.pick(hues), r(0.86, 1.1))]
+      const n = Math.max(3, Math.round(L / 0.062))
+      const rim = (t: number) => Math.round(t * n) === 0 || Math.round(t * n) === n
+      const spot = (t: number, q: number): P3 => {
+        const j = Math.round(q * last)
+        const [x, y0] = line[j]
+        const at = a + 0.004 + t * (L - 0.008)
+        // A corner knocked off here and there, and a hollow where feet have gone up.
+        const chip = (j > 4 && j < 9 ? 1 : j > 1 && j < 5 ? 0.3 : 0) * step(0.62, 0.9, lumps(at * 6.5 + k, 3 + j * 0.3)) * 0.036
+        const rough = (lumps(at * 9 + k, y0 * 14 + x * 9) - 0.5) * (j < 9 ? 0.01 : 0.006)
+        const end1 = rim(t) ? 0.005 : 0
+        const down = j > 6 ? chip * 0.8 + end1 + (j < 11 ? 0.009 * lumps(at * 2.1 + k, 1) : 0) - rough * 0.6 - lift : 0
+        return on(f, at, y0 - down, x - (j < 9 ? chip + end1 - rough : 0))
+      }
+      s.sheet(n, last, spot, (t, q) => { const [x, y0] = line[Math.round(q * last)]; return [k + t * L, k * 0.7 + y0 - x] }, (t, q) => { const j = Math.round(q * last); return mul(hue, shade[j] * (rim(t) ? 0.6 : 1) * (0.84 + 0.3 * lumps((a + t * L) * 3.1 + k, j * 0.7))) })
+      u = end
+    }
+  }
+  for (const [f, L, wide] of faces) {
+    // The blocks under it, split and never smoothed.
+    for (let u = -L - 0.006; u < L - 0.02; ) {
+      let end = u + r(0.5, 0.98)
+      if (L - end < 0.4) end = L + 0.006
+      const [a, W, H, k, q, hue] = [u, end - u, rise - lip + 0.006, r(0, 60), r(-0.022, -0.008), mul(r.pick(hues), r(0.66, 0.86))]
+      const [m, n] = [Math.max(5, Math.round(W / 0.05)) + 2, 7]
+      // The last cut each way is the arris, a finger wide and broken in places.
+      const cut = (t: number, c: number, long: number) => { const j = Math.round(t * c); return j === 0 ? 0.003 : j === c ? long - 0.003 : 0.014 + ((long - 0.028) * (j - 1)) / (c - 2) }
+      const rim = (t: number, c: number) => { const j = Math.round(t * c); return j === 0 || j === c }
+      s.sheet(m, n, (t, v1) => { const [x, y0] = [cut(t, m, W), cut(v1, n, H)]; const e = rim(t, m) || rim(v1, n); return on(f, a + x, y0, q + 0.03 * (lumps(x * 7 + k, y0 * 8 + k) - 0.5) + 0.012 * (lumps(x * 19 + k, y0 * 21) - 0.5) - (e ? 0.02 : 0)) }, (t, v1) => [k + cut(t, m, W), k * 0.6 + cut(v1, n, H)], (t, v1) => { const y0 = cut(v1, n, H); return mul(hue, (rim(t, m) || rim(v1, n) ? 0.42 : 1) * lerp(0.62, 1, step(0, 0.09, y0)) * (0.84 + 0.3 * lumps(a * 3 + t * W * 5, y0 * 6 + k))) })
+      u = end
+    }
+    s.quad(on(f, -L, 0, -0.05), on(f, L, 0, -0.05), on(f, L, rise - lip, -0.05), on(f, -L, rise - lip, -0.05), [0, 0], [2 * L, 0], [2 * L, 0.2], [0, 0.2], grey(0.16))
+    if (wide) slabs(f, -L - out, L + out, front, 0)
+    else { slabs(f, -L + front - out, L - front + out, front, 0); for (const e of [-1, 1]) slabs(f, e < 0 ? -L - out : L - front + out, e < 0 ? -L + front - out : L + out, 0.05, -0.003) }
+  }
+}
+// Black wool over a trestle: it breaks over the edge, falls in slow folds that gather at the corners, and carries a band of
+// gold work above its hem (the finish draws it, in metres up from the hem).
+function pallOver(y: Yard, a: number, b: number, top: number, hem: number) {
+  const cloth = y.of("squarePall")
+  const R = 0.07
+  const [la, lb, arc] = [2 * (a - R), 2 * (b - R), (Math.PI / 2) * R]
+  const L = 2 * (la + lb) + 4 * arc
+  const corners = [la, la + arc + lb, 2 * la + 2 * arc + lb, 2 * la + 3 * arc + 2 * lb].map((c) => c + arc / 2)
+  const rim = (q: number): { p: P2; n: P2 } => {
+    let s = q
+    const legs: [number, P2, P2, P2][] = [[la, [-a + R, b], [1, 0], [0, 1]], [lb, [a, b - R], [0, -1], [1, 0]], [la, [a - R, -b], [-1, 0], [0, -1]], [lb, [-a, -b + R], [0, 1], [-1, 0]]]
+    for (const [long, o, way, n] of legs) {
+      if (s <= long) return { p: [o[0] + way[0] * s, o[1] + way[1] * s], n }
+      s -= long
+      if (s <= arc) { const g = s / R; const m: P2 = [n[0] * Math.cos(g) + way[0] * Math.sin(g), n[1] * Math.cos(g) + way[1] * Math.sin(g)]; const c: P2 = [o[0] + way[0] * long - n[0] * R, o[1] + way[1] * long - n[1] * R]; return { p: [c[0] + m[0] * R, c[1] + m[1] * R], n: m } }
+      s -= arc
+    }
+    return { p: [-a + R, b], n: [0, 1] }
+  }
+  const TURN = TAU / L
+  const near = (s: number) => corners.reduce((q, c) => Math.min(q, Math.abs(((s - c + 1.5 * L) % L) - L / 2)), 9)
+  // Slow swells, with a stiffer fold at each corner. Whole turns only, so the ends meet.
+  const swell = (s: number) => 0.5 + 0.5 * Math.sin(s * TURN * 17 + 1.7 * Math.sin(s * TURN * 3 + 1) + 0.9 * Math.sin(s * TURN * 7))
+  const fine = (s: number, t: number) => Math.sin(s * TURN * 41 + 2.2 * Math.sin(s * TURN * 9) + t * 1.4)
+  const corner = (s: number) => Math.exp(-((near(s) / 0.13) ** 2))
+  const wide = (s: number, t: number) => 0.012 + t ** 1.2 * (0.008 + 0.115 * swell(s) ** 1.3 + 0.085 * corner(s) - 0.045 * Math.exp(-(((near(s) - 0.24) / 0.08) ** 2))) + 0.017 * Math.min(1, t * 2.5) * fine(s, t)
+  const pulls = [0.35, 0.86, 1.3, 2.05, 2.6, 3.3, 3.9, 4.7, 5.2, 5.9, 6.5, 7.1, 7.7, 8.2].map((c, i) => ({ c, h: 0.016 + 0.016 * lump(i * 1.7, 2), w: 0.024 + 0.022 * lump(i * 2.3, 5) }))
+  const pulled = (s: number) => pulls.reduce((q, { c, h, w }) => q + h * Math.exp(-(((s - c) / w) ** 2)), 0)
+  const drop = top - hem
+  const rows = [0, 0.045, 0.1, 0.17, 0.26, 0.36, 0.46, 0.56, 0.66, 0.75, 0.83, 0.9, 0.96, 1]
+  const m = rows.length - 1
+  cloth.sheet(232, m, (u, v) => {
+    const t = rows[m - Math.round(v * m)]
+    const s = Math.min(u, 0.999999) * L
+    const { p, n } = rim(s)
+    const turn = Math.min(1, t / 0.1)
+    const k = wide(s, t) + pulled(s) * (0.5 + t) - 0.03 * (1 - Math.sqrt(Math.max(0, 1 - (1 - turn) ** 2)))
+    return [p[0] + n[0] * k, top + 0.004 + pulled(s) * (1 - turn) - t * drop + 0.03 * t * (0.45 - swell(s)) - 0.02 * t * corner(s), p[1] + n[1] * k]
+  }, (u, v) => [u * L, (1 - rows[m - Math.round(v * m)]) * drop], (u, v) => { const t = rows[m - Math.round(v * m)]; const s = u * L; return grey(0.62 + 0.72 * swell(s) ** 1.6 * Math.min(1, t * 2.2) + 0.3 * corner(s) * t + 0.13 * fine(s, t) * Math.min(1, t * 2) + 0.55 * Math.max(0, 1 - t * 9)) })
+  // The top of it, dragged a little toward each corner.
+  // Where a line from its heart through a point meets the rim, so each ridge runs on over the edge.
+  const reach = (x: number, zed: number) => { const g = Math.min(a / Math.max(1e-3, Math.abs(x)), b / Math.max(1e-3, Math.abs(zed))); const [px, pz] = [Math.max(-a, Math.min(a, x * g)), Math.max(-b, Math.min(b, zed * g))]; return pz >= b - 1e-6 ? px + a - R : px >= a - 1e-6 ? la + arc + (b - R - pz) : pz <= -b + 1e-6 ? la + lb + 2 * arc + (a - R - px) : 2 * la + lb + 3 * arc + (pz + b - R) }
+  cloth.sheet(34, 52, (u, v) => { const [x, zed] = [lerp(-a, a, u), lerp(b, -b, v)]; const e = Math.min(1, Math.min(a - Math.abs(x), b - Math.abs(zed)) / 0.1); return [x * (0.985 + 0.01 * e), top + 0.004 + 0.005 * e * (lumps(x * 3 + 3, zed * 2.5) - 0.35) + pulled(reach(x, zed)) + 0.003 * e * Math.sin((x + zed) * 17 + 3 * lumps(x * 3, zed * 3)), zed * (0.985 + 0.01 * e)] }, (u, v) => [u * 2 * a, 1.2 + v * 2 * b], (u, v) => { const [x, zed] = [lerp(-a, a, u), lerp(b, -b, v)]; return grey(0.82 + 14 * pulled(reach(x, zed))) })
+}
+// A wrought candle stand: three scrolled feet, a hammered shaft with a turned knop, a dished tray, and candles of yellow wax
+// burnt to different heights. `foot` is the step it stands on.
+export const laneCandles = defineBuilder(z.object({ as: held, height: size(4).default(1.6), foot: num(0, 2).default(0) }).strict(), (ctx, p) => {
+  hold(ctx, p.as)
+  const y = new Yard(ctx)
+  const r = ctx.rand
+  const iron = y.of("laneStand")
+  const [low, H] = [p.foot, p.height]
+  const spin = r(0, TAU)
+  for (let i = 0; i < 3; i++) {
+    const g = spin + (i / 3) * TAU
+    const d: P3 = [Math.cos(g), 0, Math.sin(g)]
+    const at = (q: number, h: number): P3 => add([0, low + h, 0], d, q)
+    // Out from the shaft in a low arch, then curled back up on itself at the toe.
+    tube(iron, curve([at(0.012, 0.118), at(0.05, 0.136), at(0.098, 0.112), at(0.134, 0.064), at(0.152, 0.024), at(0.168, 0.0095), at(0.188, 0.0095), at(0.2, 0.021), at(0.194, 0.03)], 20), (t) => [lerp(0.0155, 0.0105, t), lerp(0.0155, 0.0105, t)], (t) => grey(0.8 + 0.4 * lump(t * 13, i)), { sides: 6 })
+    tube(iron, curve([at(0.012, 0.07), at(0.036, 0.048), at(0.068, 0.056), at(0.09, 0.08)], 7), 0.0065, grey(0.9), { sides: 5, caps: false })
+  }
+  // Worked under the hammer: no two hand's breadths the same thickness.
+  tube(iron, Array.from({ length: 22 }, (_, i): P3 => [0.0025 * Math.sin(i * 0.9), lerp(low + 0.07, H - 0.03, i / 21), 0.0025 * Math.cos(i * 0.7)]), (t) => 0.0185 + 0.0105 * (lump(t * 27, 4) - 0.5) + 0.003 * (1 - t), (t, g) => mul(lerp3([0.9, 0.92, 1], [1.15, 0.86, 0.66], step(0.45, 0.75, lump(t * 17, 9))), 0.62 + 0.75 * lump(t * 31, g * 1.1)), { sides: 7, caps: false })
+  turned(iron, [0, low + 0.13, 0], [[0.014, 0], [0.027, 0.008], [0.03, 0.022], [0.027, 0.038], [0.014, 0.046]], grey(1.1), { sides: 14 })
+  const mid = lerp(low, H, 0.6)
+  turned(iron, [0, mid - 0.05, 0], [[0.014, 0], [0.022, 0.008], [0.017, 0.02], [0.03, 0.036], [0.034, 0.05], [0.03, 0.064], [0.017, 0.08], [0.022, 0.092], [0.014, 0.1]], (f) => grey(0.8 + 0.6 * Math.sin(f * Math.PI)), { sides: 16 })
+  // The tray: a shallow dish with a beaten rim, stayed from below.
+  turned(iron, [0, H - 0.055, 0], [[0.015, 0], [0.034, 0.012], [0.05, 0.03], [0.142, 0.036], [0.162, 0.052], [0.165, 0.066], [0.157, 0.068], [0.148, 0.054], [0.02, 0.046], [0.001, 0.046]], (f, g) => grey(0.8 + 0.35 * lump(g * 4, f * 5)), { sides: 26 })
+  for (let i = 0; i < 9; i++) { const g = (i / 9) * TAU; const d: P3 = [Math.cos(g), 0, Math.sin(g)]; tube(iron, [add([0, H + 0.004, 0], d, 0.158), add([0, H + 0.032, 0], d, 0.166)], (t) => 0.005 * (1 - 0.9 * t), grey(1), { sides: 4, caps: false }) }
+  const brass = y.of("laneCup")
+  const wax = y.of("laneWax")
+  for (let i = 0; i < 3; i++) {
+    const g = spin + 0.5 + (i / 3) * TAU
+    const o: P3 = [Math.cos(g) * 0.094, H - 0.01, Math.sin(g) * 0.094]
+    turned(brass, o, [[0.036, 0], [0.034, 0.006], [0.02, 0.012], [0.019, 0.022], [0.031, 0.034], [0.033, 0.046], [0.028, 0.047]], (f) => grey(0.7 + 0.5 * f), { sides: 14 })
+    const tall = [0.205, 0.145, 0.265][i] * r(0.94, 1.06)
+    // Wax that has run and set down one side.
+    const run = r(0, TAU)
+    const cuts = 6
+    turned(wax, add(o, UP, 0.036), Array.from({ length: cuts + 1 }, (_, k): P2 => [0.0162 - 0.0018 * (k / cuts), (k / cuts) * tall]).concat([[0.012, tall + 0.002], [0.004, tall - 0.004]]), (f, a) => mul([1, 0.93, 0.72], (0.72 + 0.42 * f) * (0.86 + 0.22 * lump(a * 2.4 + i * 7, f * 9))), { sides: 14 })
+    for (let k = 0; k < 7; k++) {
+      const q = run + k * 0.88 + r(-0.25, 0.25)
+      const long = tall * r(0.25, 0.95)
+      const edge = (h: number): P3 => [o[0] + Math.cos(q) * (0.0146 + 0.002 * (1 - h)), o[1] + 0.036 + tall * h, o[2] + Math.sin(q) * 0.0154]
+      tube(wax, Array.from({ length: 5 }, (_, j): P3 => edge(1 - (j / 4) * (long / tall))), (t) => 0.0036 + 0.0042 * t ** 2.5, (t) => mul([1.04, 0.95, 0.7], 0.95 + 0.15 * t), { sides: 5, caps: false })
+    }
+    turned(wax, add(o, UP, 0.036), [[0.03, 0], [0.028, 0.008], [0.022, 0.014]], [0.9, 0.8, 0.56], { sides: 12, lobes: 5, depth: 0.25 })
+    const wick = add(o, UP, 0.036 + tall)
+    turned(y.of("candleFlame"), add(wick, UP, 0.004), [[0.0015, 0], [0.0085, 0.01], [0.0098, 0.02], [0.007, 0.036], [0.003, 0.052], [0.0004, 0.064]], WHITE, { sides: 8 })
+  }
+  y.pour()
+})
 // A lord's coffin lying in state: two moulded steps, a trestle under a black pall edged in gold, the coffin on it with a
 // ridged lid, gilt mouldings and rings, and on the lid a shield, a sword and a wreath. It lies along z, its head at -z.
-export const laneBier = defineBuilder(z.object({ as: held, tone: num(0.2, 2).default(1) }).strict(), (ctx, p) => {
+export const laneBier = defineBuilder(z.object({ as: held, tone: num(0.2, 2).default(1), worn: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const y = new Yard(ctx)
   const r = ctx.rand
   const s = y.of("laneStone")
-  for (const [w, d, v] of [[3.4, 4.6, 0], [2.8, 4, 0.3]]) {
+  if (p.worn) for (const [w, d, v] of [[3.4, 4.6, 0], [2.8, 4, 0.3]]) wornStep(y, w, d, v, r)
+  else for (const [w, d, v] of [[3.4, 4.6, 0], [2.8, 4, 0.3]]) {
     for (const [f, L] of [[{ o: [0, v, d / 2], right: X, out: Z }, w / 2], [{ o: [0, v, -d / 2], right: [-1, 0, 0], out: [0, 0, -1] }, w / 2], [{ o: [w / 2, v, 0], right: [0, 0, -1], out: X }, d / 2], [{ o: [-w / 2, v, 0], right: Z, out: [-1, 0, 0] }, d / 2]] as [Face, number][]) {
       for (let u = -L; u < L - 0.05; ) { const long = Math.min(r(0.6, 1.1), L - u); block(s, f, u, 0, u + long - 0.008, 0.22, -0.03, grey(p.tone * r(0.95, 1.2)), r); u += long }
       moulding(s, f, -L, L, 0.2, 0.1, 0.03, grey(p.tone * 1.3))
@@ -1560,25 +1847,28 @@ export const laneBier = defineBuilder(z.object({ as: held, tone: num(0.2, 2).def
   // The pall: over the trestle and down it in folds, a gold band above its hem.
   const cloth = y.of("squarePall")
   const [a, b, top, hem] = [0.8, 1.4, 1.1, 0.63]
+  if (p.worn) pallOver(y, a, b, top, hem)
   const black = dye("#17161a", 1.2)
   const gold = dye("#b98a34", 1.3)
   const L = 4 * (a + b)
   const rim = (t: number): [P2, P2] => { const u = t * L; if (u < 2 * a) return [[-a + u, b], [0, 1]]; if (u < 2 * a + 2 * b) return [[a, b - (u - 2 * a)], [1, 0]]; if (u < 4 * a + 2 * b) return [[a - (u - 2 * a - 2 * b), -b], [0, -1]]; return [[-a, -b + (u - 4 * a - 2 * b)], [-1, 0]] }
-  cloth.sheet(168, 9, (u, v) => { const [[x, zed], [nx, nz]] = rim(Math.min(0.99999, u)); const t = 1 - v; const k = 0.02 + 0.09 * t * (0.5 + 0.5 * Math.sin(u * L * 9 + 1.3 * Math.sin(u * 23))) + 0.03 * t; return [x + nx * k, lerp(hem, top, v) - 0.03 * t * Math.sin(u * L * 9), zed + nz * k] }, (u, v) => [u * L, v * 0.5], (u, v) => mul(v > 0.1 && v < 0.24 ? gold : black, 0.75 + 0.5 * (0.5 + 0.5 * Math.sin(u * L * 9 + 1.3 * Math.sin(u * 23)))))
-  cloth.quad([-a - 0.02, top, b + 0.02], [a + 0.02, top, b + 0.02], [a + 0.02, top, -b - 0.02], [-a - 0.02, top, -b - 0.02], [0, 0], [1.6, 0], [1.6, 2.8], [0, 2.8], black)
+  if (!p.worn) cloth.sheet(168, 9, (u, v) => { const [[x, zed], [nx, nz]] = rim(Math.min(0.99999, u)); const t = 1 - v; const k = 0.02 + 0.09 * t * (0.5 + 0.5 * Math.sin(u * L * 9 + 1.3 * Math.sin(u * 23))) + 0.03 * t; return [x + nx * k, lerp(hem, top, v) - 0.03 * t * Math.sin(u * L * 9), zed + nz * k] }, (u, v) => [u * L, v * 0.5], (u, v) => mul(v > 0.1 && v < 0.24 ? gold : black, 0.75 + 0.5 * (0.5 + 0.5 * Math.sin(u * L * 9 + 1.3 * Math.sin(u * 23)))))
+  if (!p.worn) cloth.quad([-a - 0.02, top, b + 0.02], [a + 0.02, top, b + 0.02], [a + 0.02, top, -b - 0.02], [-a - 0.02, top, -b - 0.02], [0, 0], [1.6, 0], [1.6, 2.8], [0, 2.8], black)
   // The coffin, widest at the shoulders.
   const wood = y.of("quayPaint")
   const gilt = y.of("quayGilt")
+  // Old oiled oak, redder than the gold on it.
+  const board = (k: number): P3 => (p.worn ? [k * 1.1, k * 0.94, k * 0.8] : grey(k))
   const plan = (k: number): P2[] => [[-0.24, 1.08], [0.24, 1.08], [0.4, -0.45], [0.27, -1.08], [-0.27, -1.08], [-0.4, -0.45]].map(([x, zed]): P2 => [x * k, zed * (0.98 + 0.02 * k)])
   const tiers: [number, number, number][] = [[1.1, 1.06, 0.4], [1.16, 1.06, 0.5], [1.18, 0.97, 0.42], [1.5, 1, 0.6], [1.52, 1.08, 0.7], [1.57, 1.08, 0.75], [1.6, 0.98, 0.6], [1.72, 0.52, 0.8]]
   for (let i = 0; i + 1 < tiers.length; i++) {
     const [[v0, k0, t0], [v1, k1, t1]] = [tiers[i], tiers[i + 1]]
     const [p0, p1] = [plan(k0), plan(k1)]
-    for (let q = 0; q < 6; q++) { const [c, e, g, h] = [p0[q], p0[(q + 1) % 6], p1[(q + 1) % 6], p1[q]]; const w = Math.hypot(c[0] - e[0], c[1] - e[1]); wood.quad([c[0], v0, c[1]], [e[0], v0, e[1]], [g[0], v1, g[1]], [h[0], v1, h[1]], [0, 0], [0, w], [0.4, w], [0.4, 0], grey(t0), grey(t0), grey(t1), grey(t1)) }
+    for (let q = 0; q < 6; q++) { const [c, e, g, h] = [p0[q], p0[(q + 1) % 6], p1[(q + 1) % 6], p1[q]]; const w = Math.hypot(c[0] - e[0], c[1] - e[1]); wood.quad([c[0], v0, c[1]], [e[0], v0, e[1]], [g[0], v1, g[1]], [h[0], v1, h[1]], [0, 0], [0, w], [0.4, w], [0.4, 0], board(t0), board(t0), board(t1), board(t1)) }
   }
   const lid = plan(0.52)
-  for (let q = 1; q < 5; q++) wood.tri([lid[0][0], 1.72, lid[0][1]], [lid[q][0], 1.72, lid[q][1]], [lid[q + 1][0], 1.72, lid[q + 1][1]], [0, 0], [0.2, 0.5], [0.4, 0.5], grey(0.85))
-  for (const [v, k, thick] of [[1.17, 1.05, 0.016], [1.55, 1.09, 0.018], [1.715, 0.53, 0.012]]) { const ring = plan(k); for (let q = 0; q < 6; q++) tube(gilt, [[ring[q][0], v, ring[q][1]], [ring[(q + 1) % 6][0], v, ring[(q + 1) % 6][1]]], thick, grey(1.1), { sides: 6 }) }
+  for (let q = 1; q < 5; q++) wood.tri([lid[0][0], 1.72, lid[0][1]], [lid[q][0], 1.72, lid[q][1]], [lid[q + 1][0], 1.72, lid[q + 1][1]], [0, 0], [0.2, 0.5], [0.4, 0.5], board(0.85))
+  for (const [v, k, thick] of [[1.17, 1.05, 0.016], [1.55, 1.09, 0.018], [1.715, 0.53, 0.012]]) { const ring = plan(k); const rope = p.worn ? y.of("laneBead") : gilt; for (let q = 0; q < 6; q++) tube(rope, [[ring[q][0], v, ring[q][1]], [ring[(q + 1) % 6][0], v, ring[(q + 1) % 6][1]]], p.worn ? thick * 0.72 : thick, grey(p.worn ? 0.86 : 1.1), { sides: 6 }) }
   for (const e of [-1, 1]) for (const zed of [-0.62, 0, 0.6]) {
     const x = e * (zed > -0.45 ? lerp(0.4, 0.24, (zed + 0.45) / 1.53) : 0.37) * 1.0
     turned(gilt, [x, 1.36, zed], [[0.055, 0], [0.05, 0.015], [0.02, 0.03], [0.001, 0.034]], grey(1.1), { sides: 10, axis: [e, 0, 0] })
@@ -1970,6 +2260,26 @@ export const laneBanner = defineBuilder(z.object({ w: size(4).default(1.6), h: s
   }
   y.pour()
 })
+// The pole a great banner hangs from: a peeled trunk with a turned knob on either end, bound in studded iron.
+export const lanePole = defineBuilder(z.object({ w: size(20) }).strict(), (ctx, p) => {
+  const y = new Yard(ctx)
+  const [wood, iron] = [y.of("quayOak"), y.of("quayIron")]
+  const L = p.w / 2 + 0.36
+  const grain = (a: number, t: number) => 0.62 + 0.7 * lump(Math.floor(a * 3.1) * 2.3, t * 2.2)
+  tube(wood, Array.from({ length: 13 }, (_, i): P3 => [lerp(-L, L, i / 12), 0.1 + 0.007 * Math.sin(i * 1.7), 0.006 * Math.cos(i * 2.1)]), (t) => 0.1 + 0.014 * lump(t * 9, 2), (t, a) => mul([1.02, 0.98, 0.9], grain(a, t * 9)), { sides: 14 })
+  for (const e of [-1, 1]) {
+    const knob = (x: number): P3 => [e * (L + x), 0.1, 0]
+    const axis: P3 = [e, 0, 0]
+    turned(wood, knob(-0.03), [[0.1, 0], [0.145, 0.015], [0.21, 0.07], [0.255, 0.15], [0.272, 0.25], [0.256, 0.35], [0.206, 0.435], [0.13, 0.487], [0.05, 0.508], [0.001, 0.51]], (t, a) => mul([1.08, 1.02, 0.92], grain(a, t * 2)), { sides: 28, axis })
+    for (const [x, R, wide] of [[-0.34, 0.11, 0.1], [0.12, 0.272, 0.085]]) {
+      turned(iron, knob(x), [[R - 0.01, 0], [R + 0.012, 0.004], [R + 0.012, wide - 0.004], [R - 0.01, wide]], [1.0, 1.22, 1.5], { sides: 28, axis })
+      for (let i = 0; i < 10; i++) { const g = (i / 10) * TAU; const d: P3 = [0, Math.cos(g), Math.sin(g)]; turned(iron, add(knob(x + wide / 2), d, R + 0.01), [[0.02, 0], [0.016, 0.01], [0.001, 0.016]], [2.3, 2.6, 3], { sides: 6, axis: d }) }
+    }
+    // An iron boss over its end.
+    turned(iron, knob(0.466), [[0.085, 0], [0.08, 0.02], [0.05, 0.028], [0.001, 0.03]], [1.3, 1.55, 1.85], { sides: 18, axis })
+  }
+  y.pour()
+})
 // A half cask of flowers.
 export const laneTub = defineBuilder(z.object({ k: num(0.3, 3).default(1), bloom: hexed.default("#b3231f"), count: z.number().int().min(0).max(200).default(46) }).strict(), (ctx, p) => {
   const y = new Yard(ctx)
@@ -2242,4 +2552,4 @@ export const laneTree = defineBuilder(z.object({ h: size(20).default(6.4), sprea
   }
   y.pour()
 })
-export const LANES = { laneArrow, lanePool, laneTurret, laneSlabs, laneTree, laneVine, laneKeep, laneBanner, laneTub, lanePeaks, laneString, laneHouse, laneLantern, laneSign, laneLine, laneRunnel, laneKerb, laneHideout, laneTower, laneScrap, laneSpires, laneCloth, laneMark, laneSerpent, laneBastion, laneHall, laneBier }
+export const LANES = { laneArrow, lanePool, laneTurret, laneSlabs, laneTree, laneVine, laneKeep, laneBanner, laneTub, lanePeaks, laneString, laneHouse, laneLantern, laneSign, laneLine, laneRunnel, laneKerb, laneHideout, laneTower, laneScrap, laneSpires, laneCloth, laneMark, laneSerpent, laneBastion, laneHall, laneBier, laneCandles, lanePole }

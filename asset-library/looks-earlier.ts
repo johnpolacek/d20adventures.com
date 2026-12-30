@@ -8,6 +8,8 @@
 import { interiorLighting } from "@d20/stage/interior-lighting"
 import inn from "./alternatives/dragonbone-inn-codex.json"
 import { BERTH_BEFORE } from "./alternatives/willow-berth"
+import { CELL_DEC_29 } from "./alternatives/cell"
+import { DAWN_DEC_29, FUNERAL_DEC_29 } from "./alternatives/city-square"
 import { HIDEOUT_OF_DEC_28 } from "./alternatives/hideout"
 import { AMBUSH_DEC_28, NIGHT_DEC_28, SHORE_DEC_28 } from "./alternatives/lanes"
 import { harvestSquare } from "./alternatives/harvest-square"
@@ -1104,9 +1106,21 @@ const NOTES_DEC_29: Record<string, string> = {
   "realm-of-myr/silverhand-hideout": "Soft shafts of moonlight, a warmer candle over an inked chart, and a worn, iron strapped table",
 }
 
+const BEFORE_DEC_30: Record<string, Look> = {
+  "realm-of-myr/kordavos-square-dawn": DAWN_DEC_29,
+  "realm-of-myr/kordavos-square-funeral": FUNERAL_DEC_29,
+  "realm-of-myr/kordavos-watchhouse-cell": CELL_DEC_29,
+}
+const NOTES_DEC_30: Record<string, string> = {
+  "realm-of-myr/kordavos-square-dawn": "Low gold light along the near stones, banners sewn by hand on turned poles, and an older balcony over a nailed door",
+  "realm-of-myr/kordavos-square-funeral": "Worn slabs under the bier, gold needlework on its pall, wrought candle stands, a browner balcony, and straw about",
+  "realm-of-myr/kordavos-watchhouse-cell": "Grey iron bars, a flame you can see in the lamp, a candle on the desk, navy wool in the banner, and night blue in the far corners",
+}
+
 // Newest first, by set.
 export const EARLIER_LOOKS: Record<string, EarlierLook[]> = {}
 for (const [made, looks, notes] of [
+  ["2026-12-29", BEFORE_DEC_30, NOTES_DEC_30],
   ["2026-12-28", BEFORE_DEC_29, NOTES_DEC_29],
   ["2026-12-27", BEFORE_DEC_28, NOTES_DEC_28],
   ["2026-12-27", KORDAVOS_EARLIER, NOTES_KORDAVOS_OPUS],

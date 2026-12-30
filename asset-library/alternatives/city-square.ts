@@ -18,7 +18,7 @@ const T = "/stage/textures/"
 const only = (from: Record<string, MaterialSpec>, names: string[]) => Object.fromEntries(names.map((n) => [n, from[n]]))
 const tint = (from: MaterialSpec, colour: string, more: Spec = {}) => ({ ...from, tint: colour, ...more }) as MaterialSpec
 
-export const SQUARE_MATERIALS: Record<string, MaterialSpec> = {
+const SQUARE_OF_DEC_29: Record<string, MaterialSpec> = {
   ...LANE_MATERIALS,
   ...only(QUAY_MATERIALS, ["quayStone", "quayAshlar", "quayFlag", "quayOak", "quayPlank", "quayBoard", "quayPaint", "quaySack", "quayBand", "quayGilt", "quayRelief", "quayFarWall", "quayFarRoof", "quayFarPane", "quayHill"]),
   ...only(FAIR_MATERIALS, ["fairPlaster", "fairCanvas", "fairFlag", "fairBanner", "fairAshlar", "fairFarTiles", "fairLog"]),
@@ -40,13 +40,33 @@ export const SQUARE_MATERIALS: Record<string, MaterialSpec> = {
   squarePeak: { type: "image", floor: false, map: `${T}quay-slab.webp`, size: [31, 31], tint: "#ffffff", roughness: 1, shade: true } as MaterialSpec,
   squarePall: { type: "image", floor: false, map: `${T}fair-linen.webp`, size: [0.8, 0.8], tint: "#ffffff", roughness: 0.95, shade: true, double: true } as MaterialSpec,
 }
+export const SQUARE_MATERIALS: Record<string, MaterialSpec> = {
+  ...SQUARE_OF_DEC_29,
+  // Its finish draws the gold band, so the map is laid in metres.
+  squarePall: { type: "image", floor: false, map: `${T}fair-linen.webp`, size: [1, 1], tint: "#ffffff", roughness: 0.95, shade: true, double: true } as MaterialSpec,
+  // The bier and the balcony: older than the wall behind them, and never cleaned.
+  laneOld: tint(LANE_MATERIALS.laneStone, "#d2c5b0", { roughness: 0.94 }),
+  laneCarved: tint(LANE_MATERIALS.laneStone, "#c9b697", { roughness: 0.92, relief: 0.5 }),
+  laneKnob: { type: "metal", color: "#5d4a2c", roughness: 0.42, metalness: 0.8 },
+  // The dark of a room behind an open window: no light on it, and none off it.
+  laneBlack: { type: "metal", color: "#000000", roughness: 1, metalness: 1 },
+  laneBead: { ...QUAY_MATERIALS.quayGilt, size: [1, 1], roughness: 0.4, metalness: 0.35 } as MaterialSpec,
+  laneCup: { type: "metal", color: "#94743a", roughness: 0.36, metalness: 0.85 },
+  laneStand: tint(LANE_MATERIALS.laneStrap, "#62656a", { size: [0.35, 0.35], roughness: 0.5 }),
+  laneWax: tint(FAIR_MATERIALS.fairPot, "#e2b45a", { roughness: 0.45 }),
+  laneGrit: tint(LANE_MATERIALS.laneGrit, "#5c4d3b"),
+}
 
 const SHUTTERS = ["#4f6b4a", "#7a4436", "#4a6070", "#8a6a3a", undefined]
 const pick = <X>(list: X[], at: number[], salt: number) => list[Math.abs(Math.round(at[0] * 7.3 + at[1] * 3.7 + salt * 11)) % list.length]
 const EMBLEMS = ["boot", "mug", "key", "fish", "scissors", "moon"]
 
-function dressSquare(set: LookSet) {
+// `was` leaves the square as it stood on December 29, for its dated look.
+function dressSquare(set: LookSet, was = false) {
   const mourning = set.id === "kordavos-square-funeral"
+  const late = mourning && !was
+  const dawn = !mourning && !was
+  const knob = !was ? { materials: { fairGold: "laneKnob" } } : {}
   const parts = named(set)
   const put = (type: string, id: string, more: Spec = {}) => set.objects.push({ type, id, ...more } as unknown as Part)
   set.objects = parts.flatMap((part): Part[] => {
@@ -55,7 +75,7 @@ function dressSquare(set: LookSet) {
     if (part.type === "tenement") {
       const { w, d, storeys, ground, storey, jetty, lean, gable, front, sides } = part
       // The five that make the head of the square: the great house, a wing either side of it, and a stone house at each corner.
-      if (at[1] === -41) return [held("laneHall", { w, d, h: at[0] === 0 ? 11.4 : Math.abs(at[0]) === 11 ? 10.6 : 9.4, middle: at[0] === 0, steps: at[0] === 0 ? [[6, 2.4], [5.4, 1.6], [4.8, 0.8]] : [] })]
+      if (at[1] === -41) return [held("laneHall", { w, d, h: at[0] === 0 ? 11.4 : Math.abs(at[0]) === 11 ? 10.6 : 9.4, middle: at[0] === 0, steps: at[0] === 0 ? [[6, 2.4], [5.4, 1.6], [4.8, 0.8]] : [], ...(was ? {} : { aged: true, ...(dawn ? { velvet: "#76161a", scrolled: true } : {}) }) })]
       return [held("laneHouse", { w, d, storeys, ground, storey, jetty, lean, gable, front, lit: 0, balcony: true, clay: true, thin: true, ...(at[0] === -5.14 ? { sides: true } : sides === undefined ? {} : { sides }), fine: at[1] > 12 || Math.abs(at[0]) > 18.5 ? 1 : 2, stone: front !== "passage" && at[0] !== -5.14 && pick([false, true, false, false], at, 1), bloom: true, ivy: at[0] === -5.14 ? 1 : pick([0.8, 0.35, 0.9, 0.6], at, 2), shutters: pick(SHUTTERS, at, 3), tone: pick([1, 0.92, 1.08], at, 4) })]
     }
     if (part.type === "wallLantern") return [held("laneLantern", { reach: part.reach, k: 1.1, lit: !mourning })]
@@ -64,15 +84,16 @@ function dressSquare(set: LookSet) {
     // The house's banners hang from under its cornice, clear of the windows.
     if (part.type === "banner") {
       const spot = at[2] < -35 ? [at[0], 10, -35.72] : at
-      return [mourning ? ({ type: "laneBanner", id: part.id, at: spot, yaw: part.yaw, w: (part.w as number) * 1.15, h: part.h } as unknown as Part) : ({ ...part, at: spot } as Part)]
+      return [mourning ? ({ type: "laneBanner", id: part.id, at: spot, yaw: part.yaw, w: (part.w as number) * 1.15, h: part.h, ...(late ? { tone: "#181614", ...knob } : {}) } as unknown as Part) : dawn && at[2] < -35 ? ({ ...part, at: [spot[0], 10, -35.54], material: "bannerSewn", rod: false } as unknown as Part) : ({ ...part, at: spot } as Part), ...(dawn && at[2] < -35 ? [{ type: "lanePole", id: `${part.id}-pole`, at: [spot[0], 10, -35.54], yaw: part.yaw, w: part.w } as unknown as Part] : [])]
     }
-    if (part.type === "candleStand") return [part]
+    // The stands are on the bier's first step.
+    if (part.type === "candleStand") return [late ? held("laneCandles", { height: 1.6, foot: 0.3 }) : part]
     if (part.type === "box") {
       const stuff = String(part.material)
       if (stuff === "ground" || (stuff === "cobbles" && (part.size as number[])[0] < 10)) return [{ ...part, at: [at[0], at[1] - 0.05, at[2]], material: "laneGround" } as Part]
       if (stuff === "flags" || stuff === "cobbles") return [{ ...part, at: [at[0], at[1] - 0.05, at[2]], material: "laneGround" } as Part]
       if (stuff === "ashlarTrim" && at[2] < -30) return []
-      if (stuff === "ashlarTrim") return part.solid ? [held(), { type: "laneBier", id: "bier", at: [0, -24] } as unknown as Part] : []
+      if (stuff === "ashlarTrim") return part.solid ? [held(), { type: "laneBier", id: "bier", at: [0, -24], ...(late ? { worn: true, materials: { quayGilt: "laneCup" } } : {}) } as unknown as Part] : []
       if (/^(pall|coffin|gilt)$/.test(stuff)) return []
       return [part]
     }
@@ -88,8 +109,8 @@ function dressSquare(set: LookSet) {
   put("laneSlabs", "paving", { size: 0.37, areas: [[-12.62, -34.35, 12.62, -1.1], [-3.7, -1.1, 3.7, 2.02], [-2.9, 2.02, 2.9, 24]] })
   // Two standards on masts at the mouth of the square, a tree, and stalls under cream cloth with flowers before them. The
   // crowd keeps clear of what stands there.
-  put("laneBanner", "standard-east", { at: [4.75, 7.3, -5.1], yaw: -14, w: 1.5, h: 4.7, mast: 7.3, tone: "#9c1a22", trim: "#d2a03c", thorn: false, shield: true })
-  put("laneBanner", "standard-west", { at: [-5.5, 6.3, -6.2], yaw: 16, w: 1.3, h: 3.9, mast: 6.3, tone: "#9c1a22", trim: "#d2a03c", thorn: false, shield: true })
+  put("laneBanner", "standard-east", { at: [4.75, 7.3, -5.1], yaw: -14, w: 1.5, h: 4.7, mast: 7.3, tone: dawn ? "#c0242c" : "#9c1a22", trim: "#d2a03c", thorn: false, shield: true, ...knob })
+  put("laneBanner", "standard-west", { at: [-5.5, 6.3, -6.2], yaw: 16, w: 1.3, h: 3.9, mast: 6.3, tone: dawn ? "#c0242c" : "#9c1a22", trim: "#d2a03c", thorn: false, shield: true, ...knob })
   put("laneTree", "tree", { at: [11, -19.6], h: 7.6, spread: 3, leaves: 3500, green: "#97b03a" })
   put("laneTree", "tree-near", { at: [10.6, -13.4], h: 7, spread: 2.7, leaves: 3500, green: "#a3b83e" })
   // Roses up the corner of the way in, and up the houses.
@@ -117,6 +138,10 @@ function dressSquare(set: LookSet) {
   for (const [i, [x, z, k]] of ([[-4.5, -0.75, 1], [-5.4, -0.7, 0.75], [4.6, -0.75, 0.95], [-10.5, -3.1, 1], [-10.6, -8.5, 1.15], [-10.4, -9.4, 0.8], [10.5, -2.8, 0.9], [10.5, -9.3, 1.15], [10.2, -10.3, 0.85], [-10.6, -14.2, 1], [10.6, -16.3, 1.05], [-3.7, -34.6, 1.1], [3.7, -34.6, 1.1], [-10.6, -29.2, 1], [10.6, -28.4, 1]] as [number, number, number][]).entries()) put("laneTub", `tub-${i}`, { at: [x, z], yaw: i * 47, k, bloom: mourning ? "#d8d2c4" : reds[i % 3] })
   put("laneKerb", "north", { at: [0, -35.98], yaw: 0, length: 28, deep: 1.7 })
   for (let i = 0; i < 18; i++) put("laneScrap", `weeds-${i}`, { at: [(i % 2 ? 1 : -1) * 13.8, -3 - i * 1.7], yaw: 90, kind: "weeds", size: 0.7, count: 40 })
+  // Straw and dead leaves, blown against whatever stops them.
+  if (late) for (const [i, [x, z, yaw, size, count]] of ([[-1.3, -21.42, 3, 1.4, 400], [-1.5, -21.5, 1, 1.0, 400], [-1.1, -21.4, 5, 1.6, 400], [-0.4, -21.3, 8, 1.6, 400], [-2.2, -21.7, 30, 1.3, 400], [0.4, -21.45, -2, 1.5, 300], [1.2, -21.38, -4, 1.2, 320], [-1.98, -23.4, 90, 1.7, 400], [-1.86, -22.1, 80, 1.1, 300], [1.98, -23.4, 90, 1.5, 160], [0.2, -19.4, 20, 1.8, 130], [-2.7, 0.5, 80, 1.3, 130], [2.9, -1, 70, 1.4, 120]] as const).entries()) put("laneScrap", `litter-${i}`, { at: [x, z], yaw, kind: "litter", size, count })
+  if (late) for (const [i, [x, z, yaw, size, count]] of ([[-2.8, 0.7, 84, 1.3, 70], [-2.9, -1.3, 80, 1.5, 60], [2.9, -1.4, 70, 1.3, 60], [2, 0.6, 40, 1.1, 34], [-1.9, 1.3, 20, 0.9, 30]] as const).entries()) put("laneScrap", `leaves-${i}`, { at: [x, z], yaw, kind: "leaves", size, count })
+  if (dawn) for (const [i, [x, z, yaw, size, count]] of ([[-2.2, -0.6, 30, 1.6, 50], [1.6, -2.4, 70, 1.5, 50], [-4.4, -4.4, 20, 1.5, 260], [-5.6, -8.6, 80, 1.6, 300], [0.6, 0.3, 10, 1.2, 16]] as const).entries()) put("laneScrap", `litter-${i}`, { at: [x, z], yaw, kind: "litter", size, count })
   // Crimson cloths on the houses down both sides: the city's own, hung for any great day.
   for (const [i, x, z, w, h, y] of [[0, 13.5, -4.2, 1.7, 5.6, 8.6], [1, -13.5, -5.4, 1.5, 4.8, 8.2], [2, 13.5, -14, 1.5, 4.8, 8.2], [3, -13.5, -14.6, 1.5, 4.8, 8.2], [4, 13.5, -25, 1.4, 4.4, 8], [5, -13.5, -25.4, 1.4, 4.4, 8]]) put("laneBanner", `cloth-${i}`, { at: [x, y, z], yaw: x > 0 ? -90 : 90, w, h, tone: "#8f1d1f", trim: "#c9983f", thorn: false })
   // Stalls shut for the day along the sides, their goods under cloth.
@@ -136,7 +161,7 @@ function dressSquare(set: LookSet) {
   put("quayTown", "roofs-west", { area: [-120, -56, -30, 30], count: 90, height: [8, 14], face: [0, -20], spires: 0 })
   put("quayTown", "roofs-east", { area: [30, -56, 120, 30], count: 90, height: [8, 14], face: [0, -20], spires: 0 })
   // One keep with a spire at each corner, and a wall with its towers right round the crown of the hill.
-  put("laneKeep", "castle-keep", { at: [7.8, HILL, -156.2], w: 16, h: 31, teeth: 7, tone: 0.74, recess: true })
+  put("laneKeep", "castle-keep", { at: [7.8, HILL, -156.2], w: 16, h: 31, teeth: 7, tone: dawn ? 0.64 : 0.74, recess: true })
   put("laneBanner", "castle-cloth", { at: [11.8, HILL + 23.5, -147.6], w: 3, h: 9, tone: "#8d949c", trim: "#c9c4b4", thorn: true })
   for (const [i, [dx, dz, h]] of ([[-7.9, 7.9, 31.5], [7.9, 7.9, 30.5], [-1.4, -7.4, 35.5], [3.4, -7.4, 33]] as [number, number, number][]).entries()) put("laneTurret", `keep-spire-${i}`, { at: [7.8 + dx, HILL, -156.2 + dz], r: i < 2 ? 1.75 : 1.35, h, cap: i < 2 ? 9.5 : 8 })
   for (const [i, [x, z, yaw, length]] of ([[12, -132, 2, 64], [58, -146, 42, 40], [-34, -145, -42, 40]] as [number, number, number, number][]).entries()) put("quayRampart", `castle-wall-${i}`, { at: [x, HILL - 1, z], yaw, length, height: 10 })
@@ -154,7 +179,8 @@ function dressSquare(set: LookSet) {
   behind.life = { ...behind.life, birds: { count: 26, center: [4, -96], spread: [60, 40], radius: [6, 20], height: [34, 66] } }
   set.materials = Object.fromEntries(Object.entries(set.materials ?? {}).filter(([name]) => name in SQUARE_MATERIALS || (set.objects as Part[]).some((p) => JSON.stringify(p).includes(`"${name}"`)) || name === "iron" || /candle|wax|flame/i.test(name)))
 }
-export const CITY_SQUARE: Made = { dress: dressSquare }
+export const CITY_SQUARE: Made = { dress: (set) => dressSquare(set) }
+export const CITY_SQUARE_DEC_29: Made = { dress: (set) => dressSquare(set, true) }
 
 const BASE: Look = {
   play: true,
@@ -164,8 +190,10 @@ const BASE: Look = {
   params: { isobox: "-19,-42,19,12", isowhole: "1", isohaze: "1", isofill: "0.3", isovignette: "0.2", paint: "0", bloom: "on", figenv: "0.4" },
   shots: { play: { iso: "-20,30,20,40", isoat: "0,0,-18" } },
 }
-export const DAWN_LOOK: Look = {
+// How the dawn played until December 29.
+export const DAWN_DEC_29: Look = {
   ...BASE,
+  made: { place: "city-square-dec-29", materials: SQUARE_OF_DEC_29 },
   harvestFair: { ...BASE.harvestFair!, sky: { gain: 0.95, tint: "#ffdcc0" } },
   atmosphere: {
     // First light down the street behind the party: it takes the great house and its banners, and leaves the square blue.
@@ -181,8 +209,10 @@ export const DAWN_LOOK: Look = {
     post: { contrast: 0.6, saturation: 1.1, vignette: 0.32, bloomThreshold: 1.4, bloomStrength: 0.16 },
   } as Look["atmosphere"],
 }
-export const FUNERAL_LOOK: Look = {
+// How the funeral played until December 29.
+export const FUNERAL_DEC_29: Look = {
   ...BASE,
+  made: { place: "city-square-dec-29", materials: SQUARE_OF_DEC_29 },
   harvestFair: { ...BASE.harvestFair!, files: { ...FAIR_FILES, sky: `${T}quay-sky.webp` } as typeof FAIR_FILES, sky: { gain: 1.5, turn: -31, tint: "#fbfcff", white: 0.7 } },
   atmosphere: {
     // Noon over the street behind the party: it lies down the way in and over the paving, and falls full on the great house.
@@ -196,5 +226,45 @@ export const FUNERAL_LOOK: Look = {
     grade: "neutral",
     wind: 0.8,
     post: { contrast: 0.62, saturation: 1.12, vignette: 0.2, bloomThreshold: 1.5, bloomStrength: 0.14 },
+  } as Look["atmosphere"],
+}
+export const FUNERAL_LOOK: Look = {
+  ...FUNERAL_DEC_29,
+  made: BASE.made,
+  harvestFair: { ...FUNERAL_DEC_29.harvestFair!, as: { ...BASE.harvestFair!.as, laneSlab: "squarePaving", laneOld: "squareOld", laneCarved: "squareCarved", squarePall: "squareWool", laneBead: "squareBead", laneWax: "squareWax" }, sky: { gain: 1.9, turn: -31, tint: "#fbf5fc", white: 0.7, pale: 0.17 } },
+  atmosphere: {
+    ...FUNERAL_DEC_29.atmosphere,
+    sun: { ...(FUNERAL_DEC_29.atmosphere!.sun as Spec), color: "#ffead0", intensity: 8.8 },
+    hemisphere: { sky: "#a3c0ea", ground: "#97866c", intensity: 1.36 },
+    environment: 0.28,
+    fog: { density: 0.0011, color: "#a9bfd8", start: 70 },
+    exposure: 0.98,
+    post: { contrast: 0.75, saturation: 1.12, vignette: 0.2, bloomThreshold: 2, bloomStrength: 0.12 },
+  } as Look["atmosphere"],
+}
+const DAWN_MATERIALS: Record<string, MaterialSpec> = {
+  ...SQUARE_MATERIALS,
+  bannerSewn: { type: "cloth", color: "#ffffff", heraldry: "valkaranSewn" } as MaterialSpec,
+  laneCarved: tint(LANE_MATERIALS.laneStone, "#ddd6cb", { roughness: 0.94, relief: 0.5 }),
+  // Low sun rakes these, so their relief is cut shallower.
+  laneSlab: { ...SQUARE_MATERIALS.laneSlab, relief: 1.15 } as MaterialSpec,
+}
+export const DAWN_LOOK: Look = {
+  ...DAWN_DEC_29,
+  made: { place: "city-square", materials: DAWN_MATERIALS },
+  harvestFair: { ...DAWN_DEC_29.harvestFair!, as: { ...BASE.harvestFair!.as, laneSlab: "squarePaving", laneCarved: "squarePale" }, sky: { gain: 1.4, tint: "#fbf0e8", pale: 0.24, calm: 0.6 } },
+  atmosphere: {
+    ...DAWN_DEC_29.atmosphere,
+    sun: { ...(DAWN_DEC_29.atmosphere!.sun as Spec), color: "#ffc47e", intensity: 7.9 },
+    hemisphere: { sky: "#b8c4de", ground: "#4a3a2a", intensity: 1.54 },
+    environment: 0.28,
+    // The same low sun, let in between two houses beside the party: it lies in a band along the near stones and picks out
+    // every edge. A second shaft of it goes over their heads to the stall on the far side.
+    spots: [
+      { at: [12, 3.2, 2.7], target: [-2, 0, -2.45], color: "#ffcf9a", intensity: 8.4, distance: 40, angle: 3.5, penumbra: 0.7, decay: 0, castShadow: false },
+      { at: [12, 3.2, 2.7], target: [-7.2, 1, -6.5], color: "#ffcb94", intensity: 4.4, distance: 40, angle: 4.6, penumbra: 0.9, decay: 0, castShadow: false },
+    ],
+    exposure: 1.02,
+    post: { contrast: 0.76, saturation: 1.12, vignette: 0.16, bloomThreshold: 1.8, bloomStrength: 0.13 },
   } as Look["atmosphere"],
 }

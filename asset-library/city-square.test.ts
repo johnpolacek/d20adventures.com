@@ -44,7 +44,16 @@ test("the game plays the great square, and the builds before it are kept to comp
     assert.equal(look.buildId, "opus-5.6")
     assert.equal(libraryLook(set, "opus-5.6"), "current")
     assert.equal((await alternativeFor(set)!.load()).look, KORDAVOS_EARLIER[set])
-    assert.equal(EARLIER_LOOKS[set][0].look, KORDAVOS_EARLIER[set])
+    assert.equal(EARLIER_LOOKS[set].find((e) => e.made === "2026-12-27")?.look, KORDAVOS_EARLIER[set])
     for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
+  }
+})
+
+test("the square as it stood on December 29 can still be opened", async () => {
+  for (const set of SQUARES) {
+    const last = EARLIER_LOOKS[set][0]
+    assert.equal(last.made, "2026-12-29")
+    assert.equal(last.look.made?.place, "city-square-dec-29")
+    assert.ok(build(await playedSet(await SETS[set](), last.look)).footprints.length > 20)
   }
 })

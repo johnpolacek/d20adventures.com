@@ -1,4 +1,6 @@
+import * as THREE from "three"
 import { z } from "zod"
+import { M4 } from "../kit/geometry"
 import { add, dye, grey, lerp, lerp3, mul, type P2, type P3, sub, timber, turned, unit, UP } from "./fair"
 import { type Arch, type Face, gapOf, on } from "./quayside"
 import { type BuildCtx, defineBuilder, num, vec2, vec3 } from "./types"
@@ -222,7 +224,7 @@ const poured = (ctx: BuildCtx, make: (y: Yard) => void) => { const y = new Yard(
 // Worn flags with the wet lying in their hollows. Water is a flat sheet a little under the walked face, so it shows only
 // where a stone is worn below it and along the joints there.
 const cellFloor = defineBuilder(
-  z.object({ from: vec2, to: vec2, pools: z.array(z.tuple([num(-50, 50), num(-50, 50), num(0.1, 4), num(0.1, 4)])).max(12).default([]) }).strict(),
+  z.object({ from: vec2, to: vec2, pools: z.array(z.tuple([num(-50, 50), num(-50, 50), num(0.1, 4), num(0.1, 4)])).max(12).default([]), deep: z.boolean().default(false) }).strict(),
   (ctx, p) => {
     const r = ctx.rand
     const [[x0, z0], [x1, z1]] = [p.from, p.to]
@@ -251,7 +253,7 @@ const cellFloor = defineBuilder(
       }
       const bed = y.of("cellGrit")
       // Trodden earth and old straw, packed nearly flush, so a joint is a dark line and not a gutter.
-      bed.sheet(60, 80, (u, v) => { const [x, q] = [lerp(x0, x1, u), lerp(z1, z0, v)]; return [x, -0.0165 + 0.009 * lumps(x * 9, q * 9), q] }, (u, v) => [lerp(x0, x1, u), lerp(z1, z0, v)], (u, v) => grey(0.14 + 0.2 * lumps(u * 30, v * 40)))
+      bed.sheet(60, 80, (u, v) => { const [x, q] = [lerp(x0, x1, u), lerp(z1, z0, v)]; return [x, (p.deep ? -0.024 : -0.0165) + 0.009 * lumps(x * 9, q * 9), q] }, (u, v) => [lerp(x0, x1, u), lerp(z1, z0, v)], (u, v) => grey(0.14 + 0.2 * lumps(u * 30, v * 40)))
       const pool = y.of("cellPool")
       for (const [a, b, c, d] of p.pools) {
         const n = 20
@@ -268,7 +270,7 @@ const cellFloor = defineBuilder(
 const windowed = z.object({ u: num(-10, 10), w: num(0.3, 3), foot: num(0, 5), spring: num(0, 5) }).strict()
 // One of the four walls, by its side of the room, with an arched window or a door in it.
 const cellWall = defineBuilder(
-  z.object({ side: z.enum(["north", "south", "east", "west"]), from: num(-10, 10), to: num(-10, 10), high: num(1, 8).default(3.45), window: windowed.optional(), door: z.object({ u: num(-10, 10), w: num(0.5, 2), high: num(1, 3) }).strict().optional() }).strict(),
+  z.object({ side: z.enum(["north", "south", "east", "west"]), from: num(-10, 10), to: num(-10, 10), high: num(1, 8).default(3.45), window: windowed.optional(), door: z.object({ u: num(-10, 10), w: num(0.5, 2), high: num(1, 3) }).strict().optional(), haze: z.boolean().default(false) }).strict(),
   (ctx, p) => {
     const r = ctx.rand
     const f = FACES[p.side]
@@ -286,6 +288,8 @@ const cellWall = defineBuilder(
         lump3(s, f, w.u - w.w / 2 - 0.24, w.foot - 0.16, w.u + w.w / 2 + 0.24, w.foot, 0.1, mul(GRANITE[1], 0.95), r, { over: true, under: true, from: -0.28 })
         // The night outside, over the roofs of the lower city.
         const sky = y.of("cellNight")
+        // Moonlight standing in the damp air before it.
+        if (p.haze) { const [x, h, q] = on(f, w.u + 0.1, (w.foot + w.spring) / 2, 0.45); ctx.b.add(new THREE.PlaneGeometry(1, 1), ctx.mat("cellHaze"), M4(x, h, q, Math.atan2(f.out[0], f.out[2]), 3.1, 3.3, 1), { uv: "keep", skipSight: true }) }
         const [a, b, top] = [w.u - w.w / 2 - 0.02, w.u + w.w / 2 + 0.02, w.spring + w.w / 2 + 0.02]
         sky.quad(on(f, a, w.foot, -0.28), on(f, b, w.foot, -0.28), on(f, b, top, -0.28), on(f, a, top, -0.28), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1])
         // Bars let into the stone, with two flats across and a rivet at each crossing.
@@ -502,7 +506,7 @@ function lock(y: Yard, r: Rand) {
 // ── The lamp ─────────────────────────────────────────────────────────────────
 
 // Six panes in an iron cage on a chain, with a tallow stump alight in it. `at` is the hook, and the lamp hangs below.
-const cellLamp = defineBuilder(z.object({ drop: num(0.2, 3).default(0.7), as: held }).strict(), (outer, p) => {
+const cellLamp = defineBuilder(z.object({ drop: num(0.2, 3).default(0.7), as: held, bright: z.boolean().default(false) }).strict(), (outer, p) => {
   hold(outer, p.as)
   const ctx = seen(outer)
   const r = ctx.rand
@@ -531,6 +535,16 @@ const cellLamp = defineBuilder(z.object({ drop: num(0.2, 3).default(0.7), as: he
     }
     const glass = y.of("cellGlass")
     for (let i = 0; i < 6; i++) glass.quad(six(0.116, foot + 0.01, i + 1), six(0.116, foot + 0.01, i), six(0.121, e - 0.01, i), six(0.121, e - 0.01, i + 1), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1])
+    if (p.bright) {
+      // An open oil flame on two crossed cards, no two tongues alike, with its glow round it and its light along the edges of the glass.
+      const card = new THREE.PlaneGeometry(1, 1)
+      const burn = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)
+      for (let i = 0; i < 2; i++) ctx.b.add(burn, ctx.mat("cellFlame"), M4(0, foot + 0.012, 0, (i * Math.PI) / 2 + 0.3, 0.16, 0.235, 1), { uv: "keep", skipSight: true })
+      for (let i = 0; i < 3; i++) ctx.b.add(card, ctx.mat("wyrmHalo"), M4(0, foot + 0.1, 0, (i * Math.PI) / 3, 1.5, 1.55, 1), { uv: "keep", skipSight: true })
+      const rim = y.of("cellRim")
+      for (let i = 0; i < 6; i++) for (const v of [foot + 0.026, e - 0.03]) tube(rim, [six(0.1145, v, i), six(0.1145, v, i + 1)], 0.0016, [1, 1, 1], { sides: 4, caps: false })
+      return
+    }
     // The stump, run down on one side.
     const wax = y.of("wyrmWax")
     const k = r(0, 9)
@@ -542,7 +556,7 @@ const cellLamp = defineBuilder(z.object({ drop: num(0.2, 3).default(0.7), as: he
 // ── The watch’s side ─────────────────────────────────────────────────────────
 
 // The captain’s desk: pegged oak, the arrest book open at the day, ink, scales and the boxes of what was found on whom.
-const cellDesk = defineBuilder(z.object({ as: held }).strict(), (ctx, p) => {
+const cellDesk = defineBuilder(z.object({ as: held, candle: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const r = ctx.rand
   poured(ctx, (y) => {
@@ -568,9 +582,16 @@ const cellDesk = defineBuilder(z.object({ as: held }).strict(), (ctx, p) => {
     timber(oak, [-1.1, 0.2, 0], [1.1, 0.2, 0], 0.09, 0.045, Z, mul(wood, 0.6), r, { back: true })
     for (const q of [-0.34, 0.34]) timber(oak, [-1.0, top - 0.13, q], [1.0, top - 0.13, q], 0.12, 0.03, [0, 0, Math.sign(q)], mul(wood, 0.74), r, { back: true })
     book(y, r, [-0.55, top, 0.05])
-    ink(y, r, [-0.02, top, -0.12])
-    scales(y, r, [0.38, top, -0.06])
-    boxes(y, r, [0.86, top, 0.02])
+    ink(y, r, [-0.02, top, -0.12], p.candle ? "wyrmGlaze" : "cellBrass")
+    scales(y, r, [0.38, top, -0.06], p.candle ? "cellScale" : "cellBrass")
+    boxes(y, r, [0.86, top, 0.02], p.candle)
+    if (p.candle) {
+      // A tall candle by the boxes, for the reading of names.
+      const o: P3 = [0.6, top, -0.16]
+      turned(y.of("cellBrass"), o, [[0.072, 0], [0.075, 0.008], [0.066, 0.014], [0.03, 0.02], [0.014, 0.034], [0.011, 0.06], [0.02, 0.074], [0.02, 0.084], [0.01, 0.098], [0.009, 0.16], [0.016, 0.172], [0.026, 0.18], [0.028, 0.196], [0.018, 0.198], [0.016, 0.19]], (q) => mul([0.8, 0.62, 0.36], 0.7 + 0.5 * q), { sides: 20 })
+      turned(y.of("wyrmWax"), add(o, UP, 0.19), [[0.0155, 0], [0.0145, 0.1], [0.0135, 0.168], [0.009, 0.172], [0.003, 0.168]], (q) => lerp3([0.95, 0.66, 0.34], [1.8, 1.18, 0.56], q * q), { sides: 14 })
+      flame(ctx, add(o, UP, 0.36), 0.076, 0.38)
+    }
     // Fines taken today, counted into threes and fives.
     const gold = y.of("cellCoin")
     for (const [x, q, n] of [[0.1, 0.24, 5], [0.17, 0.27, 3], [0.15, 0.18, 7], [0.32, 0.29, 1], [0.05, 0.31, 1]]) for (let i = 0; i < n; i++) turned(gold, [x + r(-0.002, 0.002), top + i * 0.0034, q + r(-0.002, 0.002)], [[0.0145, 0], [0.0155, 0.0008], [0.0155, 0.0026], [0.0143, 0.0033], [0, 0.0031]], mul([1, 0.84, 0.5], r(0.7, 1.1)), { sides: 16 })
@@ -653,8 +674,8 @@ function book(y: Yard, r: Rand, o: P3) {
     }
   }
 }
-function ink(y: Yard, r: Rand, o: P3) {
-  turned(y.of("cellBrass"), o, [[0.046, 0], [0.05, 0.006], [0.046, 0.014], [0.041, 0.03], [0.039, 0.056], [0.044, 0.063], [0.044, 0.069], [0.034, 0.071], [0.03, 0.066], [0.029, 0.05], [0, 0.048]], (f) => mul([0.5, 0.42, 0.28], f > 0.78 ? 0.35 : 0.8 + 0.3 * Math.sin(f * 14)), { sides: 22 })
+function ink(y: Yard, r: Rand, o: P3, pot: string) {
+  turned(y.of(pot), o, [[0.046, 0], [0.05, 0.006], [0.046, 0.014], [0.041, 0.03], [0.039, 0.056], [0.044, 0.063], [0.044, 0.069], [0.034, 0.071], [0.03, 0.066], [0.029, 0.05], [0, 0.048]], (f) => mul(pot === "cellBrass" ? [0.5, 0.42, 0.28] : [0.5, 0.3, 0.2], f > 0.78 ? 0.35 : 0.8 + 0.3 * Math.sin(f * 14)), { sides: 22 })
   // A goose quill, its vanes split where fingers have been.
   const s = y.of("cellFeather")
   const [a, b] = [add(o, UP, 0.05), add(o, [0.075, 0.27, -0.02])]
@@ -669,8 +690,8 @@ function ink(y: Yard, r: Rand, o: P3) {
       mul([2.1, 2.02, 1.8], (0.78 + 0.26 * step(-0.5, 0.7, Math.sin((u - v * 0.05) * 230)) * (0.6 + 0.4 * lump(u * 30, e + 2))) * lerp(0.7, 1, v ** 0.5)))
   }
 }
-function scales(y: Yard, r: Rand, o: P3) {
-  const s = y.of("cellBrass")
+function scales(y: Yard, r: Rand, o: P3, metal: string) {
+  const s = y.of(metal)
   const gold: P3 = [0.95, 0.76, 0.46]
   turned(s, o, [[0.085, 0], [0.088, 0.008], [0.08, 0.014], [0.055, 0.02], [0.03, 0.03], [0.014, 0.045], [0.011, 0.07], [0.018, 0.08], [0.018, 0.088], [0.009, 0.1], [0.0075, 0.36], [0.013, 0.372], [0.013, 0.384], [0.006, 0.394], [0.009, 0.408], [0, 0.418]], (f) => mul(gold, 0.72 + 0.5 * f), { sides: 24 })
   const tilt = 0.022
@@ -684,10 +705,11 @@ function scales(y: Yard, r: Rand, o: P3) {
     if (e > 0) for (const [x, q, k] of [[0, 0, 1], [0.03, 0.018, 0.7], [-0.02, 0.03, 0.55]]) turned(s, add(pan, [x, -0.011, q]), [[0.016 * k, 0], [0.018 * k, 0.004 * k], [0.016 * k, 0.026 * k], [0.007 * k, 0.03 * k], [0.009 * k, 0.038 * k], [0, 0.042 * k]], mul(gold, r(0.7, 0.9)), { sides: 14 })
   }
 }
-function boxes(y: Yard, r: Rand, o: P3) {
+// `lit` keeps their red wood and pale tags clear of the dark behind them.
+function boxes(y: Yard, r: Rand, o: P3, lit = false) {
   const oak = y.of("cellTop")
   const iron = y.of("cellIron")
-  const tag = y.of("cellPage")
+  const tag = y.of(lit ? "cellBill" : "cellPage")
   const one = (c: P3, w: number, h: number, d: number, yaw: number, lit: P3) => {
     const [cs, sn] = [Math.cos(yaw), Math.sin(yaw)]
     const at = (x: number, u: number, q: number): P3 => [c[0] + x * cs + q * sn, c[1] + u, c[2] - x * sn + q * cs]
@@ -705,7 +727,7 @@ function boxes(y: Yard, r: Rand, o: P3) {
     tag.quad(a, b, e, g, [0, 0], [0.05, 0], [0.05, 0.07], [0, 0.07], [0.95, 0.82, 0.6])
   }
   const [w, h, d] = [0.24, 0.115, 0.27]
-  const tones: P3[] = [[0.8, 0.58, 0.4], [0.62, 0.42, 0.28], [0.95, 0.72, 0.5]]
+  const tones: P3[] = lit ? [[1.7, 0.98, 0.62], [1.35, 0.74, 0.46], [1.95, 1.18, 0.76]] : [[0.8, 0.58, 0.4], [0.62, 0.42, 0.28], [0.95, 0.72, 0.5]]
   for (const [x, u, q, yaw] of [[-0.125, 0, 0, 0.03], [0.125, 0, 0.01, -0.04], [-0.13, 1, 0.005, -0.05], [0.12, 1, -0.01, 0.06], [-0.06, 2, 0, 0.12]]) one(add(o, [x, u * (h + 0.005), q]), w, h, d, yaw, mul(r.pick(tones), r(0.85, 1.1)))
 }
 
@@ -723,11 +745,13 @@ const cellStool = defineBuilder(z.object({ high: num(0.3, 1).default(0.48), as: 
 })
 
 // The city’s colours on an iron rod, moth-eaten at the foot. The cloth’s arms are the set’s own.
-const cellBanner = defineBuilder(z.object({ w: num(0.3, 4), h: num(0.3, 6), cloth: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/), as: held }).strict(), (ctx, p) => {
+const cellBanner = defineBuilder(z.object({ w: num(0.3, 4), h: num(0.3, 6), cloth: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/), as: held, shaded: z.boolean().default(false) }).strict(), (ctx, p) => {
   hold(ctx, p.as)
   const r = ctx.rand
   poured(ctx, (y) => {
     const s = y.of(p.cloth)
+    // Its shadow on the wall behind, seen through its tears and past its hem.
+    if (p.shaded) y.of("cellShade").quad([-p.w * 0.47, -p.h * 0.94, -0.02], [p.w * 0.47, -p.h * 0.94, -0.02], [p.w * 0.47, -0.04, -0.02], [-p.w * 0.47, -0.04, -0.02], [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1])
     const k = r(0, 9)
     const fold = (u: number, v: number) => (0.012 + 0.03 * (1 - v)) * Math.sin(u * 17 + k + v * 1.4) + 0.012 * Math.sin(u * 31 + v * 3)
     for (const back of [false, true]) s.sheet(40, 26, (u, v) => { const q = back ? 1 - u : u; return [(q - 0.5) * p.w * (1 - 0.03 * (1 - v)), -p.h * (1 - v), 0.055 + fold(q, v) - (back ? 0.003 : 0)] }, (u, v) => [back ? 1 - u : u, v], () => [1, 1, 1])

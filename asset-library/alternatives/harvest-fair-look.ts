@@ -120,7 +120,8 @@ export interface FairFinish {
   // `turn` swings the picture round by so many degrees, to put its clouds where the camera looks.
   // `pale` takes the blue out of it, up to 1.
   // `white` lifts the grey out of its clouds, up to 1.
-  sky: { gain: number; tint?: string; turn?: number; pale?: number; white?: number }
+  // `calm` thins its clouds out to clear sky, up to 1.
+  sky: { gain: number; tint?: string; turn?: number; pale?: number; white?: number; calm?: number }
   // Where the square's middle stands in this set, north to south: 0 in the square itself.
   z?: number
   // Materials finished under another name.

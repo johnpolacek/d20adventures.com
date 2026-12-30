@@ -872,7 +872,8 @@ const dockPlate: Edit[] = [
   [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(.40, .88, rusted);"],
 ]
 // The same stone in a square the sun gets into: warm and pale, stained under its ledges, never wet.
-const sunned = (flat: boolean): Edit[] => [
+// `hued` gives each stone of a paving its own cast, told from the colours it was laid in: rose, tan or grey.
+const sunned = (flat: boolean, hued = false): Edit[] => [
   [COMMON, PARS],
   [MAP, `${WORLD}\n#include <map_fragment>`],
   [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
@@ -881,7 +882,151 @@ const sunned = (flat: boolean): Edit[] => [
  float run = texture2D(tCloth, q * ${flat ? "vec2(.23, .19)" : "vec2(.31, .034)"}).r * .6 + texture2D(tCloth, q * ${flat ? "vec2(.71, .83)" : "vec2(1.27, .10)"} + .4).r * .4;
  float soot = texture2D(tCloth, q.yx * .083 + .2).r, worn = texture2D(tStain, q * .53).r;
  c *= mix(1.10, .66, smoothstep(.58, .34, run * .55 + soot * .45)) * mix(.80, 1.10, smoothstep(.62, .92, worn));
+ ${hued ? `float hueId = fhash(vec2(floor(vColor.r / max(vColor.b, .001) * 60.0 + .5), 3.7));
+ c = mix(c, fluma(c) * vec3(1.24, 1.02, .76), .55) * (hueId < .22 ? vec3(1.10, .93, .86) : hueId < .42 ? vec3(1.06, .99, .83) : hueId < .66 ? vec3(.95, .985, 1.05) : vec3(1.04, 1.02, .95)) * mix(.80, 1.12, fhash(vec2(hueId, 9.0)));
+ // Its face has come away in flakes.
+ float flake = texture2D(tCloth, q * 1.07 + hueId * 5.0, 1.0).g; c *= mix(.86, 1.05, smoothstep(.44, .50, flake));
+ // Fine cracks, each running where the frost took it.
+ float split = abs(texture2D(tCloth, q * .61 + .13, 1.6).g - .47) / max(fwidth(texture2D(tCloth, q * .61 + .13, 1.6).g), .0022);
+ c *= 1.0 - .26 * smoothstep(1.5, .3, split) * smoothstep(.46, .56, texture2D(tCloth, q * .37 + .5).b) * (1.0 - smoothstep(5.0, 13.0, fairFar));` : ""}
  diffuseColor.rgb = min(c, vec3(.86)); }`],
+]
+// Roughens a surface by a height in metres, for one with no relief map of its own.
+const DENTED = /* glsl */ `
+vec3 dented(vec3 n, float h){ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, n), b = cross(n, sx); float d = dot(sx, a); return normalize(abs(d) * n - sign(d) * (dFdx(h) * a + dFdy(h) * b)); }
+`
+// Stone that has stood out in every weather: grey under the brown, pitted, cracked, and dirty wherever rain cannot reach.
+// `carved` is worked fine, so it only streaks and browns.
+const oldStone = (carved = false, hue = "vec3(.98, .82, .635)", streak = ".70"): Edit[] => [
+  [COMMON, `${PARS}${DENTED}\nfloat stoneH = 0.0;`],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec3 lie = abs(normalize(cross(dFdx(fairAt), dFdy(fairAt)))); vec2 q = lie.y > .62 ? fairAt.xz : lie.x > lie.z ? fairAt.zy : fairAt.xy;
+${carved ? ` float l = fluma(diffuseColor.rgb); vec3 c = mix(l * ${hue}, diffuseColor.rgb * .84, .2) * pow(max(l, .004) / .2, -.06);
+ float run = texture2D(tCloth, q * vec2(2.3, .41)).r * .6 + texture2D(tCloth, q.yx * vec2(3.1, .53) + .3).r * .4, grain = texture2D(tStain, q * 1.3).g;
+ c *= mix(${streak}, 1.10, smoothstep(.34, .60, run)) * mix(.90, 1.06, grain) * mix(.93, 1.07, texture2D(tCloth, q * 7.3).b);
+ stoneH = .0016 * run;
+ diffuseColor.rgb = min(c, vec3(.60)); }` : ` float l = fluma(diffuseColor.rgb); vec3 c = mix(l * vec3(1.06, .98, .84), diffuseColor.rgb, .30) * pow(max(l, .004) / .26, .16);
+ float soil = texture2D(tCloth, q * .61).r * .65 + texture2D(tCloth, q.yx * 2.1 + .3).r * .35, pit = texture2D(tStain, q * 1.7).g, grit = texture2D(tCloth, q * 6.1).b;
+ c *= mix(vec3(1.0), vec3(.62, .54, .43), smoothstep(.45, .60, soil) * .75);
+ c *= mix(.86, 1.06, smoothstep(.26, .62, pit)) * mix(.88, 1.10, grit);
+ float crack = smoothstep(.012, .0, abs(texture2D(tCloth, q * .43 + .2, 2.5).g - .47)) * smoothstep(.44, .56, texture2D(tCloth, q * .81).b);
+ c *= 1.0 - .38 * crack;
+ stoneH = .005 * texture2D(tCloth, q * 3.1, 1.0).r + .0010 * pit + .0004 * grit - .002 * crack;
+ diffuseColor.rgb = min(c, vec3(.60)); }`}`],
+  [NORMAL, "#include <normal_fragment_maps>\nnormal = dented(normal, stoneH * (1.0 - smoothstep(9.0, 17.0, fairFar)));"],
+]
+// Black wool with a band of gold work above its hem: two cords, and between them a stem that waves along with a scroll in
+// every bend of it. Its map is laid in metres, along the hem and up from it.
+const pallWool: Edit[] = [
+  [COMMON, /* glsl */ `${PARS}${DENTED}
+uniform sampler2D tLinen; float woolH = 0.0, goldOn = 0.0;
+float petal(vec2 p, vec2 at, float turn, vec2 k){ p -= at; p = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p; return (length(p / k) - 1.0) * k.y; }
+float goldwork(vec2 p){
+ const float P = .096; float s = mod(floor(p.x / P), 2.0) * 2.0 - 1.0; float y = p.y - .080; vec2 q = vec2((fract(p.x / P) - .5) * P, y * s);
+ float d = min(abs(abs(y) - .0520) - .0044, abs(abs(y) - .0425) - .0011);
+ vec2 c = q - vec2(.0, -.004); float R = length(c), a = atan(c.y, c.x);
+ float turn = abs(fract(R / .0132 - a / 6.28318) - .5) * .0132 - .0023 - .02 * R;
+ d = min(d, max(turn, R - .0255));
+ float bend = cos(3.14159 * q.x / P); d = min(d, abs(q.y - .0345 * bend) * .72 - .0027);
+ for (float e = -1.0; e < 2.0; e += 2.0) {
+  d = min(d, petal(q, vec2(e * .0325, -.0225), e * .75, vec2(.0135, .0058)));
+  d = min(d, petal(q, vec2(e * .0375, -.0065), e * -.25, vec2(.0105, .0048)));
+  d = min(d, petal(q, vec2(e * .0165, -.0325), e * .25, vec2(.0090, .0042)));
+ }
+ return min(d, length(q - vec2(.0, -.0355)) - .0032);
+}`],
+  [MAP, WORLD],
+  [COLOUR, /* glsl */ `{
+ vec2 m = vMapUv; vec3 thread = texture2D(tLinen, m / .30).rgb, slub = texture2D(tLinen, m.yx / .83 + .37).rgb, big = texture2D(tCrumple, m / 1.25).rgb, less = texture2D(tCrumple, m.yx / .52 + .37).rgb;
+ float close1 = 1.0 - smoothstep(7.0, 18.0, fairFar);
+ float crest = pow(max(vColor.r, .01), 1.5); vec3 c = vec3(.0186, .0178, .0172) * crest * (.40 + 1.20 * mix(.5, thread.b * .5 + slub.b * .5, max(close1, .3)));
+ // Lint and dust on the crowns of the folds.
+ c += vec3(.0050, .0044, .0038) * smoothstep(.48, .66, texture2D(tCloth, m * 1.3).r) * .45 * crest; c *= .93 + .14 * big.b;
+ woolH = .004 * big.b + .002 * less.b + .0016 * thread.b * close1;
+ // The gold is laid a little under the size it is drawn, so it reads as needlework.
+ m *= 1.34;
+ if (m.y < .16) {
+  float aa = max(fwidth(m.x), fwidth(m.y)), d = goldwork(m);
+  float on = mix(smoothstep(aa * .75, -aa * .75, d), .62 * step(abs(m.y - .08), .058), smoothstep(.0045, .0100, aa));
+  float shade1 = smoothstep(.006, .0, d) * (1.0 - on), twill = .5 + .5 * sin((m.x + m.y * 1.7) * 1900.0) * (1.0 - smoothstep(.0012, .003, aa));
+  float worn = smoothstep(.34, .52, texture2D(tCloth, m * 2.3 + .4).r * .6 + texture2D(tCloth, m.yx * 9.0).g * .4);
+  vec3 gold = mix(vec3(.066, .038, .010), vec3(.43, .285, .100), clamp(.22 + .55 * worn + .30 * twill + 60.0 * -d, 0.0, 1.0)) * (.45 + .62 * vColor.r);
+  c = mix(mix(c, vec3(.040, .024, .009), step(abs(m.y - .08), .050)) * (1.0 - .5 * shade1), gold, on * .97); goldOn = on; woolH += .0016 * smoothstep(.0012, -.0030, d);
+ }
+ diffuseColor.rgb = c * uTone; }`],
+  [ROUGH, "#include <roughnessmap_fragment>\nroughnessFactor = mix(.96, .60, goldOn);"],
+  // Wool drinks the light that would shine off a harder thing.
+  [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular *= mix(.22, 1.0, goldOn); reflectedLight.indirectSpecular *= mix(.22, 1.0, goldOn);"],
+  [NORMAL, "#include <normal_fragment_maps>\nnormal = dented(normal, woolH * (1.0 - smoothstep(12.0, 26.0, fairFar)));"],
+]
+// Brass worked into a cord of beads, its map in metres along it.
+const beaded: Edit[] = [
+  [COMMON, `${PARS}${DENTED}\nfloat beadH = 0.0;`],
+  [MAP, WORLD],
+  [COLOUR, /* glsl */ `{ float aa = fwidth(vMapUv.y), b = mix(abs(sin((vMapUv.y / .0165 + vMapUv.x / .055) * 3.14159)), .62, smoothstep(.005, .012, aa)); float worn = texture2D(tCloth, fairAt.xz * 3.1 + fairAt.y * 2.3).r;
+ diffuseColor.rgb = mix(vec3(.030, .017, .006), mix(vec3(.30, .185, .060), vec3(.56, .39, .150), smoothstep(.40, .62, worn)), smoothstep(.10, .85, b)) * vColor.rgb; beadH = .0035 * b; }`],
+  [NORMAL, "#include <normal_fragment_maps>\nnormal = dented(normal, beadH);"],
+]
+// Bars a hundred years old: grey brown iron under the hammer marks, and rust only where water sits.
+const oldBars: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec3 lie = abs(normalize(cross(dFdx(fairAt), dFdy(fairAt)))); vec2 q = lie.y > .62 ? fairAt.xz : lie.x > lie.z ? fairAt.zy : fairAt.xy;
+ float l = fluma(diffuseColor.rgb), wet = texture2D(tCloth, q * 1.7 + .2).r * .6 + texture2D(tCloth, q.yx * 5.3).r * .4, dull = texture2D(tStain, q * 2.3).g;
+ float rust = smoothstep(.53, .64, wet);
+ diffuseColor.rgb = mix(l * vec3(.80, .83, .90), l * vec3(1.15, .74, .48), rust * .17) * mix(.84, 1.06, dull);
+ roughnessFactor = clamp(roughnessFactor * mix(.85, 1.35, dull) + rust * .25, .24, .95); }`],
+  // The lamp hangs a foot away, and must not burn a bar white.
+  [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.52, .37, .21)); reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, vec3(.46, .32, .18));"],
+]
+// Old brass: a dull green gold with black in its corners, and none of the copper the lamp finds in it.
+const oldGold: Edit[] = [
+  [COMMON, PARS],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec3 lie = abs(normalize(cross(dFdx(fairAt), dFdy(fairAt)))); vec2 q = lie.y > .62 ? fairAt.xz : lie.x > lie.z ? fairAt.zy : fairAt.xy;
+ float l = fluma(diffuseColor.rgb), dull = texture2D(tStain, q * 3.1).g * .6 + texture2D(tCloth, q * 9.0).r * .4;
+ diffuseColor.rgb = l * vec3(.80, .57, .25) * mix(.66, 1.02, smoothstep(.3, .62, dull)); roughnessFactor = clamp(roughnessFactor * mix(1.4, .85, dull), .2, .9); }`],
+]
+// Wet flags: what shines in them is the lamp, and no edge of one burns white.
+const cellFlags: Edit[] = [[COMMON, PARS], [MAP, `${WORLD}\n#include <map_fragment>`], [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular * vec3(1.0, .92, .84), vec3(.92, .68, .44)); reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(.16, .15, .15));"]]
+// Black mud and grit, trodden into the joints and never dry.
+const mud: Edit[] = [
+  [COMMON, `${PARS}${DENTED}\nfloat mudH = 0.0;`],
+  [MAP, `${WORLD}\n#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec2 q = fairAt.xz; float a = texture2D(tCloth, q * 12.3).r, b = texture2D(tStain, q.yx * 27.0).g, d = texture2D(tCloth, q * 37.0 + .4).b;
+ float stones = smoothstep(.45, .60, a * .3 + b * .35 + d * .35);
+ diffuseColor.rgb *= mix(.55, 1.5, stones); mudH = .008 * stones + .003 * d; roughnessFactor = mix(.8, .4, stones); }`],
+  [AFTER, "#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular * vec3(1.0, .82, .60), vec3(.34, .24, .13));"],
+  [NORMAL, "#include <normal_fragment_maps>\nnormal = dented(normal, mudH * (1.0 - smoothstep(4.0, 9.0, fairFar)));"],
+]
+// The city's colours in navy wool, the gold on it worked in thread.
+const colours: Edit[] = [
+  [COMMON, `${PARS}\nuniform sampler2D tLinen;`],
+  [MAP, /* glsl */ `${WORLD}
+#include <map_fragment>`],
+  [ROUGH, /* glsl */ `#include <roughnessmap_fragment>
+{ vec3 c = diffuseColor.rgb; vec2 q = fairAt.xy; float gold = smoothstep(1.3, 2.2, c.r / max(c.b, .001));
+ // Plain weave: a thread over, a thread under, and no two spun alike.
+ vec2 g = q * 270.0, at = floor(g), f = fract(g); float fine = 1.0 - smoothstep(.45, 1.1, max(fwidth(g.x), fwidth(g.y)));
+ float over = mod(at.x + at.y, 2.0), lay = mix(sin(f.x * 3.1416) * (.55 + .45 * sin(f.y * 3.1416)), sin(f.y * 3.1416) * (.55 + .45 * sin(f.x * 3.1416)), over);
+ float spun = over > .5 ? fhash(vec2(at.y, 3.1)) * .65 + fhash(vec2(at.y, floor(at.x / 9.0))) * .35 : fhash(vec2(at.x, 7.7)) * .65 + fhash(vec2(at.x, floor(at.y / 9.0))) * .35;
+ float slub = texture2D(tLinen, q / .31).b * .6 + texture2D(tLinen, q.yx / .47 + .4).b * .4;
+ float weave = mix(.62, lay, fine), thread = mix(.5, spun, fine);
+ vec3 wool = (c * vec3(.63, .69, .69) + mix(vec3(.0034, .0056, .0080), vec3(.0105, .0102, .0096), thread * thread)) * (.22 + 1.05 * weave) * (.78 + .22 * thread + .35 * slub);
+ // Its gold is a flat plait, each strand over one and under the next, rubbed bright along its back.
+ vec2 k = vec2(q.x + q.y, q.x - q.y) * 165.0; float strand = mod(floor(k.x) + floor(k.y), 2.0) > .5 ? sin(fract(k.x) * 3.1416) : sin(fract(k.y) * 3.1416), braid = mix(.55, strand * strand, 1.0 - smoothstep(.5, 1.2, max(fwidth(k.x), fwidth(k.y))));
+ vec3 cord = fluma(c) * vec3(.62, .42, .15) * (.16 + 1.25 * braid + .5 * braid * braid) * (.6 + .7 * slub);
+ float whole = 1.0;
+ #ifdef USE_ALPHAMAP
+ // Threads hang loose and pale round every tear, some drawn far and most hardly at all.
+ float drawnX = .0003 + .0040 * pow(fhash(vec2(at.y, 5.3)), 5.0) * smoothstep(.4, .6, texture2D(tCloth, q * 3.1).r + .1), drawnY = .0002 + .0030 * pow(fhash(vec2(at.x, 9.1)), 5.0) * smoothstep(.4, .6, texture2D(tCloth, q * 3.7).g + .1);
+ whole = min(min(texture2D(alphaMap, vAlphaMapUv + vec2(drawnX, 0.0)).g, texture2D(alphaMap, vAlphaMapUv - vec2(drawnX, 0.0)).g), min(texture2D(alphaMap, vAlphaMapUv + vec2(0.0, drawnY)).g, texture2D(alphaMap, vAlphaMapUv - vec2(0.0, drawnY)).g));
+ #endif
+ diffuseColor.rgb = mix(mix(wool, cord, gold) * mix(.78, 1.08, texture2D(tCloth, q * 1.3).r + .3), vec3(.060, .050, .040) * (.25 + 1.1 * weave), (1.0 - smoothstep(.35, .75, whole)) * .8); }`],
 ]
 // Flags the rain has just left: each keeps its own grey, and the light behind them runs along their backs.
 const wetFlags: Edit[] = [...weathered(true), [AFTER, /* glsl */ `#include <aomap_fragment>
@@ -912,6 +1057,19 @@ const FINISHES: Record<string, { edits: Edit[]; tone?: number; soft?: boolean }>
   laneShoreSetts: { edits: shoreSetts, tone: 1 },
   squareWall: { edits: sunned(false) },
   squareFlags: { edits: sunned(true) },
+  squarePaving: { edits: sunned(true, true) },
+  squareOld: { edits: oldStone() },
+  squareCarved: { edits: oldStone(true) },
+  squarePale: { edits: oldStone(true, "vec3(1.10, .97, .79)", ".84") },
+  squareWool: { edits: pallWool },
+  cellBars: { edits: oldBars },
+  cellGold: { edits: oldGold },
+  cellMud: { edits: mud },
+  cellWet: { edits: cellFlags },
+  cellColours: { edits: colours },
+  squareBead: { edits: beaded },
+  // Beeswax with a flame over it, lit a little from within.
+  squareWax: { edits: plainly("", [[GLOW, "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.30, .20, .08);"]]) },
   squareCloth: { edits: canvas({ through: 0.4, crease: 0.35, dirt: 0.1, bold: true }) },
   squareTimber: { edits: wood([1.9, 0.75], 1.05, 0.1), tone: 1 },
   laneLit: { edits: litGlass },
@@ -1007,13 +1165,13 @@ function finish(material: THREE.Material, name: string, as: string, uniforms: Re
 
 const SKY_TOP = 45
 // The sky from the horizon to 45 degrees, its north over its south in the picture, running out to plain blue above.
-function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color, tint: string, turn: number, pale: number, white: number) {
+function skyDome(map: THREE.Texture, gain: number, fog: THREE.Color, tint: string, turn: number, pale: number, white: number, calm: number) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false,
-    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog }, uTint: { value: new THREE.Color(tint) }, uPale: { value: pale }, uWhite: { value: white }, uTurn: { value: new THREE.Vector2(Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)) } },
+    uniforms: { tSky: { value: map }, uGain: { value: gain }, uHaze: { value: fog }, uTint: { value: new THREE.Color(tint) }, uPale: { value: pale }, uWhite: { value: white }, uCalm: { value: calm }, uTurn: { value: new THREE.Vector2(Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)) } },
     vertexShader: "varying vec3 vDir; void main(){ vDir = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }",
     fragmentShader: /* glsl */ `
-varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze; uniform vec3 uTint; uniform float uPale; uniform float uWhite; uniform vec2 uTurn;
+varying vec3 vDir; uniform sampler2D tSky; uniform float uGain; uniform vec3 uHaze; uniform vec3 uTint; uniform float uPale; uniform float uWhite; uniform float uCalm; uniform vec2 uTurn;
 void main(){
  vec3 d = normalize(vDir); d.xz = vec2(d.x * uTurn.x - d.z * uTurn.y, d.x * uTurn.y + d.z * uTurn.x);
  float up = degrees(asin(clamp(d.y, -1.0, 1.0)));
@@ -1023,7 +1181,8 @@ void main(){
  vec3 c = textureLod(tSky, uv, 0.0).rgb;
  // The clouds thin out below the picture's top edge. Any left at the edge would run up the sky from it as shafts of light.
  vec3 clear = textureLod(tSky, vec2(.97, fract(uv.y * 2.0) * .5 + .5), 0.0).rgb;
- c = mix(c, clear, smoothstep(25.0, 42.0, up));
+ // 'calm' thins them everywhere.
+ c = mix(c, clear, max(uCalm, smoothstep(25.0, 42.0, up)));
  c = mix(c, vec3(.045, .115, .36), smoothstep(41.0, 66.0, up));
  float lit = dot(c, vec3(.2126, .7152, .0722));
  c = mix(c, mix(c, vec3(1.0, .985, .95), smoothstep(.12, .72, lit) * .85) , uWhite * (1.0 - smoothstep(.02, .20, c.b - c.r)));
@@ -1089,7 +1248,7 @@ export async function finishFair(stage: Stage, look: FairFinish) {
   })
   const fog = (stage.scene.fog as THREE.FogExp2 | null)?.color ?? new THREE.Color("#cfd6dc")
   // With no gain the stage keeps the sky it has, for places by night.
-  const dome = look.sky.gain ? skyDome(maps.sky, look.sky.gain, fog, look.sky.tint ?? "#ffffff", look.sky.turn ?? 0, look.sky.pale ?? 0, look.sky.white ?? 0) : null
+  const dome = look.sky.gain ? skyDome(maps.sky, look.sky.gain, fog, look.sky.tint ?? "#ffffff", look.sky.turn ?? 0, look.sky.pale ?? 0, look.sky.white ?? 0, look.sky.calm ?? 0) : null
   if (dome) {
     dome.renderOrder = inner.sky.renderOrder
     // The stage reads its own sky's visibility to light the day, so it stays on and draws nothing.

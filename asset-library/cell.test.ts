@@ -56,6 +56,13 @@ test("the game plays the old cell, and the builds before it are kept to compare"
   assert.equal(look.buildId, "opus-5.6")
   assert.equal(libraryLook(KEY, "opus-5.6"), "current")
   assert.equal((await alternativeFor(KEY)!.load()).look, KORDAVOS_EARLIER[KEY])
-  assert.equal(EARLIER_LOOKS[KEY][0].look, KORDAVOS_EARLIER[KEY])
+  assert.equal(EARLIER_LOOKS[KEY].find((e) => e.made === "2026-12-27")?.look, KORDAVOS_EARLIER[KEY])
   for (const spec of Object.values(look.made!.materials)) for (const value of Object.values(spec)) if (typeof value === "string" && value.startsWith("/stage/")) assert.ok(existsSync(`public${value}`), value)
+})
+
+test("the cell as it stood on December 29 can still be opened", async () => {
+  const last = EARLIER_LOOKS[KEY][0]
+  assert.equal(last.made, "2026-12-29")
+  assert.equal(last.look.made?.place, "watch-cell-dec-29")
+  assert.ok(build(await playedSet(await SETS[KEY](), last.look)).footprints.length > 4)
 })

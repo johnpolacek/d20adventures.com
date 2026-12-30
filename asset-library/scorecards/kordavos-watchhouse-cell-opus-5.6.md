@@ -40,15 +40,24 @@ The final judge's worst flaws here were the lamp, a blown white flare beside its
 
 ## Scored again, 29 December 2026
 
-The cell as it plays now, after the lighting changes of 26 December. Fresh judges, blind, against a painting of each camera. It has not been looped since. The bar is 8.
+The cell as it plays now, after the lighting changes of 26 December. Fresh judges, blind to the round, against a painting of each camera. Then it went back through the loop. The bar is 8.
 
-| View | Score |
-|---|---|
-| Cell | 7.1 |
-| Captain | 7.3 |
+| View | As it played | Now |
+|---|---|---|
+| Cell | 7.1 | 8.1 |
+| Captain | 7.3 | 8.1 |
 
-- Cell, worst first: the bars look like copper, the lantern shows no flame behind milky panes, the lock plate is washed out, the joints in the floor are smooth mud, and the guardroom is near black at its left wall.
-- Captain, worst first: the right third is crushed to black and wants cool light, the banner reads brown where it should be navy, the stone has little relief, and the inkpot shines like copper.
+- It took five rounds and a polish. Rounds 3 and 4 each beat the look that played, and round 4 was the first to lose nothing that should have stayed.
+- Round 5 split its readers against round 4. The polish joins the best of both. Two readers preferred it to round 4 on the captain, and split on the cell.
+- The look before this is kept as 29 December in the Asset Library.
+- The bars and lock plate are old iron and dull brass, no longer copper. The lamp burns an open flame behind clear panes, and a candle stands on the desk.
+- The banner is navy wool with braided gold, torn and frayed. Night comes in at the captain’s far corner, on its stone, cloak and rack.
+- The iron, brass, grit, wet flags and banner have finishes of their own: `cellBars`, `cellGold`, `cellMud`, `cellWet` and `cellColours` in `asset-library/alternatives/harvest-fair-surfaces.ts`.
+
+Still short, worst first:
+
+- Cell: the front edges of the flags glint blue-white. The flame is a white column with no tongues. The beams’ undersides and strap ends turn lilac. The bars are a little yellow, and the joints are dark and coarse.
+- Captain: the desk wants darker grain and red-gold along its worn edges. The holes in the banner are smooth, and its trim is flat. The cloak on the wall is nearly black, and so is the floor at lower left.
 
 ## Cost
 
@@ -56,13 +65,12 @@ The cell as it plays now, after the lighting changes of 26 December. Fresh judge
 
 | Tier | Slowest | Most calls | Most triangles | Lowest light |
 |---|---|---|---|---|
-| Balanced | 59.8 fps | 93 | 0.59M | 47 |
-| High | 43.5 fps | 99 | 0.59M | 47 |
+| Balanced | 59.8 fps | 107 | 0.72M | 48 |
+| High | 45.3 fps | 113 | 0.72M | 47 |
 
 ## Remaining flaws
 
-- The lamp’s glow is a white flare off to one side of its flame. It wants an amber core inside darker panes.
-- The banner is grey-black. It wants a deep navy with old gold.
-- The wall behind the captain is an even grey-brown. It wants one gold pool and blue shade beyond it.
+- The lamp’s flame is a bright white column. It wants two or three tongues with an amber edge.
 - The bars’ shadows hardly show on the floor.
-- The flags are smooth and regular. They want chips, sunk joints and puddles.
+- The cool light in the guardroom reaches the undersides of the beams.
+- The pallet’s corner is close to black.

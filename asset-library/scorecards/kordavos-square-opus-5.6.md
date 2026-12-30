@@ -37,17 +37,27 @@ The final judge's worst flaw here was the great house: a wide, evenly repeated f
 
 ## Scored again, 29 December 2026
 
-Both days as they play now, after the lighting changes of 26 December. Fresh judges, blind, against a painting of each camera. Neither has been looped since. The bar is 8, and both sets draw up to 2.47M of their 2.5M triangles, so new shapes must replace old ones.
+Both days as they play now, after the lighting changes of 26 December. Fresh judges, blind to the round, against a painting of each camera. Then both went back through the loop. The bar is 8.
 
-| View | Score |
-|---|---|
-| Funeral, bier | 5.4 |
-| Funeral, square | 8.2 |
-| Dawn, balcony | 6.5 |
-| Dawn, square | 7.2 |
+| View | As it played | Now |
+|---|---|---|
+| Funeral, bier | 5.4 | 8.0 |
+| Funeral, square | 8.2 | 8.8 |
+| Dawn, balcony | 6.5 | 8.1 |
+| Dawn, square | 7.2 | 8.2 |
 
-- Funeral, worst first: the pall needs woven cloth and a crisp gold scroll hem. The candle stands need tripod feet, collars and drip pans. The bier’s stone is near white, the frame is overexposed, and the coffin’s trim is bright yellow.
-- Dawn, worst first: the banner’s emblem is crude. No gold sun rakes the near paving, the left stall is black, and the sky is too deep a blue. Light leaks round the door arch, and the curtains are a flat bright red.
+- The funeral took four rounds. The last beat the one before it side by side on both views, and lost nothing that should have stayed.
+- The dawn took five rounds and a polish. Round 5 beat round 3 side by side on both views. The polish matched it in the square and beat it on the balcony, and lost nothing that should have stayed.
+- Its judges differ by about a point. Round 4 scored 8.5 and 8.6 but lost to round 3 side by side, and round 5 scored 7.5 and 7.7.
+- The looks before this are kept as 29 December in the Asset Library.
+- The great house has a carved balcony on scooped brackets, and a nailed door. The bier has worn, moulded steps, a redder coffin and a black wool pall with a gold scroll hem.
+- At dawn the orange banners are sewn: an oak and a stag in brown wool, stitched on, between gold cords. A low sun crosses the near stones and the left stall.
+- The stone, paving, wool and wax have finishes of their own: `squareOld`, `squareCarved`, `squarePale`, `squarePaving`, `squareWool`, `squareBead` and `squareWax` in `asset-library/alternatives/harvest-fair-surfaces.ts`.
+
+Still short, worst first:
+
+- Funeral: the balcony’s edges are ragged up close and its stains faint. The pall is a little smooth and bunches along the coffin’s foot. The candles read as brass, and the ivy on the left house is lost in shade. Paving in the shade has slight green and purple tints.
+- Dawn: the balcony’s brackets are plain tubes under a flat drum and want a carved scroll. The curtains are a flat, bright red. The door’s nails make a regular grid. The castle is too tan and clear, and its flags seem to float. The red banners want creases.
 
 ## Cost
 
@@ -55,16 +65,15 @@ Both days as they play now, after the lighting changes of 26 December. Fresh jud
 
 | Encounter | Tier | Slowest | Most calls | Most triangles | Lowest light |
 |---|---|---|---|---|---|
-| The new dawn | Balanced | 51.4 fps | 184 | 2.37M | 91 |
-| | High | 41.7 fps | 214 | 2.49M | 92 |
-| Vengeance of the Blackthorn | Balanced | 49.8 fps | 182 | 2.41M | 185 |
-| | High | 40.7 fps | 206 | 2.44M | 186 |
+| The new dawn | Balanced | 47.1 fps | 189 | 2.48M | 81 |
+| | High | 45.3 fps | 183 | 2.48M | 82 |
+| Vengeance of the Blackthorn | Balanced | 44.4 fps | 178 | 2.48M | 170 |
+| | High | 29.9 fps | 183 | 2.48M | 171 |
 
 ## Remaining flaws
 
 - The mountains are smooth, waxy spikes. They want ridges, scree and broken snow.
-- The castle is one even beige. It wants weathered, varied stone and deeper shade between its towers.
+- The castle is one even beige. It wants weathered, varied stone, deeper shade between its towers and pale haze at its foot.
 - The great house repeats the same bay all the way across. It wants a break in its front and a way past it.
-- The paving has wide, even joints and little wear.
 - The shade on the left of the funeral is heavy and hides the house fronts.
 - The banners are clean and their crests are rounded blobs. The yellow baskets on the stalls are copies of each other.
