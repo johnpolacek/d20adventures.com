@@ -83,6 +83,7 @@ export const MIXED_VOICES = [
   { id: "mx_magistrate", name: "Magistrate", label: "Magistrate · American", gender: "male", accent: "american", tone: "Measured, official", tags: ["formal"], castable: false, mix: { am_michael: 0.5, bm_george: 0.5 } },
   { id: "mx_farmer", name: "Farmer", label: "Farmer · American", gender: "male", accent: "american", tone: "Plain, weathered", tags: ["warm", "rugged"], castable: false, mix: { am_eric: 0.5, am_echo: 0.5 } },
   { id: "mx_scout", name: "Scout", label: "Scout · American", gender: "male", accent: "american", tone: "Quick, wry", tags: ["lively"], castable: false, mix: { am_michael: 0.6, em_alex: 0.4 } },
+  { id: "mx_halfling", name: "Halfling", label: "Halfling · American", gender: "male", accent: "american", tone: "High, nimble", tags: ["lively"], castable: false, mix: { am_eric: 1 } },
   { id: "mx_old_king", name: "Old King", label: "Old King · British", gender: "male", accent: "british", tone: "Deep, aged", tags: ["formal", "refined"], castable: false, mix: { bm_lewis: 1, am_onyx: 0.45, am_liam: -0.45 } },
   { id: "mx_knight", name: "Knight", label: "Knight · British", gender: "male", accent: "british", tone: "Deep, steady", tags: ["rugged", "formal"], castable: false, mix: { bm_lewis: 0.55, am_onyx: 0.45 } },
   { id: "mx_old_soldier", name: "Old Soldier", label: "Old Soldier · British", gender: "male", accent: "british", tone: "Deep, hoarse", tags: ["rugged"], castable: false, mix: { bm_lewis: 0.6, am_adam: 0.4 } },

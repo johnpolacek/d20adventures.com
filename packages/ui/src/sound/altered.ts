@@ -16,8 +16,8 @@ type Layer = {
 // `slow` is how much longer the words take, at the same pitch, and `hall` how much of the hall is heard,
 // with none for someone who stands in the room. `rasp` is a rough throat: how deep its flutter goes, and how hard the
 // voice is pushed. Keep it off the deepest voices, where it is heard as a broken recording (John, 2026-12-27).
-// `played` is how fast the recording is played, under 1 for lower and longer, and `speed` how fast the words are spoken
-// before it, to win back the time. It lowers a voice further than a layer's pitch can with nothing heard to break up.
+// `played` is how fast the recording is played, under 1 for lower and longer or over 1 for higher and shorter, and `speed` how fast the words are spoken
+// before it, to keep the time. It moves a voice further than a layer's pitch can with nothing heard to break up.
 type Recipe = { layers: Layer[]; slow?: number; hall?: number; rasp?: { depth: number; drive: number }; speed?: number; played?: number }
 
 // A very big man: spoken faster, then played slower, with a little more weight at the bottom.
@@ -29,6 +29,9 @@ const huge = (speed: number, played: number): Recipe => ({
   speed,
   played,
 })
+
+// A small person, by the same means the other way: spoken slower, then played faster.
+const small = (speed: number, played: number): Recipe => ({ layers: [{ pitch: 1, gain: 1 }], speed, played })
 
 // A voice moved to another pitch, with more chest under the words when `chest` is given.
 const shaped = (pitch: number, slow = 1, chest = 0, rasp?: Recipe["rasp"]): Recipe => ({
@@ -56,6 +59,7 @@ const RECIPES: Record<AlteredVoiceId, Recipe> & Partial<Record<MixedVoiceId, Rec
   mx_gravel: huge(1.12, 0.84),
   mx_quarry: huge(1.12, 0.86),
   mx_warlord: huge(1.05, 0.92),
+  mx_halfling: small(0.9, 1.2),
   mx_smuggler: shaped(1, 1, 0, { depth: 0.25, drive: 1.4 }),
   mx_captain: shaped(0.92, 1.02, 0.4),
   mx_stranger: shaped(0.94, 1.05, 0.2),
@@ -120,7 +124,7 @@ function rasped(x: Float32Array, depth: number, drive: number, rate: number) {
   })
 }
 
-// Played slower with nothing added: each new sample is weighed from the sixteen around it, since a straight line
+// Played slower or faster with nothing added: each new sample is weighed from the sixteen around it, since a straight line
 // between two leaves a hiss above the voice.
 const REACH = 8
 function slowed(x: Float32Array, by: number) {
