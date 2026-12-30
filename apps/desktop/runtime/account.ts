@@ -19,7 +19,7 @@ export const accountCommandSchema = z.discriminatedUnion("kind", [
 export type AccountCommand = z.infer<typeof accountCommandSchema>
 
 export type AccountState = { linked: false } | { linked: true; account: string; device: string; avatar?: string } | { linked: "offline" }
-export type LinkState = { status: "waiting"; userCode: string; pollSecret: string; verifyPath: string; expiresAt: number; interval: number } | { status: "pending" } | { status: "expired" }
+export type LinkState = { status: "waiting"; userCode: string; pollSecret: string; verifyPath: string; expiresAt: number; interval: number } | { status: "pending" } | { status: "linked" } | { status: "expired" }
 export type OwnedAdventure = LibraryEntry & { pack?: { version: string; builtAt: number } }
 export type AccountResponse = {
   account: AccountState
@@ -119,7 +119,8 @@ export async function accountCommand(command: AccountCommand, site: string, fetc
       if (!res.ok) return { account: { linked: false }, link: { status: "pending" } }
       const body = (await res.json()) as { status: "pending" } | { status: "linked"; token: string }
       if (body.status !== "linked") return { account: { linked: false }, link: { status: "pending" } }
-      return { ...(await status(body.token)), storeToken: body.token }
+      // The code is spent, so the token goes back to be stored before anything slow. The app asks for the status next.
+      return { account: { linked: false }, link: { status: "linked" }, storeToken: body.token }
     }
     case "accountUnlink":
       // Clear the local token even when the website cannot be reached. The website's device list can still revoke it.

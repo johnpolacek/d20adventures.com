@@ -57,19 +57,15 @@ test("link start returns the code and the website path to open", async () => {
   assert.equal(typeof (calls[0].body as { deviceName: string }).deviceName, "string")
 })
 
-test("polling stays pending until approval, then stores the token", async () => {
+test("polling stays pending until approval, then hands the token back to be stored before anything slow", async () => {
   const pending = site({ "/api/desktop/link/token": [200, { status: "pending" }] })
   assert.deepEqual((await accountCommand({ kind: "accountLinkPoll", pollSecret: "p".repeat(43) }, SITE, pending.fetchImpl)).link, { status: "pending" })
   const token = "n".repeat(43)
-  const linked = site({
-    "/api/desktop/link/token": [200, { status: "linked", token }],
-    "/api/desktop/me": [200, { account: "a@b.test", device: "Mac" }],
-    "/api/desktop/library": [200, { adventures: ADVENTURES }],
-  })
+  const linked = site({ "/api/desktop/link/token": [200, { status: "linked", token }] })
   const res = await accountCommand({ kind: "accountLinkPoll", pollSecret: "p".repeat(43) }, SITE, linked.fetchImpl)
-  assert.equal(res.storeToken, token)
-  assert.deepEqual(res.account, { linked: true, account: "a@b.test", device: "Mac" })
-  assert.equal(linked.calls.find((c) => c.url.endsWith("/me"))?.auth, `Bearer ${token}`)
+  assert.deepEqual(res, { account: { linked: false }, link: { status: "linked" }, storeToken: token })
+  // The code is spent, so a download that hangs or an app that closes here must not cost the token.
+  assert.equal(linked.calls.length, 1)
 })
 
 test("an expired code is reported", async () => {

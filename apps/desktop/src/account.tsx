@@ -13,6 +13,10 @@ import { DEFAULT_LOCAL_SITE_URL, PROD_SITE_URL, siteHostLabel } from "./site"
 
 type Waiting = Extract<LinkState, { status: "waiting" }>
 
+// The website keeps a code approved in its last seconds a little longer (convex/devices.ts), and says when it is gone.
+// This is only for when the website cannot be reached to say so.
+const EXPIRED_GRACE_MS = 60 * 1000
+
 // The computer's link to a website account: the app shows a code, the player approves it on the website.
 // Solo local play needs no account; hosting multiplayer games, feedback, and store downloads check `linked` on demand.
 // Once linked, each status check downloads the story packs of owned adventures, and onPacks reloads the game's list.
@@ -67,7 +71,7 @@ export function useAccount(opts: { onPacks: () => void; onSiteChange?: (info: Ac
   const poll = useCallback(async () => {
     const current = polling.current
     if (!current) return
-    if (Date.now() > current.expiresAt) {
+    if (Date.now() > current.expiresAt + EXPIRED_GRACE_MS) {
       stop()
       return setError("The code expired. Try again.")
     }
@@ -77,9 +81,12 @@ export function useAccount(opts: { onPacks: () => void; onSiteChange?: (info: Ac
       stop()
       return setError("The code expired. Try again.")
     }
-    if (res?.account?.linked === true || res?.account?.linked === "offline") {
+    if (res?.link?.status === "linked") {
+      // The token is stored. Now who is linked, and the story packs of the adventures they own.
+      const linked = await account({ kind: "accountStatus" }).catch((): AccountResponse => ({ account: { linked: "offline" } }))
+      if (polling.current !== current) return
       stop()
-      return settle(res)
+      return settle(linked)
     }
     setTimeout(poll, current.interval * 1000)
   }, [stop, settle])

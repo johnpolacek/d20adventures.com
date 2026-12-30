@@ -4,6 +4,8 @@ import { requireServer } from "./serverSecret"
 
 // Linked devices are seen at most this often, so each desktop request is not a write.
 const SEEN_EVERY_MS = 10 * 60 * 1000
+// A code approved in its last seconds stays this long, so the app's next poll still finds it.
+const REDEEM_GRACE_MS = 60 * 1000
 
 export const createLink = mutation({
   args: { secret: v.string(), userCode: v.string(), pollHash: v.string(), deviceName: v.string(), installId: v.optional(v.string()), expiresAt: v.number() },
@@ -48,9 +50,10 @@ export const approveLink = mutation({
       .query("deviceLinks")
       .withIndex("by_user_code", (q) => q.eq("userCode", args.userCode))
       .first()
-    if (!link || link.expiresAt < Date.now()) return { status: "expired" as const }
+    const now = Date.now()
+    if (!link || link.expiresAt < now) return { status: "expired" as const }
     if (link.userId && link.userId !== args.userId) return { status: "expired" as const }
-    if (!link.userId) await ctx.db.patch(link._id, { userId: args.userId, approvedAt: Date.now() })
+    if (!link.userId) await ctx.db.patch(link._id, { userId: args.userId, approvedAt: now, expiresAt: Math.max(link.expiresAt, now + REDEEM_GRACE_MS) })
     return { status: "approved" as const, deviceName: link.deviceName }
   },
 })

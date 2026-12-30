@@ -176,6 +176,37 @@ function continuationChecks() {
   assert.deepEqual((adventurePatchValidator.fields.knowledge as any)?.element, knowledgeValidator.element, "an adventure's start may write what its heroes know")
 }
 
+// A code approved in its last seconds is still there for the app's next poll.
+async function deviceLinkChecks() {
+  let now = 1_000_000
+  let link: any
+  const same = <T>(it: T) => it
+  const { approveLink } = load(
+    "convex/devices.ts",
+    {
+      "convex/values": { v: { id: same, string: same, optional: same, number: same } },
+      "./_generated/server": { mutation: same, query: same },
+      "./serverSecret": { requireServer: () => undefined },
+    },
+    [],
+    { Date: { now: () => now } }
+  )
+  const db = {
+    query: () => ({ withIndex: () => ({ first: async () => (link ? { ...link } : null) }) }),
+    patch: async (_id: string, change: object) => void Object.assign(link, change),
+  }
+  const approve = async (expiresAt: number) => {
+    link = { _id: "l1", userCode: "CODE", deviceName: "Mac", expiresAt }
+    return (await approveLink.handler({ db }, { secret: "", userCode: "CODE", userId: "u1" })).status
+  }
+  assert.equal(await approve(now + 1), "approved")
+  assert.ok(link.expiresAt >= now + 30_000, "the app has time to poll again")
+  assert.equal(await approve(now + 600_000), "approved")
+  assert.equal(link.expiresAt, now + 600_000, "a code with time left keeps it")
+  assert.equal(await approve(now - 1), "expired")
+  assert.equal(link.userId, undefined)
+}
+
 // A refund or dispute at Stripe ends the sponsorship and lets the next sponsor pay, from the webhook to the stored row.
 async function sponsorRefundChecks() {
   const rows: any[] = []
@@ -284,6 +315,7 @@ async function main() {
   await deferTurnChecks()
   await hostedTurnChecks()
   continuationChecks()
+  await deviceLinkChecks()
   await sponsorRefundChecks()
   const charges: any[] = [],
     requests: any[] = [],
