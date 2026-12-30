@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { discardRenderer } from "./render/discard"
 
 /**
  * Calm, 72fps VR Loading Sanctuary that keeps an active WebXR session alive while the next 3D stage downloads and
@@ -22,6 +23,9 @@ export class VRLoadingSanctuary {
   private placed = false
   private _ended = false
   private _disposed = false
+  private lent = false
+  private handedOn = false
+  private freed = false
   private t = 0
   private last = 0
   private onEnded?: () => void
@@ -83,6 +87,25 @@ export class VRLoadingSanctuary {
 
   get active() {
     return !this._ended && !this._disposed
+  }
+
+  /** Lends the renderer to a stage being built. The session stays here, and so does the renderer, until `handOn`. */
+  lend(): THREE.WebGLRenderer {
+    this.lent = true
+    return this.renderer
+  }
+
+  /** The stage it was lent to was called off or could not be built. The next one can borrow it, if the player is still here. */
+  giveBack() {
+    this.lent = false
+    if (this._disposed && !this.handedOn) this.free()
+  }
+
+  /** Passes the live session on with the renderer to the stage that borrowed it, and takes the waiting room down. */
+  handOn(): XRSession {
+    this.handedOn = true
+    this.clear()
+    return this.session
   }
 
   setTitle(title: string) {
@@ -160,11 +183,26 @@ export class VRLoadingSanctuary {
     this._ended = true
     this.renderer.setAnimationLoop(null)
     this.onEnded?.()
-    this.dispose(false)
+    this.dispose()
   }
 
-  /** Stops the loading dome and frees its meshes. Keeps the WebGLRenderer & XRSession alive for the next Stage. */
-  dispose(keepSession = true) {
+  /** Lets the player out of the headset and frees the renderer, unless a stage is still being built with it. */
+  dispose() {
+    if (this._disposed) return
+    const over = this._ended
+    this.clear()
+    // The session lets go of the renderer as it ends, so that comes first.
+    if (over) this.free()
+    else void this.session.end().catch(() => {}).then(() => this.free())
+  }
+
+  private free() {
+    if (this.lent || this.freed) return
+    this.freed = true
+    discardRenderer(this.renderer)
+  }
+
+  private clear() {
     if (this._disposed) return
     this._disposed = true
     this.session.removeEventListener("end", this.handleEnd)
@@ -176,8 +214,5 @@ export class VRLoadingSanctuary {
     this.card.geometry.dispose()
     this.card.material.dispose()
     this.texture.dispose()
-    if (!keepSession && !this._ended) {
-      void this.session.end().catch(() => {})
-    }
   }
 }

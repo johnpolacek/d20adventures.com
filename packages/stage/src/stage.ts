@@ -26,7 +26,6 @@ import { FINISH_HOLD, HIT_STOP, isFinish } from "./figures/contact"
 import { Crowd } from "./figures/crowd"
 import { crowdLimits } from "./figures/crowd-figures"
 import type { Pace } from "./figures/gaits"
-import { releaseTranscoder } from "./figures/gltf"
 import type { BodyCue } from "./figures/body-language"
 import { rescuePose } from "./figures/rescue"
 import { Models } from "./figures/models"
@@ -50,6 +49,7 @@ import { createMaterialLibrary, type MaterialLibrary } from "./materials/library
 import { FramePace } from "./frame-pace"
 import { autoTier, DEFAULT_FLAGS, type Flags, TIERS, type TierName } from "./quality"
 import { DepthFirst, inPlain } from "./render/depth-first"
+import { discardRenderer } from "./render/discard"
 import { DynamicResolution } from "./render/dynamic-resolution"
 import { PlanarMirror } from "./render/mirror"
 import { Painted } from "./render/painted"
@@ -599,7 +599,9 @@ export class Stage {
   private raf = 0
   private vr: StageVR | null = null
   private vrBoard: VRBoardState | null = null
-  private handedOffRenderer = false
+  // Whether the renderer is this stage's to free. One borrowed from the headset's waiting room is not, until
+  // `keepRenderer`, and one handed back to it no longer is.
+  private ownsRenderer = true
   // How many shots have been asked for: a headset is moved for a new one, not for the camera's drift in the last.
   private shotCount = 0
   private last = 0
@@ -709,7 +711,10 @@ export class Stage {
       },
     })
     const renderer = o.renderer ?? new THREE.WebGLRenderer({ canvas: this.canvas, antialias: o.vr === true, powerPreference: "high-performance" })
-    if (o.renderer) this.canvas = o.renderer.domElement
+    if (o.renderer) {
+      this.canvas = o.renderer.domElement
+      this.ownsRenderer = false
+    }
     this.renderer = renderer
     if (this.canvas.parentElement !== o.container) o.container.appendChild(this.canvas)
     this.canvas.addEventListener("webglcontextlost", this.onContextLost)
@@ -3483,6 +3488,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.vr?.snapToDirector()
   }
 
+  /** Makes a borrowed renderer this stage's own, to be freed with it. Called once the stage is built and will show. */
+  keepRenderer() {
+    this.ownsRenderer = true
+  }
+
   /**
    * Hands off an active VR session into a calm VR Loading Sanctuary so the next Stage can reuse the same
    * WebGLRenderer & XRSession without kicking the player out of VR.
@@ -3492,7 +3502,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const session = this.vr.detach()
     this.vr = null
     if (!session) return null
-    this.handedOffRenderer = true
+    this.ownsRenderer = false
     return new VRLoadingSanctuary(this.renderer, session, title, "Loading…", onEnded)
   }
 
@@ -4450,13 +4460,6 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.sun.shadow.map?.dispose()
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost)
     this.canvas.removeEventListener("webglcontextrestored", this.onContextRestored)
-    if (!this.handedOffRenderer) {
-      releaseTranscoder(this.renderer)
-      this.renderer.dispose()
-      this.renderer.forceContextLoss()
-      this.canvas.width = 0
-      this.canvas.height = 0
-      this.canvas.remove()
-    }
+    if (this.ownsRenderer) discardRenderer(this.renderer)
   }
 }

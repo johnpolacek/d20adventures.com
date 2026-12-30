@@ -142,17 +142,26 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
   useEffect(
     () => () => {
       cover.current?.dispose()
-      sanctuaryRef.current?.dispose(false)
+      sanctuaryRef.current?.dispose()
       sanctuaryRef.current = null
     },
     []
   )
+  // No scene is coming, so a player waiting for one in the headset is let out of it.
+  const leaveSanctuary = useCallback(() => {
+    if (!sanctuaryRef.current) return
+    sanctuaryRef.current.dispose()
+    sanctuaryRef.current = null
+    optsRef.current?.onVREnd?.()
+  }, [])
 
   // With nothing to build and nothing to hold for, the old picture comes down. A change of hold alone never rebuilds
   // the stage.
   useEffect(() => {
-    if (!opts && !hold) cover.current?.lift(false)
-  }, [opts, hold])
+    if (opts || hold) return
+    cover.current?.lift(false)
+    leaveSanctuary()
+  }, [opts, hold, leaveSanctuary])
 
   useEffect(() => {
     const el = container.current
@@ -184,13 +193,13 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       if (cancelled) return
       if (built?.cards.length) console.warn(`[stage] no figure for ${built.cards.join(", ")}: shown as a card`)
       const activeSanctuary = sanctuaryRef.current?.active ? sanctuaryRef.current : null
-      created = await createStage({
+      const made = await createStage({
         container: el,
         set: built?.set ?? opts.set,
         staging: built?.staging ?? opts.staging,
         tier: opts.tier ?? "auto",
         vr: opts.vr,
-        renderer: activeSanctuary?.renderer,
+        renderer: activeSanctuary?.lend(),
         flags: { ...built?.flags, ...opts.flags },
         onProgress: setProgress,
         dress: built
@@ -199,21 +208,30 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
               return built.dress(stage)
             }
           : undefined,
+      }).catch((err) => {
+        activeSanctuary?.giveBack()
+        throw err
       })
       // Unseen until the play screen has placed the cast and framed the opening view.
-      const canvas = created.canvas
+      const canvas = made.canvas
       if (!activeSanctuary) canvas.style.opacity = "0"
       if (cancelled) {
-        created.dispose()
+        // The headset's picture belongs to the waiting room still, so the next scene can be built with it.
+        made.dispose()
+        activeSanctuary?.giveBack()
         return
       }
+      created = made
       if (!activeSanctuary) await created.firstFrame
       if (cancelled) return
-      if (activeSanctuary && activeSanctuary.active) {
-        const session = activeSanctuary.session
-        activeSanctuary.dispose(true)
-        sanctuaryRef.current = null
-        optsRef.current?.onVRResume?.(created, session)
+      if (activeSanctuary) {
+        created.keepRenderer()
+        // They may have taken the headset off while it was built. The stage then shows on the page.
+        if (activeSanctuary.active) {
+          const session = activeSanctuary.handOn()
+          sanctuaryRef.current = null
+          optsRef.current?.onVRResume?.(created, session)
+        }
       }
       const liveStage = created
       offContextLost = liveStage.on("contextLost", ({ reason }) => {
@@ -245,6 +263,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       console.error(err)
       if (!cancelled) {
         cover.current?.lift(false)
+        leaveSanctuary()
         setState({ kind: "error", message: err instanceof Error ? err.message : String(err) })
       }
     })
@@ -278,7 +297,7 @@ export function useStage<L>(container: RefObject<HTMLDivElement | null>, opts: S
       const w = window as unknown as { __stage?: Stage }
       if (w.__stage === created) delete w.__stage
     }
-  }, [container, opts, attempt, retry])
+  }, [container, opts, attempt, retry, leaveSanctuary])
 
   const stage = state.kind === "ready" ? state.stage : null
   const status = state.kind === "building" ? state.status : "Loading"
