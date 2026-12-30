@@ -1,407 +1,407 @@
 {
  "sizes": {
   "download": {
-   "hosted": 1358,
-   "demo": 1358
+   "hosted": 1382,
+   "demo": 1382
   },
   "encounters": {
    "welcome-to-kordavos/a-distraction": {
-    "megabytes": 46,
-    "reply": 45762,
-    "character": 41725,
-    "round end": 45928
+    "megabytes": 46.2,
+    "reply": 48410,
+    "character": 44363,
+    "round end": 48213
    },
    "welcome-to-kordavos/a-relic-of-old-valkara": {
-    "megabytes": 47.4,
-    "reply": 48529,
-    "character": 44197,
-    "round end": 48352
+    "megabytes": 47.6,
+    "reply": 51293,
+    "character": 46944,
+    "round end": 51017
    },
    "welcome-to-kordavos/an-invitation": {
-    "megabytes": 52.9,
-    "reply": 44344,
-    "character": 40406,
-    "round end": 43802
+    "megabytes": 53.2,
+    "reply": 46978,
+    "character": 43031,
+    "round end": 45397
    },
    "welcome-to-kordavos/an-unsolicited-opportunity": {
-    "megabytes": 66.8,
-    "reply": 50255,
-    "character": 48408,
-    "round end": 49549
+    "megabytes": 67,
+    "reply": 52885,
+    "character": 51042,
+    "round end": 51915
    },
    "welcome-to-kordavos/arrival-at-the-docks": {
-    "megabytes": 55.7,
-    "reply": 46103,
-    "character": 41425,
-    "round end": 45747
+    "megabytes": 55.9,
+    "reply": 48762,
+    "character": 44077,
+    "round end": 48365
    },
    "welcome-to-kordavos/beset-by-street-urchins": {
-    "megabytes": 56.6,
-    "reply": 44999,
-    "character": 40421,
-    "round end": 43982
+    "megabytes": 56.9,
+    "reply": 47552,
+    "character": 42968,
+    "round end": 46395
    },
    "welcome-to-kordavos/big-empty": {
-    "megabytes": 18.1,
-    "reply": 46249,
-    "character": 45418,
-    "round end": 44588
+    "megabytes": 18.4,
+    "reply": 47620,
+    "character": 46792,
+    "round end": 46177
    },
    "welcome-to-kordavos/clan-conflict": {
-    "megabytes": 84.5,
-    "reply": 54930,
-    "character": 50222,
-    "round end": 54786
+    "megabytes": 84.7,
+    "reply": 57571,
+    "character": 52857,
+    "round end": 57078
    },
    "welcome-to-kordavos/death-to-the-murderer": {
-    "megabytes": 43.7,
-    "reply": 45766,
+    "megabytes": 44,
+    "reply": 48405,
     "character": 6999,
-    "round end": 44108
+    "round end": 45544
    },
    "welcome-to-kordavos/entry-to-the-ball": {
-    "megabytes": 46.5,
-    "reply": 44972,
-    "character": 40433,
-    "round end": 44307
+    "megabytes": 46.7,
+    "reply": 47563,
+    "character": 43018,
+    "round end": 45657
    },
    "welcome-to-kordavos/face-to-face-with-silverhand": {
-    "megabytes": 16.5,
-    "reply": 49200,
-    "character": 44929,
-    "round end": 48485
+    "megabytes": 16.7,
+    "reply": 51683,
+    "character": 47411,
+    "round end": 49591
    },
    "welcome-to-kordavos/final-confrontation": {
-    "megabytes": 18,
-    "reply": 48316,
-    "character": 47374,
-    "round end": 50383
+    "megabytes": 18.3,
+    "reply": 50833,
+    "character": 49886,
+    "round end": 51698
    },
    "welcome-to-kordavos/finding-the-black-market": {
-    "megabytes": 52.6,
-    "reply": 43462,
+    "megabytes": 52.8,
+    "reply": 45380,
     "round end": 41601
    },
    "welcome-to-kordavos/forgotten-temple": {
-    "megabytes": 16.1,
-    "reply": 42225,
-    "character": 41118,
-    "round end": 41207
+    "megabytes": 16.3,
+    "reply": 44122,
+    "character": 43019,
+    "round end": 43214
    },
    "welcome-to-kordavos/inside-the-ball": {
-    "megabytes": 43,
-    "reply": 43611,
-    "round end": 42212
+    "megabytes": 43.2,
+    "reply": 45624,
+    "round end": 43547
    },
    "welcome-to-kordavos/into-the-catacombs": {
-    "megabytes": 73.2,
-    "reply": 47216,
-    "character": 45857,
-    "round end": 46294
+    "megabytes": 73.4,
+    "reply": 48620,
+    "character": 47264,
+    "round end": 48025
    },
    "welcome-to-kordavos/kordavos-watchhouse-cell": {
-    "megabytes": 9.8,
-    "reply": 46576,
+    "megabytes": 10,
+    "reply": 49058,
     "character": 6514,
-    "round end": 43498
+    "round end": 44557
    },
    "welcome-to-kordavos/labyrinthine-stalls": {
-    "megabytes": 59.6,
-    "reply": 48987,
-    "character": 47632,
-    "round end": 49558
+    "megabytes": 59.8,
+    "reply": 51692,
+    "character": 50326,
+    "round end": 51624
    },
    "welcome-to-kordavos/morning-at-the-dragonbone": {
-    "megabytes": 61.4,
-    "reply": 45970,
-    "character": 41039,
-    "round end": 45182
+    "megabytes": 61.6,
+    "reply": 48600,
+    "character": 43671,
+    "round end": 46685
    },
    "welcome-to-kordavos/mystery-cargo": {
-    "megabytes": 59.7,
-    "reply": 55378,
-    "character": 50257,
-    "round end": 51343
+    "megabytes": 60,
+    "reply": 56929,
+    "character": 51796,
+    "round end": 54027
    },
    "welcome-to-kordavos/shadowing-silverhand": {
-    "megabytes": 56,
-    "reply": 46531,
-    "character": 45258,
-    "round end": 46671
+    "megabytes": 56.2,
+    "reply": 49153,
+    "character": 47879,
+    "round end": 48310
    },
    "welcome-to-kordavos/thaddeus-blackthorns-private-chambers": {
-    "megabytes": 12.7,
-    "reply": 53054,
+    "megabytes": 13,
+    "reply": 54944,
     "round end": 50750
    },
    "welcome-to-kordavos/the-aftermath": {
-    "megabytes": 54.4,
-    "reply": 46236,
-    "character": 42132,
-    "round end": 45728
+    "megabytes": 54.6,
+    "reply": 48884,
+    "character": 44771,
+    "round end": 48330
    },
    "welcome-to-kordavos/the-ambush": {
-    "megabytes": 52.9,
-    "reply": 47901,
-    "character": 44175,
-    "round end": 46721
+    "megabytes": 53.1,
+    "reply": 50568,
+    "character": 46844,
+    "round end": 48192
    },
    "welcome-to-kordavos/the-auction-begins": {
-    "megabytes": 47.3,
-    "reply": 44585,
-    "character": 40148,
-    "round end": 43140
+    "megabytes": 47.5,
+    "reply": 47308,
+    "character": 42869,
+    "round end": 45323
    },
    "welcome-to-kordavos/the-beast-escapes": {
-    "megabytes": 54.9,
-    "character": 43668,
-    "reply": 47431,
-    "round end": 46910
+    "megabytes": 55.2,
+    "character": 45184,
+    "reply": 48957,
+    "round end": 48627
    },
    "welcome-to-kordavos/the-blackthorns": {
-    "megabytes": 42.4,
-    "reply": 50212,
-    "character": 45615,
-    "round end": 49416
+    "megabytes": 42.6,
+    "reply": 52871,
+    "character": 48265,
+    "round end": 51802
    },
    "welcome-to-kordavos/the-chase": {
-    "megabytes": 43.5,
-    "reply": 45302,
-    "round end": 44272
+    "megabytes": 43.8,
+    "reply": 47258,
+    "round end": 45513
    },
    "welcome-to-kordavos/the-dragonbone-inn": {
-    "megabytes": 69.2,
-    "reply": 47600,
-    "character": 42471,
-    "round end": 46064
+    "megabytes": 69.4,
+    "reply": 50221,
+    "character": 45096,
+    "round end": 48403
    },
    "welcome-to-kordavos/the-dust-settles": {
-    "megabytes": 64.9,
-    "reply": 41089,
+    "megabytes": 65.1,
+    "reply": 43189,
     "round end": 38738
    },
    "welcome-to-kordavos/the-eastern-quay": {
-    "megabytes": 54,
-    "reply": 41032,
+    "megabytes": 54.2,
+    "reply": 42901,
     "round end": 39554
    },
    "welcome-to-kordavos/the-entrance-to-the-black-market": {
-    "megabytes": 53.5,
-    "reply": 49260,
-    "character": 41732,
-    "round end": 46753
+    "megabytes": 53.7,
+    "reply": 51888,
+    "character": 44359,
+    "round end": 49248
    },
    "welcome-to-kordavos/the-front-of-the-line": {
-    "megabytes": 67.2,
-    "reply": 49082,
-    "character": 44585,
-    "round end": 49945
+    "megabytes": 67.4,
+    "reply": 51571,
+    "character": 47067,
+    "round end": 51395
    },
    "welcome-to-kordavos/the-fugitives": {
-    "megabytes": 54,
-    "reply": 41322,
+    "megabytes": 54.2,
+    "reply": 43191,
     "round end": 38478
    },
    "welcome-to-kordavos/the-gates-of-kordavos": {
-    "megabytes": 67.5,
-    "reply": 47018,
-    "round end": 44871
+    "megabytes": 67.8,
+    "reply": 48886,
+    "round end": 46245
    },
    "welcome-to-kordavos/the-harvest-festival": {
-    "megabytes": 73.2,
-    "reply": 58883,
+    "megabytes": 73.3,
+    "reply": 61539,
     "character": 18103,
-    "round end": 59223
+    "round end": 61644
    },
    "welcome-to-kordavos/the-hideout": {
-    "megabytes": 17.8,
-    "reply": 43879,
-    "character": 42646,
-    "round end": 43601
+    "megabytes": 18,
+    "reply": 46368,
+    "character": 45136,
+    "round end": 44792
    },
    "welcome-to-kordavos/the-hunt-for-the-assassin": {
-    "megabytes": 46.4,
-    "reply": 46208,
-    "character": 44245,
-    "round end": 44577
+    "megabytes": 46.6,
+    "reply": 48194,
+    "character": 46233,
+    "round end": 45927
    },
    "welcome-to-kordavos/the-lady-and-the-bishop": {
-    "megabytes": 42.2,
-    "reply": 46035,
-    "character": 45536,
-    "round end": 46448
+    "megabytes": 42.4,
+    "reply": 48688,
+    "character": 48183,
+    "round end": 48769
    },
    "welcome-to-kordavos/the-lavish-corridor": {
-    "megabytes": 14.9,
-    "reply": 44751,
-    "character": 40338,
-    "round end": 47561
+    "megabytes": 15.1,
+    "reply": 47240,
+    "character": 42819,
+    "round end": 49319
    },
    "welcome-to-kordavos/the-new-dawn": {
-    "megabytes": 65.1,
-    "reply": 40462,
+    "megabytes": 65.3,
+    "reply": 42350,
     "round end": 38433
    },
    "welcome-to-kordavos/the-old-grand-library": {
-    "megabytes": 63.6,
-    "reply": 50994,
-    "character": 49139,
-    "round end": 50204
+    "megabytes": 63.8,
+    "reply": 53730,
+    "character": 51871,
+    "round end": 51810
    },
    "welcome-to-kordavos/the-rangers-quarters": {
-    "megabytes": 13,
-    "reply": 45552,
-    "round end": 46266
+    "megabytes": 13.2,
+    "reply": 47419,
+    "round end": 47326
    },
    "welcome-to-kordavos/the-sealed-door": {
-    "megabytes": 16.1,
-    "reply": 46461,
-    "character": 42397,
-    "round end": 43518
+    "megabytes": 16.3,
+    "reply": 48398,
+    "character": 44337,
+    "round end": 44880
    },
    "welcome-to-kordavos/the-silver-serpent-tavern": {
-    "megabytes": 61.1,
-    "reply": 45974,
-    "character": 41332,
-    "round end": 45334
+    "megabytes": 61.3,
+    "reply": 48504,
+    "character": 43865,
+    "round end": 46574
    },
    "welcome-to-kordavos/the-speech": {
-    "megabytes": 45.6,
-    "reply": 45145,
-    "character": 43716,
-    "round end": 44588
+    "megabytes": 45.9,
+    "reply": 47792,
+    "character": 46366,
+    "round end": 46947
    },
    "welcome-to-kordavos/the-wine-cellar": {
-    "megabytes": 15.9,
-    "reply": 54923,
-    "character": 45937,
-    "round end": 53542
+    "megabytes": 16.2,
+    "reply": 57452,
+    "character": 48458,
+    "round end": 54942
    },
    "welcome-to-kordavos/the-winning-bid": {
-    "megabytes": 47.3,
-    "reply": 44624,
-    "character": 40324,
-    "round end": 44918
+    "megabytes": 47.6,
+    "reply": 47388,
+    "character": 43086,
+    "round end": 46566
    },
    "welcome-to-kordavos/through-the-halls": {
-    "megabytes": 12.6,
-    "reply": 42838,
+    "megabytes": 12.9,
+    "reply": 44743,
     "round end": 43848
    },
    "welcome-to-kordavos/through-the-labyrinth": {
-    "megabytes": 65.2,
-    "reply": 48465,
-    "character": 44363,
-    "round end": 44131
+    "megabytes": 65.5,
+    "reply": 50325,
+    "character": 46226,
+    "round end": 45454
    },
    "welcome-to-kordavos/vengeance-of-the-blackthorn": {
-    "megabytes": 64.1,
-    "reply": 40239,
+    "megabytes": 64.3,
+    "reply": 42071,
     "round end": 38124
    },
    "welcome-to-kordavos/welcome-to-the-lower-districts": {
-    "megabytes": 54.5,
-    "reply": 43489,
-    "round end": 41015
+    "megabytes": 54.8,
+    "reply": 45407,
+    "round end": 42409
    },
    "the-midnight-summons/back-home": {
     "megabytes": 6.8,
-    "reply": 38804,
+    "reply": 40613,
     "round end": 33851
    },
    "the-midnight-summons/broken-silence": {
     "megabytes": 13,
-    "reply": 42469,
-    "round end": 38528
+    "reply": 44334,
+    "round end": 39996
    },
    "the-midnight-summons/meeting-at-the-stones": {
     "megabytes": 11.7,
-    "reply": 43775,
-    "character": 43212,
-    "round end": 40223
+    "reply": 45619,
+    "character": 45054,
+    "round end": 41449
    },
    "the-midnight-summons/owlbear-confrontation": {
     "megabytes": 14.9,
-    "reply": 42018,
-    "character": 37210,
+    "reply": 43373,
+    "character": 39086,
     "round end": 37854
    },
    "the-midnight-summons/preparing-for-the-city": {
     "megabytes": 6.8,
-    "reply": 39066,
+    "reply": 40875,
     "round end": 34506
    },
    "the-midnight-summons/the-owlbear-prowls": {
     "megabytes": 14.8,
-    "reply": 42622,
-    "character": 37813,
-    "round end": 38008
+    "reply": 43977,
+    "character": 39689,
+    "round end": 39379
    },
    "the-midnight-summons/timely-rescue": {
     "megabytes": 16.4,
-    "reply": 42098,
-    "character": 41812,
-    "round end": 39752
+    "reply": 43976,
+    "character": 43688,
+    "round end": 41144
    },
    "covert-cargo/battle-on-the-boat": {
-    "megabytes": 9.9,
-    "character": 54370,
-    "reply": 56870,
-    "round end": 52902
+    "megabytes": 10.1,
+    "character": 56736,
+    "reply": 59238,
+    "round end": 55360
    },
    "covert-cargo/down-the-mordava": {
-    "megabytes": 49.7,
-    "reply": 41598,
+    "megabytes": 49.9,
+    "reply": 43467,
     "round end": 36616
    },
    "covert-cargo/overboard": {
-    "megabytes": 7.7,
-    "reply": 46447,
+    "megabytes": 7.9,
+    "reply": 48291,
     "round end": 43125
    },
    "covert-cargo/return-to-the-city": {
-    "megabytes": 25,
-    "reply": 41316,
+    "megabytes": 26.2,
+    "reply": 43159,
     "round end": 36035
    },
    "covert-cargo/the-crate": {
-    "megabytes": 7.8,
-    "reply": 52754,
-    "round end": 48033
+    "megabytes": 8,
+    "reply": 55287,
+    "round end": 48113
    },
    "covert-cargo/the-disturbance": {
-    "megabytes": 12.4,
-    "reply": 51865,
-    "character": 50055,
-    "round end": 48919
+    "megabytes": 12.8,
+    "reply": 55118,
+    "character": 53278,
+    "round end": 53328
    },
    "covert-cargo/the-end": {
-    "megabytes": 25.1,
-    "reply": 40539,
+    "megabytes": 26.3,
+    "reply": 42354,
     "round end": 35092
    },
    "covert-cargo/the-escape": {
-    "megabytes": 7.8,
-    "reply": 43533,
+    "megabytes": 8,
+    "reply": 45377,
     "round end": 40096
    },
    "covert-cargo/the-fake": {
-    "megabytes": 12.3,
-    "reply": 51421,
-    "character": 49841,
-    "round end": 48248
+    "megabytes": 12.6,
+    "reply": 54622,
+    "character": 53041,
+    "round end": 52072
    },
    "covert-cargo/the-shipment": {
-    "megabytes": 12.3,
-    "reply": 55965,
-    "character": 54272,
-    "round end": 53757
+    "megabytes": 12.6,
+    "reply": 59165,
+    "character": 57472,
+    "round end": 57691
    },
    "covert-cargo/the-transaction": {
-    "megabytes": 12.2,
-    "reply": 50777,
-    "character": 49077,
-    "round end": 49045
+    "megabytes": 12.6,
+    "reply": 53977,
+    "character": 52285,
+    "round end": 53080
    }
   }
  },

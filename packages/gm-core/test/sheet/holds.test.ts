@@ -132,3 +132,18 @@ test("the read gives a grapple as the whole action, with the game's difficulty",
   assert.deepEqual(read.feature?.feature, { id: "unarmed-grapple", targets: ["bandit"] })
   assert.equal(read.feature?.difficulty, 11)
 })
+
+test("a bystander may be shoved as an attack may be made on them, and an ally is not", async () => {
+  const shove = (target: string, present: object[]) => {
+    const ports = { llm: { generateObject: async ({ schema }: { schema: { parse: (value: unknown) => unknown } }) => ({ object: schema.parse({ check: "unarmed-shove-push", target }) }) } } as never
+    return createRollRequirementService(ports).readAction("I shove them", at(thalbern, 0) as never, { present: [{ ...at(thalbern, 0), id: "thalbern" }, ...present] as never })
+  }
+  const barok = { ...at(npc("barok", "bandit"), 5), side: "none" }
+  const read = await shove("barok", [barok])
+  assert.equal(read.roll, null)
+  assert.deepEqual(read.feature?.feature, { id: "unarmed-shove-push", targets: ["barok"] })
+  // One named who is not here is not taken for the only bystander who is.
+  assert.equal((await shove("the innkeeper", [barok])).ruling?.name, "No Hold")
+  // With no one but a friend about, the choice is not offered at all.
+  await assert.rejects(shove("milos", [{ ...at(npc("milos", "bandit"), 5), side: "party" }]))
+})

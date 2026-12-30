@@ -208,7 +208,7 @@ export function resolveHold<T extends Holding>(args: {
 
 /** The options of an Unarmed Strike as the read's menu words them for the game master. */
 export const HOLD_LINES: Record<HoldId, string> = {
-  "unarmed-grapple": "they grab hold of one enemy within reach with a free hand, who is Grappled on a failed Strength or Dexterity saving throw",
-  "unarmed-shove-push": "they shove one enemy within reach 5 feet away, who is pushed on a failed Strength or Dexterity saving throw",
-  "unarmed-shove-prone": "they shove one enemy within reach to the ground, who is knocked Prone on a failed Strength or Dexterity saving throw",
+  "unarmed-grapple": "they grab hold of someone within reach with a free hand",
+  "unarmed-shove-push": "they shove someone within reach 5 feet away",
+  "unarmed-shove-prone": "they shove someone within reach to the ground",
 }

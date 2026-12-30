@@ -11156,5 +11156,73 @@
       }
     ],
     "paired": true
+  },
+  {
+    "id": "shove-bystander-barok",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "thalbern",
+    "narrative": "Barok Redbeard, burly and red-bearded, stands before the harvest altar with his hand on the mace at his belt. Larya Halloway and the Valtor elders face him, and onlookers back away to leave a circle. No blow has been struck.",
+    "action": "Thalbern shoves Barok. “Take your banner and get out, Blackthorn dog.”",
+    "checks": [
+      "unarmed-shove-push"
+    ],
+    "feature": {
+      "id": "unarmed-shove-push",
+      "targets": [
+        "barok-redbeard"
+      ]
+    }
+  },
+  {
+    "id": "grab-bystander-barok",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "thalbern",
+    "narrative": "Barok Redbeard, burly and red-bearded, stands before the harvest altar with his hand on the mace at his belt. Larya Halloway and the Valtor elders face him, and onlookers back away to leave a circle. No blow has been struck.",
+    "action": "Thalbern seizes Barok by the arm and hangs on, so he cannot raise the mace.",
+    "checks": [
+      "unarmed-grapple"
+    ],
+    "feature": {
+      "id": "unarmed-grapple",
+      "targets": [
+        "barok-redbeard"
+      ]
+    }
+  },
+  {
+    "id": "punch-bystander-barok",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "thalbern",
+    "narrative": "Barok Redbeard, burly and red-bearded, stands before the harvest altar with his hand on the mace at his belt. Larya Halloway and the Valtor elders face him, and onlookers back away to leave a circle. No blow has been struck.",
+    "action": "Thalbern drives his fist into Barok's jaw.",
+    "checks": [
+      "attack"
+    ]
+  },
+  {
+    "id": "friendly-hand-larya",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "branka-stoneveil",
+    "narrative": "Barok Redbeard, burly and red-bearded, stands before the harvest altar with his hand on the mace at his belt. Larya Halloway and the Valtor elders face him, and onlookers back away to leave a circle. No blow has been struck.",
+    "action": "Branka lays a hand on Larya's shoulder. “Steady. Let him talk himself hoarse.”",
+    "checks": [
+      "none",
+      "persuasion"
+    ]
+  },
+  {
+    "id": "handshake-bram",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-dragonbone-inn",
+    "hero": "thalbern",
+    "narrative": "Bram wipes his hands on his apron and shows the party to a corner table. The beds are paid for.",
+    "action": "Thalbern clasps Bram's hand and shakes it. “My thanks for the beds.”",
+    "checks": [
+      "none"
+    ]
   }
 ]
