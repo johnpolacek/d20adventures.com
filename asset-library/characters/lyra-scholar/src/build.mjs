@@ -1,5 +1,6 @@
 // Lyra's hands, finished on the model she already had. hands.py does the work. This hands it the mesh and puts back
 // what it made. It starts from the copies in work/, so it can be run again: bash src/run.sh
+// It works in the folder it is run from, so another figure on the same rig has its own run.sh that calls this one.
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
@@ -32,7 +33,7 @@ for (const lod of [0, 1]) {
   fs.writeFileSync(dir + "color.img", mat.getBaseColorTexture().getImage())
   fs.writeFileSync(dir + "mr.img", mat.getMetallicRoughnessTexture().getImage())
   fs.writeFileSync(dir + "rig.json", JSON.stringify({ joints: joints.map((j) => j.getName()), world: joints.map((j) => at(j)), binds: joints.map((_, i) => binds.getElement(i, [])) }))
-  execFileSync("uv", ["run", "-q", "--with", "numpy", "--with", "scipy", "--with", "pillow", "--with", "xatlas", "python3", "src/hands.py", String(lod)], { stdio: "inherit" })
+  execFileSync("uv", ["run", "-q", "--with", "numpy", "--with", "scipy", "--with", "pillow", "--with", "xatlas", "python3", `${import.meta.dirname}/hands.py`, String(lod)], { stdio: "inherit" })
 
   const load = (key, Type) => new Type(Uint8Array.from(fs.readFileSync(dir + "new-" + key)).buffer)
   const buffer = root.listBuffers()[0]
@@ -51,7 +52,7 @@ for (const lod of [0, 1]) {
       }
   }
   // The cuffs' lining, on the body's own picture. A copy, as the hands' material starts from the body's.
-  mat.getBaseColorTexture().setMimeType("image/webp").setImage(new Uint8Array(fs.readFileSync(`${dir}new-body-color.webp`)))
+  if (fs.existsSync(`${dir}new-body-color.webp`)) mat.getBaseColorTexture().setMimeType("image/webp").setImage(new Uint8Array(fs.readFileSync(`${dir}new-body-color.webp`)))
   const texture = (name) => doc.createTexture(name).setMimeType("image/webp").setImage(new Uint8Array(fs.readFileSync(`${dir}new-${name}.webp`)))
   const finish = mat.clone().setName("hand-card").setBaseColorTexture(texture("hand-color")).setNormalTexture(texture("hand-normal")).setMetallicRoughnessTexture(texture("hand-mr"))
   const hand = doc.createPrimitive().setMaterial(finish).setIndices(attribute("SCALAR", load("index", Uint16Array)))

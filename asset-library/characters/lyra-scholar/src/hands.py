@@ -6,6 +6,7 @@ still meets the sleeve's skin. The model's wrist tears into its cuff there, so a
 up the sleeve, and what is torn outside it is painted as the cuff's lining.
 """
 import json
+import os
 import sys
 
 import numpy as np
@@ -21,6 +22,9 @@ DIR = f"work/{LOD}/"
 WIDTH = [1536, 1024][LOD]
 # How far up from the wrist the finished skin starts, clear of the cuff.
 RIM = 22
+# A figure whose cuffs are tight and sound says so in src/hands.json, {"cuff": "tight"}. Its hands are then finished from
+# where the skin comes out of the cuff, and it is given no wrist. Lyra's sleeves are loose, and torn inside.
+TIGHT = os.path.exists("src/hands.json") and json.load(open("src/hands.json")).get("cuff") == "tight"
 FINGERS = ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 # Where the two outer joints are, as a share of the way from knuckle to tip.
 JOINTS = [0.48, 0.755]
@@ -268,6 +272,18 @@ def wrist_size(shape, y, angle):
     return map_coordinates(np.column_stack([size, size[:, 0]]), [row, (angle % (2 * np.pi)) / (2 * np.pi) * 72], order=1)
 
 
+def bare(ids, up):
+    """Which triangles are skin all over, by the colour of the palm. Leather is darker, and gilt is yellower."""
+    img = np.asarray(Image.open(DIR + "color.img").convert("RGB")).astype("f")
+    img = gaussian_filter(img, (img.shape[0] / 1024, img.shape[0] / 1024, 0))
+    uv = raw["TEXCOORD_0"][index[ids]]
+    spots = np.concatenate([uv * 0.8 + uv.mean(1, keepdims=True) * 0.2, uv.mean(1, keepdims=True)], 1)
+    c = np.stack([map_coordinates(img[:, :, k], (spots[:, :, ::-1] * img.shape[:2] - 0.5).reshape(-1, 2).T, order=1, mode="nearest").reshape(-1, 4) for k in range(3)], 2)
+    light, warm = c.sum(2), c[:, :, 0] / np.maximum(c[:, :, 2], 1)
+    palm = (up.min(1) > 70) & (up.max(1) < 105)
+    return ((light > 0.7 * np.median(light[palm])) & (warm < 1.35 * np.median(warm[palm]))).all(1)
+
+
 # The skin of each hand, its corners welded.
 hands = []
 taken = np.zeros(len(index), bool)
@@ -284,6 +300,8 @@ for side in ("Right", "Left"):
     # A light mesh has triangles that run from the cuff to the middle of the hand. The cuff never comes up so far.
     up = local[index][:, :, 1]
     ids = np.flatnonzero(own[main][index].all(1) & ((up.min(1) > RIM) | (up.max(1) > 45)))
+    if TIGHT:
+        ids = ids[bare(ids, up[ids]) | (up[ids].min(1) > 75)]
     used, f = np.unique(index[ids], return_inverse=True)
     place, weld = np.unique(np.rint(raw["POSITION"][used] * 32767).astype(int), axis=0, return_inverse=True)
     weld = weld.ravel()
@@ -307,12 +325,12 @@ for side in ("Right", "Left"):
 
 # The lighter mesh is too coarse to measure, and its fingers and wrists are the same ones.
 if LOD == 0:
-    shapes = {h["side"]: wrist_shape(h, h["local"][index[h["torn"][~taken[h["torn"]]]]]) for h in hands}
+    shapes = {} if TIGHT else {h["side"]: wrist_shape(h, h["local"][index[h["torn"][~taken[h["torn"]]]]]) for h in hands}
     json.dump(shapes, open("work/wrists.json", "w"))
     json.dump({h["side"]: h["lines"].tolist() for h in hands}, open("work/lines.json", "w"))
 
 tucked = []
-for h in hands:
+for h in [] if TIGHT else hands:
     h["wristShape"] = shape = json.load(open("work/wrists.json"))[h["side"]]
     # The model's own wrist goes where the new one covers it, and what joins it to the cuff is tucked in under.
     p = h["local"] - np.array(shape["mid"]) * [1, 0, 1]
@@ -348,7 +366,8 @@ for n, h in enumerate(hands):
     close, y = lines[1][0] + [0, 0, 30] - lines[0][0], unit(lines[0][3] - lines[0][2])
     backs = np.array([unit(y * (close @ y) - close), *[[0, 0, -1.0]] * 4])
     rim, before = rim_of(f), v
-    for _ in range(2):
+    # Lyra's hands are 1,500 triangles each, and cut twice. Finer ones are cut once, or they outweigh the rest of her.
+    for _ in range(2 if len(f) < 2500 else 1):
         v, f, corners, w = split(v, f, corners, w)
         assert np.array_equal(rim_of(f), rim)
     free = np.ones(len(v), bool)
@@ -378,7 +397,8 @@ for n, h in enumerate(hands):
         fresh[on, one], fresh[on, two], fresh[on, three] = (1 - second)[on], (second * (1 - third))[on], (second * third)[on]
     grown = np.where(finger == 0, step(-12, 2, past[:, 1]), step(6, 24, past[:, 0]))[:, None]
     smooth = base * (1 - grown) + fresh * grown
-    ease = (step(RIM, RIM + 14, v[:, 1]) * free)[:, None]
+    h["rim"] = v[rim[v[rim][:, 1] < 75]]
+    ease = ((step(0, 14, cKDTree(h["rim"]).query(v)[0]) if TIGHT else step(RIM, RIM + 14, v[:, 1])) * free)[:, None]
     for _ in range(5):
         smooth += 0.5 * ease * (link @ smooth / degree - smooth)
     w = w * (1 - ease) + smooth * ease
@@ -445,7 +465,7 @@ def sample(name):
     return np.stack([map_coordinates(c, where, order=1, mode="nearest") for c in src.transpose(2, 0, 1)], 1).astype("f")
 
 
-nail, light, wall, height, warm, line = np.zeros((6, len(P)))
+nail, light, wall, height, warm, line, faded = np.zeros((7, len(P)))
 for n, h in enumerate(hands):
     on = which == n
     p = P[on]
@@ -472,7 +492,8 @@ for n, h in enumerate(hands):
     palm = step(4, 9, p[:, 2]) * step(96, 88, p[:, 1])
     for path in ([(30, 70), (18, 66), (6, 54), (1, 40), (2, 27)], [(30, 71), (12, 66), (-10, 56), (-30, 48)], [(-38, 70), (-20, 74), (-4, 80), (8, 90)]):
         folds += 0.7 * palm * drawn(p[:, :2], path, 0.65)
-    fade = step(RIM + 2, RIM + 14, p[:, 1])
+    fade = step(2, 14, cKDTree(h["rim"]).query(p)[0]) if TIGHT else step(RIM + 2, RIM + 14, p[:, 1])
+    faded[on] = fade
     # In millimetres. The nail sits in its bed and stands a little proud toward the tip.
     skin = 0.05 * lattice(p, 1.15, 5) + 0.035 * soft(p, 2.6, 3)
     height[on] = fade * (-0.17 * np.clip(folds, 0, 1.3) + skin * (1 - plate) + plate * (0.10 + 0.12 * step(0.6, -1, a)) - 0.22 * fold)
@@ -492,12 +513,12 @@ def save(name, data, size, quality):
     img.save(DIR + f"new-{name}.webp", quality=quality, method=5)
 
 
-fade = step(RIM + 2, RIM + 14, P[:, 1])
+fade = faded
 mottle = soft(P, 5, 21) - 0.5 + 0.5 * (soft(P, 1.7, 22) - 0.5)
 color = sample("color")
 # The cuff's dark ran into the skin beside it.
 low = P[:, 1] < RIM + 30
-for n in range(len(hands)):
+for n in range(0 if TIGHT else len(hands)):
     on = low & (which == n)
     plain = np.median(color[on], axis=0)
     color[on] += step(0.93, 0.8, color[on].sum(1) / plain.sum())[:, None] * (plain - color[on])
@@ -527,7 +548,7 @@ N = np.vstack([h["n"] @ h["frame"] for h in hands])
 X = np.vstack([h["v"] @ h["frame"] / 1000 + h["wrist"] for h in hands])
 
 # The wrists, after the paint is made: each takes its skin from the hand above it, turned back down its own length.
-for h, o in zip(hands, start):
+for h, o in [] if TIGHT else zip(hands, start):
     shape, way = h["wristShape"], ring_way(AROUND)
     mid, angle = np.array(shape["mid"]), np.arange(AROUND) * 2 * np.pi / AROUND
     y = np.repeat(HEIGHTS, AROUND)
@@ -557,7 +578,11 @@ for h, o in zip(hands, start):
     C = np.vstack([C, np.concatenate([0 * uv, uv], axis=2)])
     X = np.vstack([X, v @ h["frame"] / 1000 + h["wrist"]])
     N, W = np.vstack([N, n @ h["frame"]]), np.vstack([W, w])
-lining()
+if TIGHT:
+    if os.path.exists(DIR + "new-body-color.webp"):
+        os.remove(DIR + "new-body-color.webp")
+else:
+    lining()
 key = np.column_stack([F.ravel(), np.rint(C[:, :, 2:].reshape(-1, 2) * 65535)]).astype(int)
 corner, order = np.unique(key, axis=0, return_inverse=True)
 assert len(corner) < 65536, len(corner)
