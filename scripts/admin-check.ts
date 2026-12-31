@@ -88,6 +88,7 @@ type AdventureDoc = {
   ownerId: string
   title?: string
   status?: string
+  currentEncounterId?: string
   playerIds: string[]
   createdAt?: number
   updatedAt?: number
@@ -100,6 +101,43 @@ type AdventureDoc = {
     seats?: Array<{ id: string; name: string }>
     requests?: HostRequestDoc[]
   }
+}
+
+type TurnDoc = {
+  _id: string
+  _creationTime: number
+  adventureId: string
+  encounterId?: string
+  order?: number
+}
+
+type MailingListDoc = {
+  _creationTime: number
+  userId: string
+  createdAt?: number
+}
+
+type EntitlementDoc = {
+  _creationTime: number
+  userId: string
+  adventureId: string
+  source: string
+  createdAt?: number
+}
+
+type DemoSponsorDoc = {
+  _creationTime: number
+  userId?: string
+  displayName: string
+  status: string
+  paidCents: number
+  createdAt?: number
+}
+
+type UserTokenLedgerDoc = {
+  _creationTime: number
+  userId: string
+  lastTokenUpdate?: number
 }
 
 type DeviceDoc = {
@@ -376,6 +414,11 @@ async function main() {
     hostPresenceRaw,
     turnWatchesRaw,
     shareLinkVisitsRaw,
+    turnsRaw,
+    mailingListRaw,
+    entitlementsRaw,
+    sponsorsRaw,
+    ledgersRaw,
   ] = await Promise.all([
     readConvexTable<PlaytestErrorDoc>("playtestErrors", 500, prod),
     readConvexTable<PlaytestSessionDoc>("playtestSessions", 200, prod),
@@ -393,6 +436,11 @@ async function main() {
     readConvexTable<HostPresenceDoc>("hostPresence", 200, prod),
     readConvexTable<TurnWatchDoc>("turnWatches", 200, prod),
     readConvexTable<ShareLinkVisitDoc>("shareLinkVisits", 200, prod).catch(() => []),
+    readConvexTable<TurnDoc>("turns", 500, prod).catch(() => []),
+    readConvexTable<MailingListDoc>("mailing_list_subscriptions", 200, prod).catch(() => []),
+    readConvexTable<EntitlementDoc>("entitlements", 200, prod).catch(() => []),
+    readConvexTable<DemoSponsorDoc>("demoSponsors", 100, prod).catch(() => []),
+    readConvexTable<UserTokenLedgerDoc>("userTokenLedger", 300, prod).catch(() => []),
   ])
 
   const selfUserIds = new Set(
@@ -561,6 +609,160 @@ async function main() {
   const demoLast24h = externalDemo.filter((a) => (a.createdAt ?? a._creationTime) >= last24hMs)
   const selfDemoInWindow = demoAdventures.filter((a) => isSelfUser(a.ownerId) && (a.createdAt ?? a._creationTime) >= sinceMs).length
 
+  // Per-user activity summary (external users only)
+  const turnsByAdventure = new Map<string, TurnDoc[]>()
+  for (const t of turnsRaw) {
+    const list = turnsByAdventure.get(t.adventureId) ?? []
+    list.push(t)
+    turnsByAdventure.set(t.adventureId, list)
+  }
+
+  type UserActivityAcc = {
+    userId: string
+    firstSeenAt: number
+    lastActiveAt: number
+    demoGames: Array<{ planId: string; status: string; encounter: string | null; turns: number; createdAt: number }>
+    hostedGames: number
+    guestGames: number
+    devices: string[]
+    hostHandle: string | null
+    subscribed: boolean
+    entitlements: string[]
+    sponsored: boolean
+  }
+  const usersMap = new Map<string, UserActivityAcc>()
+  const touchUser = (userId: string, ts: number): UserActivityAcc | null => {
+    if (!userId || isSelfUser(userId)) return null
+    let acc = usersMap.get(userId)
+    if (!acc) {
+      acc = {
+        userId,
+        firstSeenAt: ts,
+        lastActiveAt: ts,
+        demoGames: [],
+        hostedGames: 0,
+        guestGames: 0,
+        devices: [],
+        hostHandle: null,
+        subscribed: false,
+        entitlements: [],
+        sponsored: false,
+      }
+      usersMap.set(userId, acc)
+    } else {
+      if (ts < acc.firstSeenAt) acc.firstSeenAt = ts
+      if (ts > acc.lastActiveAt) acc.lastActiveAt = ts
+    }
+    return acc
+  }
+
+  for (const l of ledgersRaw) {
+    touchUser(l.userId, l._creationTime)
+    if (l.lastTokenUpdate) touchUser(l.userId, l.lastTokenUpdate)
+  }
+  for (const a of adventuresRaw) {
+    const created = a.createdAt ?? a._creationTime
+    const updated = a.updatedAt ?? created
+    const advTurns = turnsByAdventure.get(a._id) ?? []
+    const lastTurn = advTurns.reduce<TurnDoc | null>((best, t) => (!best || (t.order ?? 0) > (best.order ?? 0) ? t : best), null)
+    if (a.host) {
+      const hostId = a.host.userId || a.ownerId
+      const hostAcc = touchUser(hostId, created)
+      if (hostAcc) {
+        if (updated > hostAcc.lastActiveAt) hostAcc.lastActiveAt = updated
+        if (created >= sinceMs || updated >= sinceMs) hostAcc.hostedGames++
+      }
+      for (const pid of a.playerIds ?? []) {
+        if (pid === hostId) continue
+        const guestAcc = touchUser(pid, created)
+        if (guestAcc && (created >= sinceMs || updated >= sinceMs)) guestAcc.guestGames++
+      }
+    } else {
+      const acc = touchUser(a.ownerId, created)
+      if (acc) {
+        if (updated > acc.lastActiveAt) acc.lastActiveAt = updated
+        if (created >= sinceMs || updated >= sinceMs) {
+          acc.demoGames.push({
+            planId: a.planId,
+            status: a.status ?? "active",
+            encounter: a.currentEncounterId ?? lastTurn?.encounterId ?? null,
+            turns: advTurns.length,
+            createdAt: created,
+          })
+        }
+      }
+    }
+  }
+  for (const d of devicesRaw) {
+    const acc = touchUser(d.userId, d.createdAt)
+    if (acc) {
+      const seen = d.lastSeenAt ?? d.createdAt
+      if (seen > acc.lastActiveAt) acc.lastActiveAt = seen
+      if (!d.revokedAt) acc.devices.push(d.name)
+    }
+  }
+  for (const p of hostProfilesRaw) {
+    const acc = touchUser(p.userId, p._creationTime)
+    if (acc) {
+      if (p.updatedAt > acc.lastActiveAt) acc.lastActiveAt = p.updatedAt
+      acc.hostHandle = p.handle
+    }
+  }
+  for (const s of mailingListRaw) {
+    const ts = s.createdAt ?? s._creationTime
+    const acc = touchUser(s.userId, ts)
+    if (acc) acc.subscribed = true
+  }
+  for (const e of entitlementsRaw) {
+    const ts = e.createdAt ?? e._creationTime
+    const acc = touchUser(e.userId, ts)
+    if (acc) acc.entitlements.push(e.adventureId)
+  }
+  for (const sp of sponsorsRaw) {
+    if (!sp.userId) continue
+    const ts = sp.createdAt ?? sp._creationTime
+    const acc = touchUser(sp.userId, ts)
+    if (acc) acc.sponsored = true
+  }
+
+  const activeUsersInWindow = [...usersMap.values()]
+    .filter((u) => u.lastActiveAt >= sinceMs)
+    .map((u) => {
+      const actions: string[] = []
+      if (u.demoGames.length > 0) {
+        const totalTurns = u.demoGames.reduce((sum, g) => sum + g.turns, 0)
+        const completed = u.demoGames.filter((g) => g.status === "completed").length
+        const latest = u.demoGames.sort((a, b) => b.createdAt - a.createdAt)[0]
+        const detail = [
+          `${totalTurns} ${totalTurns === 1 ? "turn" : "turns"}`,
+          completed > 0 ? `${completed} completed` : latest?.encounter ? `at ${latest.encounter}` : null,
+        ]
+          .filter(Boolean)
+          .join(", ")
+        actions.push(`${u.demoGames.length} demo ${u.demoGames.length === 1 ? "game" : "games"} (${detail})`)
+      }
+      if (u.hostedGames > 0) actions.push(`hosted ${u.hostedGames} ${u.hostedGames === 1 ? "game" : "games"}`)
+      if (u.guestGames > 0) actions.push(`joined ${u.guestGames} hosted ${u.guestGames === 1 ? "game" : "games"}`)
+      if (u.devices.length > 0) actions.push(`linked ${u.devices.join(", ")}`)
+      if (u.hostHandle) actions.push(`created /@${u.hostHandle}`)
+      if (u.entitlements.length > 0) actions.push(`unlocked ${u.entitlements.join(", ")}`)
+      if (u.sponsored) actions.push("sponsored demo")
+      if (u.subscribed) actions.push("joined mailing list")
+      if (actions.length === 0) actions.push("signed in / initialized account")
+      return {
+        userId: u.userId,
+        isNew24h: u.firstSeenAt >= last24hMs,
+        isNewInWindow: u.firstSeenAt >= sinceMs,
+        firstSeenAt: u.firstSeenAt,
+        lastActiveAt: u.lastActiveAt,
+        summary: actions.join(" · "),
+      }
+    })
+    .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+
+  const newUsers24h = activeUsersInWindow.filter((u) => u.isNew24h).length
+  const newUsersInWindow = activeUsersInWindow.filter((u) => u.isNewInWindow).length
+
   const report = {
     checkedAt: new Date(now).toISOString(),
     target: prod ? "prod" : "dev",
@@ -570,6 +772,12 @@ async function main() {
       inWindow: summarizeDemo(demoInWindow),
       selfInWindow: selfDemoInWindow,
       totalRetained: externalDemo.length,
+    },
+    userActivity: {
+      new24h: newUsers24h,
+      newInWindow: newUsersInWindow,
+      activeInWindow: activeUsersInWindow.length,
+      users: activeUsersInWindow,
     },
     playtesting: {
       sessions: playSessions.length,
@@ -710,7 +918,20 @@ async function main() {
   )
 
   console.log("")
-  // 5. AI Budget
+  // 5. New & active user activity
+  console.log(
+    `User Activity: ${report.userActivity.new24h} new in last 24h · ${report.userActivity.newInWindow} new / ${report.userActivity.activeInWindow} active in ${label}`
+  )
+  for (const u of report.userActivity.users.slice(0, 15)) {
+    const tag = u.isNew24h ? "NEW 24h" : u.isNewInWindow ? "NEW" : "RETURNING"
+    console.log(`  [${tag}] ${u.userId} (${ago(u.lastActiveAt, now)}): ${u.summary}`)
+  }
+  if (report.userActivity.users.length > 15) {
+    console.log(`  ... and ${report.userActivity.users.length - 15} more active users`)
+  }
+
+  console.log("")
+  // 6. AI Budget
   const spendStr = `$${report.aiBudget.usd.toFixed(2)}`
   const limitStr = dailyLimitUsd !== null ? `$${dailyLimitUsd.toFixed(2)}` : "unset"
   const pctStr = budgetPct !== null ? ` (${budgetPct}%)` : ""
