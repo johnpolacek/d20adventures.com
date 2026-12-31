@@ -28,7 +28,7 @@
     "Swing": "cut",
     "Sling": "ual2:OverhandThrow",
     "Dodge": "ual1:Roll",
-    "Sidestep": "m2m/dodge-left",
+    "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
     "Stab": "m2m/dagger-stab",

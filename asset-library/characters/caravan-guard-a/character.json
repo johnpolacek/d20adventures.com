@@ -24,7 +24,7 @@
     "Walk": "ual1:Walk_Loop",
     "Swing": "cut",
     "Block": "ual2:Sword_Block",
-    "Sidestep": "m2m/dodge-left",
+    "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01"
   },

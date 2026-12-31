@@ -6,11 +6,10 @@
 // legs are solved to feet placed on the ground: the left foot stays where it is, and the right passes it and comes back.
 // The hips carry the step, so the figure moves forward inside its own frame and the stage has nothing to add.
 import type { Document, Node } from "@gltf-transform/core"
-import { MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from "three"
+import { MathUtils, Object3D, Quaternion, type Vector3 } from "three"
+import { basis, curve, line, plane, RAD, V } from "./posing"
 import { reader, retarget } from "./retarget"
 
-const V = (v: readonly number[] = [0, 0, 0]) => new Vector3(v[0], v[1], v[2])
-const RAD = Math.PI / 180
 const FPS = 60
 const LONG = 1.25
 // When the edge meets the foe, in seconds: figure.json's `lands`.
@@ -73,31 +72,6 @@ const LOOK: [number, number][] = [[0, 0], [0.28, 0.8], [0.45, 0.9], [0.66, 0.9],
 const ROLLED = 132 * RAD
 const SPINE = ["Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder"]
 
-// A curve through keys that never swings past one (Fritsch and Carlson).
-function curve(keys: readonly { t: number; v: number[] }[]) {
-  const n = keys.length
-  const size = keys[0].v.length
-  const slope = keys.map(() => new Array<number>(size).fill(0))
-  for (let i = 1; i < n - 1; i++)
-    for (let k = 0; k < size; k++) {
-      const [h0, h1] = [keys[i].t - keys[i - 1].t, keys[i + 1].t - keys[i].t]
-      const [d0, d1] = [(keys[i].v[k] - keys[i - 1].v[k]) / h0, (keys[i + 1].v[k] - keys[i].v[k]) / h1]
-      if (d0 * d1 > 0) slope[i][k] = (3 * (h0 + h1)) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1)
-    }
-  return (t: number) => {
-    const i = Math.max(0, Math.min(n - 2, keys.findIndex((k) => k.t > t) < 0 ? n - 2 : keys.findIndex((k) => k.t > t) - 1))
-    const h = keys[i + 1].t - keys[i].t
-    const s = MathUtils.clamp((t - keys[i].t) / h, 0, 1)
-    return keys[i].v.map((a, k) => {
-      const b = keys[i + 1].v[k]
-      return a * (1 + 2 * s) * (1 - s) ** 2 + slope[i][k] * h * s * (1 - s) ** 2 + b * s * s * (3 - 2 * s) + slope[i + 1][k] * h * s * s * (s - 1)
-    })
-  }
-}
-const line = (keys: [number, number][]) => {
-  const c = curve(keys.map(([t, v]) => ({ t, v: [v] })))
-  return (t: number) => c(t)[0]
-}
 const turns = (keys: { t: number; q: Quaternion }[]) => {
   const own = keys.map((k) => ({ t: k.t, q: k.q.clone() }))
   for (let i = 1; i < own.length; i++) if (own[i].q.dot(own[i - 1].q) < 0) own[i].q.set(-own[i].q.x, -own[i].q.y, -own[i].q.z, -own[i].q.w)
@@ -147,7 +121,6 @@ export function cut(doc: Document, library: Document, name: string): number | nu
   }
   const spin = (n: string, q: Quaternion) => setWorld(n, world(n).premultiply(q))
   const between = (a: Vector3, b: Vector3) => new Quaternion().setFromUnitVectors(a.clone().normalize(), b.clone().normalize())
-  const basis = (y: Vector3, z: Vector3) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z))
   const put = (t: number) => {
     for (const [o, node] of nodes) {
       o.position.fromArray(read(node, "translation", t))
@@ -195,7 +168,6 @@ export function cut(doc: Document, library: Document, name: string): number | nu
   const way = (a: string, b: string) => at(b).sub(at(a)).normalize()
   const readyAim = { up: way("RightArm", "RightForeArm"), fore: way("RightForeArm", "RightHand"), blade: blade.clone().applyQuaternion(world("RightHand")) }
   // Which way a knee stands off the line from hip to ankle, and how its thigh and shin lie in that plane.
-  const plane = (dir: Vector3, pole: Vector3) => basis(dir, pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize())
   const bend = (side: string) => {
     const [thigh, shin, line] = [way(`${side}UpLeg`, `${side}Leg`), way(`${side}Leg`, `${side}Foot`), way(`${side}UpLeg`, `${side}Foot`)]
     const pole = thigh.clone().addScaledVector(line, -thigh.dot(line)).normalize()

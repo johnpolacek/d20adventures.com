@@ -24,7 +24,7 @@
     "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
     "Idle": "ual1:Idle_Loop",
     "Walk": { "from": "m2m/walk-female", "loop": true },
-    "Sidestep": "m2m/dodge-left",
+    "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01"
   },

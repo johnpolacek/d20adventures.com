@@ -6,7 +6,8 @@
 // build of its own, and many at once. Copies not on disk come from the public site, whose files a sync puts there.
 // Then `pnpm assets:sync <id>`.
 //
-// `reclip.ts Swing cut <id>` gives a figure the sword cut posed on its own skeleton (cut.ts).
+// `reclip.ts Swing cut <id>` gives a figure the sword cut posed on its own skeleton (cut.ts), and
+// `reclip.ts Sidestep dodge <id>` the sidestep (dodge.ts).
 //
 // The recipe goes in the figure's brief, so a rebuild makes the same clip. A brief that turned or damped the old clip
 // (`chin`, `eased`, `torsoScale`) loses that, since it was measured on the old one.
@@ -16,6 +17,7 @@ import { isDeepStrictEqual } from "node:util"
 import type { Document } from "@gltf-transform/core"
 import { CUT_LANDS, cut } from "./cut"
 import { checkDetail, inspectDetail } from "./detail"
+import { dodge } from "./dodge"
 import { measureGaits } from "./gait"
 import { gltfIO } from "./gltf"
 import { retarget } from "./retarget"
@@ -48,7 +50,7 @@ function written(text: string, wanted: unknown, swaps: [RegExp, string][]) {
 async function main() {
   if (!ids.length) throw new Error("Name a clip, where it is from and the figures")
   const io = await gltfIO()
-  const library = await io.read(`asset-library/moves/${from === "cut" ? "ual1" : from}.glb`)
+  const library = from === "dodge" ? null : await io.read(`asset-library/moves/${from === "cut" ? "ual1" : from}.glb`)
   for (const id of ids) {
     const dir = `asset-library/characters/${id}`
     const text = { figure: await readFile(`${dir}/figure.json`, "utf8"), brief: await readFile(`${dir}/character.json`, "utf8") }
@@ -71,7 +73,7 @@ async function main() {
         const doc = await io.read(path)
         const before = inspectDetail(doc)
         drop(doc)
-        const long = from === "cut" ? cut(doc, library, name) : retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
+        const long = !library ? dodge(doc, name) : from === "cut" ? cut(doc, library, name) : retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
         if (long === null) throw new Error(`${path}: ${from} cannot be played`)
         const bytes = await io.writeBinary(doc)
         const checked = await io.readBinary(bytes)

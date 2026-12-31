@@ -67,6 +67,7 @@ import { closeWeb, newHandRepair } from "./webbing"
 import { cloak } from "./cloak"
 import { cut as swordCut } from "./cut"
 import { checkDetail, inspectDetail } from "./detail"
+import { dodge } from "./dodge"
 import { paintedEyes } from "../../packages/stage/src/figures/eye-whites"
 import { placeEyes } from "./eye-holes"
 import { facing } from "./facing"
@@ -1886,7 +1887,9 @@ async function borrow(base: Document, borrowed: Record<string, BorrowedSpec> = {
     if (!libraries.has(name) && existsSync(file)) libraries.set(name, await io.read(file))
     return libraries.get(name)
   }
-  for (const [name, entry] of Object.entries(borrowed)) {
+  // The sidestep starts from the figure's own stance, so it is made once that is there.
+  const order = Object.entries(borrowed).sort(([, a], [, b]) => Number(a === "dodge") - Number(b === "dodge"))
+  for (const [name, entry] of order) {
     const from = typeof entry === "string" ? entry : entry.from
     const opts: RetargetOptions = typeof entry === "string" ? defaults : { ...defaults, ...entry }
     // "cut": the sword cut, posed on the figure's own skeleton (cut.ts).
@@ -1894,6 +1897,12 @@ async function borrow(base: Document, borrowed: Record<string, BorrowedSpec> = {
       const trunk = await library("ual1")
       if (trunk && swordCut(base, trunk, name) !== null) made.push(name)
       else say("borrow", `${name}: the cut needs asset-library/moves/ual1.glb and a person's skeleton`)
+      continue
+    }
+    // "dodge": the sidestep, posed on it too (dodge.ts).
+    if (from === "dodge") {
+      if (dodge(base, name) !== null) made.push(name)
+      else say("borrow", `${name}: the dodge needs an Idle and a person's skeleton`)
       continue
     }
     // "ual1:Sword_Attack", "m2m/bow-pull", and parts of clips one after another: "m2m/bow-pull@0-1.5 > m2m/bow-release".

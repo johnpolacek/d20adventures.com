@@ -312,7 +312,7 @@ export function VersionTwo() {
         >
           <p>
             Our script sets the bones and shares the skin among them. Everyone gets the same pair of hands, colored to match their own skin or gloves. The moves come from the same free
-            library as before, and a fighter gets a swing, a block and a sidestep too.
+            library as before. A fighter gets a block from it too, and a sword cut and a sidestep that our own scripts pose on their skeleton, so the feet stay planted.
           </p>
           <div className="up-table">
             <table>

@@ -6,9 +6,9 @@ The front was painted from the chosen candidate, and the other views from that.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 82,997 | 3.11 MB | 4096 | `2a335aa887fffaa3ba4f925b77ab322c181f156e4e625120c6099bf4d101e730` |
-| `lod1.glb` | 44,399 | 1.59 MB | 2048 | `b0f5b80622744caefafb5853f147d90df105e82c7efe304389a6c98a922b3992` |
-| `lod2.glb` | 8,390 | 0.61 MB | 512 | `e0a32283280d60a93ce45437c6f6b891da7e6638a9877815a21665af57dc2e3d` |
+| `lod0.glb` | 82,997 | 3.12 MB | 4096 | `9407e332b4564453fb1e310faf972102d10c9fa389c66ce2d9b633a9b143e7ac` |
+| `lod1.glb` | 44,399 | 1.59 MB | 2048 | `2700a9a8c39b2cf880154a4d63f4a299ad2d356da9f3bd748c25d9ae9d770f18` |
+| `lod2.glb` | 8,390 | 0.61 MB | 512 | `1606a961bcd4c97807bbfdd3bc636486432270e7dda4219d20c43cbb62c046a3` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep. Walks at 0.95 m/s and runs at 5.86.
 
@@ -36,7 +36,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/covenant-to
 | Weapons | Passes, Sword Idle, Swing, Block |
 | Review | Passes, `--check-only` |
 | Arms | 49 over a limit, most at the shoulders under the wrap. `covenant-assassin` has 45 |
-| Legs | 8 over a limit: knees that fold in Walk, Run, Swing and Sidestep, a 19.1° kink where Run repeats, and the hips 40.6 cm below the ground in Fall |
+| Legs | 7 over a limit: knees that fold in Walk, Run and Swing, a 19.1° kink where Run repeats, and the hips 40.6 cm below the ground in Fall |
 | Outlines against the pictures, the worst twentieth | Over the limit from the left, 12.7 mm of 9, and for the head: front 6.5 of 6, left 33.6 of 6, back 15.6 of 9. The head is set back 31 mm behind the mask, so the side picture and the shape differ there. The face itself is fitted within 1.7 mm |
 
 The middle level has 30,000 triangles in the person and 4,000 in the mask, since the game shows it close.
@@ -46,4 +46,4 @@ Known faults:
 - A small dark slit in the middle of the cloak's back, where a painted fold lets the wrap show.
 - The hood's edge has a few small nicks at the middle level.
 - The cards are lighter than the figure, whose cloth was dyed darker for the game's light.
-- The torch tips 55° in Sidestep, and goes through the hood in Fall.
+- The torch goes through the hood in Fall.

@@ -8,7 +8,7 @@ import { AFTERMATH_TIER, type AftermathSpec, MagicLayer, natureResidue, WEAR } f
 import { SimTimers } from "./sim-timers"
 import { BODY } from "./spec/walk"
 import { DUST_SECONDS, RESIDUE_STYLE } from "./spell-vfx"
-import { KNOCKBACK, Stage } from "./stage"
+import { DODGE_AHEAD, KNOCKBACK, Stage } from "./stage"
 
 // Contact audit inspired by Meng To's Game VFX (MIT, see .agents/skills/d20-combat-effects).
 // Use Stage's real targeting and Effects clock. Observe the events sent to sound,
@@ -103,6 +103,39 @@ for (const outcome of ["hit", "miss", "block", "cancel"] as const) {
     assert.deepEqual(e.cues, outcome === "cancel"
       ? [[0, "bolt", "start", true]]
       : [[0, "bolt", "start", hit], [arrival, "bolt", "land", hit]])
+    e.checkIdle()
+  })
+}
+
+// A cut or a bolt that lands half a second in, and the frame the guard moves for it.
+for (const [what, kind, blocked, expected] of [
+  ["slips a cut before it lands", "slash", undefined, Math.ceil((0.5 - DODGE_AHEAD) * 60)],
+  ["blocks a cut as it lands", "slash", true, 30],
+  ["dodges a bolt as it is loosed", "bolt", undefined, 30],
+] as const) {
+  test(`whoever a blow misses ${what}`, async t => {
+    const e = encounter(t)
+    let frame = 0
+    const moved: [number, string, string][] = []
+    Object.assign((e.stage as unknown as { models: object }).models, {
+      moveFor: (id: string) => id === "caster" ? "Cast" : null,
+      attackWith: () => 0.5,
+      handAt: () => null,
+      act: (id: string, clip: string) => {
+        if (id === "caster") return 0.5
+        moved.push([frame, id, clip])
+        return 0
+      },
+    })
+    const done = e.stage.effect(kind, "caster", "guard", undefined, { ...e.options, miss: true, blocked, using: kind === "slash" ? "Longsword" : undefined })
+    while (frame < 120) {
+      frame++
+      await e.advance(1)
+      await Promise.resolve()
+    }
+    await done
+    assert.deepEqual(moved, [[expected, "guard", blocked ? "Block" : "Sidestep"]])
+    assert.deepEqual(e.contacts, [])
     e.checkIdle()
   })
 }

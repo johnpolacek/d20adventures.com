@@ -268,6 +268,8 @@ const SLOW = { rate: 0.3, ease: 0.3, max: 1.2 }
 // their mark. `out` is the seconds the shove itself takes, `seconds` the whole of it from the least shove to the most, and
 // `leave` how soon it gives way to a walk.
 export const KNOCKBACK = { min: 0.22, max: 0.48, heavy: 0.3, crit: 0.38, both: 0.48, out: 0.08, seconds: [0.45, 0.7], leave: 0.12 } as const
+// How long before a blow lands whoever it misses starts to dodge, in seconds.
+export const DODGE_AHEAD = 0.18
 type Offset = { x: number; z: number }
 // Offsets are from `mark`. `from` is where an earlier shove had them, `at` where they are now, and `left` the share of it
 // still shown once they walk off.
@@ -3837,7 +3839,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   // beside the target and strikes nobody. Resolves when it has played. With motion off it does not play.
   // A figure (models.ts) that has a move for it makes it first, turned toward the target: a cut, a thrust or a blow for
   // a weapon struck close, a shot or a throw for an arrow, a cast for a spell (uses.ts). `using` is what the attack was
-  // made with, as the rules name it, and picks among them. The effect starts as the move lands. A figure an attack misses gets out of its way. A critical
+  // made with, as the rules name it, and picks among them. The effect starts as the move lands. A figure an attack misses
+  // gets out of its way, from a blow struck close a moment before it lands (DODGE_AHEAD). A critical
   // hit throws its target back as it lands, and a fumble leaves the attacker stumbling, each in a figure that has the
   // move for it: one with none takes them as a plain hit and a plain miss.
   async effect(
@@ -3873,16 +3876,25 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const thrown = item && kind === "arrow" && throwable(item)
     const lands = (item ? this.models.attackWith(from, item, thrown, toward) : null) ?? (move ? this.models.act(from, move, toward) : null)
     if (WEAPON_MOVES.includes(kinds[0]) || unarmed) this.body(from, "strike")
-    if (lands && kind !== "sense" && kind !== "inspect") {
-      const ok = await this.effectTimers.wait(lands)
-      if (!ok || this.effectGen !== gen || this.lifecycle.isDisposed) return
-    }
-    if (miss && typeof to === "string" && to !== from) {
+    const slips = () => {
+      if (!miss || typeof to !== "string" || to === from) return
       const toward = this.castAt(from)
       const dodge = this.models.moveFor(to, "dodge") ?? "Sidestep"
       if (blocked) this.models.act(to, "Block", toward)
       else if (this.models.act(to, dodge, toward) !== null) this.body(to, "dodge")
     }
+    // Whoever slips a blow struck close is on the move before it comes through, or it would pass through them.
+    const close = (kind === "slash" || kind === "impact") && (WEAPON_MOVES.includes(kinds[0]) || unarmed) && !blocked
+    const ahead = miss && close ? Math.min(DODGE_AHEAD, lands ?? 0) : 0
+    const after = async (seconds: number) => (await this.effectTimers.wait(seconds)) && this.effectGen === gen && !this.lifecycle.isDisposed
+    if (lands && kind !== "sense" && kind !== "inspect") {
+      if (!(await after(lands - ahead))) return
+      if (ahead) {
+        slips()
+        if (!(await after(ahead))) return
+      }
+    }
+    if (!ahead) slips()
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.

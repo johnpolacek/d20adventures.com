@@ -24,7 +24,7 @@
     "Sprint": "m2m/sprint",
     "Swing": "ual1:Sword_Attack",
     "Dodge": "ual1:Roll",
-    "Sidestep": "m2m/dodge-left",
+    "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
     "Sword Idle": "ual1:Sword_Idle",

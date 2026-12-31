@@ -6,9 +6,9 @@ The front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 67,999 | 2.15 MB | 4096 | `8afb5817e6465633d18fc5032ac925893dd0b4d62a3a9e17fb11ebee04a832ed` |
-| `lod1.glb` | 24,699 | 1.25 MB | 2048 | `23e7f4208e7cf6718c9f4df07538f755ef98691a8e85fe8104e9ed9dd989ac39` |
-| `lod2.glb` | 7,239 | 0.58 MB | 512 | `15ecfcbc81d571180ca24f6cd109ce29a925f40d82b6ef5bacd924e43e69f8cd` |
+| `lod0.glb` | 67,999 | 2.17 MB | 4096 | `e3f1409ce5566a60d351c67938e50517206d85926363a12efa5d2cfb22777264` |
+| `lod1.glb` | 24,699 | 1.26 MB | 2048 | `db7e1ad624092a190bbbc4d573b7ae3761f54b0360b0390f4038d322e29fe67a` |
+| `lod2.glb` | 7,239 | 0.58 MB | 512 | `1b70a67ee51ad3ff90572c4986081f07b80895f5f95ca8fb66b7c17c43b5f6ec` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep, Seated.
 

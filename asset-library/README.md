@@ -600,6 +600,8 @@ One move at a time, tried on one figure, before the rest get it. The sword cut w
 
 `pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut <id>` gives a figure the sword cut and writes `"Swing": "cut"` in its brief, so a rebuild makes it again. A figure with a build of its own, as Thalbern has, needs that run again after a rebuild.
 
+`reclip.ts Sidestep dodge <id>` gives it the sidestep the same way (`pipeline/dodge.ts`, 1.05 s). It is posed from the figure's own stance, one foot planted. A robe to the ground sinks less, and a cloak with bones of its own trails out behind. Run it again on Silas and Aelar after a rebuild, since the rebuild hangs their cloaks afresh. The game starts it 0.18 s before a blow struck close would land (`DODGE_AHEAD` in `packages/stage/src/stage.ts`), or the blade goes through whoever it misses.
+
 Run `pnpm assets:coverage` to check the local exports against the adventure cast and stock choices. Add `--json` for individual cards, encounters, unassigned roles and unused clips. Run `pnpm assets:playback` to play each model at level 1 through the Stage mixer in Chrome. Both commands need the local library. Neither calls a generator.
 
 `asset-library/clips.ts` holds Idle, Walk and Hit. They are written as turns per bone, not recorded, and no character owns them. The skeleton has one bone to a hand and a generated figure's fingers come straight and spread, so `relaxHands` bends them in the mesh once, when a figure loads: curled a little toward the palm and drawn together, with the hand brought into line with the forearm. The files on disk are not changed.

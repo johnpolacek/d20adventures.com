@@ -1211,6 +1211,6 @@
     "Sword Idle": "ual1:Sword_Idle",
     "Swing": "cut",
     "Block": "ual2:Sword_Block@0.14-1.27",
-    "Sidestep": "m2m/dodge-left"
+    "Sidestep": "dodge"
   }
 }

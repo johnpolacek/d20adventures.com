@@ -30,7 +30,7 @@
     "Staff Idle": "m2m/polearm-idle",
     "Pray": "m2m/pray",
     "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
-    "Sidestep": "m2m/dodge-left",
+    "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01"
   },
