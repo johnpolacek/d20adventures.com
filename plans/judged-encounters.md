@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** planned, nothing built. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** plan checked against the code and the test rounds labeled. Building next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -30,7 +30,7 @@ Goal: write an encounter as prose, as now. A drafting step reads it and adds the
 
 ## Design
 
-A starting point, not a contract. Change it where the code shows a better way, and say so here.
+Checked against the code on December 31, before building. Six things changed from the first draft, each marked **Changed**.
 
 ### 1. Format
 
@@ -38,51 +38,59 @@ In encounter frontmatter. An encounter without `judge` plays exactly as today, s
 
 ```yaml
 judge:
-  - id: "lyraVerdict"
-    ask: "What has Lyra told Silas about the shipment?"
-    from: "when Lyra says the shipment is fake or has no magical properties"
-    choices:
-      magic: "She confirmed its magic, in words or with a nod to him."
-      fake: "She said it is fake or has no magic, true or not."
-  - id: "stirAboard"
-    ask: "Has anyone aboard noticed Poppen or Thalbern, or turned toward a noise from the bank?"
-    from: "anyone aboard notices either of them, or a sentry hears a noise from the bank"
+  questions:
+    - id: "lyraVerdict"
+      ask: "What has Lyra told Silas or Reinhard about the crate?"
+      from: "when Lyra says the shipment is fake or has no magical properties"
+      choices:
+        magic: "She confirmed its magic, in words or with a nod to Silas."
+        fake: "She said it is fake or has no magic, true or not."
+    - id: "lyraClear"
+      ask: "Has Lyra got away from Silas and Reinhard?"
+      from: "If Lyra gets off the boat by her own doing and loses them, she has escaped."
+  sets:
+    - when: { inWater: "1749159962941" }
+      setFlags: { cargo.lyraWet: true }
 transitionRules:
-  - to: "the-transaction"
-    requires: { notFlag: "cargo.caseStolen" }
-    takenWhen: { judged: { id: "lyraVerdict", equals: "magic" } }
-  - to: "the-fake"
-    takenWhen: { judged: { id: "lyraVerdict", equals: "fake" } }
+  - to: "the-crate"
+    takenWhen: { all: [{ out: "npcs-1749163978757" }, { out: "npcs-1749181492795" }] }
+  - to: "the-escape"
+    takenWhen: { all: [{ not: { aboard: "heroes" } }, { judged: "lyraClear" }] }
 ```
 
 - A question with no `choices` is yes or no. Every question can also be answered “not yet”, and that is the answer when unsure.
-- `requires` still says whether a way out may be taken. `takenWhen` says it is taken. Both are a `WorldCondition`, with two new kinds: `judged`, and `roundAtLeast` for a limit the game counts.
-- An outcome is more than an exit. `sets` can set a flag, standing or attitude when its condition holds, whether or not the scene ends.
-- **Exits use conditions, never a total score.** With a score, four of five could open the gate with no one in the book. A score question is for something soft, such as how impressed Lady Astrid is, and reads against a written line per step.
-- Ask the judge nothing the game records. If a flag, a lock or a payment settles it, test that.
-- Two ways out true at once: the first listed wins, so order them.
+- `requires` still says whether a way out may be taken. `takenWhen` says it is taken.
+- **Changed: a way out can test what the game records about people, not only flags.** `out` (dead, down, fled or yielded), `attacked`, `aboard`, `inWater`, `has` (a condition such as Charmed), `roundAtLeast`, and `judged`. In Battle on the Boat, both men beaten and Lyra in the river with no one aboard are on record, so neither needs a judge. Only “has she lost them?” does.
+- **Changed: these kinds work only in `takenWhen` and the judge's own `sets`.** Loot, variants and hotspots are read where there is no round to look at, so they keep `WorldCondition`.
+- An outcome is more than an exit. `sets` sets a flag when its condition holds, whether or not the scene ends. The game master can no longer set that flag in the scene.
+- **Exits use conditions, never a total score.** With a score, four of five could open the gate with no one in the book.
+- Two ways out true at once: the first in `transitionRules` wins, so order them.
+- A question marked `canChange` is asked again after it is answered, since Silas can agree to pay and then refuse.
 
 ### 2. Who Decides
 
 - In a judged encounter the judge answers and the game picks the way out. The round-end GM is told which it is and only tells it, as the ferry crossing does now. `nextEncounterId` from the GM is then ignored.
 - The judge gives the number of the story beat that shows each answer. The game drops an answer whose beat is not in this scene.
-- Keep today's rule for a clever way nobody wrote (`improvised`, backed by a settled roll, fact or flag). A structured scene must not block a good idea.
+- **Changed: the judge reads the questions and the story, not the scene's long GM notes.** So each question must stand alone, and the call should cost less than today's 6,000 tokens.
+- Today's rule for a clever way nobody wrote (`improvised`, backed by a settled roll, fact or flag) goes in the same call. With no question open it is asked once, at the round's end.
 - Rescues, ways out that wait for the whole party, and `playersNote` keep working as they do now.
+- **Changed: where a host cannot say who is aboard, a scene that asks that plays the old way.**
 
 ### 3. When It Is Asked
 
 - In place of the exit check, at the same moments: `npc-turn-service.ts`, and `checkExit` in `apps/desktop/runtime/host.ts` for parallel exploration.
-- Also at the round's end when the story has grown since it was last asked. That is a new call in a round nobody follows. Measure the wait, and try asking it while the last beat is being read.
-- One call for all of a scene's open questions. Skip those the game can already rule out.
+- Also at the round's end when the story has grown since it was last asked. That is a new call in a round nobody follows. Measure the wait. The app already writes ahead while the last beat is being read.
+- **Changed: a condition is true, false or not known yet.** Only a question that could still change which way is taken is asked. When the record settles it, there is no call.
 
 ### 4. What It Remembers
 
-- A condition can be met over several rounds, such as each traveller giving a name. Keep settled answers on the turn beside `sceneFacts`, carried to the next round of the same scene, and send only the open questions.
+- Answers stay on the turn beside `sceneFacts` and carry to the next round of the same scene. They are cleared on leaving it.
+- Within a round they are kept in memory. If the app closes, the round's end asks again.
 - Desktop saves keep `Save.version` at 1, so the field is optional. Hosted games write to Convex, so its validators need it too, and `convex:deploy` must go out before the desktop release that sends it. Both are John's to run.
 
 ### 5. The Drafting Step
 
-- A repo skill, such as `.agents/skills/structure-encounter/SKILL.md`, since adventures are made by an agent editing files on disk with the Studio to inspect them (`plans/adventure-plans-v2.md`, Owner Decisions).
+- A repo skill, `.agents/skills/structure-encounter/SKILL.md`, since adventures are made by an agent editing files on disk with the Studio to inspect them (`plans/adventure-plans-v2.md`, Owner Decisions).
 - It reads one encounter with its neighbours and the adventure's flags, writes the frontmatter, and leaves the prose alone. It reports anything the prose leaves open instead of inventing an answer.
 - `from` quotes the sentence a question came from. The compiler warns when that sentence is gone, so an edit to the prose shows which question to look at again.
 - Check with `d20_file_validate` and save with `d20_file_save`, which can be rolled back. Show the questions in the Studio's Scene Inspector once the trial passes, not before.
@@ -90,7 +98,7 @@ transitionRules:
 
 ### 6. Compiler Checks
 
-In `lib/wiki-adventures/compiler.ts`: an unknown question or choice, a choice nothing reads, a way out that can never be taken, a scene with questions and no way out left, a `from` that is not in the file, and more than about six questions in a scene.
+In `lib/wiki-adventures/compiler.ts`: an unknown question or choice, a choice nothing reads, a way out with no `takenWhen` in a judged scene, a scene with questions and no way out left, a `from` that is not in the file, and more than about six questions in a scene.
 
 ## Authoring Rules That Still Hold
 
@@ -103,7 +111,10 @@ In `lib/wiki-adventures/compiler.ts`: an unknown question or choice, a choice no
 Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on what someone said or decided, so it tests the judge well. It has almost no round limits. Test `roundAtLeast` with unit tests, and with the gate scene later.
 
 1. **Baseline, free.** Note the commit. Collect the test rounds: `scripts/judge-labels.json` holds 109 Covert Cargo rounds with their stories, and `.logs/sweeps/*/run1/cargo-disturb/adventure.sqlite` holds whole games on three models. Those labels are for the scene judge and say nothing about exits.
-2. **Label, free.** Write the right answer for each question on each round, blind, before any model answers. An agent does this against the written rules. John is not asked to label. Split into a tuning half and a held-out half.
+2. **Label, free. Done December 31.** `apps/desktop/scripts/exit-labels.json` holds 152 rounds: every distinct real round from seven scenes, and 53 of the 76 from The Shipment, whose rounds are close copies of each other. An agent labeled them against the written rules at the top of that file, before any model answered. Labels are the way out met, the beat that met it, and the answer to each question. 25 rounds turn on where someone stands and not on the words, so they test the game's side and stay out of the judge's score.
+   - Split in half within each scene and outcome. The held-out half has 25 rounds with a way out met and 36 with none.
+   - **The limit:** The Fake, The Crate and The Escape have six real rounds between them. Many rounds come from the same scripts, so the halves are not strangers. Extra rounds written by hand may tune the questions and are never scored.
+   - **The prose left two things open.** Going to Kordavos with no road named: labeled as the Marquis Road, which every scripted game takes. Lyra herself spotting a watcher, when “anyone aboard” makes a disturbance: left out of the score.
 3. **Build the format, the game's side and the checks, free.** Unit tests first: conditions, order, unsure, a beat that is not there, answers kept across rounds, an encounter with no `judge` unchanged.
 4. **Draft Covert Cargo with the skill, free.** Read the result against the prose.
 5. **Judge test, paid.** The old exit check and the new judge on the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort. Allow 6,000 to 8,000 fresh tokens a call.
