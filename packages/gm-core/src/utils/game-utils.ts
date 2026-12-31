@@ -16,6 +16,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     focus?: import("../sheet/focus").Focus
     sceneFacts?: import("../story/scene-state").SceneFact[]
     drift?: import("../sheet/drift").Drift
+    judged?: import("../story/judged").JudgedAnswers
   }
   // A reaction offer is carried without what the engine keeps to play the turn again. A cleared one is null.
   const reaction = t.reaction ? (({ resume: _resume, ...offer }) => offer)(t.reaction) : undefined
@@ -33,6 +34,7 @@ export function mapConvexTurnToTurn(raw: unknown): import("../types/adventure").
     ...(t.focus ? { focus: t.focus } : {}),
     ...(t.sceneFacts?.length ? { sceneFacts: t.sceneFacts } : {}),
     ...(t.drift ? { drift: t.drift } : {}),
+    ...(t.judged ? { judged: t.judged } : {}),
   }
 }
 

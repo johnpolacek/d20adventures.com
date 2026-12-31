@@ -18,6 +18,7 @@ import type { TurnMerge } from "./story/merge-turn"
 import type { StoryCleanStats, StoryPlace } from "./story/clean"
 import type { KnownFact } from "./story/knowledge"
 import type { Drift } from "./sheet/drift"
+import type { JudgedAnswers } from "./story/judged"
 import type { SceneFact } from "./story/scene-state"
 import type { SplitPartyState } from "./story/split-party"
 import type { WorldState } from "./story/world-state"
@@ -86,6 +87,8 @@ export type TurnRecord = {
   sceneFacts?: SceneFact[]
   // How far the bank has gone by since the encounter's boat cast off (./sheet/drift).
   drift?: Drift
+  // What the judge has settled in this scene, by question (./story/judged). Never sent to a player's screen.
+  judged?: JudgedAnswers
   updatedAt?: number
 }
 
@@ -147,6 +150,8 @@ export type NewTurn = {
   sceneFacts?: SceneFact[]
   // How far the bank has gone by since the encounter's boat cast off (./sheet/drift).
   drift?: Drift
+  // What the judge has settled in this scene, by question (./story/judged). Never sent to a player's screen.
+  judged?: JudgedAnswers
 }
 
 export type WikiTurnCommit = Omit<NewTurn, "encounterId"> & {

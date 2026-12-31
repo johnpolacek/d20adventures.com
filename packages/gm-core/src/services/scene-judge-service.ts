@@ -1,0 +1,305 @@
+import type { ConditionId } from "@d20/srd"
+import { z } from "zod"
+import type { GmPorts } from "../ports"
+import { hasCondition } from "../sheet/conditions"
+import { aboard, adrift, type Drift } from "../sheet/drift"
+import type { EncounterFloor } from "../sheet/placement"
+import { inWater } from "../sheet/space"
+import type { StoryBeat } from "../story/beats"
+import {
+  answersOf,
+  type JudgedAnswers,
+  judgedBeats,
+  type JudgeQuestion,
+  NOT_YET,
+  needsBoat,
+  type RuntimeJudge,
+  sceneHolds,
+  type SceneRecord,
+  waitsOn,
+  wayTaken,
+  YES,
+} from "../story/judged"
+import { playersNote } from "../story/players-note"
+import { nameOf, scriptLine, storyNames, storyText } from "../story/render"
+import { type SceneFact, sceneTurnsOf } from "../story/scene-state"
+import type { FlagValue, WorldState } from "../story/world-state"
+import type { TurnCharacter } from "../types/adventure"
+import { hasFled, isDead, isDown } from "../utils/turn-actors"
+import type { RuntimeEncounter } from "../wiki-adventures/types"
+import { checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate, type ImprovisedResolutionVerdict, improvisedResolutionCandidateSchema } from "./improvised-exit"
+
+// Judged encounters (plans/judged-encounters.md). A judge model answers the questions an encounter lists about what has
+// happened, and the game does the rest: it reads what it already records, picks the way out by the encounter's own
+// conditions, and sets the flags they set. The game master is then told where the story goes, and tells it.
+
+export type JudgeTurn = {
+  // Its answers are kept while the round is played, so a story already asked about is not asked about again.
+  id?: string
+  encounterId: string
+  order?: number
+  story: StoryBeat[]
+  characters: TurnCharacter[]
+  sceneFacts?: SceneFact[]
+  judged?: JudgedAnswers
+  drift?: Drift
+}
+
+export type JudgeArgs = {
+  encounter: RuntimeEncounter
+  turn: JudgeTurn
+  /** The ways out open now, by the encounter they lead to: those the world state does not close. */
+  open: readonly string[]
+  /** Those of them still waiting for the whole party (../sheet/focus). */
+  held?: ReadonlySet<string>
+  worldState?: Partial<WorldState>
+  summary?: string
+  priorTurns?: readonly { encounterId: string; story: readonly StoryBeat[]; order?: number }[]
+  /** The floor the scene is played on, as its boat has drifted. Read from the content when it is left out. */
+  floor?: EncounterFloor
+  /**
+   * The round is over, so every flag the scene sets for itself is settled too, and a judge that cannot be asked fails
+   * the round's end, as a game master that cannot be asked does. Before that, the round only plays on.
+   */
+  final?: boolean
+}
+
+export type SceneVerdict = {
+  /** The way out taken, or none. One still waiting on the party is named here too, for the round's end to gather them. */
+  way?: string
+  improvised?: ImprovisedResolutionVerdict
+  /** What is settled in this scene so far, to keep on the turn. */
+  judged: JudgedAnswers
+  /** The flags whose condition holds as the round ends. */
+  setFlags: Record<string, FlagValue>
+}
+
+/** Whether a scene is judged where it is played. One that asks who is aboard is not where there is no boat to ask of. */
+export const isJudged = (encounter: RuntimeEncounter | undefined, floor: EncounterFloor | undefined): encounter is RuntimeEncounter & { judge: RuntimeJudge } =>
+  !!encounter?.judge && (!needsBoat(encounter.judge) || !!floor?.vessel)
+
+/**
+ * Whom this round's attacks were aimed at, hit or miss: attack rolls, harm one deals another, and the Shove or
+ * Grapple of an Unarmed Strike, by the engine's own record of each.
+ */
+function attackedThisRound(story: readonly StoryBeat[]): Set<string> {
+  const found = new Set<string>()
+  const add = (attacker: string | undefined, target: string | undefined) => {
+    if (attacker && target && attacker !== target) found.add(target)
+  }
+  for (const beat of story) {
+    if (beat.by.step === "intro" || beat.by.step === "round") continue
+    if (beat.kind === "roll") {
+      if (beat.attack) add(beat.character, beat.attack.target)
+      for (const harm of beat.harm ?? []) if (harm.kind === "damage") add(beat.spell ? beat.by.character : beat.character, harm.target)
+    } else if (beat.kind === "feature") {
+      if (beat.name === "Shove" || beat.name === "Grapple") add(beat.character, beat.target)
+      for (const harm of beat.harm ?? []) if (harm.kind === "damage") add(beat.character, harm.target)
+    }
+  }
+  return found
+}
+
+/** What the game records of a scene as it stands, for the conditions to read. */
+export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldState>; floor?: EncounterFloor; round?: number }): SceneRecord {
+  const { turn, floor } = args
+  const find = (id: string) => turn.characters.find((c) => c.id === id)
+  const attacked = attackedThisRound(turn.story)
+  const isAboard = (c: TurnCharacter) => (floor?.vessel && c.position ? aboard(floor.vessel, c.position) : undefined)
+  return {
+    worldState: args.worldState,
+    round: args.round ?? 1,
+    // One no longer on the turn died, left for good, or was never brought in.
+    out: (id) => {
+      const c = find(id)
+      return !c || isDead(c) || isDown(c) || hasFled(c) || (c.type === "npc" && !!c.yielded)
+    },
+    attacked: (ids) => (ids === "anyone" ? attacked.size > 0 : ids.some((id) => attacked.has(id))),
+    aboard: (id) => {
+      if (!floor?.vessel) return undefined
+      if (id !== "heroes") {
+        const c = find(id)
+        return c && !isDead(c) && !hasFled(c) ? isAboard(c) : false
+      }
+      const heroes = turn.characters.filter((c) => c.type === "pc" && !isDown(c) && !hasFled(c)).map(isAboard)
+      return heroes.includes(true) ? true : heroes.includes(undefined) ? undefined : false
+    },
+    inWater: (id) => {
+      if (!floor?.water) return undefined
+      const c = find(id)
+      if (!c) return false
+      const water = floor.water
+      const wet = (point: { x: number; y: number }) => inWater(water, point) && !(floor.vessel && aboard(floor.vessel, point))
+      if (c.position && wet(c.position)) return true
+      // In and out again within the round: thrown over the rail, and pulled back. A walk told as the last round ended is
+      // left out, since a boat adrift has moved the river's edges since.
+      if (turn.story.some((beat) => beat.kind === "move" && beat.by.step !== "round" && beat.character === id && beat.path.some(wet))) return true
+      return c.position ? false : undefined
+    },
+    has: (id, condition) => {
+      const c = find(id)
+      return !!c && hasCondition(c, condition as ConditionId)
+    },
+  }
+}
+
+const readsAs = (question: JudgeQuestion, answer: string) => (answer === YES && !question.choices ? "yes" : `${answer} (${question.choices?.[answer] ?? answer})`)
+
+/** What the judge is asked, and the shape of its reply. The reply names the beat before the answer, so it looks first. */
+export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJudge }; turn: JudgeTurn; questions: readonly JudgeQuestion[]; summary?: string; improvise?: readonly string[] }) {
+  const { encounter, turn, questions } = args
+  const names = storyNames(turn.characters)
+  const { opening, round } = judgedBeats(turn.story)
+  const settled = encounter.judge.questions.flatMap((question) => {
+    const answer = turn.judged?.[question.id]
+    return answer ? [`- ${question.ask} ${readsAs(question, answer)}`] : []
+  })
+  const state = (c: TurnCharacter) => (isDead(c) ? ", dead" : hasFled(c) ? ", gone" : isDown(c) ? ", down" : "")
+  const before = (args.summary ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(-3)
+  const ways = encounter.transitions.filter((way) => args.improvise?.includes(way.toEncounterId))
+  const parts = [
+    `You are the judge of a tabletop scene. You say what has happened in it. The game decides what follows from that, so give no thought to where it leads.`,
+    `The scene is "${encounter.title}".${encounter.objective ? ` The heroes' objective: ${encounter.objective}` : ""}`,
+    `Who is here: ${turn.characters.map((c) => `${nameOf(names, c.id)} (${c.type === "pc" ? "hero" : "not a hero"}${state(c)})`).join(", ")}.`,
+    before.length ? `What happened before this round:\n${before.join("\n")}` : "",
+    turn.sceneFacts?.length ? `Settled scene facts:\n${turn.sceneFacts.map((fact) => `- ${fact.text}`).join("\n")}` : "",
+    settled.length ? `Answered already in this scene:\n${settled.join("\n")}` : "",
+    playersNote(turn).trim(),
+    opening.length ? `How the scene opened, before anyone here did anything:\n${storyText(opening, names)}` : "",
+    `This round so far, by beat:\n${round.map((beat, i) => `${i + 1}. ${scriptLine(beat, names)}`).join("\n")}`,
+    questions.length
+      ? `Your questions:\n${questions
+          .map((question) => {
+            const now = question.canChange && turn.judged?.[question.id]
+            const choices = question.choices ? `\n${Object.entries(question.choices).map(([id, means]) => `  "${id}": ${means}`).join("\n")}` : ` Answer "${YES}" once it has.`
+            return `- ${question.id}: ${question.ask}${choices}${now ? `\n  It stands at "${now}". Answer again only if a beat above changes that, and "${NOT_YET}" if none does.` : ""}`
+          })
+          .join("\n")}
+
+For each question, first find the one beat above that answers it and give its number as "beat". Then give the "answer". When no beat does, give beat 0 and the answer "${NOT_YET}".
+- Judge only what the beats above tell as done or said. A plan, a threat, an offer, a question or a promise is not the deed, and what may come next has not happened.
+- Every part of an answer must be true, of the very person the question names.
+- Judge what people mean, not the words they use. The same thing said another way counts.
+- When you are not sure, the answer is "${NOT_YET}".`
+      : "",
+    ways.length
+      ? `Then "improvised", for a solution nobody planned. Give it only if a hero has already reached the scene's objective in a way none of these describes, and a roll, spell or settled fact above made it so. Never for a plan, a claim or a hope. Its destinationId is the one of these that such an ending fits best:\n${ways
+          .map((way) => `- ${way.toEncounterId}: ${way.condition}`)
+          .join("\n")}\nOtherwise leave "improvised" out.`
+      : "",
+  ]
+  const schema = z.object({
+    ...Object.fromEntries(
+      questions.map((question) => [
+        question.id,
+        z.object({
+          beat: z.number().int().min(0).describe("The number of the beat that answers it, or 0 when none does."),
+          answer: z.enum([NOT_YET, ...answersOf(question)] as [string, ...string[]]),
+        }),
+      ])
+    ),
+    ...(ways.length ? { improvised: improvisedResolutionCandidateSchema.optional() } : {}),
+  })
+  return { prompt: parts.filter(Boolean).join("\n\n"), schema, beats: round.length }
+}
+
+type Reply = Record<string, { beat: number; answer: string } | ImprovisedResolutionCandidate | undefined>
+
+/** The answers a reply gives, less those it is unsure of and those that point at no beat. */
+export function answersIn(reply: Reply, questions: readonly JudgeQuestion[], beats: number): JudgedAnswers {
+  return Object.fromEntries(
+    questions.flatMap((question) => {
+      const given = reply[question.id] as { beat: number; answer: string } | undefined
+      return given && answersOf(question).includes(given.answer) && given.beat >= 1 && given.beat <= beats ? [[question.id, given.answer]] : []
+    })
+  )
+}
+
+// What the judge has said of a round still being played: the story it read, what it was asked, and what it settled. What
+// it settled holds as the story grows, and not once a player has gone back on a part of it.
+type Heard = { story: string; asked: Set<string>; answers: JudgedAnswers; improvised?: ImprovisedResolutionCandidate; askedToImprovise?: boolean }
+const heard = new Map<string, Heard>()
+const KEPT = 24
+
+export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
+  /** What the judge and the game make of a scene so far, or undefined where the scene is not judged. */
+  return async function judgeScene(args: JudgeArgs): Promise<SceneVerdict | undefined> {
+    const { encounter, worldState, final = false } = args
+    if (!encounter.judge) return undefined
+    const berth = args.floor ?? (await ports.content.floor?.(encounter.id))
+    const floor = args.floor ?? (berth && adrift(berth, args.turn.drift))
+    if (!isJudged(encounter, floor)) return undefined
+    const { judge } = encounter
+    const scene = args.priorTurns?.length
+      ? sceneTurnsOf(
+          args.priorTurns.map((t) => ({ encounterId: t.encounterId, story: [...t.story], order: t.order })),
+          { encounterId: args.turn.encounterId, story: args.turn.story, order: args.turn.order }
+        )
+      : [args.turn]
+    const priorTurns = scene.slice(0, -1)
+    const record = sceneRecord({ turn: args.turn, worldState, floor, round: scene.length })
+    const ways = judge.ways.filter((way) => args.open.includes(way.to))
+
+    const key = args.turn.id ? `${encounter.adventureId}/${encounter.id}/${args.turn.id}` : undefined
+    const story = JSON.stringify(args.turn.story)
+    const last = key ? heard.get(key) : undefined
+    const kept = last && story.startsWith(last.story.slice(0, -1)) ? last : undefined
+    const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: { ...args.turn.judged, ...kept?.answers } }
+    const turn: JudgeTurn = { ...args.turn, judged: now.answers }
+
+    // One who can change their mind is asked again while the story goes on, so what they last said settles nothing yet.
+    const mayChange = new Set(judge.questions.filter((question) => question.canChange && !now.asked.has(question.id)).map((question) => question.id))
+    const firm = Object.fromEntries(Object.entries(now.answers).filter(([id]) => !mayChange.has(id)))
+    const { way: sure, open: undecided } = wayTaken(ways, record, firm)
+    const forFlags = (judge.sets ?? []).flatMap((effect) => waitsOn(effect.when, record, firm))
+    const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : [])].filter((id) => !now.asked.has(id)))
+    const questions = judge.questions.filter((question) => waiting.has(question.id))
+
+    // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
+    // questions, or by itself as a round ends that settled something new.
+    const evidenceOptions = { priorTurns, encounter }
+    const allowed = args.open.filter((id) => !args.held?.has(id))
+    const backed = !sure && !now.askedToImprovise && !!encounter.objective && allowed.length > 0 && checkImprovisedExitEvidence(turn, worldState, evidenceOptions).hasAnyBacking
+    const improvising = backed && (questions.length > 0 || (final && checkImprovisedExitEvidence({ story: turn.story, characters: turn.characters }, undefined, { encounter }).hasSettledRoll))
+
+    if (questions.length || improvising) {
+      const ask = judgeAsk({ encounter, turn, questions, summary: args.summary, ...(improvising ? { improvise: allowed } : {}) })
+      let reply: Reply
+      try {
+        reply = (await ports.llm.generateObject({ prompt: ask.prompt, schema: ask.schema })).object as Reply
+      } catch (error) {
+        if (final) throw error
+        console.warn("[judge] Could not ask, so the round plays on:", error)
+        return { judged: now.answers, setFlags: {} }
+      }
+      const given = answersIn(reply, questions, ask.beats)
+      now.answers = { ...now.answers, ...given }
+      for (const question of questions) now.asked.add(question.id)
+      if (improvising) {
+        now.askedToImprovise = true
+        now.improvised = reply.improvised as ImprovisedResolutionCandidate | undefined
+      }
+      console.log(`[judge] ${encounter.id}: ${questions.map((question) => `${question.id}=${given[question.id] ?? NOT_YET}`).join(", ")}${now.improvised ? `, improvised ${now.improvised.destinationId}` : ""}`)
+    }
+    if (key) {
+      heard.delete(key)
+      heard.set(key, now)
+      for (const old of [...heard.keys()].slice(0, Math.max(0, heard.size - KEPT))) heard.delete(old)
+    }
+
+    const setFlags: Record<string, FlagValue> = {}
+    if (final) for (const effect of judge.sets ?? []) if (sceneHolds(effect.when, record, now.answers, true)) Object.assign(setFlags, effect.setFlags)
+    const { way } = wayTaken(ways, record, now.answers, true)
+    if (way) return { way, judged: now.answers, setFlags }
+    if (now.improvised) {
+      const improvised = evaluateImprovisedResolution({ objective: encounter.objective, allowedDestinationIds: allowed, candidate: now.improvised, turn, worldState, evidenceOptions })
+      if (improvised.accepted) return { way: improvised.destinationId, improvised, judged: now.answers, setFlags }
+      console.warn(`[judge] Unbacked improvised way out of ${encounter.id}: ${improvised.reason}`)
+    }
+    return { judged: now.answers, setFlags }
+  }
+}

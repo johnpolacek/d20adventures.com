@@ -506,6 +506,7 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
     content: {
       isWikiAdventure: () => true,
       loadWikiRuntime: async () => prepared.pack as unknown as Awaited<ReturnType<GmPorts["content"]["loadWikiRuntime"]>>,
+      floor: async () => prepared.floor,
     },
   } as unknown as GmPorts)
   const met = await exitMet({ settingId: prepared.pack.artifacts.manifest.settingId, planId: probe.adventure, turn: exitTurnOf(probe, prepared), worldState: probe.worldState })
@@ -534,8 +535,10 @@ function probeTurns(probe: Probe, prepared: Awaited<ReturnType<typeof preparePro
 async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ next: string; quiet: boolean; payments: Payment[] }> {
   const { artifacts, contentRef } = prepared.pack
   const { turn, turns, knowledge } = probeTurns(probe, prepared)
-  const current = { ...turn, mode: probe.encounterMode ?? ("exploration" as const) }
-  const ports = { content: hostContent({ [probe.adventure]: prepared.pack }) } as GmPorts
+  // With no id, the judge of a judged scene is asked afresh in every run.
+  const current = { ...turn, id: "", mode: probe.encounterMode ?? ("exploration" as const) }
+  const gm = inPlay(llm, prepared.everyone)
+  const ports = { content: hostContent({ [probe.adventure]: prepared.pack }), llm: gm } as GmPorts
   const adventure = {
     knowledge,
     worldState: probe.worldState as WorldState | undefined,
@@ -543,10 +546,9 @@ async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeo
     ...(probe.worldObjects ? { worldObjects: probe.worldObjects } : {}),
   }
   const standing = await roundEndStanding(ports, { settingId: artifacts.manifest.settingId, planId: probe.adventure, hazards: adventure.hazards }, current)
-  const { quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn: current, order: current.order, turns: [...turns, current], adventure, standing })
-  const gm = inPlay(llm, prepared.everyone)
+  const { verdict, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn: current, order: current.order, turns: [...turns, current], adventure, standing })
   const { object } = quietly ? await gm.generateObject({ prompt: quietly, schema: quietProgressionSchema }) : await gm.generateObject(ask)
-  return { next: object.nextEncounterId, quiet: Boolean(quietly), payments: object.payments ?? [] }
+  return { next: verdict ? (verdict.way ?? probe.encounter) : object.nextEncounterId, quiet: Boolean(quietly), payments: object.payments ?? [] }
 }
 
 // Builds a `Turn` and `StoryScene` for `npc-turn` and `narrate` probes from the encounter intro and synthetic beats.

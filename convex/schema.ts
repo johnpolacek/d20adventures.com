@@ -10,6 +10,7 @@ import {
   partyPackValidator,
   pendingReactionValidator,
   driftValidator,
+  judgedValidator,
   sceneFactsValidator,
   splitPartyValidator,
   storyValidator,
@@ -352,6 +353,7 @@ export default defineSchema({
     roomChanges: v.optional(v.array(v.string())),
     sceneFacts: v.optional(sceneFactsValidator),
     drift: v.optional(driftValidator),
+    judged: v.optional(judgedValidator),
     characters: v.array(
       v.object({
         id: v.string(),

@@ -157,6 +157,9 @@ export const sceneFactsValidator = v.array(v.object({ id: v.string(), text: v.st
 // How far the bank has gone by since an encounter's boat cast off, in feet (packages/gm-core/src/sheet/drift.ts).
 export const driftValidator = v.object({ x: v.number(), y: v.number(), rounds: v.number() })
 
+// What the judge has settled in a scene, each question's answer by its id (packages/gm-core/src/story/judged.ts).
+export const judgedValidator = v.record(v.string(), v.string())
+
 // Deterministic engine-owned world state (packages/gm-core/src/story/world-state.ts).
 export const npcAttitudeValidator = v.union(
   v.literal("hostile"),

@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** plan checked against the code and the test rounds labeled. Building next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side and the compiler checks are built. Drafting Covert Cargo next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -75,6 +75,7 @@ transitionRules:
 - Today's rule for a clever way nobody wrote (`improvised`, backed by a settled roll, fact or flag) goes in the same call. With no question open it is asked once, at the round's end.
 - Rescues, ways out that wait for the whole party, and `playersNote` keep working as they do now.
 - **Changed: where a host cannot say who is aboard, a scene that asks that plays the old way.**
+- If the judge cannot be reached in the middle of a round, the round plays on. At the round's end it fails as a round end does now, and can be tried again.
 
 ### 3. When It Is Asked
 
@@ -84,8 +85,10 @@ transitionRules:
 
 ### 4. What It Remembers
 
-- Answers stay on the turn beside `sceneFacts` and carry to the next round of the same scene. They are cleared on leaving it.
+- Answers stay on the turn as `judged`, a plain list of question and answer, and carry to the next round of the same scene. They are cleared on leaving it.
 - Within a round they are kept in memory. If the app closes, the round's end asks again.
+- When a player takes back an action, the answers it gave go with it.
+- Other players' screens are never sent them.
 - Desktop saves keep `Save.version` at 1, so the field is optional. Hosted games write to Convex, so its validators need it too, and `convex:deploy` must go out before the desktop release that sends it. Both are John's to run.
 
 ### 5. The Drafting Step
@@ -98,7 +101,7 @@ transitionRules:
 
 ### 6. Compiler Checks
 
-In `lib/wiki-adventures/compiler.ts`: an unknown question or choice, a choice nothing reads, a way out with no `takenWhen` in a judged scene, a scene with questions and no way out left, a `from` that is not in the file, and more than about six questions in a scene.
+In `lib/wiki-adventures/judge-check.ts`, called by the compiler: an unknown question or choice, a choice nothing reads, a way out with no `takenWhen` in a judged scene, a scene with questions and no way out left, a `from` that is not in the file, a person or condition nobody has, a watchhouse or a way left to the GM in a judged scene, and more than six questions in a scene.
 
 ## Authoring Rules That Still Hold
 
@@ -115,7 +118,9 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - Split in half within each scene and outcome. The held-out half has 25 rounds with a way out met and 36 with none.
    - **The limit:** The Fake, The Crate and The Escape have six real rounds between them. Many rounds come from the same scripts, so the halves are not strangers. Extra rounds written by hand may tune the questions and are never scored.
    - **The prose left two things open.** Going to Kordavos with no road named: labeled as the Marquis Road, which every scripted game takes. Lyra herself spotting a watcher, when “anyone aboard” makes a disturbance: left out of the score.
-3. **Build the format, the game's side and the checks, free.** Unit tests first: conditions, order, unsure, a beat that is not there, answers kept across rounds, an encounter with no `judge` unchanged.
+3. **Build the format, the game's side and the checks, free. Done December 31.** Unit tests first: conditions, order, unsure, a beat that is not there, answers kept across rounds, an encounter with no `judge` unchanged.
+   - All 420 round-end and exit-check prompts the playtest plans and probes can build came out the same, letter for letter, before and after.
+   - The code: `story/judged.ts` (conditions), `services/scene-judge-service.ts` (the judge), `exit-check-service.ts` and `orchestration/advance-turn.ts` (where it is asked), all in `packages/gm-core/src`.
 4. **Draft Covert Cargo with the skill, free.** Read the result against the prose.
 5. **Judge test, paid.** The old exit check and the new judge on the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort. Allow 6,000 to 8,000 fresh tokens a call.
 6. **Play it, paid.** `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.

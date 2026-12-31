@@ -45,9 +45,11 @@ import { authoredStory } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
-import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } from "../services/exit-check-service"
+import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } from "../services/improvised-exit"
+import { createSceneJudge, isJudged } from "../services/scene-judge-service"
 import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
+import { gmFlagsOf } from "../story/judged"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
@@ -62,7 +64,7 @@ import { isDead, isDown, isDying } from "../utils/turn-actors"
 import { validateAdventurePatch } from "../wiki-adventures/adventure-patch"
 import { buildLocalWikiTurnCharacters, isLocalWikiFinalEncounter } from "../wiki-adventures/characters"
 import { rescuedCharacters } from "../wiki-adventures/player-safety"
-import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../wiki-adventures/runtime-context"
+import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt, type DecidedWay } from "../wiki-adventures/runtime-context"
 import { type TransitionValidationResult, validatePacketTransition } from "../wiki-adventures/transition-validator"
 import type { RuntimeArtifacts } from "../wiki-adventures/types"
 
@@ -118,7 +120,7 @@ function tellRound(beats: StoryBeat[], playerNames: string[]): StoryBeat[] {
   return text ? [...beats.slice(0, -1), { ...last, text }] : beats.slice(0, -1)
 }
 
-type RoundEndAdventure = Partial<Pick<AdventureRecord, "hazards" | "crime" | "worldObjects" | "clock" | "knowledge" | "partyName" | "worldState" | "arrivals" | "openThreads" | "partyPack">>
+type RoundEndAdventure = Partial<Pick<AdventureRecord, "hazards" | "crime" | "worldObjects" | "clock" | "knowledge" | "partyName" | "worldState" | "arrivals" | "openThreads" | "partyPack" | "adventureSummaryMarkdown">>
 
 /**
  * Where everyone stands at a round's end, for the narration prompt, in the engine's own words and the same on every
@@ -162,8 +164,10 @@ export async function roundEndAsk(
   const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
   const worldObjLines = worldObjectsPromptLines(adventure.worldObjects, turn.encounterId, adventure.clock?.seconds ?? 0)
   const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}` : undefined
+  const judging = isJudged(encounterNow, floorNow)
   const packet = assembleGameplayContextPacket({
     artifacts,
+    judging,
     contentRef: args.contentRef,
     spatialContext: [spatialContext, lightLine, hazardLine, crimeLine, worldObjBlock].filter(Boolean).join("\n") || undefined,
     session: {
@@ -186,10 +190,30 @@ export async function roundEndAsk(
     },
   })
   const scene = await sceneFor(ports, turn)
+  const { legalTransitions, heldTransitions = [], rescue } = packet.graph
+  // In a judged scene the way on is settled before the game master is asked, who then only tells it. A rescue that comes
+  // whatever else has happened leaves nothing to judge.
+  const held = new Set(heldTransitions.map((way) => way.toEncounterId))
+  const verdict =
+    judging && !rescue?.forced
+      ? await createSceneJudge(ports)({
+          encounter: encounterNow,
+          turn: { ...turn, order: args.order },
+          open: [...legalTransitions, ...heldTransitions].map((way) => way.toEncounterId),
+          held,
+          worldState: adventure.worldState,
+          summary: adventure.adventureSummaryMarkdown,
+          priorTurns: args.turns,
+          floor: floorNow,
+          final: true,
+        })
+      : undefined
+  const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason }
+  const leaving = decided?.way && !decided.held ? decided.way : undefined
   // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
   const openings: Opening[] = []
   if (floorNow) {
-    for (const way of packet.graph.legalTransitions) {
+    for (const way of decided ? legalTransitions.filter((each) => each.toEncounterId === leaving) : legalTransitions) {
       const next = artifacts.encounters[way.toEncounterId]
       const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
       if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
@@ -203,9 +227,12 @@ export async function roundEndAsk(
     scene,
     encounterNow,
     purses,
-    quietly: waitsOnAnswer(turn.story) && !packet.graph.rescue ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses }) : undefined,
+    verdict,
+    // Where a judged scene's game master is to say the story goes: on, or here for another round.
+    tellsOf: decided && (leaving ?? turn.encounterId),
+    quietly: waitsOnAnswer(turn.story) && !rescue && !leaving ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses, decided }) : undefined,
     ask: {
-      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses })}${whereabouts?.words ?? ""}`,
+      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}`,
       schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
     },
   }
@@ -267,7 +294,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // never shown (`roundEnd` below). So the GM is asked only the way on and what was learned, a third of the wait. The
       // facts must still be recorded: without them Wollandora gave her whole briefing again in The Midnight Summons. Should
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
-      const { packet, scene, encounterNow, purses, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
+      const { packet, scene, encounterNow, purses, verdict, tellsOf, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
       const quiet = quietly ? (await generateObject({ prompt: quietly, schema: quietProgressionSchema })).object : undefined
       const quietPatch =
         quiet?.adventurePatch && typeof quiet.adventurePatch === "object" && !Array.isArray(quiet.adventurePatch)
@@ -276,9 +303,9 @@ export function createAdvanceTurn(ports: GmPorts) {
             ? { summaryDelta: quiet.summary }
             : {}
       const proposed =
-        quiet && quiet.nextEncounterId === turn.encounterId
+        quiet && (verdict || quiet.nextEncounterId === turn.encounterId)
           ? {
-              nextEncounterId: quiet.nextEncounterId,
+              nextEncounterId: turn.encounterId,
               beats: (quiet.found ?? [])
                 .filter((look) => turn.characters.some((c) => c.id === look.who && c.type === "pc"))
                 .map((look) => ({ kind: "action" as const, who: look.who, text: look.text, private: true })),
@@ -298,10 +325,11 @@ export function createAdvanceTurn(ports: GmPorts) {
       const fork = turn.encounterId === CROSSING && modeOf(turn) === "exploration" && !packet.graph.rescue
         ? roadDeparture(allTurns, turn.characters, adventure.partyPack)
         : undefined
-      const forkMismatched = Boolean(fork && proposed.nextEncounterId !== fork.next)
-      const llmResult = forkMismatched
-        ? { ...proposed, nextEncounterId: fork!.next, beats: [], focus: undefined }
-        : proposed
+      // A judged scene's way on is the game's too. A game master that told another is not shown.
+      const settledNext = fork?.next ?? tellsOf
+      const mistold = Boolean(settledNext && proposed.nextEncounterId !== settledNext)
+      const settledResult = mistold ? { ...proposed, nextEncounterId: settledNext!, beats: [], focus: undefined } : proposed
+      const llmResult = verdict ? { ...settledResult, nextEncounterId: verdict.way ?? turn.encounterId, improvised: undefined } : settledResult
       const told = tellRound(
         withoutSaidAgain(
           cleanStoryMetered(llmResult.beats, scene, { step: "round" }, ports.meter),
@@ -392,10 +420,12 @@ export function createAdvanceTurn(ports: GmPorts) {
       let nextWorldState = recordDeaths(adventure.worldState, turn.characters as TurnCharacter[], turn.encounterId, currentTurnOrder)
       nextWorldState = applyWorldStatePatch(nextWorldState, adventurePatch, {
         worldFlags: artifacts.manifest.worldFlags,
-        settableFlags: currentEncounter?.settableFlags,
+        settableFlags: gmFlagsOf(currentEncounter, !!verdict),
         factionEffects: currentEncounter?.factionEffects,
         presentNpcIds: (turn.characters as TurnCharacter[]).filter((c) => c.type === "npc").map((c) => c.id),
       })
+      // The flags a judged scene sets for itself, before the way out's own effects.
+      if (verdict) nextWorldState = applyWorldEffects(nextWorldState, { setFlags: verdict.setFlags })
       const approvalApplied =
         "approvalPatch" in llmResult && llmResult.approvalPatch?.length
           ? applyApprovalPatch(nextWorldState, llmResult.approvalPatch, {
@@ -446,6 +476,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       // continuous same-set transition, and cleared when moving to a new set.
       const nextSceneFacts =
         !isTransition || sameSet ? mergeSceneFacts(turn.sceneFacts, cleanSceneFacts(llmResult.sceneFacts), llmResult.clearSceneFacts ?? []) : []
+      // What the judge has settled holds while the scene does.
+      const nextJudged = !isTransition && verdict && Object.keys(verdict.judged).length ? verdict.judged : undefined
       const yields = new Set("yields" in llmResult ? (llmResult.yields ?? []) : [])
       const marked = (characters: TurnCharacter[]): TurnCharacter[] =>
         yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
@@ -485,7 +517,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // where they stood.
       const stood = floorNow ? berthed(turn.characters as TurnCharacter[], floorNow, floor) : (turn.characters as TurnCharacter[])
       const stayed = floor && berth && sameSet ? stayedFrom(stood, berth) : undefined
-      const toldAway = forkMismatched ? undefined : (proposed as { moves?: ToldMove[] }).moves
+      const toldAway = mistold ? undefined : (proposed as { moves?: ToldMove[] }).moves
       // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
       const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
       const placed = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : (moved?.characters ?? nextCharacters)
@@ -783,6 +815,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...(nextFocus ? { focus: nextFocus } : {}),
         ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
         ...(drift ? { drift } : {}),
+        ...(nextJudged ? { judged: nextJudged } : {}),
         adventurePatch,
         transition: adventurePatch.transition,
         generatedBy: { promptVersion: `wiki-${definition.promptSlug}-advance-v1`, contextHash: contentRef.contentHash },
@@ -830,6 +863,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           focus: nextFocus,
           ...(nextSceneFacts.length ? { sceneFacts: nextSceneFacts } : {}),
           drift,
+          judged: nextJudged,
           isFinalEncounter,
         },
       }

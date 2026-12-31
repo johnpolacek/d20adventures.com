@@ -8,6 +8,7 @@ import { SIDES } from "@d20/gm-core/sheet/sides"
 import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
+import { sceneConditionRefs } from "@d20/gm-core/story/judged"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
@@ -25,6 +26,7 @@ import { isVoice, VOICE_IDS } from "@d20/ui/sound/voices"
 import { z } from "zod"
 import { npcSchema, pcTemplateSchema } from "@/types/character"
 import { hashJson } from "./hash"
+import { checkJudge, compileJudge } from "./judge-check"
 import { parseMarkdownFile } from "./markdown"
 import { isAllowedS3Url } from "./s3-keys"
 import type { ParsedMarkdownFile, RuntimeArtifacts, RuntimeEncounter, RuntimeEntityRecord, RuntimeTransition, SourceFile, ValidationFinding, ValidationMode } from "./types"
@@ -205,9 +207,13 @@ const commonFrontmatterSchema = z.object({
         focus: z.boolean().optional(),
         // True for a way out the GM may take on their own judgment. Only for an outside event that needs no player's choice.
         gmCall: z.boolean().optional(),
+        // What takes it, in an encounter with a judge block. Read and checked in ./judge-check.
+        takenWhen: z.unknown().optional(),
       })
     )
     .optional(),
+  // What a judge model decides here and what each answer causes. Read and checked in ./judge-check.
+  judge: z.unknown().optional(),
 })
 
 export type CompileOptions = {
@@ -322,6 +328,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       }
     })
     transitions.push(...extractedTransitions)
+    const judge = compileJudge(file, frontmatter, findings)
     runtimeEncounters[frontmatter.id] = {
       id: frontmatter.id,
       type: "encounter",
@@ -393,6 +400,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
       ...(frontmatter.factionEffects?.length ? { factionEffects: frontmatter.factionEffects } : {}),
       ...(frontmatter.variants?.length ? { variants: frontmatter.variants } : {}),
+      ...(judge ? { judge } : {}),
       validationStatus: extractedTransitions.every((entry) => entry.publishResolved) ? "valid" : options.mode === "publish" ? "blocked" : "draftOnly",
     }
   }
@@ -729,6 +737,13 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           message: `NPC "${ref.id}" has no sheet among the adventure's sources.`,
           aiFixable: false,
         })
+  const heroIds = Object.values(characterSheets.premadeCharacters).map((entry) => entry.sheet.id)
+  for (const file of encounters) {
+    const encounter = runtimeEncounters[String(file.frontmatter.id)]
+    if (!encounter?.judge) continue
+    const gmCall = encounter.transitions.filter((way) => way.gmCall).map((way) => way.toEncounterId)
+    checkJudge(encounter, file, { characters: new Set([...heroIds, ...encounter.npcRefs.map((ref) => ref.id)]), gmCall }, findings)
+  }
   const entities = compileEntities(markdownFiles, jsonFiles)
   const validationReport = createValidationReport(options.mode, findings)
   const manifest = {
@@ -1105,6 +1120,11 @@ function validateWorldStateReferences(
       checkCondition(encounter, transition.requires, `transition(${transition.toEncounterId}).requires`)
       checkEffects(encounter, transition.sets, `transition(${transition.toEncounterId}).sets`)
     }
+    for (const { to, when } of encounter.judge?.ways ?? []) for (const read of sceneConditionRefs(when).world) checkCondition(encounter, read, `transitionRules(${to}).takenWhen`)
+    for (const [i, effect] of (encounter.judge?.sets ?? []).entries()) {
+      for (const read of sceneConditionRefs(effect.when).world) checkCondition(encounter, read, `judge.sets.${i}.when`)
+      checkEffects(encounter, effect, `judge.sets.${i}`)
+    }
     for (const hotspot of encounter.hotspots ?? []) {
       checkCondition(encounter, hotspot.requires, `hotspot(${hotspot.id}).requires`)
     }
@@ -1165,6 +1185,7 @@ function validateGuidedAgencyGuardrails(
       recordEffects(encounter.onEnter)
       for (const leave of encounter.onLeave ?? []) recordEffects(leave)
       for (const transition of encounter.transitions) recordEffects(transition.sets)
+      for (const effect of encounter.judge?.sets ?? []) recordEffects(effect)
       if (encounter.settableFlags?.includes(flagId)) {
         hasLocalWriter = true
         settableEncounters.push(encounter)

@@ -33,6 +33,7 @@ import {
   merchantsStateValidator,
   partyPackValidator,
   driftValidator,
+  judgedValidator,
   sceneFactsValidator,
   splitPartyValidator,
   storyValidator,
@@ -516,6 +517,8 @@ export const commitWikiTurnAdvance = serverMutation({
     sceneFacts: v.optional(sceneFactsValidator),
     // How far the bank has gone by since the encounter's boat cast off.
     drift: v.optional(driftValidator),
+    // What the judge has settled in this scene, by question.
+    judged: v.optional(judgedValidator),
     // What characters learned in the round, merged into the adventure's.
     knowledge: v.optional(knowledgeValidator),
     // Engine-owned world state updates to merge into the adventure's.
@@ -585,6 +588,7 @@ export const commitWikiTurnAdvance = serverMutation({
       ...roomChanges(args.nextEncounterId, args.hazards ?? adventure.hazards, args.expectedCurrentEncounterId),
       ...(args.sceneFacts?.length ? { sceneFacts: args.sceneFacts } : {}),
       ...(args.drift ? { drift: args.drift } : {}),
+      ...(args.judged ? { judged: args.judged } : {}),
       isFinalEncounter: args.isFinalEncounter,
       adventurePatch: args.adventurePatch,
       transition: args.transition,

@@ -162,15 +162,16 @@ function promptsOf(file: string, into: Record<string, Prompt>) {
   }
 }
 
-// The pacer's call times in a run's GM trace: a short prompt with a short answer, the same in every sweep.
-const PACER = "You keep the pace"
+// The pacer's call times in a run's GM trace: a short prompt with a short answer, the same in every sweep. A judged
+// scene's judge is asked where the pacer is elsewhere, so its calls are counted with them.
+const PACERS = ["You keep the pace", "You are the judge of a tabletop scene"]
 function paceOf(file: string): number[] {
   if (!existsSync(file)) return []
   return readFileSync(file, "utf8")
     .split("\n")
     .filter((line) => line.trim())
     .map((line) => JSON.parse(line) as { ms: number; head: string })
-    .filter((t) => t.head.trim().startsWith(PACER))
+    .filter((t) => PACERS.some((pacer) => t.head.trim().startsWith(pacer)))
     .map((t) => t.ms)
 }
 

@@ -174,3 +174,28 @@ test("the rules for changing the saved state, at a round's end, stand apart from
     ]
   )
 })
+
+test("a judged scene's judge outlines into the scene, the round by beat and its questions", () => {
+  const sent = outlineSent(
+    [
+      "You are the judge of a tabletop scene. You say what has happened in it.",
+      "",
+      'The scene is "The Shipment".',
+      "",
+      "This round so far, by beat:",
+      '1. Silas: "Well?"',
+      '2. Lyra: "It is a fake."',
+      "",
+      "Your questions:",
+      "- lyraVerdict: What has Lyra told Silas the crate is?",
+      "",
+      "Return only a JSON value matching this schema:",
+      '{"type":"object"}',
+    ].join("\n")
+  )
+  assert.deepEqual(
+    sent.sections.map((s) => s.title),
+    ["Scene", "This Round So Far", "The Judge’s Questions"]
+  )
+  assert.equal(sent.action, '2. Lyra: "It is a fake."')
+})

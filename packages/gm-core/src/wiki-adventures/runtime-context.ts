@@ -6,6 +6,7 @@ import type { StoryScene } from "../story/clean"
 import { activeCrimeIncidents, type CrimeRuntimeState, isJailEncounter } from "../story/crime-state"
 import { type KnownFact, ledgerNote } from "../story/knowledge"
 import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
+import { gmFlagsOf } from "../story/judged"
 import { heroIdentityPromptNote, tagOptionsPromptNote } from "../story/identity-tags"
 import { castLimitsNote } from "../story/limits"
 import { namesHeard, namesNote } from "../story/names"
@@ -146,6 +147,8 @@ export function assembleGameplayContextPacket(args: {
   contentRef: Exclude<ContentRef, { source: "latest" }>
   session: RuntimeSessionSnapshot
   spatialContext?: string
+  /** The scene is judged (../services/scene-judge-service): the game picks its way out and sets the flags it lists. */
+  judging?: boolean
 }): LlmGameplayContextPacket {
   const currentEncounter = args.artifacts.encounters[args.session.currentTurn.encounterId]
   if (!currentEncounter) throw new Error(`Current encounter ${args.session.currentTurn.encounterId} missing from runtime artifacts`)
@@ -330,7 +333,7 @@ export function assembleGameplayContextPacket(args: {
         .join("\n\n"),
       worldStateContract: worldStatePatchPromptNote({
         worldFlags: args.artifacts.manifest.worldFlags,
-        settableFlags: currentEncounter.settableFlags,
+        settableFlags: gmFlagsOf(currentEncounter, !!args.judging),
         factions: args.artifacts.manifest.factions,
         factionEffects: currentEncounter.factionEffects,
         presentNpcs: liveCharacters.filter((c) => c.type === "npc").map((c) => ({ id: c.id, name: c.name })),
@@ -359,7 +362,7 @@ export function assembleGameplayContextPacket(args: {
         gmCall
           ? gmCallNote(gmCall)
           : openTransitions.length && currentEncounter.id !== "the-fortune-teller" && (!currentEncounter.roundClock || currentEncounter.roundBudget !== undefined)
-          ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET)
+          ? scenePace(args.session.allTurns, args.session.currentTurn, args.session.currentTurnOrder, currentEncounter.roundBudget ?? DEFAULT_ROUND_BUDGET, !!args.judging)
           : "",
       ]
         .filter(Boolean)
@@ -468,17 +471,17 @@ export function heroTurns(story: readonly StoryBeat[], characters: readonly { id
  * budget is the scene's rounds times its heroes, so a party whose heroes act one at a time is paced as one that acts
  * in order. A lone hero is counted in rounds, as before.
  */
-export function scenePace(turns: RuntimeTurnRow[], current: Pick<Turn, "encounterId" | "story" | "characters">, currentTurnOrder: number, roundBudget: number): string {
+export function scenePace(turns: RuntimeTurnRow[], current: Pick<Turn, "encounterId" | "story" | "characters">, currentTurnOrder: number, roundBudget: number, judging = false): string {
   // Count living human PCs for hero-turn budgeting: in solo play with AI companions, AI heroes stay quiet
   // during exploration unless addressed. In an all-AI party, every living AI hero acts, so count them instead.
   const living = current.characters.filter((c) => c.type === "pc" && !c.dead)
   const party = current.characters.filter((c) => c.type === "pc" && !c.dead && c.controlledBy !== "ai").length || living.length
-  if (party <= 1) return paceNote(sceneRound(turns, current.encounterId, currentTurnOrder), roundBudget)
+  if (party <= 1) return paceNote(sceneRound(turns, current.encounterId, currentTurnOrder), roundBudget, 1, judging)
   const earlier = turns.filter((turn) => (turn.order ?? 0) < currentTurnOrder).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
   const away = earlier.findIndex((turn) => turn.encounterId !== current.encounterId)
   const scene = away === -1 ? earlier : earlier.slice(0, away)
   const spent = scene.reduce((sum, turn) => sum + heroTurns(turn.story, turn.characters ?? current.characters), heroTurns(current.story, current.characters))
-  return paceNote(spent, roundBudget * party, party)
+  return paceNote(spent, roundBudget * party, party, judging)
 }
 
 /**
@@ -495,15 +498,18 @@ A question from an NPC who is only selling, performing or being polite does not 
 /**
  * The round-end GM's pacing line. From the budget's last round it nudges the scene toward a listed way out, and two
  * rounds past it asks for the transition that fits best. It never forces one: the core takes whatever the GM decides.
- * With `party` above one it counts hero turns, and a round is `party` of them.
+ * With `party` above one it counts hero turns, and a round is `party` of them. In a judged scene the way out is the
+ * game's to take, so the GM is only asked to bring one nearer.
  */
-export function paceNote(spent: number, budget: number, party = 1): string {
+export function paceNote(spent: number, budget: number, party = 1, judging = false): string {
   const choice = "A way out that waits on a choice only the players can make stays theirs: have the scene press them to make it."
   const unit = party > 1 ? "hero turn" : "round"
   const rounds = party > 1 ? `, ${Math.round(budget / party)} rounds for ${party} heroes` : ""
   if (spent < budget) return `Scene Pace: ${unit} ${spent} of ${budget} budgeted for this scene${rounds}.`
   const past = spent - budget
   const count = past ? `${unit} ${spent}, ${past} past the ${budget} budgeted for this scene${rounds}` : `${unit} ${spent}, the last of ${budget} budgeted for this scene${rounds}`
+  if (judging)
+    return `Scene Pace: ${count}.${past < 2 * party ? "" : " It has run long."} Move the scene toward the nearest way out, so its condition can be met next round: an NPC acts on what they want, a deadline or interruption arrives, or an obstacle gives way. ${choice}`
   if (past < 2 * party)
     return `Scene Pace: ${count}. If a listed condition is met or nearly met, transition now. If not, move the scene toward the nearest listed way out so a condition can be met next round: an NPC acts on what they want, a deadline or interruption arrives, or an obstacle gives way. ${choice}`
   return `Scene Pace: ${count}. It has run long. If a listed transition's condition is already met, take it now; never invent a player's acceptance, refusal, or choice to force a transition. ${choice}`
@@ -530,10 +536,35 @@ Your beats then follow the lengths for transitioning, whatever the GM notes call
 Whatever you decide, any rescue the GM notes describe is that intro. Tell none of it: no one the intro brings arrives, speaks or acts in your telling, and nothing it does is done.`
 }
 
+/**
+ * What a judged scene has settled about where the story goes, before the game master is asked: the way out taken, or
+ * none. `held` is one that waits for the whole party first. `improvised` says how a solution nobody wrote took it.
+ */
+export type DecidedWay = { way?: string; held: boolean; improvised?: string }
+
+// The round end's word on where a judged scene goes, in place of the options a game master weighs elsewhere.
+function decidedText({ graph, currentEncounter }: LlmGameplayContextPacket, { way: taken, held, improvised }: DecidedWay): string {
+  const ways = [...graph.legalTransitions, ...(graph.heldTransitions ?? [])]
+  const way = ways.find((each) => each.toEncounterId === taken)
+  if (way && !held)
+    return `Where the Story Goes, which the game has settled:
+This scene is over, and the story goes on to '${way.toEncounterId}'. ${improvised ? `The heroes found a way of their own: ${improvised}` : `What took it there: ${way.condition}`}
+Intro players read straight after your narrative. It has not happened yet:
+${graph.nextEncounterIntros[way.toEncounterId] ?? ""}`
+  const waits = way ? `The way to '${way.toEncounterId}' is open, and the game takes it once the whole party has gathered for it. ` : ""
+  return `Where the Story Goes, which the game has settled:
+This scene goes on in '${currentEncounter.id}' for another round. ${waits}The game itself takes a way out once what it waits on has happened. ${ways.length ? `None has yet:
+${ways
+  .filter((each) => each !== way)
+  .map((each) => `- '${each.toEncounterId}': ${each.condition}`)
+  .join("\n")}
+Tell none of these as done, and close none of them off.` : ""}`
+}
+
 // With `quiet`, the round ends on a question waiting for a player's answer, and nothing it would tell is shown (see
 // ../orchestration/advance-turn). The GM then only decides the way on and records what was learned and a line of
 // summary: a few dozen words where a told round end writes several hundred, so it is about a third of the wait.
-export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPacket, scene?: StoryScene, { quiet = false, purses }: { quiet?: boolean; purses?: string } = {}): string {
+export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPacket, scene?: StoryScene, { quiet = false, purses, decided }: { quiet?: boolean; purses?: string; decided?: DecidedWay } = {}): string {
   const transitionText = packet.graph.legalTransitions.length
     ? packet.graph.legalTransitions
         .map((transition, index) => {
@@ -544,7 +575,8 @@ export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPa
         .join("\n")
     : "No explicit transitions defined for this encounter."
   // Ways out that wait for the whole party (../sheet/focus): told, not offered.
-  const held = packet.graph.heldTransitions ?? []
+  const held = decided ? [] : (packet.graph.heldTransitions ?? [])
+  const next = decided?.way && !decided.held ? decided.way : packet.currentEncounter.id
   const heldText = held.length
     ? `\nWays Out Waiting on the Whole Party (not yours to take yet):\n${held.map((transition) => `- '${transition.toEncounterId}': ${transition.condition}`).join("\n")}\nEach is taken only once every hero is pulled in. If what has happened meets one's condition, set "focus" to its id: the party gathers, and it is offered once they are all in.\n`
     : ""
@@ -558,6 +590,8 @@ export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPa
     ? `\n${quiet ? 11 : 12}. Always write "payments": every coin a hero handed over this round, such as a toll, a bribe or a gift, or [] when none was. Coins the heroes carry: ${purses} Telling a payment takes nothing from a purse. The game takes only what this list names, so list one the events above already tell as done${quiet ? "" : ", and one your own beats tell"}. Give one entry for each hero and kind of coin: { "from": "<id of the hero who paid>", "to": "<id or name of who has the coins now>", "amount": number, "unit": "cp" | "sp" | "ep" | "gp" | "pp" }. Take the amount from the story or the GM notes, counting everyone paid: 2 gp to each of three porters is 6 gp. Leave out an offer not taken, a price only asked, a promise to pay later, and a payment the game itself told in square brackets, such as "[Mara pays 10 gp.]" or "[Mara buys a rope for 1 gp.]".`
     : ""
   const paymentsShape = purses ? `,\n  "payments": [{ "from": string, "to": string, "amount": number, "unit": string }]` : ""
+
+  const improvisedShape = decided ? "" : `\n  "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },`
 
   return `Adventure: ${packet.adventure.title}
 Content Version: ${packet.contentRef.contentVersion}
@@ -592,21 +626,35 @@ ${packet.session.mostRecentAction ?? ""}
 Roll Context:
 ${packet.session.rollInfo}
 
-Available Transition Options for '${packet.currentEncounter.id}':
+${
+  decided
+    ? decidedText(packet, decided)
+    : `Available Transition Options for '${packet.currentEncounter.id}':
 ${transitionText}
 
 Allowed nextEncounterId values:
-${packet.outputContract.allowedNextEncounterIds.join(", ")}
-${heldText}${packet.graph.rescue ? `\n${rescueNote(packet.graph.rescue, packet.currentEncounter.id)}\n` : ""}${packet.session.pace ? `\n${packet.session.pace}\n` : ""}${packet.session.focus ? `\n${packet.session.focus}\n` : ""}
+${packet.outputContract.allowedNextEncounterIds.join(", ")}`
+}
+${heldText}${packet.graph.rescue ? `\n${rescueNote(packet.graph.rescue, packet.currentEncounter.id)}\n` : ""}${packet.session.pace && next === packet.currentEncounter.id ? `\n${packet.session.pace}\n` : ""}${packet.session.focus ? `\n${packet.session.focus}\n` : ""}
 Your Task:
-1. Decide from what has already happened, including everything this round and roll outcomes. A player's action this round counts even when an NPC spoke after it. If events so far satisfy a listed transition condition, transition now rather than extending a situation that is already resolved. Continue the current encounter only when no listed condition is satisfied yet, or when one depends on a player choice that has not been made.
+${
+  decided
+    ? `1. The game has settled where the story goes, from what has already happened. Do not weigh it again. Tell the round's end so that it fits.
+   Never open a way out the scene does not give: no invented place, no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no way out names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
+2. Set nextEncounterId to '${next}'.
+3. ${next === packet.currentEncounter.id ? "This is a round where you are not transitioning." : "This is a round where you are transitioning."}`
+    : `1. Decide from what has already happened, including everything this round and roll outcomes. A player's action this round counts even when an NPC spoke after it. If events so far satisfy a listed transition condition, transition now rather than extending a situation that is already resolved. Continue the current encounter only when no listed condition is satisfied yet, or when one depends on a player choice that has not been made.
    A condition is met only when every part of it is. One that needs every hero, or each of them, waits until each has done it: a hero who left or was left out has not. A price, password or check an NPC or the GM notes set on the way on holds as well: no length of fight and no push to end the scene waives it.
    A decision outranks a question. When a player both decides, such as agreeing to go, and asks for more, and an NPC has answered this round, take the decision's transition. A question the players have already answered, in this scene or an earlier one, satisfies a transition that waits on that answer.
    Improvise freely inside the scene, and if a hero cleanly solves the scene's objective through a plausible unlisted approach backed by a settled successful roll, an enemy failing a saving throw against a hero's spell or ability, a resolved utility spell or prop/lock/puzzle beat, a settled scene fact, or a world flag set in this scene, take the listed transition whose destination best matches that outcome and fill "improvised" with { destinationId, backing, summary }. Never open a way out that the listed transitions do not give: no invented destination ID, no secret passage, hidden stair or tunnel, no fleeing figure or trail to chase, no new lead toward a place no listed transition names. When the players search for or chase something the notes do not provide, they find nothing more to follow.
 2. If transitioning, set nextEncounterId to one of the listed transition target IDs.
-3. If not transitioning, set nextEncounterId to the current encounter ID.
+3. If not transitioning, set nextEncounterId to the current encounter ID.`
+}
 ${
-    quiet
+    quiet && decided
+      ? `4. The round ends on a question waiting for a player's answer, so write no beats. When a hero looked at, listened for, watched or searched something this round and no beat has told what came of it, give it in "found": the hero's id as "who", and one short sentence of what they plainly see or hear, or that there is nothing, from the GM notes. Tell no secret a check should guard, and leave "found" out when every look is told.
+`
+      : quiet
       ? `4. If a listed transition condition is already met now (including an external round-timed world event matching Scene Round above that closes the scene without waiting on a player choice), take it by setting nextEncounterId to that destination. Never invent a player decision to force an exit. Otherwise, the round ends on a question waiting for a player's answer: keep nextEncounterId on the current encounter and write no beats. When a hero looked at, listened for, watched or searched something this round and no beat has told what came of it, give it in "found": the hero's id as "who", and one short sentence of what they plainly see or hear, or that there is nothing, from the GM notes. Tell no secret a check should guard, and leave "found" out when every look is told.
 `
       : `4. Return beats for players. Do not write new player decisions, lines, or internal thoughts for: ${packet.outputContract.playerCharacterNames.join(", ")}. End on the story itself. Never ask the players what they do and never speak to them directly: the game asks for each action.
@@ -647,8 +695,7 @@ Respond in JSON:
   "knowledge": [...],
   "summary": string,
   "found"?: [{ "who": "<hero id>", "text": string }],${packet.session.worldStateContract ? `\n  "adventurePatch"?: object,` : ""}
-  "focus"?: string,
-  "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
+  "focus"?: string,${improvisedShape}
   "sceneFacts"?: [{ "id": string, "text": string }],
   "clearSceneFacts"?: string[]${paymentsShape}
 }`
@@ -659,8 +706,7 @@ Respond in JSON:
   "beats": [...],
   "knowledge": [...],
   "adventurePatch": object,${packet.session.partyNaming ? `\n  "chosenPartyName"?: string,` : ""}
-  "focus"?: string,
-  "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
+  "focus"?: string,${improvisedShape}
   "yields"?: string[],
   "awardInspiration"?: { "heroId": string, "trait": string, "reason": string, "passToHeroId"?: string, "begged"?: boolean },
   "approvalPatch"?: [{ "npcId": string, "delta": number, "reason": string }],

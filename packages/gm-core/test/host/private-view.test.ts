@@ -484,3 +484,10 @@ test("private roll outcome beat on an NPC always remains visible to the hero who
   }
   assert.deepEqual(beatPrivateTo(insightBeat), ["loric-windrider", "cassia-verane"])
 })
+
+test("what the judge has settled in a scene stays with the game, but for whoever watches it all", () => {
+  const adventure = { ownerId: "host", playerIds: ["host", "guest"], players: [{ userId: "guest", characterId: "lyra" }] }
+  const turn = { characters: [{ id: "lyra", type: "pc", userId: "guest" }], story: [], judged: { watcherNoticed: "yes" } }
+  assert.ok(!("judged" in filterTurnForViewer(turn as never, viewerScope(adventure as never, turn as never, "guest"))!))
+  assert.ok("judged" in filterTurnForViewer(turn as never, viewerScope(adventure as never, turn as never, "guest", { observer: true }))!)
+})

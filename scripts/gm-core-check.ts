@@ -967,6 +967,71 @@ async function gmDecidesWhenToLeave() {
   }
 }
 
+// In an encounter with a judge block the game picks the way out from the judge's answers, and the GM is told of it and
+// tells it. A GM that names another way is not followed, and what it told of that is not shown. The judge's answers and
+// the flags they set are the game's to keep, and stay with the scene.
+async function judgedRoundEnd() {
+  const here = "the-front-of-the-line"
+  const there = "the-harvest-festival"
+  const cell = "kordavos-watchhouse-cell"
+  const cases = [
+    { name: "taken", written: "yes", gmGoes: there, lands: there },
+    { name: "not yet", written: "not yet", gmGoes: here, lands: here },
+    { name: "the GM would go", written: "not yet", gmGoes: there, lands: here },
+    { name: "the GM would stay", written: "yes", gmGoes: here, lands: there },
+    { name: "left on a question", written: "not yet", gmGoes: here, lands: here, question: true },
+    { name: "taken on a question", written: "yes", gmGoes: there, lands: there, question: true },
+  ]
+  // Each case's story is its own, since the judge is not asked again about a turn's story it has read.
+  for (const each of cases) {
+    const game = memoryGame()
+    const judged = clone(runtime)
+    const encounter = judged.artifacts.encounters[here]
+    judged.artifacts.manifest.worldFlags = { ...judged.artifacts.manifest.worldFlags, "gate.grim": { type: "boolean" }, "gate.mood": { type: "string" } }
+    encounter.settableFlags = ["gate.grim", "gate.mood"]
+    encounter.judge = {
+      questions: [
+        { id: "written", ask: "Has Garlan written every hero in the gate book and waved them through?", from: "x" },
+        { id: "warned", ask: "Has Garlan warned them?", from: "x" },
+      ],
+      ways: [
+        { to: there, when: { judged: "written" } },
+        { to: cell, when: { attacked: "garlan-ironfist" } },
+      ],
+      sets: [{ when: { judged: "warned" }, setFlags: { "gate.grim": true } }],
+    }
+    game.ports.content.loadWikiRuntime = async () => judged
+    const turn = game.records.get("turn-1")
+    if (each.question) turn.story = [...turn.story, { kind: "line", by: { step: "npc", character: "garlan-ironfist" }, speaker: "garlan-ironfist", text: `For the book (${each.name}), name and business?` }]
+    else turn.story = [...turn.story, { kind: "action", by: { step: "npc", character: "garlan-ironfist" }, actor: "garlan-ironfist", text: `Garlan shuts the gate book (${each.name}).` }]
+    turn.characters = turn.characters.map((character: any) => ({ ...character, hasReplied: true, isComplete: true }))
+    const prompts: string[] = []
+    game.ports.llm.generateObject = (async (args: { prompt: string; schema: z.ZodTypeAny }) => {
+      prompts.push(args.prompt)
+      const asks = (z.toJSONSchema(args.schema) as { properties: object }).properties
+      if ("written" in asks) return { object: args.schema.parse({ written: { beat: each.written === "yes" ? 1 : 0, answer: each.written }, warned: { beat: 1, answer: "yes" } }) }
+      const adventurePatch = { summaryDelta: "Garlan wrote.", flagChanges: { "gate.grim": false, "gate.mood": "sour" } }
+      return { object: args.schema.parse({ nextEncounterId: each.gmGoes, knowledge: [], adventurePatch, ...("beats" in asks ? { beats: [{ kind: "narration", text: "The line shuffles." }] } : { summary: "Garlan asked." }) }) }
+    }) as GmPorts["llm"]["generateObject"]
+    await createGmCore(game.ports).advanceTurn({ turnId: "turn-1", settingId: "realm-of-myr", adventurePlanId: "welcome-to-kordavos" })
+    const next = game.records.get("turn-2")
+    assert.equal(next.encounterId, each.lands, each.name)
+    assert.equal(prompts.length, 2, `${each.name}: the judge, then the GM once`)
+    assert.match(prompts[0], /^You are the judge of a tabletop scene\./)
+    // The GM is told where it goes, and is offered no choice of it.
+    assert.match(prompts[1], each.lands === there ? /This scene is over, and the story goes on to 'the-harvest-festival'\./ : /This scene goes on in 'the-front-of-the-line' for another round\./, each.name)
+    assert.doesNotMatch(prompts[1], /Available Transition Options|Allowed nextEncounterId|"improvised"|"gate\.grim"/, each.name)
+    assert.match(prompts[1], /"gate\.mood"/, each.name)
+    assert.equal(/write no beats/.test(prompts[1]), !!each.question && each.lands === here, `${each.name}: quiet`)
+    const told = next.story.some((beat: StoryBeat) => beat.kind === "narration" && beat.text === "The line shuffles.")
+    assert.equal(told, each.gmGoes === each.lands && !(each.question && each.lands === here), `${each.name}: told`)
+    const world = game.records.get("fixture-adventure").worldState
+    assert.equal(world.flags["gate.grim"], true, `${each.name}: the scene's own flag`)
+    assert.equal(world.flags["gate.mood"], "sour", `${each.name}: the GM's flag`)
+    assert.deepEqual(next.judged, each.lands === here ? { warned: "yes" } : undefined, `${each.name}: kept`)
+  }
+}
+
 // The round's end reads who stands once it is over: a foe the GM marks yielded, or one a lasting spell's burn kills as
 // the round turns, is no longer a foe standing, so the heroes gather what they threw. A last hero the burn kills ends
 // the story.
@@ -1714,6 +1779,7 @@ async function main() {
     await replayTurn()
     await quietRoundEnd()
     await gmDecidesWhenToLeave()
+    await judgedRoundEnd()
     await characterPrompts()
     await accessAndInstanceIsolation()
     await extraAttack()
@@ -1732,7 +1798,7 @@ async function main() {
     Object.assign(console, originalConsole)
   }
   console.log(
-    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop and answered once, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions, hosted queue and turn write guards passed."
+    "GM core: browser bundle, dependency boundary, 7-call prompt/schema/write parity, 9 character prompts, NPC death, waiting, memory, rules, fixed outcomes and the check menu with its stakes, ledger ranking, round budget, loot and its refusals, questions kept in the scene, the quiet round end after a question, a judged round's end, rolls ending with the round, Extra Attack's second roll, who stands as the round ends, the AI companion's world and fight, a reaction read fresh in the NPCs' loop and answered once, a cast that keeps the turn until it resolves, a flight that draws Opportunity Attacks, hero writes merged beside another beat, access, AI companion, instance isolation, duplicate/stale/invalid transitions, hosted queue and turn write guards passed."
   )
 }
 main().catch((error) => {

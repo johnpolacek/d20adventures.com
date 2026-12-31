@@ -507,8 +507,10 @@ export function filterTurnForViewer<T extends TurnLike>(turn: T | null | undefin
   const hasNarrative = typeof turn.narrative === "string"
   const nextNarrative = hasNarrative && rawStory.length > 0 ? storyToNarrative(filteredStory) : turn.narrative
 
+  // What the judge has settled is the game's own working, and may say more than the heroes know.
+  const { judged: _judged, ...shown } = turn as T & { judged?: unknown }
   return {
-    ...turn,
+    ...(shown as T),
     ...(turn.story !== undefined ? { story: filteredStory } : {}),
     ...(filteredCharacters !== undefined ? { characters: charactersChanged ? filteredCharacters : turn.characters } : {}),
     ...(hasNarrative ? { narrative: nextNarrative } : {}),

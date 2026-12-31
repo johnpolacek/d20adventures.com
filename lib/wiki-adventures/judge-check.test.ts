@@ -1,0 +1,101 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { compileAdventureSourceTree } from "./compiler"
+import type { SourceFile } from "./types"
+
+const file = (path: string, content: string): SourceFile => ({ path, content, hash: `h-${path}` })
+const sheet = (id: string, name: string) =>
+  file(`npcs/${id}.json`, JSON.stringify({ id, type: "npc", name, image: "", archetype: "Fighter", race: "Human", gender: "Male", appearance: "A buyer.", statBlock: "scout" }))
+
+const encounter = (id: string, front: string, body: string) => file(`encounters/${id}.md`, `---\nid: ${id}\ntype: encounter\ntitle: ${id}\nsettingId: realm-of-myr\nadventureId: test-judge\nmode: exploration\n${front}---\n${body}`)
+const QUESTION = `    - id: verdict
+      ask: "What has Lyra told the buyer the crate is?"
+      from: "Lyra tells the buyer whether the crate is magical or a fake."
+      choices: { magic: "She has said it is magical.", fake: "She has said it is a fake." }
+`
+const RULES = `  - to: fight
+    takenWhen: { any: [{ attacked: [silas] }, { all: [{ flag: stolen }, { judged: { id: verdict, equals: magic } }] }] }
+  - to: deal
+    takenWhen: { judged: { id: verdict, equals: magic } }
+  - to: leave
+    takenWhen: { judged: { id: verdict, equals: fake } }
+`
+const BODY = `## Intro
+A pier.
+
+## GM Notes
+Lyra tells the buyer whether
+the crate is magical or a fake.
+
+## Transitions
+- To [[encounter:deal]] when Lyra says the crate is magical.
+- To [[encounter:leave]] when she says it is a fake.
+- To [[encounter:fight]] when a fight starts.
+`
+function compile({ judge = `judge:\n  questions:\n${QUESTION}`, rules = RULES, extra = "", body = BODY } = {}) {
+  const artifacts = compileAdventureSourceTree(
+    [
+      file("adventure.md", `---\nid: test-judge\ntype: adventure\ntitle: Test\nsettingId: realm-of-myr\nstartEncounter: pier\nworldFlags:\n  stolen: { type: boolean }\n---\n`),
+      encounter("pier", `npcs:\n  - id: silas\n${extra}transitionRules:\n${rules}${judge}`, body),
+      ...["deal", "leave", "fight"].map((id) => encounter(id, "", "## Intro\nOn.\n")),
+      sheet("silas", "Silas"),
+    ],
+    { mode: "publish", contentVersion: "1" }
+  )
+  const findings = artifacts.validationReport.findings.filter((found) => found.code.startsWith("judge.") || found.code === "worldState.invalid")
+  return { judge: artifacts.encounters.pier.judge, found: findings.map((found) => `${found.severity}: ${found.message}`) }
+}
+const only = (found: string[], pattern: RegExp) => {
+  assert.equal(found.length, 1, found.join("\n"))
+  assert.match(found[0], pattern)
+}
+
+test("a judged encounter compiles its questions, and its ways out in the order its rules give them", () => {
+  const { judge, found } = compile()
+  assert.deepEqual(found, [])
+  assert.deepEqual(judge?.ways.map((way) => way.to), ["fight", "deal", "leave"], "the rules' order, not the prose's")
+  assert.equal(judge?.questions[0].choices?.fake, "She has said it is a fake.")
+})
+
+test("an encounter without one compiles without one", () => {
+  assert.deepEqual(compile({ judge: "", rules: "  - to: deal\n    requires: { notFlag: stolen }\n" }), { judge: undefined, found: [] })
+  only(compile({ judge: "", rules: "  - to: deal\n    takenWhen: { flag: stolen }\n" }).found, /error: .*read only beside a judge block/)
+})
+
+test("a way out nothing takes, or one the prose does not have, is found", () => {
+  only(compile({ rules: RULES.replace(/ {2}- to: leave[\s\S]*/, "  - to: leave\n"), judge: `judge:\n  questions:\n${QUESTION}` }).found.filter((each) => each.startsWith("error")), /Nothing takes the way to "leave"/)
+  only(compile({ rules: `${RULES}  - to: moon\n    takenWhen: { flag: stolen }\n` }).found, /leads to "moon", which the Transitions do not name/)
+})
+
+test("a question, an answer, a name or a flag that does not exist is found", () => {
+  const swap = (from: string, to: string) => compile({ rules: RULES.replace(from, to) }).found.filter((each) => each.startsWith("error"))
+  only(swap("id: verdict, equals: fake", "id: verdikt, equals: fake"), /reads the answer to "verdikt", which the judge is not asked/)
+  only(swap("equals: fake", "equals: phony"), /waits for "phony", which is no answer to "verdict". Its answers: magic, fake/)
+  only(swap("attacked: [silas]", "attacked: [silus]"), /names "silus", who is neither/)
+  only(swap("attacked: [silas]", "has: { id: silas, condition: smitten }"), /the condition "smitten"/)
+  only(swap("flag: stolen", "flag: stollen"), /undeclared world flag "stollen"/)
+  only(swap("attacked: [silas]", "lookedAt: silas").filter((each) => /not a condition/.test(each)), /transitionRules\(fight\)\.takenWhen is not a condition the game knows/)
+})
+
+test("a question nothing reads, and one whose sentence is gone, are found", () => {
+  const spare = `    - id: spare\n      ask: "Is it raining?"\n      from: "A pier."\n`
+  only(compile({ judge: `judge:\n  questions:\n${QUESTION}${spare}` }).found, /error: Nothing reads the answer to "spare"/)
+  only(compile({ body: BODY.replace("whether", "if") }).found, /warning: .*came from a sentence the encounter no longer has/)
+})
+
+test("a flag the scene sets for itself is checked as any other", () => {
+  const sets = (flag: string, value = "true") => compile({ judge: `judge:\n  questions:\n${QUESTION}  sets:\n    - when: { judged: { id: verdict, equals: fake } }\n      setFlags: { ${flag}: ${value} }\n` })
+  assert.deepEqual(sets("stolen").found, [])
+  only(sets("stole").found, /judge\.sets\.0 references undeclared world flag "stole"/)
+  only(sets("stolen", "4").found, /sets flag "stolen" to invalid value 4/)
+})
+
+test("a block with a slip in it is a finding, not a crash", () => {
+  const { judge, found } = compile({ judge: `judge:\n  questions:\n    - id: verdict\n      ask: "What?"\n` })
+  assert.equal(judge, undefined)
+  only(found, /error: judge\.questions\.0\.from/)
+})
+
+test("a judged encounter leaves nothing to the GM's own call", () => {
+  only(compile({ rules: RULES.replace("  - to: leave\n", "  - to: leave\n    gmCall: true\n") }).found, /is the GM's call/)
+})

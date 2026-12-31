@@ -1,0 +1,294 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import type { GmPorts } from "../../src/ports"
+import { createExitCheck } from "../../src/services/exit-check-service"
+import { answersIn, createSceneJudge, judgeAsk, type JudgeTurn, sceneRecord } from "../../src/services/scene-judge-service"
+import type { EncounterFloor } from "../../src/sheet/placement"
+import type { StoryBeat } from "../../src/story/beats"
+import { gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, waitsOn, wayTaken } from "../../src/story/judged"
+
+// A judged encounter (plans/judged-encounters.md): a judge says what has happened, and the game picks the way out.
+
+const record = (over: Partial<SceneRecord> = {}): SceneRecord => ({
+  worldState: { flags: {} },
+  round: 1,
+  out: () => false,
+  attacked: () => false,
+  aboard: () => undefined,
+  inWater: () => undefined,
+  has: () => false,
+  ...over,
+})
+const says = (id: string, equals?: string): SceneCondition => ({ judged: equals ? { id, equals } : id })
+
+test("a condition is met, not met, or waiting on a question", () => {
+  const verdict = says("verdict", "magic")
+  assert.equal(sceneHolds(verdict, record(), {}), undefined)
+  assert.equal(sceneHolds(verdict, record(), { verdict: "magic" }), true)
+  assert.equal(sceneHolds(verdict, record(), { verdict: "fake" }), false)
+  // Asked and unsure is not met.
+  assert.equal(sceneHolds(verdict, record(), {}, true), false)
+  assert.equal(sceneHolds({ roundAtLeast: 3 }, record({ round: 2 }), {}), false)
+  assert.equal(sceneHolds({ roundAtLeast: 3 }, record({ round: 3 }), {}), true)
+  assert.equal(sceneHolds({ flag: "paid" }, record({ worldState: { flags: { paid: true } } }), {}), true)
+})
+
+test("one part that settles a condition leaves its questions unasked", () => {
+  const stolen = { flag: "stolen" }
+  const all: SceneCondition = { all: [stolen, says("noticed")] }
+  assert.deepEqual(waitsOn(all, record(), {}), [], "not stolen, so whether he noticed decides nothing")
+  assert.deepEqual(waitsOn(all, record({ worldState: { flags: { stolen: true } } }), {}), ["noticed"])
+  const any: SceneCondition = { any: [{ attacked: "anyone" }, says("noticed")] }
+  assert.deepEqual(waitsOn(any, record(), {}), ["noticed"])
+  assert.deepEqual(waitsOn(any, record({ attacked: () => true }), {}), [])
+})
+
+test("what the game cannot say holds nothing, and neither does its opposite", () => {
+  assert.equal(sceneHolds({ aboard: "lyra" }, record(), {}, true), undefined)
+  assert.equal(sceneHolds({ not: { aboard: "lyra" } }, record(), {}, true), undefined)
+  assert.equal(wayTaken([{ to: "away", when: { not: { aboard: "lyra" } } }], record(), {}, true).way, undefined)
+})
+
+test("the first way out in order wins, and only what could come before it is asked", () => {
+  const ways = [
+    { to: "deal", when: says("verdict", "magic") },
+    { to: "fight", when: { attacked: "anyone" } as SceneCondition },
+    { to: "leave", when: says("left") },
+  ]
+  assert.deepEqual(wayTaken(ways, record({ attacked: () => true }), {}), { way: "fight", open: ["verdict"] })
+  assert.deepEqual(wayTaken(ways, record({ attacked: () => true }), { verdict: "magic" }), { way: "deal", open: [] })
+  assert.deepEqual(wayTaken(ways, record({ attacked: () => true }), {}, true).way, "fight")
+  assert.deepEqual(wayTaken(ways, record(), {}), { open: ["verdict", "left"] })
+})
+
+test("a condition that names two things, or a thing the game does not know, is refused", () => {
+  for (const good of [{ judged: "a" }, { judged: { id: "a", equals: "b" } }, { attacked: ["x", "y"] }, { notFlag: "f" }, { all: [{ out: "x" }, { any: [{ flag: "f" }] }] }])
+    assert.ok(sceneConditionSchema.safeParse(good).success, JSON.stringify(good))
+  for (const bad of [{ flag: "f", out: "x" }, { judged: "a", flag: "f" }, { lookedAt: "x" }, { all: [{ out: "x" }, { lookedAt: "y" }] }, { all: [] }, {}])
+    assert.ok(!sceneConditionSchema.safeParse(bad).success, JSON.stringify(bad))
+  assert.ok(!judgeBlockSchema.safeParse({ questions: [{ id: "two words", ask: "?", from: "x" }] }).success)
+  assert.ok(!judgeBlockSchema.safeParse({ questions: [], score: 3 }).success)
+})
+
+// --- What the game records ---
+
+const by = (step: "reply" | "roll" | "npc" | "round" | "intro", character?: string) => ({ step, ...(character ? { character } : {}) })
+const person = (id: string, type: "pc" | "npc", over: object = {}) => ({ id, name: id[0].toUpperCase() + id.slice(1), type, hitPoints: 10, healthPercent: 100, initiative: 1, ...over })
+const swing = (character: string, target: string, step: "roll" | "npc" | "intro" = "roll") =>
+  ({ kind: "roll", by: by(step, character), character, name: character, check: "Longsword", natural: 5, total: 7, dc: 15, success: false, attack: { target } }) as unknown as StoryBeat
+
+const ring = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
+const hull = ring(10, -10, 20, 20)
+const river = ring(0, -200, 60, 200)
+const floor = { solids: [], doors: [], water: [river, hull], drops: [], places: [], cast: [], party: [], spare: [], vessel: { name: "the tug", outline: hull, water: [river], down: { x: 0, y: 1 }, out: { x: 1, y: 0 } } } as unknown as EncounterFloor
+
+test("an attack counts whether it lands or not, and by whatever means", () => {
+  const seen = (...story: StoryBeat[]) => sceneRecord({ turn: { encounterId: "e", story, characters: [] } }).attacked
+  assert.ok(seen(swing("lyra", "silas"))("anyone"))
+  assert.ok(seen(swing("lyra", "silas"))(["silas"]))
+  assert.ok(!seen(swing("lyra", "silas"))(["lyra"]))
+  assert.ok(!seen(swing("lyra", "silas", "intro"))("anyone"), "a blow the intro tells is not this round's")
+  const missile = { kind: "feature", by: by("reply", "lyra"), character: "lyra", name: "Magic Missile", text: "", harm: [{ target: "silas", kind: "damage", dice: [3], bonus: 1, amount: 4 }] } as unknown as StoryBeat
+  assert.ok(seen(missile)(["silas"]))
+  const shove = { kind: "feature", by: by("reply", "lyra"), character: "lyra", name: "Shove", target: "silas", text: "" } as unknown as StoryBeat
+  assert.ok(seen(shove)(["silas"]))
+  // A save against a caster's fire is the caster's attack. A fall hurts oneself.
+  const burn = { ...swing("silas", "x"), attack: undefined, by: by("roll", "lyra"), spell: "Burning Hands", harm: [{ target: "silas", kind: "damage", dice: [3], bonus: 0, amount: 3 }] } as unknown as StoryBeat
+  assert.ok(seen(burn)(["silas"]))
+  const fall = { ...burn, by: by("reply", "silas"), spell: undefined } as unknown as StoryBeat
+  assert.ok(!seen(fall)("anyone"))
+  const heal = { ...missile, name: "Healing Word", harm: [{ target: "silas", kind: "healing", dice: [3], bonus: 1, amount: 4 }] } as unknown as StoryBeat
+  assert.ok(!seen(heal)("anyone"))
+})
+
+test("who is out, aboard and in the water is read from the record", () => {
+  const characters = [
+    person("lyra", "pc", { position: { x: 5, y: 0 } }),
+    person("poppen", "pc", { position: { x: 15, y: 0 }, hitPoints: 0, healthPercent: 0 }),
+    person("silas", "npc", { position: { x: 15, y: 5 }, yielded: true }),
+    person("reinhard", "npc", { position: { x: 15, y: 6 } }),
+  ] as unknown as JudgeTurn["characters"]
+  const now = sceneRecord({ turn: { encounterId: "e", story: [], characters }, floor })
+  assert.deepEqual(["silas", "reinhard", "aelar"].map(now.out), [true, false, true], "one no longer in the scene is out of it")
+  assert.equal(now.inWater("lyra"), true)
+  assert.equal(now.inWater("reinhard"), false)
+  assert.equal(now.aboard("lyra"), false)
+  assert.equal(now.aboard("reinhard"), true)
+  assert.equal(now.aboard("heroes"), false, "the one hero aboard is down")
+  // Over the rail and back within the round. One the last round's end told is not this round's.
+  const dip = (step: "npc" | "round"): StoryBeat[] => [{ kind: "move", by: by(step, "reinhard"), character: "reinhard", path: [{ x: 15, y: 6 }, { x: 25, y: 6 }, { x: 15, y: 6 }] }]
+  assert.equal(sceneRecord({ turn: { encounterId: "e", story: dip("npc"), characters }, floor }).inWater("reinhard"), true)
+  assert.equal(sceneRecord({ turn: { encounterId: "e", story: dip("round"), characters }, floor }).inWater("reinhard"), false)
+  assert.equal(sceneRecord({ turn: { encounterId: "e", story: [], characters } }).aboard("reinhard"), undefined)
+})
+
+// --- The judge ---
+
+const judge: RuntimeJudge = {
+  questions: [
+    { id: "verdict", ask: "What has Lyra told the buyer the crate is?", from: "x", choices: { magic: "She has said it is magical.", fake: "She has said it is a fake." } },
+    { id: "noticed", ask: "Has anyone aboard noticed the watcher?", from: "x" },
+    { id: "pays", ask: "Does Silas pay?", from: "x", choices: { pay: "He pays.", refuse: "He refuses." }, canChange: true },
+  ],
+  ways: [
+    { to: "deal", when: { judged: { id: "verdict", equals: "magic" } } },
+    { to: "fake", when: { judged: { id: "verdict", equals: "fake" } } },
+    { to: "brawl", when: { any: [{ attacked: "anyone" }, { judged: "noticed" }] } },
+  ],
+}
+const line = (text: string, speaker = "lyra") => ({ kind: "line", by: by("reply", speaker), speaker, text }) as unknown as StoryBeat
+const intro = { kind: "narration", by: by("intro"), text: "A crate waits on the pier. Lyra calls it magical in the sign on its lid." } as unknown as StoryBeat
+const scene = { id: "pier", adventureId: "a", title: "The Pier", sections: { gmNotes: "SECRET: the crate is a fake." }, npcRefs: [], transitions: [{ fromEncounterId: "pier", toEncounterId: "deal", condition: "Lyra says it is magical." }], judge } as never
+
+let turns = 0
+const turnOf = (story: StoryBeat[], over: Partial<JudgeTurn> = {}): JudgeTurn => ({ id: `t${++turns}`, encounterId: "pier", order: 1, story, characters: [person("lyra", "pc"), person("silas", "npc")] as never, ...over })
+function court(...replies: unknown[]) {
+  const asked: string[] = []
+  const ports = {
+    content: {},
+    llm: {
+      generateObject: async ({ prompt }: { prompt: string }) => {
+        asked.push(prompt)
+        const reply = replies.shift()
+        if (reply instanceof Error || reply === undefined) throw reply ?? new Error("asked once too often")
+        return { object: reply }
+      },
+    },
+  } as unknown as GmPorts
+  return { asked, ports, judged: createSceneJudge(ports) }
+}
+const open = ["deal", "fake", "brawl"]
+const none = { beat: 0, answer: "not yet" }
+
+test("the judge reads the round by beat, and neither the GM's secrets nor the player's bare wishes", () => {
+  const story = [intro, { kind: "reply", by: by("reply", "lyra"), character: "lyra", text: "I tell them it's magic!" } as StoryBeat, line("I must look closer."), line("Well?", "silas")]
+  const { opening, round } = judgedBeats(story)
+  assert.equal(opening.length, 1)
+  assert.equal(round.length, 2)
+  const { prompt, beats, schema } = judgeAsk({ encounter: scene, turn: turnOf(story), questions: judge.questions })
+  assert.equal(beats, 2)
+  assert.match(prompt, /1\. Lyra: "I must look closer\."\n2\. Silas: "Well\?"/)
+  assert.doesNotMatch(prompt, /SECRET|it's magic!/)
+  assert.ok(prompt.indexOf("A crate waits") < prompt.indexOf("This round so far"))
+  assert.ok(schema.safeParse({ verdict: none, noticed: none, pays: { beat: 1, answer: "pay" } }).success)
+  assert.ok(!schema.safeParse({ verdict: { beat: 1, answer: "perhaps" }, noticed: none, pays: none }).success)
+})
+
+test("an unsure answer, or one that points at no beat, settles nothing", () => {
+  const reply = { verdict: { beat: 9, answer: "magic" }, noticed: { beat: 0, answer: "yes" }, pays: { beat: 2, answer: "not yet" } }
+  assert.deepEqual(answersIn(reply, judge.questions, 3), {})
+  assert.deepEqual(answersIn({ ...reply, verdict: { beat: 3, answer: "magic" } }, judge.questions, 3), { verdict: "magic" })
+})
+
+test("the game picks the way out from the answers, and asks only what bears on it", async () => {
+  const { judged, asked } = court({ verdict: { beat: 1, answer: "magic" }, noticed: none })
+  const verdict = await judged({ encounter: scene, turn: turnOf([intro, line("It is real power.")]), open })
+  assert.equal(verdict?.way, "deal")
+  assert.deepEqual(verdict?.judged, { verdict: "magic" })
+  assert.doesNotMatch(asked[0], /Does Silas pay/)
+})
+
+test("what the record settles is not asked, and a way the world closes is not taken", async () => {
+  const facts = court()
+  const only = { ...(scene as object), judge: { questions: [], ways: [{ to: "brawl", when: { attacked: "anyone" } }] } } as never
+  assert.equal((await facts.judged({ encounter: only, turn: turnOf([swing("lyra", "silas")]), open }))?.way, "brawl")
+  assert.equal((await facts.judged({ encounter: only, turn: turnOf([line("Hello.")]), open }))?.way, undefined)
+  assert.equal(facts.asked.length, 0)
+  const closed = court({ verdict: { beat: 1, answer: "magic" }, noticed: none })
+  assert.equal((await closed.judged({ encounter: scene, turn: turnOf([line("It is real power.")]), open: ["fake", "brawl"] }))?.way, undefined)
+})
+
+test("a story already judged is not judged again, and what it settled holds as the round goes on", async () => {
+  const { judged, asked } = court({ verdict: none, noticed: { beat: 1, answer: "yes" } })
+  const turn = turnOf([line("Who goes there?", "silas")])
+  assert.equal((await judged({ encounter: scene, turn, open }))?.way, "brawl")
+  assert.equal((await judged({ encounter: scene, turn, open, final: true }))?.way, "brawl")
+  assert.equal(asked.length, 1)
+  // The story grew. `noticed` is settled, and `verdict` could still put another way before it.
+  const more = court({ verdict: { beat: 2, answer: "fake" } })
+  const later = await more.judged({ encounter: scene, turn: { ...turn, story: [...turn.story, line("It is a fake.")] }, open, final: true })
+  assert.equal(later?.way, "fake")
+  assert.deepEqual(later?.judged, { noticed: "yes", verdict: "fake" })
+  assert.doesNotMatch(more.asked[0], /noticed: Has anyone/)
+  assert.match(more.asked[0], /Answered already in this scene:\n- Has anyone aboard noticed the watcher\? yes/)
+  // A player takes their last words back, and the round is judged afresh.
+  const again = court({ verdict: none, noticed: none })
+  assert.equal((await again.judged({ encounter: scene, turn, open, final: true }))?.way, undefined)
+})
+
+test("answers come with the turn from round to round, and one who can change their mind is asked again", async () => {
+  const pays = { ...(scene as object), judge: { questions: [judge.questions[2]], ways: [{ to: "deal", when: { judged: { id: "pays", equals: "pay" } } }] } } as never
+  const same = court({ pays: none })
+  const still = await same.judged({ encounter: pays, turn: turnOf([line("Think on it.")], { judged: { pays: "refuse" } }), open })
+  assert.deepEqual(still?.judged, { pays: "refuse" })
+  assert.match(same.asked[0], /It stands at "refuse"/)
+  const turned = court({ pays: { beat: 1, answer: "pay" } })
+  assert.equal((await turned.judged({ encounter: pays, turn: turnOf([line("Very well.", "silas")], { judged: { pays: "refuse" } }), open }))?.way, "deal")
+  // One who cannot is not.
+  const settled = court({ noticed: none })
+  await settled.judged({ encounter: scene, turn: turnOf([line("Hm.")], { judged: { verdict: "fake" } }), open: ["deal", "brawl"] })
+  assert.doesNotMatch(settled.asked[0], /verdict: What has Lyra/)
+})
+
+test("the scene sets its own flags as the round ends, asking what they wait on", async () => {
+  const sets = { ...(scene as object), judge: { questions: [judge.questions[1]], ways: [{ to: "brawl", when: { attacked: "anyone" } }], sets: [{ when: { judged: "noticed" }, setFlags: { alarm: true } }] }, settableFlags: ["alarm", "mood"] }
+  const { judged, asked } = court({ noticed: { beat: 1, answer: "yes" } })
+  const turn = turnOf([line("Who goes there?", "silas")])
+  assert.deepEqual((await judged({ encounter: sets as never, turn, open }))?.setFlags, {})
+  assert.equal(asked.length, 0, "no way out waits on it, so the round is not held up to ask")
+  assert.deepEqual((await judged({ encounter: sets as never, turn, open, final: true }))?.setFlags, { alarm: true })
+  assert.deepEqual(gmFlagsOf(sets as never), ["mood"], "the GM may not set it too")
+  assert.deepEqual(gmFlagsOf(sets as never, false), ["alarm", "mood"])
+})
+
+test("a judge that cannot be asked lets the round play on, but not end", async () => {
+  const quiet = console.warn
+  console.warn = () => {}
+  try {
+    const { judged } = court(new Error("down"), new Error("down"))
+    const turn = turnOf([line("It is real power.")])
+    assert.equal((await judged({ encounter: scene, turn, open }))?.way, undefined)
+    await assert.rejects(() => judged({ encounter: scene, turn, open, final: true }), /down/)
+  } finally {
+    console.warn = quiet
+  }
+})
+
+test("a solution nobody wrote still leads somewhere, once the dice have backed it", async () => {
+  const goal = { ...(scene as object), objective: "Get the crate." } as never
+  const improvised = { destinationId: "deal", backing: "roll", summary: "Lyra talked the crew into handing it over." }
+  const won = { kind: "roll", by: by("roll", "lyra"), character: "lyra", name: "Lyra", check: "Persuasion", natural: 18, total: 21, dc: 15, success: true } as unknown as StoryBeat
+  const backed = court({ verdict: none, noticed: none, improvised })
+  const verdict = await backed.judged({ encounter: goal, turn: turnOf([won]), open })
+  assert.equal(verdict?.way, "deal")
+  assert.equal(verdict?.improvised?.accepted, true)
+  // Nothing settled, so it is not offered. And a listed way goes before it.
+  const talk = court({ verdict: none, noticed: none })
+  await talk.judged({ encounter: goal, turn: turnOf([line("Give it to me.")]), open })
+  assert.doesNotMatch(talk.asked[0], /improvised/)
+  const both = court({ verdict: { beat: 2, answer: "fake" }, noticed: none, improvised })
+  assert.equal((await both.judged({ encounter: goal, turn: turnOf([won, line("It is a fake.")]), open }))?.way, "fake")
+})
+
+test("a scene that asks who is aboard is judged only where there is a boat", async () => {
+  const boat = { ...(scene as object), judge: { questions: [], ways: [{ to: "brawl", when: { not: { aboard: "heroes" } } }] } } as never as { judge: RuntimeJudge }
+  assert.ok(needsBoat(boat.judge))
+  assert.ok(!needsBoat(judge))
+  const { judged } = court()
+  assert.equal(await judged({ encounter: boat as never, turn: turnOf([line("Off we go.")]), open }), undefined)
+  const ashore = turnOf([line("Off we go.")], { characters: [person("lyra", "pc", { position: { x: 5, y: 0 } })] as never })
+  assert.equal((await judged({ encounter: boat as never, turn: ashore, open, floor }))?.way, "brawl")
+})
+
+test("the exit check ends a judged round on the game's own pick, and holds one the party must gather for", async () => {
+  const way = (toEncounterId: string, focus = false) => ({ fromEncounterId: "pier", toEncounterId, condition: "x", sourceText: "", publishResolved: true, ...(focus ? { focus: true } : {}) })
+  const met = async (reply: unknown, focus = false) => {
+    const { ports, asked } = court(reply)
+    const artifacts = { manifest: {}, encounters: { pier: scene }, graph: { encounterTransitions: [way("deal", focus), way("fake"), way("brawl")] } }
+    Object.assign(ports, { content: { isWikiAdventure: () => true, loadWikiRuntime: async () => ({ artifacts }) } })
+    return { met: await createExitCheck(ports)({ settingId: "s", planId: "p", turn: turnOf([intro, line("It is real power.")]) }), asked }
+  }
+  assert.equal((await met({ verdict: { beat: 1, answer: "magic" }, noticed: none })).met, true)
+  assert.equal((await met({ verdict: none, noticed: none })).met, false)
+  assert.equal((await met({ verdict: { beat: 1, answer: "magic" }, noticed: none }, true)).met, false)
+})

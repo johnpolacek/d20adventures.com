@@ -9,6 +9,7 @@ import type { Lighting } from "../sheet/sight"
 import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
+import type { RuntimeJudge } from "../story/judged"
 import type { RelationshipDecl } from "../story/relationships"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -47,6 +48,8 @@ export const validationFindingCodes = [
   "agency.unusedEnumFlagValue",
   "agency.retreatBlocksDeadVariant",
   "agency.avoidFightCombatMode",
+  "judge.invalid",
+  "judge.sourceMissing",
 ] as const
 
 export type ValidationFindingCode = (typeof validationFindingCodes)[number]
@@ -209,6 +212,9 @@ export type RuntimeEncounter = {
   summary?: string
   typedLinks: RuntimeLink[]
   transitions: RuntimeTransition[]
+  // What a judge model decides here and what each answer causes, so the game picks the way out and the GM only tells it
+  // (../story/judged). Without one, the GM decides the way out.
+  judge?: RuntimeJudge
   // Explicit starting mode for this encounter ("exploration" or "combat"). When omitted, inferred from active foes.
   mode?: EncounterMode
   // Authored ambient lighting ("sunlight" | "bright" | "dim" | "dark"). Defaults to "bright" when omitted.

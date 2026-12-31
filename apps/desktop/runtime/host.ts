@@ -715,7 +715,7 @@ export async function hostLoop(opts: {
           exitMet({
             settingId: adventure.settingId,
             planId: adventure.planId,
-            turn: { encounterId: turn.encounterId, order: turn.order, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus, sceneFacts: turn.sceneFacts },
+            turn: { id: turn._id, encounterId: turn.encounterId, order: turn.order, story: turn.story, characters: turn.characters as TurnCharacter[], focus: turn.focus, sceneFacts: turn.sceneFacts, judged: turn.judged, drift: turn.drift },
             worldState: adventure.worldState,
             summary: adventure.adventureSummaryMarkdown,
             playedEncounterIds: allTurns.map((t) => t.encounterId),

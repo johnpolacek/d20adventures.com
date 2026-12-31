@@ -109,8 +109,10 @@ export function outlineSent(text: string): Sent {
   }
 
   // Round-end calls (gm-core's runtime-context.ts) outline into the scene, its notes, the round, the ways out and the job.
-  const waysAt = prompt.indexOf("\nAvailable Transition Options for '")
-  if (waysAt >= 0 && prompt.includes("\nAllowed nextEncounterId values:\n")) {
+  // A judged scene's is told where the story goes, in place of the ways out it might pick.
+  const decidedAt = prompt.indexOf("\nWhere the Story Goes, which the game has settled:\n")
+  const waysAt = decidedAt >= 0 ? decidedAt : prompt.indexOf("\nAvailable Transition Options for '")
+  if (decidedAt >= 0 || (waysAt >= 0 && prompt.includes("\nAllowed nextEncounterId values:\n"))) {
     const marks = ["\nCurrent Encounter GM Notes:\n", "\nThis Round So Far:\n", "\nMost Recent Action/Event:\n", "\nYour Task:\n"]
     const [notesAt, roundAt, recentAt, jobAt] = marks.map((mark) => prompt.indexOf(mark))
     if (notesAt < 0 || roundAt < notesAt || recentAt < roundAt || waysAt < recentAt || jobAt < waysAt) throw new Error("unexpected round-end prompt shape")
@@ -124,6 +126,19 @@ export function outlineSent(text: string): Sent {
     ]
     const lastLine = roundText.split("\n").map((l) => l.trim()).filter(Boolean).at(-1) ?? "Where does the story go next?"
     return { chars: text.length, sections, action: lastLine, schema }
+  }
+
+  // A judged scene's judge (scene-judge-service.ts) outlines into the scene, the round by beat, and its questions.
+  const judgeAt = prompt.indexOf("You are the judge of a tabletop scene.")
+  if (judgeAt >= 0) {
+    const body = prompt.slice(judgeAt)
+    const roundMark = "\nThis round so far, by beat:\n"
+    const roundAt = body.indexOf(roundMark)
+    const askAt = [body.indexOf("\n\nYour questions:\n"), body.indexOf('\n\nThen "improvised"')].filter((found) => found >= 0).sort((a, b) => a - b)[0]
+    if (roundAt < 0 || askAt === undefined || askAt < roundAt) throw new Error("unexpected judge prompt shape")
+    const roundText = body.slice(roundAt + roundMark.length, askAt).trim()
+    const sections = [section("Scene", true, body.slice(0, roundAt).trim()), section("This Round So Far", true, roundText), section("The Judge’s Questions", false, body.slice(askAt).trim())]
+    return { chars: text.length, sections, action: roundText.split("\n").at(-1) || "What has happened?", schema }
   }
 
   // NPC turn generation calls (npc-turn-generation-service.ts) outline into context, NPC details, and rules.

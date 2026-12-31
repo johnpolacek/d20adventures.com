@@ -907,7 +907,7 @@ export function createNpcTurnService(ports: GmPorts) {
           await exitMet({
             settingId: adventure.settingId,
             planId: adventure.planId,
-            turn: { encounterId: now.encounterId, order: now.order, mode: now.mode, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus, sceneFacts: now.sceneFacts },
+            turn: { id: now._id, encounterId: now.encounterId, order: now.order, mode: now.mode, story: now.story, characters: now.characters as TurnCharacter[], focus: now.focus, sceneFacts: now.sceneFacts, judged: now.judged, drift: now.drift },
             worldState: adventure.worldState,
             summary: adventure.adventureSummaryMarkdown,
             playedEncounterIds: allTurns.map((t) => t.encounterId),

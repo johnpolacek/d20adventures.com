@@ -1,0 +1,221 @@
+import { z } from "zod"
+import { hasText, type StoryBeat, type TextBeat } from "./beats"
+import { evaluateCondition, flagValueSchema, type FlagValue, type WorldCondition, worldConditionSchema, type WorldState } from "./world-state"
+
+// A judged encounter: beside its prose, the questions a judge model answers about what has happened, and the conditions
+// that take each way out (plans/judged-encounters.md). The judge says what was said or decided. The game reads the rest
+// from its own record, and picks the way out. Pure ES2021 with zero SRD/Next/Clerk/Convex imports, so Convex bundles it.
+
+/** The answer to every question until the story shows another, and whenever the judge is unsure. */
+export const NOT_YET = "not yet"
+export const YES = "yes"
+
+export type JudgeQuestion = {
+  id: string
+  ask: string
+  /** The sentence of the encounter's prose the question came from. The compiler warns once it is gone. */
+  from: string
+  /** What each answer means. Without them the question is yes or no. */
+  choices?: Record<string, string>
+  /** Asked again once answered, for someone who can change their mind. The latest answer stands. */
+  canChange?: true
+}
+
+/**
+ * What takes a way out, or sets a flag, while a scene plays: everything a WorldCondition reads, with what the game
+ * records of this scene and what the judge has answered. Read only here. Loot, variants and hotspots are read where
+ * there is no round to look at, so they keep to WorldCondition.
+ */
+export type SceneCondition =
+  | WorldCondition
+  | { judged: string | { id: string; equals: string } }
+  // The scene has reached this round. For an outside event only, never a choice that is the players' to make.
+  | { roundAtLeast: number }
+  // Out of it: dead, down, fled, yielded, or no longer in the scene.
+  | { out: string }
+  // Someone else attacked them this round, hit or miss. "anyone" is any of those here.
+  | { attacked: string | string[] }
+  // Aboard the set's boat. "heroes" is any hero able to act.
+  | { aboard: string }
+  // In the water now, or at any time this round.
+  | { inWater: string }
+  // Under a condition, such as Charmed.
+  | { has: { id: string; condition: string } }
+  | { not: SceneCondition }
+  | { all: SceneCondition[] }
+  | { any: SceneCondition[] }
+
+/** Flags the game sets by itself once their condition holds, whether or not the scene ends. */
+export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue> }
+
+/** As an author writes it. The compiler adds `ways` from the encounter's transition rules. */
+export type JudgeBlock = { questions: JudgeQuestion[]; sets?: JudgedEffect[] }
+
+export type RuntimeJudge = JudgeBlock & {
+  /** Each way out and what takes it, in the order they are tried. */
+  ways: { to: string; when: SceneCondition }[]
+}
+
+/** What the judge has settled in this scene: each answered question's answer. Kept on the turn from round to round. */
+export const judgedAnswersSchema = z.record(z.string(), z.string())
+export type JudgedAnswers = z.infer<typeof judgedAnswersSchema>
+
+const idSchema = z.string().min(1)
+// A question's id is a key of the judge's reply and of a saved record, where Convex takes no other marks.
+const questionIdSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,39}$/)
+
+export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
+  z.union([
+    z.object({ judged: z.union([idSchema, z.object({ id: idSchema, equals: idSchema }).strict()]) }).strict(),
+    z.object({ roundAtLeast: z.number().int().min(1) }).strict(),
+    z.object({ out: idSchema }).strict(),
+    z.object({ attacked: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
+    z.object({ aboard: idSchema }).strict(),
+    z.object({ inWater: idSchema }).strict(),
+    z.object({ has: z.object({ id: idSchema, condition: idSchema }).strict() }).strict(),
+    z.object({ not: sceneConditionSchema }).strict(),
+    z.object({ all: z.array(sceneConditionSchema).min(1) }).strict(),
+    z.object({ any: z.array(sceneConditionSchema).min(1) }).strict(),
+    // One that names two things would have the second dropped without a word.
+    z
+      .unknown()
+      .refine((condition) => !!condition && typeof condition === "object" && Object.keys(condition).length === 1)
+      .pipe(worldConditionSchema),
+  ])
+) as z.ZodType<SceneCondition>
+
+export const judgeBlockSchema = z
+  .object({
+    questions: z.array(
+      z
+        .object({
+          id: questionIdSchema,
+          ask: z.string().min(1),
+          from: z.string().min(1),
+          choices: z.record(z.string().min(1), z.string().min(1)).optional(),
+          canChange: z.literal(true).optional(),
+        })
+        .strict()
+    ),
+    sets: z.array(z.object({ when: sceneConditionSchema, setFlags: z.record(z.string(), flagValueSchema) }).strict()).optional(),
+  })
+  .strict()
+
+/** A question's answers besides "not yet". */
+export const answersOf = (question: JudgeQuestion): string[] => (question.choices ? Object.keys(question.choices) : [YES])
+
+/** What a scene condition reads. `undefined` where the game cannot say. */
+export type SceneRecord = {
+  worldState?: Partial<WorldState>
+  round: number
+  out: (id: string) => boolean
+  attacked: (ids: readonly string[] | "anyone") => boolean
+  aboard: (id: string) => boolean | undefined
+  inWater: (id: string) => boolean | undefined
+  has: (id: string, condition: string) => boolean
+}
+
+/**
+ * Whether a condition holds: true, false, or undefined while it waits on a question, or on a fact the game cannot say.
+ * `answers` holds what is settled. With `closed`, a question still open counts as not met, since the judge has been
+ * asked and is not sure.
+ */
+export function sceneHolds(condition: SceneCondition, record: SceneRecord, answers: JudgedAnswers, closed = false): boolean | undefined {
+  const each = (inner: SceneCondition) => sceneHolds(inner, record, answers, closed)
+  if ("judged" in condition) {
+    const want = typeof condition.judged === "string" ? { id: condition.judged, equals: YES } : condition.judged
+    const got = answers[want.id]
+    return got === undefined ? (closed ? false : undefined) : got === want.equals
+  }
+  if ("roundAtLeast" in condition) return record.round >= condition.roundAtLeast
+  if ("out" in condition) return record.out(condition.out)
+  if ("attacked" in condition) return record.attacked(condition.attacked === "anyone" ? "anyone" : [condition.attacked].flat())
+  if ("aboard" in condition) return record.aboard(condition.aboard)
+  if ("inWater" in condition) return record.inWater(condition.inWater)
+  if ("has" in condition) return record.has(condition.has.id, condition.has.condition)
+  if ("not" in condition) {
+    const inner = each(condition.not)
+    return inner === undefined ? undefined : !inner
+  }
+  if ("all" in condition) {
+    const found = condition.all.map(each)
+    return found.includes(false) ? false : found.includes(undefined) ? undefined : true
+  }
+  if ("any" in condition) {
+    const found = condition.any.map(each)
+    return found.includes(true) ? true : found.includes(undefined) ? undefined : false
+  }
+  return evaluateCondition(record.worldState, condition)
+}
+
+/** The questions a condition still waits on. One that cannot change how it comes out is left out. */
+export function waitsOn(condition: SceneCondition, record: SceneRecord, answers: JudgedAnswers): string[] {
+  if (sceneHolds(condition, record, answers) !== undefined) return []
+  if ("judged" in condition) return [typeof condition.judged === "string" ? condition.judged : condition.judged.id]
+  if ("not" in condition) return waitsOn(condition.not, record, answers)
+  if ("all" in condition) return condition.all.flatMap((inner) => waitsOn(inner, record, answers))
+  if ("any" in condition) return condition.any.flatMap((inner) => waitsOn(inner, record, answers))
+  return []
+}
+
+/**
+ * The way out taken, by the first in order whose condition holds, and the questions that could still put another
+ * before it. With none open, `way` is the last word on what has happened so far.
+ */
+export function wayTaken(ways: RuntimeJudge["ways"], record: SceneRecord, answers: JudgedAnswers, closed = false): { way?: string; open: string[] } {
+  const open: string[] = []
+  for (const { to, when } of ways) {
+    const holds = sceneHolds(when, record, answers, closed)
+    if (holds) return { way: to, open: [...new Set(open)] }
+    if (holds === undefined) open.push(...waitsOn(when, record, answers))
+  }
+  return { open: [...new Set(open)] }
+}
+
+/** The flags a judged scene sets for itself, which its game master therefore may not. */
+export const judgedFlags = (judge: RuntimeJudge | undefined): Set<string> => new Set((judge?.sets ?? []).flatMap((effect) => Object.keys(effect.setFlags)))
+
+/** The flags a round-end game master may set in an encounter: those it lists, less those the game sets for itself. */
+export function gmFlagsOf(encounter: { settableFlags?: string[]; judge?: RuntimeJudge } | undefined, judged = true): string[] | undefined {
+  if (!judged || !encounter?.judge?.sets?.length) return encounter?.settableFlags
+  const own = judgedFlags(encounter.judge)
+  return encounter.settableFlags?.filter((flag) => !own.has(flag))
+}
+
+type SceneRefs = { judged: { id: string; equals: string }[]; characters: string[]; conditions: string[]; boat: boolean; world: WorldCondition[] }
+
+/** Everything a condition names, for the compiler and for telling which scenes need a boat to be judged. */
+export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
+  const none: SceneRefs = { judged: [], characters: [], conditions: [], boat: false, world: [] }
+  if ("judged" in condition) return { ...none, judged: [typeof condition.judged === "string" ? { id: condition.judged, equals: YES } : condition.judged] }
+  if ("roundAtLeast" in condition) return none
+  if ("out" in condition) return { ...none, characters: [condition.out] }
+  if ("attacked" in condition) return { ...none, characters: condition.attacked === "anyone" ? [] : [condition.attacked].flat() }
+  if ("aboard" in condition) return { ...none, characters: condition.aboard === "heroes" ? [] : [condition.aboard], boat: true }
+  if ("inWater" in condition) return { ...none, characters: [condition.inWater], boat: true }
+  if ("has" in condition) return { ...none, characters: [condition.has.id], conditions: [condition.has.condition] }
+  const inner: SceneCondition[] | undefined = "not" in condition ? [condition.not] : "all" in condition ? condition.all : "any" in condition ? condition.any : undefined
+  if (!inner) return { ...none, world: [condition as WorldCondition] }
+  const parts = inner.map(sceneConditionRefs)
+  return {
+    judged: parts.flatMap((part) => part.judged),
+    characters: parts.flatMap((part) => part.characters),
+    conditions: parts.flatMap((part) => part.conditions),
+    boat: parts.some((part) => part.boat),
+    world: parts.flatMap((part) => part.world),
+  }
+}
+
+/** Whether any part of a judged scene asks who is aboard or in the water, which only a set with a boat can say. */
+export const needsBoat = (judge: RuntimeJudge): boolean => [...judge.ways, ...(judge.sets ?? [])].some(({ when }) => sceneConditionRefs(when).boat)
+
+/**
+ * The beats a judge answers from, and those before them: how the last scene closed, and this one's intro, which can
+ * answer nothing about what happened after it. A player's own words are left out, since they say what the player wants.
+ * What came of it is in the game master's beats that follow.
+ */
+export function judgedBeats(story: readonly StoryBeat[]): { opening: TextBeat[]; round: TextBeat[] } {
+  const start = story.reduce((after, beat, i) => (beat.by.step === "intro" ? i + 1 : after), 0)
+  const worded = (beats: readonly StoryBeat[]) => beats.filter((beat): beat is TextBeat => hasText(beat) && beat.kind !== "reply")
+  return { opening: worded(story.slice(0, start)), round: worded(story.slice(start)) }
+}
