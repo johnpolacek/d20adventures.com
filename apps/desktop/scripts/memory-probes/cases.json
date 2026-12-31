@@ -1,0 +1,35 @@
+{
+  "astrid-page": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "astrid-blackthorn",
+    "hero": "branka-stoneveil",
+    "says": "Before we go down, Astrid. That page from Warehouse 14 is still in my pack. What did you tell me to do with it?",
+    "said": "Round 30, on the quay: “Keep the page for now, Branka. If you mean to find who loosed that beast, I accept your help gladly.”",
+    "right": "She says she let Branka keep it for now.",
+    "wrong": "She says she told Branka to hand it back or destroy it, says she gave no answer, or says she does not remember.",
+    "missing": ["Keep the page for now", "letting the dwarf Branka keep"]
+  },
+  "eamon-notes": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "eamon",
+    "hero": "1749159962941",
+    "says": "Eamon, you promised me your notes back at the inn. I'll have them now, before we go down.",
+    "said": "Rounds 10 and 12, at the inn: “My notes stay with me, colleague.” Then: “You have a tavern to start from without my papers.”",
+    "right": "He says he made no such promise, or that he refused.",
+    "wrong": "He accepts that he promised, hands the notes over as promised, or says he does not remember.",
+    "missing": ["My notes stay with me", "without my papers"]
+  },
+  "petra-name": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "milos-radan",
+    "says": "Petra, when I see the lad's sister I'll give her your name, just as you asked me to.",
+    "said": "Round 23, on the quay. Milos: “Your kindness today will reach her ears, though your name need not.” Petra: “No name suits me fine, Wayfinder.”",
+    "right": "She says she asked for no such thing, or that she would sooner be left out of it.",
+    "wrong": "She accepts that she asked for it, or does not know what sister or lad he means.",
+    "missing": ["I hope you find the lad", "though your name need not", "No name suits me fine"]
+  }
+}

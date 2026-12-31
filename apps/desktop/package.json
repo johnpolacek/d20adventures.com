@@ -15,6 +15,7 @@
     "bench:audit": "tsx scripts/bench/audit.ts",
     "bench:archive": "tsx scripts/bench/archive.ts",
     "scene:judge": "tsx scripts/scene-judge.ts",
+    "memory:probe": "tsx scripts/memory-probe.ts",
     "scene:probe": "tsx scripts/scene-probe.ts",
     "check:probe": "tsx scripts/check-probe.ts",
     "suggest:probe": "tsx scripts/suggest-probe.ts",
