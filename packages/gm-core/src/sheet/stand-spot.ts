@@ -1,4 +1,4 @@
-import { BASE_REACH, between2D, edgeGap, type Floor, heightAt, inWater, type Point, type Solid, solidAt, solidWallBetween, spanThrough, standingRoom } from "./space"
+import { BASE_REACH, between2D, edgeGap, type Floor, type FloorLevel, heightAt, inWater, levelAt, type Point, type Solid, solidAt, solidWallBetween, spanThrough, standingRoom } from "./space"
 
 /**
  * Where someone comes to stand. The story says what they go to and how they stand to it. This finds the spot: on open
@@ -35,11 +35,46 @@ const doorBoard = ([inside, outside]: readonly [Point, Point]): Solid => {
 }
 const halfOf = (solid: Solid) => (solid.kind === "circle" ? solid.radius : Math.hypot(solid.halfWidth, solid.halfDepth))
 
-type Ground = Pick<Floor, "solids" | "doors" | "water" | "drops">
+type Ground = Pick<Floor, "solids" | "doors" | "water" | "drops" | "levels">
 
 /** Whether one can stand at a point: on dry floor, on nothing solid, and in no open drop. One raised off the ground stands on what is under them. */
 export const standable = (floor: Pick<Floor, "solids" | "water" | "drops">, at: Point): boolean =>
   heightAt(at) > 0 || (!solidAt(floor.solids, at) && !inWater(floor.water, at) && !floor.drops?.some((drop) => !drop.water && drop.feet > 0 && !!solidAt([drop.shape], at)))
+
+/** The upper floor one stands on, as a gallery or the head of a stair. None on the ground, on a crate, or in the air. */
+export const levelUnder = (floor: Pick<Floor, "levels">, at: Point): FloorLevel | undefined => {
+  const level = heightAt(at) > 0 ? levelAt(floor.levels, at) : undefined
+  return level && Math.abs(level.z - heightAt(at)) < 1 ? level : undefined
+}
+
+/**
+ * The nearest clear spot to a point on an upper floor: on that same floor, a body's width in from its edge, and on no
+ * one's feet. None where there is no room, or the point is on no upper floor.
+ *
+ * Three heroes climb the mansion's stair one after another. Each steps off its head to make way for the next.
+ */
+export function levelSpot(floor: Ground, to: Point, others: readonly Point[]): Point | undefined {
+  const level = levelUnder(floor, to)
+  if (!level) return undefined
+  // What stands up past this floor. The stair that ends at it does not.
+  const tall = floor.solids.filter((solid) => !solid.illusory && (solid.top === undefined || solid.top > level.z + 0.5))
+  const on = (point: Point) => levelUnder(floor, point)?.id === level.id
+  const span = Math.ceil(REACH / STEP)
+  const spots: Point[] = []
+  for (let i = -span; i <= span; i++) {
+    for (let j = -span; j <= span; j++) {
+      const point = { x: to.x + i * STEP, y: to.y + j * STEP, z: level.z }
+      if (between2D(point, to) > REACH || tall.some((solid) => edgeGap(solid, point) < BODY || !!spanThrough(solid, to, point))) continue
+      if ([[BODY, 0], [-BODY, 0], [0, BODY], [0, -BODY]].every(([x, y]) => on({ ...point, x: point.x + x, y: point.y + y }))) spots.push(point)
+    }
+  }
+  spots.sort((a, b) => between2D(a, to) - between2D(b, to))
+  for (const gap of [BASE_REACH, CLOSE]) {
+    const spot = spots.find((point) => clearOf(others, tall, point, gap))
+    if (spot) return { ...rounded(spot), z: to.z }
+  }
+  return undefined
+}
 
 /**
  * The open floor round a point that one there could walk without going through a door, over anything solid, or into
@@ -64,7 +99,9 @@ export function floorAround(floor: Ground, at: Point, reach = REACH): { cells: P
     queue.push([i, j])
   }
   const cell = (i: number, j: number): Point => ({ x: at.x + i * STEP, y: at.y + j * STEP })
-  if (open(at)) add(0, 0, { x: at.x, y: at.y })
+  // One up on a crate is read as the crate is.
+  const foot = { x: at.x, y: at.y }
+  if (open(foot)) add(0, 0, foot)
   else {
     // The nearest open floor in each direction from the thing, where nothing tall stands between the two.
     const rest = walls.filter((solid) => !on.includes(solid))
@@ -97,7 +134,28 @@ export function floorAround(floor: Ground, at: Point, reach = REACH): { cells: P
 export function sameSpace(floor: Ground, a: Point, b: Point, reach = 30): boolean {
   if (Math.abs(heightAt(a) - heightAt(b)) >= BASE_REACH) return false
   if (between2D(a, b) > reach) return false
+  const level = levelUnder(floor, a)
+  if (level) return levelUnder(floor, b)?.id === level.id
   return floorAround(floor, a, reach).holds(b)
+}
+
+/**
+ * The nearest point to one that leaves a body's width clear of anything solid, a step or two off, for one who came there
+ * by no walk. The point itself where it has the room, or where nothing near it does.
+ *
+ * Malakor teleports to a pillar's face and stands half inside it. He belongs a foot out from it.
+ */
+export function bodyRoom(solids: readonly Solid[], at: Point, fits: (point: Point) => boolean): Point {
+  const real = solids.filter((solid) => !solid.illusory)
+  const clear = (point: Point) => real.every((solid) => edgeGap(solid, point) >= BODY)
+  if (heightAt(at) > 0 || clear(at)) return at
+  for (let far = 0.5; far <= 3; far += 0.5) {
+    for (let turn = 0; turn < 16; turn++) {
+      const point = { x: at.x + Math.sin((turn * Math.PI) / 8) * far, y: at.y + Math.cos((turn * Math.PI) / 8) * far }
+      if (clear(point) && fits(point) && !solidWallBetween(real, at, point)) return point
+    }
+  }
+  return at
 }
 
 // Whether a spot is clear of everyone. One with a wall between needs no more room than the wall gives.
@@ -127,7 +185,10 @@ export function standSpot(args: {
   creature?: boolean
 }): Point | undefined {
   const { to, walker, stance } = args
-  if (heightAt(to) > 0) return to
+  if (heightAt(to) > 0) {
+    const taken = [...(args.others ?? []), ...(args.creature ? [to] : [])]
+    return clearOf(taken, args.floor.solids, to, CLOSE) ? to : (levelSpot(args.floor, to, taken) ?? to)
+  }
   // An open hatch or a pit is stood beside, as a low thing is.
   const pits = (args.floor.drops ?? []).filter((drop) => !drop.water && drop.feet > 0).map((drop): Solid => ({ ...drop.shape, top: 1 }))
   const floor: Ground = pits.length ? { ...args.floor, solids: [...args.floor.solids, ...pits] } : args.floor

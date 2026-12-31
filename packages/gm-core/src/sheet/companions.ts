@@ -8,7 +8,7 @@ import { type Moved, takeMove } from "./moves"
 import { type EncounterFloor, stagedFor } from "./placement"
 import type { Lighting } from "./sight"
 import { BASE_REACH, between, heightAt, type Point, solidWallBetween } from "./space"
-import { floorAround, sameSpace, standable, standSpot } from "./stand-spot"
+import { floorAround, levelSpot, levelUnder, sameSpace, standable, standSpot } from "./stand-spot"
 
 /**
  * The party that comes along when its hero walks off outside a fight, as in Baldur's Gate 3. The engine moves them, so
@@ -80,6 +80,9 @@ export function companionMoves(args: {
   const to = walked.at(-1)
   if (!floor || !hero || !from || !to || !isHumanPc(hero) || isHidden(hero) || modeOf(args.turn) === "combat") return []
   if (between(from, to) <= SETS_OFF || !onFoot(args.move) || !standable(floor, to)) return []
+  // Up a stair they gather at its head, and no one follows up onto a crate.
+  const above = heightAt(to) > 0
+  if (above && !levelUnder(floor, to)) return []
   const here = characters.filter((character) => character.position && !isDead(character) && !hasFled(character) && !isAway(character))
   const free = here.filter((other) => {
     const at = other.position as Point
@@ -107,7 +110,7 @@ export function companionMoves(args: {
     const others = [...now.values()].filter((entry) => entry.id !== other.id)
     const taken = others.map((entry) => entry.position as Point)
     const clear = (slot: Point) => taken.every((at) => between(at, slot) >= SPACING || solidWallBetween(floor.solids, at, slot))
-    const spot = slots.find(clear) ?? standSpot({ floor, to, walker: other.position as Point, others: taken, creature: true })
+    const spot = above ? levelSpot(floor, to, taken) : slots.find(clear) ?? standSpot({ floor, to, walker: other.position as Point, others: taken, creature: true })
     if (!spot || between(spot, to) > TOGETHER || Math.abs(heightAt(other.position) - heightAt(from)) >= BASE_REACH) continue
     const move = takeMove({
       floor,

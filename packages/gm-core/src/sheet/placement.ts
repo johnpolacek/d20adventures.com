@@ -161,6 +161,14 @@ const inFeet = (point: Metres & { raised?: number; y?: number }): Point => {
   }
 }
 
+// A stair is drawn to its very edges, where a foot is half on the stair. One stands a step clear of it at either end.
+const STEP_OFF = 1.25
+const offStair = (end: Point, other: Point): Point => {
+  const run = between2D(other, end)
+  if (run < 2) return end
+  return { ...end, x: end.x + ((end.x - other.x) / run) * STEP_OFF, y: end.y + ((end.y - other.y) / run) * STEP_OFF }
+}
+
 const solidFromMetres = (solid: SolidInMetres): Solid => {
   const extras = {
     ...(solid.id ? { id: solid.id } : {}),
@@ -196,12 +204,11 @@ export function floorFromMetres(plan: FloorPlanInMetres): EncounterFloor {
       }))
     : undefined
   const connectors: LevelConnector[] | undefined = plan.connectors?.length
-    ? plan.connectors.map((c) => ({
-        id: c.id,
-        kind: c.kind,
-        from: inFeet({ x: c.from.x, z: c.from.z, raised: c.from.y }),
-        to: inFeet({ x: c.to.x, z: c.to.z, raised: c.to.y }),
-      }))
+    ? plan.connectors.map((c) => {
+        const from = inFeet({ x: c.from.x, z: c.from.z, raised: c.from.y })
+        const to = inFeet({ x: c.to.x, z: c.to.z, raised: c.to.y })
+        return { id: c.id, kind: c.kind, from: offStair(from, to), to: offStair(to, from) }
+      })
     : undefined
   const links: TraversalLink[] | undefined = plan.links?.length
     ? plan.links.map((l): TraversalLink => {

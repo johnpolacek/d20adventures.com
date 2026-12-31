@@ -16,6 +16,12 @@ roundClock:
   label: "Aelindor's Song"
 mode: "exploration"
 lighting: "bright"
+settableFlags: ["mansion.studyDoorOpen"]
+# No one is in the study until its door is open. The lock below sets the flag when it is picked or forced.
+transitionRules:
+  - to: "thaddeus-blackthorns-private-chambers"
+    requires:
+      flag: "mansion.studyDoorOpen"
 hotspots:
   - id: "thaddeusDoor"
     kind: "exit"
@@ -44,6 +50,14 @@ hotspots:
     at: [0.0, -4.0]
     radius: 2.0
     height: 2.2
+locks:
+  - id: "study-door-lock"
+    label: "Thaddeus's Carved Door"
+    hotspotId: "thaddeusDoor"
+    dc: 15
+    forceDc: 15
+    unlocksFlag: "mansion.studyDoorOpen"
+    note: "Opens to Thieves' Tools DC 15 or Strength (Athletics) DC 15. The two guards carry no key, and stop anyone who tries it while they stand there."
 npcs:
   - id: "blackthorn-guard"
     side: "none"
@@ -71,7 +85,7 @@ Unlike the highly alert soldiers in the main hall, these guards appear more comp
 
 **Caught.** If the house guard catches the adventurers anywhere upstairs or below stairs, they do not march them about the house or search it with them. They escort them straight down to the ballroom to answer to Lady Astrid (or the house steward if Astrid died), arriving just as Thaddeus takes the stage. Every eye turns to him, and the guards hold the adventurers at the edge of the crowd while he speaks.
 
-**Getting past.** One check for the party: Persuasion or Deception, DC 10, or a bribe of 5 gold or more to each guard, which they take with no roll. Once bribed, bluffed, or charmed away from the door, they walk downstairs immediately on that round — mark `blackthorn-guard` as `fled` at the end of that round so they leave the corridor for good and take no later turns. On a failure they send the party back to the ball with a laugh and no alarm, and one more try is allowed. Attacking them raises the alarm and the Caught rule follows. Thaddeus's door is locked: thieves' tools at DC 15, or a DC 15 Strength check that the guards hear if they are still there. A damaging spell aimed at the lock (such as *Acid Arrow*) breaks it with no check, and a loud one such as *Shatter* brings the upstairs patrol as an alarm does. Guards still at the door stop anyone who tries the lock or the wood, and that counts as a failed try, unless one of them is charmed by the party.
+**Getting past.** One check for the party: Persuasion or Deception, DC 10, or a bribe of 5 gold or more to each guard, which they take with no roll. Once bribed, bluffed, or charmed away from the door, they walk downstairs immediately on that round — mark `blackthorn-guard` as `fled` at the end of that round so they leave the corridor for good and take no later turns. On a failure they send the party back to the ball with a laugh and no alarm, and one more try is allowed. Attacking them raises the alarm and the Caught rule follows. Thaddeus's door is locked: thieves' tools at DC 15, or a DC 15 Strength check that the guards hear if they are still there. No one is past the door until it is open, even with the guards gone. A damaging spell aimed at the lock (such as *Acid Arrow*) breaks it with no check. A loud one such as *Shatter* also brings the upstairs patrol, as an alarm does. Set `mansion.studyDoorOpen` true when a spell, or any other way that works, opens the door or gets them through it. Guards still at the door stop anyone who tries the lock or the wood, and that counts as a failed try, unless one of them is charmed by the party.
 
 **Threats and false faces.** Intimidation, or posing as Thaddeus, is the same one check at the same DC. They carry no key. Everyone in the house knows Lord Thaddeus is downstairs and wears his own, so a false lord who fails is laughed off, not arrested.
 

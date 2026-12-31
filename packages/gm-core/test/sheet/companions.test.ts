@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { heroMove } from "../../src/services/hero-move"
+import { misplaced } from "../../src/sheet/misplaced"
 import { takeMove } from "../../src/sheet/moves"
 import { type EncounterFloor, type FloorPlanInMetres, floorFromMetres } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
@@ -94,4 +95,42 @@ test("one not free to go, or not there, stays where they are", () => {
   }
   const ai = walk({ characters: [lead, hero("poppen", by, { userId: "host", controlledBy: "ai" })], to: { x: 0, y: 25 } })
   assert.deepEqual(ai.followers, ["poppen"])
+})
+
+const stairHall = () => {
+  const plan = (path: string) => JSON.parse(readFileSync(new URL(`../../../stage/src/plans/${path}`, import.meta.url), "utf8"))
+  return floorFromMetres({ ...plan("sets/realm-of-myr-blackthorn-stair-hall.json"), ...plan("encounters/through-the-halls.json") } as FloorPlanInMetres)
+}
+
+test("the party climbs the mansion stair behind its hero, and each stands on the upper floor in a spot of their own", () => {
+  const floor = stairHall()
+  const party = [hero("ilya", { x: 5.9, y: -17 }), hero("cassia", { x: 2, y: -15 }), hero("yeva", { x: 9, y: -14 })]
+  const [lead, ...others] = party
+  const move = takeMove({ floor, mover: lead as Parameters<typeof takeMove>[0]["mover"], others: others as Parameters<typeof takeMove>[0]["others"], ask: { constraint: { viaLinkId: "27", routeIntent: "explicit" } }, extra: 500 })
+  assert.ok(move)
+  const went = heroMove({ characters: party, moverId: "ilya", move, floor, by: { step: "reply", character: "ilya" }, turn: { mode: "exploration", characters: party, story: [] } as never, fight: false })
+  for (const { id, position } of went.characters) assert.equal(Math.round(position?.z ?? 0), 14, `${id} is up the stair`)
+  assert.equal(went.beats.flatMap((beat) => (beat.kind === "move" ? [beat.path.at(-1)?.z] : [])).every((z) => Math.round(z ?? 0) === 14), true)
+  assert.deepEqual(misplaced({ floor, characters: went.characters }), [])
+})
+
+test("heroes of different players who climb the same stair do not end on each other's feet", () => {
+  const floor = stairHall()
+  let party = [hero("ilya", { x: 5.9, y: -17 }, { userId: "a" }), hero("cassia", { x: 2, y: -15 }, { userId: "b" }), hero("yeva", { x: 9, y: -14 }, { userId: "c" })]
+  const climb = (id: string, extra: number) =>
+    takeMove({ floor, mover: party.find((one) => one.id === id) as Parameters<typeof takeMove>[0]["mover"], others: party.filter((one) => one.id !== id) as Parameters<typeof takeMove>[0]["others"], ask: { constraint: { viaLinkId: "27", routeIntent: "explicit" } }, extra })
+  for (const { id } of party) {
+    const move = climb(id, 500)
+    assert.ok(move)
+    party = heroMove({ characters: party, moverId: id, move, floor, by: { step: "reply", character: id }, turn: { mode: "exploration", characters: party, story: [] } as never, fight: false }).characters
+  }
+  assert.deepEqual(misplaced({ floor, characters: party }), [])
+  assert.ok(party.every((one, index) => party.slice(index + 1).every((other) => between(one.position as Point, other.position as Point) >= 3.5)))
+  // From the head of the stair one walks down it again.
+  const down = takeMove({ floor, mover: party[0] as Parameters<typeof takeMove>[0]["mover"], others: party.slice(1) as Parameters<typeof takeMove>[0]["others"], ask: { to: "hall" }, extra: 500 })
+  assert.ok(down && !down.at.z && down.path.length >= 2)
+  // Where someone stands at its foot, one who comes down goes on a step from it.
+  const foot = floor.connectors!.find((one) => one.id === "27")!.from
+  const beside = takeMove({ floor, mover: party[1] as Parameters<typeof takeMove>[0]["mover"], others: [party[0], { ...party[2], position: foot }] as Parameters<typeof takeMove>[0]["others"], ask: { constraint: { viaLinkId: "27", routeIntent: "explicit" } }, extra: 500 })
+  assert.ok(beside && !beside.at.z && between(beside.at, foot) >= 3.5 && standable(floor, beside.at))
 })

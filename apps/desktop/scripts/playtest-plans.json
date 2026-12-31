@@ -1413,7 +1413,7 @@
         "yeva-softstep": [
           "Yeva waits by the tapestries until the guards have gone.",
           "Yeva picks the lock on Thaddeus’s door with her thieves’ tools, and they all slip inside.",
-          "Yeva goes through Thaddeus’s door with the others."
+          "Yeva works the lock on Thaddeus’s door again if it still holds, and they all slip inside."
         ]
       },
       "thaddeus-blackthorns-private-chambers": {

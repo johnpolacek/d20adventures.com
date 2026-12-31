@@ -4,6 +4,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
+import { hazardsAfterRoll } from "@d20/gm-core/sheet/hazards"
+import { applyWorldEffects } from "@d20/gm-core/story/world-state"
 import type { DropIn } from "./drop-in"
 import { commandSchema, game, type Packs, transitionsOf } from "./game"
 import { LocalStore } from "./store"
@@ -85,4 +87,39 @@ test("a shipped build refuses a drop-in", async () => {
   assert.match(main, /dropIn: process\.env\.D20_DEV_BUILD === "1"/)
   const shell = readFileSync(new URL("../src-tauri/src/main.rs", import.meta.url), "utf8")
   assert.match(shell, /#\[cfg\(debug_assertions\)\]\s*\{\s*command\.env\("D20_DEV_BUILD", "1"\)/)
+})
+
+test("the way into Thaddeus's study is held until its door is unlocked, and picking the lock opens it", async () => {
+  const [CORRIDOR, STUDY] = ["the-lavish-corridor", "thaddeus-blackthorns-private-chambers"]
+  const enter: Llm = { generateText: unused, generateObject: async ({ schema }) => ({ object: schema.parse({ nextEncounterId: STUDY, beats: [{ kind: "narration", text: "The heroes slip inside." }] }) }) }
+  const dir = mkdtempSync(join(tmpdir(), "d20-door-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  try {
+    await game(store, packs, offline, { dropIn: true })(commandSchema.parse({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: [{ id: "thalbern", ai: false }], dropIn: { encounter: CORRIDOR } }))
+    // The guards have gone, and the round is over.
+    for (const c of store.current().characters) Object.assign(c, { isComplete: true, hasReplied: true, ...(c.type === "npc" ? { fled: true } : {}) })
+    store.save()
+    const goIn = () => game(store, packs, enter)({ kind: "continue", turnId: store.current()._id })
+    await assert.rejects(goIn(), /transition rejected/)
+    assert.equal(store.current().encounterId, CORRIDOR)
+    const picked = hazardsAfterRoll({
+      encounterId: CORRIDOR,
+      encounter: packs["welcome-to-kordavos"].artifacts.encounters[CORRIDOR],
+      hazard: { kind: "lock", id: "study-door-lock", action: "pick" },
+      characters: store.current().characters,
+      rollerId: "thalbern",
+      result: { total: 15, success: true },
+      d20: () => 10,
+      roll: () => 1,
+    })
+    assert.deepEqual(picked.worldEffects, { setFlags: { "mansion.studyDoorOpen": true } })
+    const { adventure } = store.state!
+    adventure.worldState = applyWorldEffects(adventure.worldState, picked.worldEffects)
+    store.save()
+    await goIn()
+    assert.equal(store.current().encounterId, STUDY)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

@@ -369,6 +369,11 @@ test("Deathly Teleport stays in the room, waits for someone close, and gets clea
   assert.equal(gone.taken[0]?.name, "Deathly Teleport")
   assert.deepEqual(gone.characters.find((c) => c.id === "lich")?.position, { x: 40, y: -10 })
   assert.equal(gone.characters.find((c) => c.id === "champ")?.hitPoints, 41)
+  // Where that spot is on a pillar's face, he stands a body's width out from it.
+  const pillar = { kind: "circle" as const, x: 42, y: -10, radius: 2 }
+  const beside = legendaryActionsAfter({ characters: [knight(-15), lich], endedId: "champ", floor: { ...sanctum, solids: [pillar] }, d20: falls(10), roll: falls(5, 6), ask: no })
+  const stood = beside.characters.find((c) => c.id === "lich")?.position
+  assert.ok(stood && Math.hypot(stood.x - 42, stood.y + 10) >= 2.99 && Math.hypot(stood.x - 40, stood.y + 10) <= 3)
   // With no one within 10 feet it would harm no one, so he keeps it.
   assert.notEqual(after(20).taken[0]?.name, "Deathly Teleport")
 })

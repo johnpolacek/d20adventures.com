@@ -131,6 +131,8 @@ worldFlags:
     type: "boolean"
     journal:
       "true": "You recovered Thaddeus Blackthorn’s black-leather ledger from his private study."
+  mansion.studyDoorOpen:
+    type: "boolean"
   mansion.foundArchives:
     type: "boolean"
     journal:

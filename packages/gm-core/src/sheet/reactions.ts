@@ -1277,7 +1277,7 @@ export function moveWithReactions<T extends InPlay>(args: {
           if (!(character.conditions ?? []).some((entry) => entry.id === "grappled" && entry.source === args.moverId)) return character
           const short = stopShortFor(moverSize, sizeOf(character))
           const at = gap <= short ? { ...from } : moveToward(reached, from, short).at
-          const nextPos = { x: Math.round(at.x * 100) / 100 + 0, y: Math.round(at.y * 100) / 100 + 0 }
+          const nextPos = { x: Math.round(at.x * 100) / 100 + 0, y: Math.round(at.y * 100) / 100 + 0, ...(at.z ? { z: Math.round(at.z * 100) / 100 } : {}) }
           const path = dragTrails.get(character.id)
           if (path) path.push(nextPos)
           return { ...character, position: nextPos }

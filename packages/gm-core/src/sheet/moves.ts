@@ -42,7 +42,7 @@ import {
   walkOver,
 } from "./space"
 import { activeSurfaces, frozenWaterShapes, pointInSurface, surfaceRoughGround } from "./surface-reactions"
-import { ON_TOP, type Stance, standable, standSpot } from "./stand-spot"
+import { bodyRoom, levelSpot, levelUnder, ON_TOP, type Stance, standable, standSpot } from "./stand-spot"
 import { solveTraversal, type TraversalCheckRequired, type TraversalCreature, type TraversalMover, type TraversalSolveResult } from "./traversal-solver"
 import { visibleTraversalLinks } from "./traversal"
 import type { MoveSegment, RouteConstraint, TraversalLink } from "./traversal-types"
@@ -273,8 +273,8 @@ export function takeMove(args: MoveArgs): Moved | undefined {
   const from = args.mover.position
   if (!from) return undefined
   // One who stands on a crate steps down off it as they go.
-  const level = heightAt(from) > 0 && perch(args.floor.solids, from) !== undefined
-  const mover = level ? { ...args.mover, position: { x: from.x, y: from.y } } : args.mover
+  const perched = heightAt(from) > 0 && !levelUnder(args.floor, from) && perch(args.floor.solids, from) !== undefined
+  const mover = perched ? { ...args.mover, position: { x: from.x, y: from.y } } : args.mover
   const taken = footing({ ...args, mover }, moveTaken({ ...args, mover }))
   // No one goes nearer to what they are Frightened of of their own will (./dread).
   const moved = taken && dreadCrossed(mover, args.others, taken.path) ? undefined : taken
@@ -296,7 +296,8 @@ const perch = (solids: readonly Solid[], at: Point): number | undefined => {
 // stops a step before them (SRD 5.2.1, Moving around Other Creatures: no one ends a move in another's space).
 function footing(args: MoveArgs, moved: Moved | undefined): Moved | undefined {
   const start = args.mover.position
-  if (!moved || !start || moved.teleport || heightAt(moved.at) > 0) return moved
+  if (!moved || !start || moved.teleport) return moved
+  if (heightAt(moved.at) > 0) return upstairs(args, moved)
   const others = args.others.flatMap((other) => (other.position && !isAway(other) && !isDead(other) && heightAt(other.position) < BASE_REACH ? [other.position] : []))
   const taken = (at: Point) => !!solidAt(args.floor.solids, at) || others.some((other) => between(other, at) < ON_TOP)
   if (!taken(moved.at)) return moved
@@ -309,6 +310,8 @@ function footing(args: MoveArgs, moved: Moved | undefined): Moved | undefined {
   const way = [start, ...moved.path]
   for (let leg = way.length - 1; leg > 0; leg--) {
     const [a, b] = [way[leg - 1], way[leg]]
+    // No one stops half way down a stair. Where its foot is taken they go on a step from it.
+    if (heightAt(a) > 0) return leg === way.length - 1 ? stepAside(args, moved, standSpot({ floor: args.floor, to: moved.at, walker: moved.at, others })) : undefined
     const steps = Math.max(1, Math.ceil(between(a, b) * 2))
     for (let step = steps - 1; step >= 0; step--) {
       const at = rounded({ x: a.x + ((b.x - a.x) * step) / steps, y: a.y + ((b.y - a.y) * step) / steps })
@@ -322,6 +325,32 @@ function footing(args: MoveArgs, moved: Moved | undefined): Moved | undefined {
     }
   }
   return undefined
+}
+
+// A move with one more step at its end, to a clear spot. None without a spot, or the feet for it.
+function stepAside(args: MoveArgs, moved: Moved, at: Point | undefined): Moved | undefined {
+  const feet = at ? Math.round(moved.feet + between(moved.at, at)) : 0
+  const most = Math.min(moveBudget(args.mover, args.others, args.dash) + (args.extra ?? 0), args.ask?.feet || Number.POSITIVE_INFINITY)
+  if (!at || feet > most) return undefined
+  const last = moved.path.length
+  const segments = moved.segments && [...moved.segments, { fromIndex: last, toIndex: last + 1, method: "walk" as const, animation: "walk" as const }]
+  return { ...moved, at, feet, path: [...moved.path, at], ...(segments ? { segments } : {}) }
+}
+
+// One who comes to an upper floor where someone stands already goes on a step to a clear spot of their own. Without the
+// feet for that, they wait at the foot of the last leg, as below a stair.
+function upstairs(args: MoveArgs, moved: Moved): Moved | undefined {
+  const others = args.others.flatMap((other) => (other.position && !isAway(other) && !isDead(other) ? [other.position] : []))
+  if (!levelUnder(args.floor, moved.at) || !others.some((other) => between(other, moved.at) < ON_TOP)) return moved
+  const aside = stepAside(args, moved, levelSpot(args.floor, moved.at, others))
+  if (aside) return aside
+  const path = moved.path.slice(0, -1)
+  const before = path.at(-1)
+  if (!before) return undefined
+  const { segments, usedLinkIds: _links, ...rest } = moved
+  const kept = (segments ?? []).filter((segment) => segment.toIndex <= path.length)
+  const walked = path.reduce((sum, point, index) => sum + between(index ? path[index - 1] : (args.mover.position as Point), point), 0)
+  return footing(args, { ...rest, at: before, feet: Math.round(walked), path, ...(kept.length ? { segments: kept } : {}) })
 }
 
 type MoveArgs = {
@@ -763,6 +792,7 @@ export function takeTeleport(args: { floor: EncounterFloor; mover: Standing; oth
   const standing = args.others.flatMap((other) => (other.position && !isAway(other) ? [other.position] : []))
   let spot = standingRoom(solids, standing, from, at)
   while (solidAt(solids, spot) && between(from, spot) > 0.5) spot = moveToward(from, spot, Math.max(0, between(from, spot) - 1)).at
+  spot = bodyRoom(solids, spot, (point) => between(from, point) <= args.feet && standing.every((other) => between(other, point) >= BASE_REACH - 1e-6))
   const feet = between(from, spot)
   if (feet < 0.5 || feet > args.feet + 5) return undefined
   return { at: rounded(spot), feet: Math.round(feet), path: [rounded(spot)], teleport: true }

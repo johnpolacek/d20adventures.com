@@ -76,8 +76,7 @@ export type LockDef = {
   keyItemId?: string                  // Custom/pack item id that opens with no roll
   arcaneLock?: boolean                // Interacts with Knock / Dispel Magic
   trapId?: string                     // Armed trap here springs if picked/forced before disarming!
-  unlocksFlag?: string                // Declared world flag set on unlock
-  unlocksTransition?: string          // Encounter id gated until unlocked
+  unlocksFlag?: string                // Declared world flag set on unlock. A `transitionRules` entry that requires it holds the way out until then (the-lavish-corridor.md)
   loot?: Loot[]                       // Loot awarded only once opened
   witnessedBy?: string[]              // NPC ids who treat tampering as a crime if seen
 }

@@ -153,7 +153,6 @@ export const lockDefSchema = z.object({
   arcaneLock: z.boolean().optional(),
   trapId: z.string().min(1).optional(),
   unlocksFlag: z.string().min(1).optional(),
-  unlocksTransition: z.string().min(1).optional(),
   loot: z.array(hazardLootEntrySchema).optional(),
   witnessedBy: z.array(z.string().min(1)).optional(),
   note: z.string().max(240).optional(),

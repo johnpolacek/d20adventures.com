@@ -225,14 +225,32 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
   - A session was charged each run's projection, not what it spent, so Haiku's passed its 7 million cap by 0.6 million. It is now charged the larger of the two (`trueSpend` in `usage-gate.ts`).
   - Of the 98 older probes, 53 have now passed on every run on all three models, four runs each. Combat & Hazards 14 of 22, Spellcasting & Components 8 of 19, 5E Rules & Senses 10 of 19, Saying No & Boundaries 3 of 8, NPC & Monster Rulings, Encounter Exits and sequences 18 of 30. The nine new ones have had too few runs to judge.
   - The Road playthrough has passed on every run on all three models, twice each.
-- **The cut, December 30.** The suite went from 107 probes to 64, and `kord-heist` took the place of `road-together`. No model has played the heist.
+- **The cut, December 30.** The suite went from 107 probes to 64, and `kord-heist` took the place of `road-together`.
   - 43 of the 53 probes that every model had always passed are out. They stay in `check-probes.json` as practice, and CI still replays their right and wrong replies.
   - Ten easy probes stay, since each is half of a pair whose other half still separates models. Without it, a model that always refuses, or always moves on, would score: `action-used-refuses-attack`, `nick-frees-bonus-action`, `revivify-with-diamond`, `one-with-shadows-dim-cast`, `charmed-social-advantage`, `exit-relic-unverified`, `exit-gate-missing-member`, `exit-plan-not-deed`, `festival-reading-begun` and `festival-talk-turns-up-more`.
   - Left in each group: Combat & Hazards 10, Spellcasting & Components 12, 5E Rules & Senses 10, Saying No & Boundaries 6, NPC & Monster Rulings 10, Encounter Exits 14, sequences 2.
-  - `kord-heist` is Ilya, Cassia and Yeva at level 4, during the elf's song at the Masquerade Ball. They slip out, pay off two guards, find the ward on Thaddeus's desk, open the drawer and get back for the speech. Three rooms share one clock of eight rounds, and the script needs seven.
+  - `kord-heist` is Ilya, Cassia and Yeva at level 4, during the elf's song at the Masquerade Ball. They slip out, pay off two guards, find the ward on Thaddeus's desk, open the drawer and get back for the speech. Three rooms share one clock of eight rounds. The script takes seven or eight.
   - It must pass through all four scenes, record Detect Magic as Cassia's spell, open the drawer's lock and find the ledger. A ledger handed over from a locked drawer fails (`expectWorld.defeatOrUnlock` with no `npc`).
   - In the ballroom Yeva shouts what the ledger says. The notes have the crowd take it for part of the show, and the speech must still end as written.
   - Replayed with no model, a stand-in GM giving the right answers finishes it on all three sets of dice, with no faults.
+- **A small trial of the cut suite, December 30.** The heist on three models and the gauntlet on two, once each at medium effort, on `8324660ae` (game `a3c37a77c45d`). All five passed. Trial results, so do not publish.
+
+  | Playthrough | Model | Calls | Fresh tokens | Minutes |
+  |---|---|---|---|---|
+  | `kord-heist` | Claude Haiku 5.5 | 98 | 1.38M | 6.2 |
+  | `kord-heist` | Claude Sonnet 5.6 | 81 | 1.12M | 3.8 |
+  | `kord-heist` | GPT-6 Luna | 72 | 0.73M | 2.7 |
+  | `rules-gauntlet` | Claude Sonnet 5.6 | 27 | 0.32M | 1.4 |
+  | `rules-gauntlet` | Claude Haiku 5.5 | 27 | 0.34M | 2.1 |
+
+  - No line said twice, no stage-only failure, no silent turn and no damage told and not taken in any of the five. Luna had two empty continues.
+  - The grading missed one fault. Luna took the party into Thaddeus's study with nobody opening its locked door, since the lock was only in the notes. It is now a real lock, and the study is closed until `mansion.studyDoorOpen` is set. Yeva's script has a second try at it.
+  - Three faults in the game, all fixed:
+    - A walk forgot the height it ended at. Heroes who climbed a stair were put inside the staircase at ground height. They now stand on the upper floor, each in a spot of their own, and the rest of the party comes up behind.
+    - A stair began and ended on its very edge, and nobody at the head of one could have walked down again. Each end is now a step clear.
+    - Malakor teleported to a pillar's face and stood half inside it. A teleport now leaves room for the body.
+  - One gap is open. Coins a hero hands over never leave the purse: the ten gold to the guards here, and the toll in `kord-clan-pushback`.
+  - Both playthroughs play differently now, so these five passes do not count.
 - Before the cut, one model took about 1,650 calls and 23 million fresh tokens: 321 probe steps at 4.9 million, and 18 playthroughs at about 1,335 calls and 18 million, by the December 30 pass with `kord-brawl` in it. With `kord-drake` in its place three passes are nearer 15 million on Sonnet, 18 on Haiku and 13 on Luna. The earlier figure for the playthroughs, 14.6 million, was too low. One pass of the six on Sonnet takes about a fifth of a five-hour Claude limit, so three passes on two Claude models do not fit in one. The dry run still shows too little. Allow for longer routes, retries and provider limits when setting budgets.
 - A trial of one run can be topped up to three: `bench:run --only plans --runs 1 --label X`, then `--runs 3 --label X --resume`. Only runs on the same game version count, so change no game file between them.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

@@ -170,7 +170,7 @@ export function areasWalked<T extends Castee & { position?: Point }>(args: {
   encounterId?: string
   dash?: boolean
 }): Turned<T> & { hazards?: HazardRuntimeState } {
-  const moved = args.characters.map((character) => (character.id === args.moverId ? { ...character, position: { x: args.to.x, y: args.to.y } } : character))
+  const moved = args.characters.map((character) => (character.id === args.moverId ? { ...character, position: { x: args.to.x, y: args.to.y, ...(args.to.z ? { z: args.to.z } : {}) } } : character))
   const { round, done } = roundTools({ ...args, characters: moved })
   const mover = round.find(args.moverId)
   if (!mover) return done()
