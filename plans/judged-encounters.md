@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. The playthroughs are next, and wait for John. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. John approved nine playthroughs the new way. Haiku's three are played and found two faults (step 6), so Sonnet and Luna wait until those are settled. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -175,6 +175,19 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
      - The two halves share scripts, so a new adventure's rounds would be a harder test than these.
    - **The game's side of the held-out half,** replayed free with the labels as the judge's answers: 25 of the 26 settled rounds go where the label says. In the other (`sweeps/pass-a20d0dd6-claude-sonnet-5.6/run1/cargo-disturb#6`) Reinhard's shove moved Lyra five feet inside the cabin, and the game master told her out of the window and into the river. The old way believed the telling and went to Overboard. The new way believes the record and fights on. It is gap 17.
 6. **Play it, paid.** The two slips in the drafted conditions (gaps 1 and 2 in `plans/judged-encounters-gaps.md`) were fixed first, on December 31, since they could stall a scene the old way would leave. `cargo-nod`, `cargo-fake` and `cargo-disturb`, old (`playtest --unjudged`) and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000. Six whole `cargo-disturb` games took 1.6 to 2.0 million fresh tokens each, and 6 to 9 minutes.
+   - John chose on December 31 to play only the new way, nine games and about 16 million tokens, and to set them beside the old games already saved.
+   - **Haiku's three games, December 31** (`.logs/judged-trial/new-claude-haiku-5-5`), 6.7 million tokens. An agent read every round against the written rules.
+
+     | | Ended | Ways out taken | Wrong | Stalled rounds |
+     |---|---|---|---|---|
+     | `cargo-fake` | The End | 5 | 1 | 0 |
+     | `cargo-disturb` | Kordavos road | 5 | 1 | 0 |
+     | `cargo-nod` | step limit | 3 | 0 | 13 |
+
+   - Every answer the judge gave was right. Both faults are in what the game does with them, so **as built it does not meet the bar's fourth line.**
+   - **A quiet hero holds the party (gap 11).** In The Crate, Lyra and Thalbern had both said Kordavos by the second round. Poppen's script only pries at the crate, so the scene waited on him for 13 more rounds. A person would speak up sooner, but one who is away or busy would hold a table the same way. Not tested: whether the old game master would have moved on.
+   - **The story puts a hero aboard and the record does not (a wider case of gap 17).** Twice Haiku told Poppen onto the deck, and left out the `moves` field that would have put him there. When Lyra then went into the river, no hero was aboard by the record, so the game went to Overboard with Poppen back on the bank. The notes say the fight goes on while another hero contests the boat. In the saved old games the game master went by the story and fought on.
+   - Waits were no longer: `cargo-disturb` took 9.9 seconds a continue on average, against 11.3 and 12.0 in the two old Haiku games.
 
 ### The Pass Bar
 

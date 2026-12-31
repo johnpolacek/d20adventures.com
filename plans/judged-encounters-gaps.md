@@ -43,7 +43,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - Outcome: a fourth answer, leading to Down the Mordava with an opening of its own and the stone marked as arrived. Kordavos already plays that.
 10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
     - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
-11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not.
+11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not. **Seen in play on December 31:** one who never says held The Crate for 13 rounds.
     - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
 12. **Cut the mooring line before the fight (The Fake).** The scene suggests it to players. The tug can drift only in Battle on the Boat.
     - Outcome: go there with the line already cut. It needs a question, since the game keeps no record of it.
@@ -58,7 +58,8 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 17. **The telling and the record disagree (Battle on the Boat, seen in a saved game).** Reinhard shoves Lyra from across the cabin. The game moves her five feet and she is still inside. The game master tells her out of the window and into the river. The notes say a failed save always puts her out.
     - The old way goes by the telling. The new way goes by the record, so the fight goes on with her aboard. One of the six saved games with a shove did this.
-    - Outcome: make the shove do what the notes say, or tell only what it did. A fix to the game, not a question.
+    - **Seen in play on December 31, in two of three games:** the game master tells Poppen onto the deck and leaves him on the bank by the record. The game then leaves for Overboard as if nobody were aboard.
+    - Outcome: make the shove do what the notes say, and have the telling and the record agree on who is aboard. A fix to the game, not a question.
 
 ## Closed on Purpose
 
@@ -75,9 +76,9 @@ Players will try these, and the notes already say no. Leave them.
 | When | Gaps | What it takes |
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
-| Before a roll out | 17 | A fix to the shove, or to how it is told |
+| Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
 | First, after the verdict | 3, 4, 5, 7, 8 | One question reused, one given a second answer, one new opening, one new scene |
-| Next | 6, 9, 10, 11 | One new answer, two flags, one rule from John |
+| Next | 6, 9, 10 | One new answer, two flags |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.
