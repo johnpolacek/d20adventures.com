@@ -3085,13 +3085,13 @@
       "kind": "skill",
       "url": "https://github.com/gokayfem/conceptual-smooth-rigging",
       "repo": "gokayfem/conceptual-smooth-rigging",
-      "license": "Unlicensed (no LICENSE file; All Rights Reserved by default)",
+      "license": "MIT (original code, prompts, and docs as of 2026-12-30; bundled tools keep own licenses; Warrior.blend/Weir.blend models, media, and external AI weights excluded)",
       "cost": "$0 (local Blender 5.2+ / Python)",
       "status": "rejected",
       "firstEvaluated": "2026-12-27",
-      "lastEvaluated": "2026-12-27",
+      "lastEvaluated": "2026-12-31",
       "summary": "AI-agent skill, 18 reference guides, 14 headless Blender 5.2+ Python/bpy audit scripts, and bundled Blender skinning extensions (mantle_skin, stride_skin, seam_tools) for authoring and repairing offline Blender animated performances.",
-      "verdict": "Rejected for D20 Adventures' real-time Three.js/glTF figure pipeline. Its Blender-native corrective skinning extensions (mantle_skin, stride_skin) do not export cleanly to lightweight WebGL2 SkinnedMesh GLBs, and D20 already has glTF-native deformation, pinch, foot-slide, loop-hitch, and penetration QA in asset-library/pipeline/ (legcheck.ts, armcheck.ts, weightcheck.ts, pinch.ts, rig_qa.py). Additionally, the repository has no top-level LICENSE file (All Rights Reserved by default), blocking code porting or skill redistribution unless a permissive license is added. Only relevant as conceptual inspiration if D20 ever builds offline Blender cinematic trailers or writes its own quaternion swing/twist branch-crossing check.",
+      "verdict": "Still rejected for adopting as D20 Adventures' rigging workflow. Its Blender 5.2+ corrective skinning extensions (mantle_skin, stride_skin) target offline Blender renders rather than lightweight real-time WebGL2 Three.js SkinnedMesh GLBs, and D20 already has glTF-native deformation, pinch, foot-slide, loop-hitch, and penetration QA in asset-library/pipeline/ (legcheck.ts, armcheck.ts, weightcheck.ts, pinch.ts, rig_qa.py). Material change since 2026-12-27: on 2026-12-30 the author added an MIT License covering original code, prompts, and docs (excluding sample .blend models/media and external weights), which removes the prior legal blocker if D20 ever wants to selectively borrow a specific check (e.g., audit_roll.py quaternion swing/twist branch-crossing detection) or use it for offline Blender cinematic trailers.",
       "adoptedParts": [],
       "whereUsed": [],
       "tags": [
@@ -3100,7 +3100,7 @@
         "skinning",
         "deformation-qa",
         "agent-skill",
-        "unlicensed"
+        "mit"
       ],
       "sources": [
         {
@@ -3108,13 +3108,19 @@
           "date": "2026-12-27",
           "sessionId": "6c547403-d840-4433-8493-fec33f55fea2",
           "title": "Evaluate gokayfem/conceptual-smooth-rigging"
+        },
+        {
+          "cli": "antigravity",
+          "date": "2026-12-31",
+          "sessionId": "a21bd4e1-bfc5-48ac-b55a-c643a076a83d",
+          "title": "Re-check gokayfem/conceptual-smooth-rigging after MIT license addition"
         }
       ],
       "credit": {
         "author": "Gökay Aydoğan",
         "handle": "@gokayfem",
         "discoveredVia": null,
-        "attribution": null,
+        "attribution": "Conceptual Smooth Rigging (MIT, Gökay Aydoğan)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
