@@ -459,6 +459,7 @@ test("12. Revising an impossible action leaves TurnSlot pending, appends a priva
       characterId: "poppen",
       narrativeAction: "Poppen tries to run straight through the cabin door to stab Reinhard.",
       originalPlayerInput: "I run straight through the cabin door to stab Reinhard.",
+      story: [],
     }
   )
 

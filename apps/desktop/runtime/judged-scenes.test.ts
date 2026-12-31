@@ -70,6 +70,14 @@ test("once Silas refuses and no hero is aboard, the tug leaves without them", ()
   assert.equal(wayOf("the-fake", { ...refused, charmed: [SILAS] }), "the-escape")
 })
 
+test("the men turn on Lyra once Aelar is gone, by the record or by the story", () => {
+  const AELAR = "npcs-1749184389465"
+  assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA] }), undefined, "he is still on the trail")
+  assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA], out: [AELAR] }), "battle-on-the-boat")
+  assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA], answers: { aelarGone: "yes" } }), "battle-on-the-boat")
+  assert.equal(wayOf("the-transaction", { answers: { aelarGone: "yes" } }), undefined, "she is not aboard to turn on")
+})
+
 test("nothing a judged encounter waits on is out of reach", () => {
   for (const { id, judge } of judged) {
     const { sets = [], ways } = judge!
@@ -124,38 +132,80 @@ test("a player clicks the way the others chose, and the party sets out with nobo
   }
 })
 
-test("a hero whose feet run out on the bank is told there, and never aboard", async () => {
-  const POPPEN = "1749307435667"
-  const dir = mkdtempSync(join(tmpdir(), "d20-short-"))
-  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
-  // Haiku's telling in play: he sneaks for the deck from the treeline, and the words put him on it.
-  const deed = { kind: "action", actor: POPPEN, pace: "sneak", text: "Poppen creeps down to the gangway and onto the deck, quiet as he can." }
-  const teller: Llm = {
-    generateText: async () => ({ text: "", usage: undefined }) as never,
-    generateObject: async ({ schema, prompt }) => {
-      for (const reply of [{ check: "none", difficulty: "very-easy", moveTo: "foredeck", fight: true }, { beats: [deed] }, { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" }, {}]) {
+// What the reader may make of the same words, as Haiku and then GPT-6 Luna did in play.
+for (const [read, move] of Object.entries({ "going to the deck": { moveTo: "foredeck" }, "going to the gangway": { moveTo: "pier" }, "going nowhere": {}, "holding still": { staysPut: true } }))
+  test(`a hero read as ${read}, whose feet run out on the bank, is told there and never aboard`, async () => {
+    const POPPEN = "1749307435667"
+    const dir = mkdtempSync(join(tmpdir(), "d20-short-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    // Haiku's telling in play: he sneaks for the deck from the treeline, and the words put him on it.
+    const deed = { kind: "action", actor: POPPEN, pace: "sneak", text: "Poppen creeps down to the gangway and onto the deck, quiet as he can." }
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        for (const reply of [{ check: "none", difficulty: "very-easy", ...move, fight: true }, { beats: [deed], ends: "foredeck" }, { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" }, {}]) {
+          const parsed = schema.safeParse(reply)
+          if (parsed.success) return { object: parsed.data }
+        }
+        throw new Error(`No reply for: ${prompt.slice(0, 200)}`)
+      },
+    }
+    const play = (command: object) => game(store, packs, judgeSays({}, teller), { dropIn: true })(commandSchema.parse(command))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "battle-on-the-boat" } })
+      const turn = store.current()
+      const poppen = turn.characters.find((c) => c.id === POPPEN)!
+      // By the bushes at the treeline, 31 feet from the foredeck as a bird flies, and well over his 30 by the gangway.
+      Object.assign(poppen, { position: { x: -16.4, y: 14.1 }, movementUsed: 0, hasReplied: false, isComplete: false })
+      for (const c of turn.characters) if (c.id !== POPPEN) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      await play({ kind: "reply", turnId: turn._id, characterId: POPPEN, text: "I creep down to the gangway and onto the deck, quiet as I can." })
+      const told = store.current().story.filter((beat) => beat.kind === "action" && beat.actor === POPPEN)
+      assert.deepEqual(told.map((beat) => "text" in beat && beat.text), ["Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck."])
+      const stands = store.current().characters.find((c) => c.id === POPPEN)!.position!
+      assert.ok(Math.hypot(stands.x + 6.84, stands.y - 30.1) < 1, "and the record has him there")
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+for (const [answer, next] of [[undefined, "the-crate"], ["road", "return-to-the-city"]] as const)
+  test(`the game master is asked beside the judge as a round ends, and what it wrote is ${answer ? "thrown away when the scene is over" : "kept when the scene goes on"}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-ahead-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const rounds: string[] = []
+    let asked = () => {}
+    const underWay = new Promise<void>((resolve) => (asked = resolve))
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const goesOn = prompt.includes("This scene goes on in 'the-crate'")
+        const reply = { nextEncounterId: goesOn ? "the-crate" : "return-to-the-city", beats: [{ kind: "narration", text: goesOn ? "The tug drifts on." : "They set out." }], adventurePatch: {} }
+        if (prompt.includes("Where the Story Goes, which the game has settled")) {
+          rounds.push(goesOn ? "goes on" : "leaves")
+          asked()
+        }
         const parsed = schema.safeParse(reply)
-        if (parsed.success) return { object: parsed.data }
-      }
-      throw new Error(`No reply for: ${prompt.slice(0, 200)}`)
-    },
-  }
-  const play = (command: object) => game(store, packs, judgeSays({}, teller), { dropIn: true })(commandSchema.parse(command))
-  try {
-    await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "battle-on-the-boat" } })
-    const turn = store.current()
-    const poppen = turn.characters.find((c) => c.id === POPPEN)!
-    // By the bushes at the treeline, 31 feet from the foredeck as a bird flies, and well over his 30 by the gangway.
-    Object.assign(poppen, { position: { x: -16.4, y: 14.1 }, movementUsed: 0, hasReplied: false, isComplete: false })
-    for (const c of turn.characters) if (c.id !== POPPEN) Object.assign(c, { hasReplied: true, isComplete: true })
-    store.save()
-    await play({ kind: "reply", turnId: turn._id, characterId: POPPEN, text: "I creep down to the gangway and onto the deck, quiet as I can." })
-    const told = store.current().story.filter((beat) => beat.kind === "action" && beat.actor === POPPEN)
-    assert.deepEqual(told.map((beat) => "text" in beat && beat.text), ["Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck."])
-    const stands = store.current().characters.find((c) => c.id === POPPEN)!.position!
-    assert.ok(Math.hypot(stands.x + 6.84, stands.y - 30.1) < 1, "and the record has him there")
-  } finally {
-    store.close()
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const judge = judgeSays(answer ? { wayOn: answer } : {}, teller)
+    // The judge answers only once the game master is under way, so a round that asked them in turn would never end.
+    const llm: Llm = { ...judge, generateObject: async (request) => (request.prompt.startsWith("You are the judge") && (await underWay), judge.generateObject(request)) }
+    const play = (command: object) => game(store, packs, llm, { dropIn: true })(commandSchema.parse(command))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, "1749307435667", "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
+      const turn = store.current()
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes talk it over." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
+      assert.equal(store.current().encounterId, next)
+      assert.deepEqual(rounds, answer ? ["goes on", "leaves"] : ["goes on"])
+      assert.equal(JSON.stringify(store.state).includes("The tug drifts on."), !answer)
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })

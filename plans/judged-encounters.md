@@ -91,7 +91,8 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
 ### 3. When It Is Asked
 
 - In place of the exit check, at the same moments: `npc-turn-service.ts`, and `checkExit` in `apps/desktop/runtime/host.ts` for parallel exploration.
-- Also at the round's end when the story has grown since it was last asked. That is a new call in a round nobody follows. Measure the wait. The app already writes ahead while the last beat is being read.
+- Also at the round's end when the story has grown since it was last asked. That is a new call in a round nobody follows. The app already writes ahead while the last beat is being read.
+- **Added after the games: the round-end game master is asked beside that call,** on the guess that the scene goes on (`ahead` in `roundEndAsk`). What it wrote is used when the judge takes no way out, and thrown away when it does. Where the record settles the scene there is no judge to wait for, and no guess.
 - **Changed: a condition is true, false or not known yet.** Only a question that could still change which way is taken is asked. When the record settles it, there is no call.
 
 ### 4. What It Remembers
@@ -244,7 +245,9 @@ Written December 31. **Change, then play Luna's three again.** Neither roll out 
 **The three changes,** all free to build and test, in judged scenes only:
 
 1. **Take a hero's walk from two places.** The model that writes the hero's words also names the place they end at. The game uses it when the reader gives no move, or one that stops sooner. The short walk then tells where their feet ran out.
+   - **Built December 31:** `walkTold` in `sheet/short-walk.ts`, and `ends` beside the beats, for players' heroes and AI heroes. It is left alone where a roll says whether they get there, or a blow closes with its target.
 2. **Ask the judge whether Aelar has gone,** only while the record still has him there. `lyraHeaved` already does this for a fall the record cannot see.
+   - **Built December 31:** `aelarGone`. Eleven of the labeled rounds were labeled for it before any model was asked.
 3. **Ask the judge and the game master at the same time at a round's end.** Today the game master waits for the judge, whose call takes Luna 2.0 seconds in the middle. That is likely most of the extra wait, though the two were not timed apart. The game master writes the scene going on, and what it wrote is thrown away when the judge changes anything. A thrown-away call is the cost, about once a scene.
 
 Playing Luna's three again takes about 3.2 million tokens on John's ChatGPT plan, and goes about 1.8 million over the 16 he approved. It needs his yes.

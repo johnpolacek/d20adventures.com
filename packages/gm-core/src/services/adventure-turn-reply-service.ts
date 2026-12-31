@@ -142,6 +142,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     narrativeAction: string
     originalPlayerInput?: string
     target?: ReplyTarget
+    // Where the hero's words, as the story has them, leave the hero (../sheet/short-walk `walkTold`).
+    ends?: string | Promise<string | undefined>
   }): Promise<TurnReading> {
     const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter, judged, strangers } = await resolveEncounterContent(
       args.adventure.settingId,
@@ -200,7 +202,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
       encounterId: args.turn.encounterId,
       ...(encounter ? { encounter } : {}),
-      ...(judged ? { judged } : {}),
+      ...(judged ? { judged, ends: args.ends } : {}),
       ...(args.adventure.hazards ? { hazards: args.adventure.hazards } : {}),
       ...(args.adventure.crime ? { crime: args.adventure.crime } : {}),
       ...(args.adventure.worldObjects ? { worldObjects: args.adventure.worldObjects } : {}),

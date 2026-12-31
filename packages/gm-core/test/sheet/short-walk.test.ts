@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { Moved } from "../../src/sheet/moves"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
-import { shortWalk, shortWalkWords } from "../../src/sheet/short-walk"
+import { shortWalk, shortWalkWords, walkTold } from "../../src/sheet/short-walk"
 import type { StoryBeat } from "../../src/story/beats"
 import { withShortWalk } from "../../src/story/turn"
 
@@ -52,6 +52,30 @@ test("one who arrives, asks for some feet, leaps or does not move is not short",
   assert.equal(short({ away: "alaric" }, walked(20)), undefined)
   assert.equal(short({ to: "deck" }, { ...walked(20), teleport: true }), undefined)
   assert.equal(short({ to: "deck" }, undefined), undefined)
+})
+
+test("a hero goes where the words told of them end, when the read has them stay or stop sooner on the way", () => {
+  const told = (read: Partial<Parameters<typeof walkTold>[0]["read"]>, ends: string | undefined = "deck") => walkTold({ floor, from: poppen.position, read: { check: "none", ...read }, ends })
+  assert.equal(told({}), "deck")
+  assert.equal(told({ check: "stealth" }), "deck")
+  assert.equal(told({ moveTo: "pierEnd" }), "deck", "the gangway is on the way to the deck")
+  assert.equal(told({ moveTo: "deck" }), undefined)
+  assert.equal(told({ moveTo: "woods" }), undefined, "the woods are not on the way")
+  assert.equal(told({ moveTo: "deck" }, "pierEnd"), undefined, "the read goes further than the words")
+  assert.equal(told({ moveTo: "alaric" }), undefined, "someone, not a place")
+})
+
+test("the read stands when the words name no place, one the hero is at, or a move that hangs on something else", () => {
+  const told = (read: Partial<Parameters<typeof walkTold>[0]["read"]>, ends: string | undefined) => walkTold({ floor, from: poppen.position, read: { check: "none", ...read }, ends })
+  assert.equal(told({}, undefined), undefined)
+  assert.equal(told({}, "the deck"), undefined)
+  assert.equal(told({}, "bank"), undefined, "nearest where he stands")
+  assert.equal(told({ check: "athletics" }, "deck"), undefined, "the roll says whether he gets there")
+  assert.equal(told({ check: "attack" }, "deck"), undefined, "a blow closes with its target by itself")
+  assert.equal(told({ moveAway: "alaric" }, "deck"), undefined)
+  assert.equal(told({ jumpKind: "long" }, "deck"), undefined)
+  assert.equal(told({ moveTo: "pierEnd", moveAfterTo: "bank" }, "deck"), undefined)
+  assert.equal(walkTold({ floor, from: undefined, read: { check: "none" }, ends: "deck" }), undefined)
 })
 
 test("the story keeps what a hero said and tells where they got to", () => {

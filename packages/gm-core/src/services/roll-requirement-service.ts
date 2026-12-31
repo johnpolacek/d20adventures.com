@@ -34,7 +34,7 @@ import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "
 import { ruledReading } from "../sheet/ruled-turns"
 import { auraOnSave } from "../sheet/save-rules"
 import { shapeOf } from "../sheet/shape"
-import { type ShortWalk, shortWalk } from "../sheet/short-walk"
+import { type ShortWalk, shortWalk, walkTold } from "../sheet/short-walk"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
@@ -442,6 +442,8 @@ export function createRollRequirementService(ports: GmPorts) {
     attitudes?: Record<string, NpcAttitude>
     // The encounter has a judge block (../story/judged), which reads the story for where everyone is.
     judged?: true
+    // In one: the place the story's own words leave the roller at, which may still be in writing.
+    ends?: string | Promise<string | undefined>
     // Authored encounter locks, traps, hidden secrets, traversal rules, and pickpocketable NPC pockets, plus current runtime state.
     encounterId?: string
     encounter?: EncounterHazards & { traversal?: readonly EncounterTraversalRule[] }
@@ -1344,6 +1346,13 @@ Action: "${action}"
       const read = decided ?? (await generateObject({ schema: asked, prompt })).object
       // What the menus built for this read add to the pick.
       const pick = read as typeof read & { check: string } & Record<string, unknown>
+      // In a judged scene the game goes by where a hero stands, so they go where the story says they do.
+      const onward = options?.judged && mover && floor ? walkTold({ floor, from: mover.position, read: pick, ends: await options.ends }) : undefined
+      if (onward) {
+        console.log("[LLM] The story goes further than the read:", { character: character.name, read: pick.moveTo ?? pick.moveVia ?? "no move", told: onward })
+        pick.moveTo = onward
+        delete pick.staysPut
+      }
       // A choice of the class's, as picked: one of its values, or true. One the game master makes up is dropped.
       const choiceValue = (rule: ChoiceRule, values: readonly string[] | true) => {
         const given = pick[rule.key]

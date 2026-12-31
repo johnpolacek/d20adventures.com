@@ -35,6 +35,8 @@ Take each sentence under `## Transitions` and write down every clause, with the 
 
 Never ask the judge what the first two can answer. `aboard` and `inWater` need a set with a boat.
 
+**The one exception: someone the scene sends away.** Where a way out waits on a person leaving, the story may see them off a round or more before the record does. Put a question beside the record in an `any`, such as `out: <id>` or `judged: aelarGone`. It is asked only while the record still has them there.
+
 `roundAtLeast` is for an outside event, such as a fuse. Never put it on a way out that chooses for the players.
 
 ## 3. Write the questions

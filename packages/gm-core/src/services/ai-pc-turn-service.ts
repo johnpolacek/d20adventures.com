@@ -11,7 +11,7 @@ import { boundWords } from "../sheet/masters"
 import { spellWords } from "../sheet/spells"
 import { spottedBy } from "../sheet/strangers"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
-import type { StoryBeat } from "../story/beats"
+import type { StoryBeat, StoryOutput } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { type KnownFact, knowledgeNote } from "../story/knowledge"
@@ -21,7 +21,7 @@ import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-stat
 import { aidPotions } from "../sheet/item-use"
 import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { type RelationshipDecl, relationshipsNote, relationshipTag } from "../story/relationships"
-import { storyRules } from "../story/prompt"
+import { ENDS_RULE, endsField, storyRules } from "../story/prompt"
 import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
 import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { characterScript, sceneFor, storyOutputObject, storyProse, withShortWalk } from "../story/turn"
@@ -39,6 +39,7 @@ import { premiseNote } from "../wiki-adventures/player-safety"
 import { createAdventureRollResultService, getEncounterInstructionsFromPlan } from "./adventure-roll-result-service"
 import { createAdventureTurnReplyService } from "./adventure-turn-reply-service"
 import { createLegendaryActionService } from "./legendary-action-service"
+import type { WrittenReply } from "./narrative-generation-service"
 import { createStrangerService } from "./stranger-service"
 import { primaryReadingOf, readingStartsCombat } from "./roll-requirement-service"
 
@@ -312,11 +313,11 @@ export function createAiPcTurnService(ports: GmPorts) {
   // Where the companion stands and the foes it faces. Other heroes are left out: in Covert Cargo three strangers watch
   // the pier unaware of each other, and the companion learns of the others only as the story shows them. AI Thalbern
   // with no positions shot at Reinhard through the aft cabin, then charged him with a sword from 43 feet.
-  const encounterArtifact = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards }> => {
+  const encounterArtifact = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const entry = runtime?.artifacts.encounters[encounterId]
-    return { lighting: entry?.lighting, encounter: entry }
+    return { lighting: entry?.lighting, encounter: entry, judged: !!entry?.judge }
   }
   const companionStanding = async (
     characters: TurnCharacter[],
@@ -380,18 +381,21 @@ export function createAiPcTurnService(ports: GmPorts) {
     relationships?: readonly RelationshipDecl[]
     // What the companion meant to do and the rule it ran into, when the engine sent the plan back to choose again.
     refused?: { plan: string; why: string }
-  }): Promise<StoryBeat[]> {
+    // The encounter has a judge block, and the game goes by where everyone stands (../sheet/short-walk `walkTold`).
+    judged?: boolean
+  }): Promise<WrittenReply> {
     const roster = buildSceneRoster(args.allCharacters, args.character.id, args.heard, args.relationships)
     const unheard = unheardNote(args.heard, args.character, args.allCharacters)
     // A hero a spell binds to another does their bidding (../sheet/masters).
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}`
-    const { object } = await generateObject({ prompt, schema: storyOutputObject, viewer: args.character.id })
+    const placed = !!args.judged && !!args.scene.places?.length
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}${placed ? `\n${ENDS_RULE}` : ""}`
+    const object: { beats: StoryOutput; ends?: string } = (await generateObject({ prompt, schema: placed ? storyOutputObject.extend(endsField) : storyOutputObject, viewer: args.character.id })).object
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     // Outside a fight one with nothing to do or say keeps quiet. In a fight a turn given to nothing is asked for again.
     if (!beats.length && !args.exploration) throw new Error(`Empty intent generated for AI companion ${args.character.name}`)
-    return beats
+    return { beats, ...(object.ends ? { ends: object.ends } : {}) }
   }
 
   // The companion's own actions and lines in the last few rounds before this one, so it does not meet every scene with
@@ -482,7 +486,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     // A dying companion's turn is its Death Saving Throw, asked for as the round began: the engine rolls it below.
     const needsRollResolution = initialSlot?.phase === "awaiting_roll"
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
-    const { lighting, encounter } = await encounterArtifact(adventure.settingId, adventure.planId, turn.encounterId)
+    const { lighting, encounter, judged } = await encounterArtifact(adventure.settingId, adventure.planId, turn.encounterId)
 
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
@@ -514,11 +518,12 @@ export function createAiPcTurnService(ports: GmPorts) {
           hiddenIds: hiddenOthers,
         }),
         relationships: plan?.relationships,
+        judged,
       }
       const settled = turn
       const actor = character
       const decide = async (refused?: { plan: string; why: string }) => {
-        const beats = await generateAiPcIntent({ ...asked, ...(refused ? { refused } : {}) })
+        const { beats, ends } = await generateAiPcIntent({ ...asked, ...(refused ? { refused } : {}) })
         if (!beats.length) return undefined
         const intent = storyProse(beats)
         console.log("[AI PC] Intent for", actor.name, ":", intent)
@@ -534,6 +539,7 @@ export function createAiPcTurnService(ports: GmPorts) {
           },
           characterPerformingAction: actor,
           narrativeAction: intent,
+          ends,
         })
         // A spell or feature with nothing to throw goes the same way as a roll: the companion's turn resolves it just below.
         return { beats, intent, reading, primary: primaryReadingOf(reading) }

@@ -66,6 +66,8 @@ export type JudgeArgs = {
    * the round's end, as a game master that cannot be asked does. Before that, the round only plays on.
    */
   final?: boolean
+  /** Told as the model is asked, and not when the game's record settles the scene by itself. */
+  onAsk?: () => void
 }
 
 export type SceneVerdict = {
@@ -296,6 +298,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     if (questions.length || improvising) {
       const ask = judgeAsk({ encounter, turn, questions, summary: args.summary, ...(improvising ? { improvise: allowed } : {}) })
       let reply: Reply
+      args.onAsk?.()
       try {
         reply = (await ports.llm.generateObject({ prompt: ask.prompt, schema: ask.schema })).object as Reply
       } catch (error) {

@@ -327,7 +327,7 @@ export async function runHostJob(job: HostJob, store: Store, packs: Packs, llm: 
   if (job.kind === "reply") {
     const text = job.text?.trim()
     if (!text) throw new Error("The action is empty.")
-    const beats = core.writeReply({ character: acting, playerInput: text, turn, target: job.target })
+    const beats = core.writeReply({ character: acting, playerInput: text, turn, target: job.target, judged: !!packs[adventure.planId]?.artifacts.encounters[turn.encounterId]?.judge })
     await core.processTurnReply({ turnId: turn._id, characterId: acting.id, originalPlayerInput: text, story: beats, target: job.target })
     return
   }

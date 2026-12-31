@@ -8,7 +8,7 @@ import { createAdventureTurnReplyService } from "../services/adventure-turn-repl
 import { createLegendaryActionService } from "../services/legendary-action-service"
 import { createStrangerService } from "../services/stranger-service"
 import { takeStep } from "../services/hero-step"
-import { createNarrativeGenerationService } from "../services/narrative-generation-service"
+import { createNarrativeGenerationService, type WrittenReply } from "../services/narrative-generation-service"
 import { characterKey, createNpcTurnService } from "../services/npc-turn-service"
 import { primaryReadingOf, readingStartsCombat } from "../services/roll-requirement-service"
 import { canActInTurn, canCommandSummon, enterCombat, hadCombatBeat, harmedOther, inCombat, isOpenSpotlight, isParallelExploration, type ReplyTarget, reopenNpcs, type SpotlightMode } from "../sheet/encounter-mode"
@@ -73,13 +73,14 @@ export function createAdventure(ports: GmPorts) {
     planId: string,
     encounterId: string,
     world?: import("../story/world-state").WorldState
-  ): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; sameScene?: (encounterId: string) => boolean }> => {
+  ): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean; sameScene?: (encounterId: string) => boolean }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const enc = runtime?.artifacts.encounters[encounterId]
     return {
       lighting: enc?.lighting,
       encounter: enc && activeEncounter(enc, world),
+      judged: !!enc?.judge,
       sameScene: runtime ? sameSetPredicate(runtime.artifacts.encounters, encounterId) : undefined,
     }
   }
@@ -244,7 +245,7 @@ export function createAdventure(ports: GmPorts) {
     turnId: string
     characterId: string
     originalPlayerInput?: string
-    story: StoryBeat[] | Promise<StoryBeat[]>
+    story: StoryBeat[] | WrittenReply | Promise<StoryBeat[] | WrittenReply>
     target?: ReplyTarget
     // The way on the player clicked in a judged scene (../services/way-offer), which the caller has checked.
     pick?: WayPick
@@ -262,8 +263,11 @@ export function createAdventure(ports: GmPorts) {
     // A focus moment going as the beat began, or still gathering the party in: the beat is part of it.
     const focusAtStart = turn.focus?.id
     const gathering = isFocusGathering(turn.focus, turn.characters as TurnCharacter[])
-    const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target })
-    const [written, reading] = await Promise.all([writing, originalPlayerInput?.trim() ? read(originalPlayerInput) : Promise.resolve(writing).then((beats) => read(storyProse(beats)))])
+    const reply = Promise.resolve(writing).then((given): WrittenReply => (Array.isArray(given) ? { beats: given } : given))
+    // Where the words leave the hero, for the read to walk them there. A reply that failed to write fails below.
+    const ends = reply.then((given) => given.ends, () => undefined)
+    const read = (narrativeAction: string) => readTurnReply({ turn, adventure, characterPerformingAction, narrativeAction, originalPlayerInput, target, ends })
+    const [{ beats: written }, reading] = await Promise.all([reply, originalPlayerInput?.trim() ? read(originalPlayerInput) : reply.then(({ beats }) => read(storyProse(beats)))])
     // Movement and speech are read in parallel. Keep an explicit addressee, even when the
     // hero walks to one person and speaks to another.
     const story = reading.approached && !written.some((b) => (b.kind === "line" && b.to) || (b.kind === "action" && b.target))
@@ -464,7 +468,8 @@ export function createAdventure(ports: GmPorts) {
     const character = assertPlayerCharacterControl(userId, turn, characterId) as TurnCharacter
     const plan = await ports.content.loadPlan(adventure.settingId, adventure.planId).catch(() => undefined)
     const unheard = plan?.strangers ? unheardNote(namesHeard(adventure.knowledge, turn), character, turn.characters as TurnCharacter[]) : undefined
-    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] }, target, ...(unheard ? { unheard } : {}) })
+    const { judged } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId)
+    const story = writeReply({ character, playerInput, turn: { ...turn, characters: turn.characters as TurnCharacter[] }, target, judged, ...(unheard ? { unheard } : {}) })
     return processTurnReply({ turnId, characterId, originalPlayerInput: playerInput, story, target })
   }
 
@@ -501,7 +506,7 @@ export function createAdventure(ports: GmPorts) {
       hero && payload.playerInput.trim()
         ? [
             { kind: "reply", by: { step: "reply", character: hero.id }, character: hero.id, text: payload.playerInput },
-            ...(await writeReply({ character: hero, playerInput: payload.playerInput, turn: payload.turn })),
+            ...(await writeReply({ character: hero, playerInput: payload.playerInput, turn: payload.turn })).beats,
           ]
         : []
     const turnWithTitle = {

@@ -8,7 +8,7 @@ import { withCondition } from "@d20/gm-core/sheet/conditions"
 import { withDamage } from "@d20/gm-core/sheet/death"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { game, type Packs, suggest, transitionsOf } from "./game"
-import { leadingTo } from "./judged-way"
+import { judgeSays, leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 import { chapterOf, storyNote } from "./story"
 
@@ -151,7 +151,7 @@ test("continuing carries the story and a hero's gear into the next adventure, an
         throw new Error("Unexpected model request")
       },
     }
-    await game(store, packs, lyraMoves)({ kind: "continue", turnId: turn._id })
+    await game(store, packs, judgeSays({}, lyraMoves))({ kind: "continue", turnId: turn._id })
     assert.match(moves[0] ?? "", /ADVENTURE PREMISE/)
     assert.ok(!moves[0].includes("THE STORY SO FAR") && !moves[0].includes("feather from its nest"))
 

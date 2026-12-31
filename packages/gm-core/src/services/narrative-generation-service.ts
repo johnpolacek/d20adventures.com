@@ -5,12 +5,15 @@ import { type Drift, floorOf } from "../sheet/drift"
 import { type ActiveHotspot, castHotspots, type ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
-import type { StoryBeat } from "../story/beats"
+import type { StoryBeat, StoryOutput } from "../story/beats"
 import { cleanStory, cleanStoryMetered } from "../story/clean"
-import { storyRules } from "../story/prompt"
+import { ENDS_RULE, endsField, storyRules } from "../story/prompt"
 import { heroIdentityTags } from "../story/identity-tags"
 import { characterScript, sceneFor, storyOutputObject } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
+
+/** A player's reply as written: the hero's beats, and in a judged scene the place their words leave the hero at. */
+export type WrittenReply = { beats: StoryBeat[]; ends?: string }
 
 export function createNarrativeGenerationService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
@@ -22,7 +25,9 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     turn: { encounterId: string; story: StoryBeat[]; characters: TurnCharacter[]; hotspots?: readonly ActiveHotspot[]; drift?: Drift }
     target?: ReplyTarget
     unheard?: string
-  }): Promise<StoryBeat[]> {
+    // The encounter has a judge block, and the game goes by where everyone stands (../sheet/short-walk `walkTold`).
+    judged?: boolean
+  }): Promise<WrittenReply> {
     const { character, playerInput, target, unheard } = args
     const by = { step: "reply" as const, character: character.id }
     const scene = await sceneFor(ports, args.turn)
@@ -49,6 +54,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
       scene.cast = [...scene.cast, ...extras.filter((h) => !scene.cast.some((c) => c.id === h.id)).map((h) => ({ id: h.id, name: h.label }))]
     }
     const where = floor ? spotWords(character, floor) : undefined
+    const placed = !!args.judged && !!floor?.places.length
     const hiddenOthers = args.turn.characters
       .filter((c) => c.id !== character.id && isHidden(c))
       .map((c) => c.name)
@@ -83,18 +89,19 @@ Rules:
       spellWords(character)
         ? `\n- A spell the player names that is not in Spells, or of a level with no slot left, is not cast: the game tells why after. Tell ${character.name} reaching for magic, and never that the spell is cast or what it does.`
         : ""
-    }
+    }${placed ? ENDS_RULE : ""}
 
 ${storyRules(scene)}
 
-Respond as JSON: { "beats": [...] }`
+Respond as JSON: { "beats": [...]${placed ? `, "ends": "a place's id"` : ""} }`
     try {
-      const beats = cleanStoryMetered((await generateObject({ prompt, schema: storyOutputObject, viewer: character.id })).object.beats, scene, by, ports.meter)
-      if (beats.length) return beats
+      const reply: { beats: StoryOutput; ends?: string } = (await generateObject({ prompt, schema: placed ? storyOutputObject.extend(endsField) : storyOutputObject, viewer: character.id })).object
+      const beats = cleanStoryMetered(reply.beats, scene, by, ports.meter)
+      if (beats.length) return { beats, ...(reply.ends ? { ends: reply.ends } : {}) }
     } catch (error) {
       console.error("[writeReply] Falling back to the player's words:", error)
     }
-    return cleanStory([{ kind: "action", who: character.id, text: playerInput }], scene, by)
+    return { beats: cleanStory([{ kind: "action", who: character.id, text: playerInput }], scene, by) }
   }
 
   return { writeReply }

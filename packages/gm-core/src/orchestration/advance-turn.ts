@@ -139,14 +139,19 @@ export async function roundEndStanding(ports: GmPorts, adventure: { settingId: s
   return { berth, floorNow, spatialContext }
 }
 
+type RoundEndAsked = { quietly?: string; ask: { prompt: string; schema: typeof wikiEncounterProgressionSchema } }
+
 /**
  * What the GM is asked as a round of an authored adventure ends: `ask` in full, and `quietly`, the shorter prompt a
  * round left on an NPC's question is asked first. D20 Bench asks its round-end tests with this too, so a test reads
  * what play reads.
  */
-export async function roundEndAsk(
+export async function roundEndAsk<T>(
   ports: GmPorts,
   args: {
+    // Asks the game master while the judge is still being asked, on the guess that the scene goes on, as it mostly does.
+    // Without it a judged round waits on one call and then the other. A guess that was wrong is thrown away.
+    ahead?: (asked: RoundEndAsked) => Promise<T>
     artifacts: RuntimeArtifacts
     contentRef: Parameters<typeof assembleGameplayContextPacket>[0]["contentRef"]
     turn: Turn
@@ -194,6 +199,44 @@ export async function roundEndAsk(
   // In a judged scene the way on is settled before the game master is asked, who then only tells it. A rescue that comes
   // whatever else has happened leaves nothing to judge.
   const held = new Set(heldTransitions.map((way) => way.toEncounterId))
+  // The coins the heroes have to pay with. At the crossing the game takes the reading's price and the fare itself.
+  const purses = turn.encounterId === CROSSING ? undefined : purseWords(turn.characters as TurnCharacter[], adventure.partyPack)
+  const askedOn = async (decided: DecidedWay | undefined): Promise<RoundEndAsked> => {
+    const leaving = decided?.way && !decided.held ? decided.way : undefined
+    // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
+    const openings: Opening[] = []
+    if (floorNow) {
+      for (const way of decided ? legalTransitions.filter((each) => each.toEncounterId === leaving) : legalTransitions) {
+        const next = artifacts.encounters[way.toEncounterId]
+        const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
+        if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
+      }
+    }
+    const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
+    return {
+      quietly: waitsOnAnswer(turn.story) && !rescue && !leaving ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses, decided }) : undefined,
+      ask: {
+        prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}`,
+        schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
+      },
+    }
+  }
+  let guess: { asked: RoundEndAsked; answer: Promise<T> } | undefined
+  let guessing: Promise<void> | undefined
+  const { ahead } = args
+  const onAsk =
+    ahead &&
+    (() => {
+      // One that cannot be put together is no guess, and one thrown away may fail with nobody waiting on it.
+      guessing = askedOn({ held: false }).then(
+        (asked) => {
+          const answer = ahead(asked)
+          answer.catch(() => undefined)
+          guess = { asked, answer }
+        },
+        () => undefined
+      )
+    })
   const verdict =
     judging && !rescue?.forced
       ? await createSceneJudge(ports)({
@@ -206,22 +249,12 @@ export async function roundEndAsk(
           priorTurns: args.turns,
           floor: floorNow,
           final: true,
+          onAsk,
         })
       : undefined
   const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason }
-  const leaving = decided?.way && !decided.held ? decided.way : undefined
-  // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
-  const openings: Opening[] = []
-  if (floorNow) {
-    for (const way of decided ? legalTransitions.filter((each) => each.toEncounterId === leaving) : legalTransitions) {
-      const next = artifacts.encounters[way.toEncounterId]
-      const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
-      if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
-    }
-  }
-  const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
-  // The coins the heroes have to pay with. At the crossing the game takes the reading's price and the fare itself.
-  const purses = turn.encounterId === CROSSING ? undefined : purseWords(turn.characters as TurnCharacter[], adventure.partyPack)
+  await guessing
+  const goesOn = decided && !decided.way && !decided.improvised ? guess : undefined
   return {
     packet,
     scene,
@@ -229,12 +262,10 @@ export async function roundEndAsk(
     purses,
     verdict,
     // Where a judged scene's game master is to say the story goes: on, or here for another round.
-    tellsOf: decided && (leaving ?? turn.encounterId),
-    quietly: waitsOnAnswer(turn.story) && !rescue && !leaving ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses, decided }) : undefined,
-    ask: {
-      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}`,
-      schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
-    },
+    tellsOf: decided && (decided.held ? turn.encounterId : (decided.way ?? turn.encounterId)),
+    ...(goesOn?.asked ?? (await askedOn(decided))),
+    // The answer asked for ahead, where the scene does go on.
+    answered: goesOn?.answer,
   }
 }
 
@@ -294,8 +325,9 @@ export function createAdvanceTurn(ports: GmPorts) {
       // never shown (`roundEnd` below). So the GM is asked only the way on and what was learned, a third of the wait. The
       // facts must still be recorded: without them Wollandora gave her whole briefing again in The Midnight Summons. Should
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
-      const { packet, scene, encounterNow, purses, verdict, tellsOf, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
-      const quiet = quietly ? (await generateObject({ prompt: quietly, schema: quietProgressionSchema })).object : undefined
+      const askGm = async ({ quietly, ask }: RoundEndAsked) => (quietly ? { quiet: (await generateObject({ prompt: quietly, schema: quietProgressionSchema })).object } : { full: (await generateObject(ask)).object })
+      const { packet, scene, encounterNow, purses, verdict, tellsOf, quietly, ask, answered } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing, ahead: askGm })
+      const { quiet, full } = (await (answered ?? askGm({ quietly, ask }))) as { quiet?: z.infer<typeof quietProgressionSchema>; full?: z.infer<typeof wikiEncounterProgressionSchema> }
       const quietPatch =
         quiet?.adventurePatch && typeof quiet.adventurePatch === "object" && !Array.isArray(quiet.adventurePatch)
           ? { ...(quiet.adventurePatch as Record<string, unknown>), ...(quiet.summary ? { summaryDelta: quiet.summary } : {}) }
@@ -318,7 +350,7 @@ export function createAdvanceTurn(ports: GmPorts) {
               clearSceneFacts: quiet.clearSceneFacts,
               payments: quiet.payments,
             }
-          : (await generateObject(ask)).object
+          : (full ?? (await generateObject(ask)).object)
       // A reading is never permission to travel. Keep typed votes across rounds and
       // settle the single fare in the same atomic commit as the destination. Preserve
       // beats when the GM agrees on the destination and always keep adventurePatch.

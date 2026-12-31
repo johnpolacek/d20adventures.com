@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { EFFECT_KINDS, ELEMENTS, GESTURES, OBJECT_KINDS, POSTURES, SOUNDS } from "./beats"
 import type { StoryScene } from "./clean"
 
@@ -19,6 +20,14 @@ const EFFECTS: Record<(typeof EFFECT_KINDS)[number], string> = {
 // ids it may use. The scene's places are offered only when it has a 3D set.
 // The pronoun a sheet's gender gives, so the story never turns a woman into "he" halfway through a scene.
 const pronoun = (gender?: string) => (!gender ? undefined : /^f|^wom/i.test(gender) ? "she" : /^m/i.test(gender) ? "he" : /non|they|^n/i.test(gender) ? "they" : undefined)
+
+/**
+ * Where a hero's words leave them, asked beside their beats in a judged scene, so the game walks them there or tells
+ * where their feet ran out (../sheet/short-walk `walkTold`).
+ */
+export const ENDS_RULE = `
+- Beside "beats", give "ends": the id, from Places, of where the hero stands once all of these words are done, as if nothing stopped them. It is never a place they only pass on the way: "up the ladder and into the loft" ends in the loft, not at the ladder. Give it even when it may be too far to reach, since the game says how far they get. Leave it out when they stay where they are, when a place is only looked at, spoken of or aimed at, and when someone stands in their way and may stop them.`
+export const endsField = { ends: z.string().optional().catch(undefined).describe("The id of the place where the hero stands once all of the words are done, past any place on the way. Leave it out when they go nowhere") }
 
 export function storyRules(scene: StoryScene): string {
   const cast = scene.cast

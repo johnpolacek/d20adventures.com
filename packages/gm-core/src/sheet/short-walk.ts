@@ -1,9 +1,35 @@
 import type { EncounterFloor } from "./placement"
 import { destinationOf, type MoveAsk, type Moved, placeAsked } from "./moves"
 import { BASE_REACH, between, type Point } from "./space"
+import type { TraversalKind } from "./traversal-types"
 
 /** A walk that ended before it got where it was bound: the place reached, if one is near, and what is still ahead. */
 export type ShortWalk = { at?: string; to: string; feet: number }
+
+// The checks a walk does not hang on: whatever comes of them, the hero goes. A jump, a shove past someone or a blow is
+// told by what comes of it.
+const WALKS = new Set(["none", "hide", "stealth", "dash", "disengage", "dodge"])
+
+type Read = { check: string; moveTo?: string; moveAway?: string; moveSpot?: string; moveFeet?: number; moveVia?: string; moveMethod?: string; jumpKind?: string; creativeTraversal?: unknown; moveAfterTo?: string; moveAfterAway?: string }
+
+/**
+ * Where a hero goes when the words told of them end at `ends`, a named place, and the game read them going nowhere, or
+ * stopping sooner on the way there. None when the read stands. Two calls read a hero's words at once, one for the story
+ * and one for the game, and Poppen crept “down to the gangway and onto the deck” in one while the other left him at the
+ * trees or walked him to the gangway.
+ */
+export function walkTold({ floor, from, read, ends }: { floor: EncounterFloor; from: Point | undefined; read: Read; ends: string | undefined }): string | undefined {
+  const goal = floor.places.find((place) => place.id === ends)
+  if (!goal || !from || !WALKS.has(read.check)) return undefined
+  if (read.moveAway || read.moveSpot || read.moveFeet || read.jumpKind || read.creativeTraversal || read.moveAfterTo || read.moveAfterAway) return undefined
+  if (read.moveMethod && read.moveMethod !== "walk" && read.moveMethod !== "climb") return undefined
+  const nearest = [...floor.places].sort((a, b) => between(a.at, from) - between(b.at, from))[0]
+  if (nearest.id === goal.id) return undefined
+  if (!read.moveTo && !read.moveVia) return goal.id
+  const link = floor.links?.some((each) => each.id === read.moveVia)
+  const sooner = placeAsked(floor, { to: read.moveTo || undefined, ...(read.moveVia ? { constraint: { ...(link ? { viaLinkId: read.moveVia } : { viaKind: read.moveVia as TraversalKind }), routeIntent: "flexible" } } : {}) }, from)
+  return sooner && sooner.id !== goal.id && between(sooner.at, goal.at) < between(from, goal.at) && between(from, sooner.at) < between(from, goal.at) ? goal.id : undefined
+}
 
 type Walker = Parameters<typeof destinationOf>[0]["mover"]
 type Others = Parameters<typeof destinationOf>[0]["others"]

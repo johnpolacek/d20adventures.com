@@ -1016,13 +1016,17 @@ async function judgedRoundEnd() {
     await createGmCore(game.ports).advanceTurn({ turnId: "turn-1", settingId: "realm-of-myr", adventurePlanId: "welcome-to-kordavos" })
     const next = game.records.get("turn-2")
     assert.equal(next.encounterId, each.lands, each.name)
-    assert.equal(prompts.length, 2, `${each.name}: the judge, then the GM once`)
+    // The GM is asked beside the judge, on the guess that the scene goes on, and again when it does not.
+    const leaves = each.lands === there
+    assert.equal(prompts.length, leaves ? 3 : 2, `${each.name}: the judge, and the GM beside it`)
+    assert.match(prompts[1], /This scene goes on in 'the-front-of-the-line' for another round\./, `${each.name}: the guess`)
+    const asked = prompts.at(-1)!
     assert.match(prompts[0], /^You are the judge of a tabletop scene\./)
     // The GM is told where it goes, and is offered no choice of it.
-    assert.match(prompts[1], each.lands === there ? /This scene is over, and the story goes on to 'the-harvest-festival'\./ : /This scene goes on in 'the-front-of-the-line' for another round\./, each.name)
-    assert.doesNotMatch(prompts[1], /Available Transition Options|Allowed nextEncounterId|"improvised"|"gate\.grim"/, each.name)
-    assert.match(prompts[1], /"gate\.mood"/, each.name)
-    assert.equal(/write no beats/.test(prompts[1]), !!each.question && each.lands === here, `${each.name}: quiet`)
+    assert.match(asked, leaves ? /This scene is over, and the story goes on to 'the-harvest-festival'\./ : /This scene goes on in 'the-front-of-the-line' for another round\./, each.name)
+    assert.doesNotMatch(asked, /Available Transition Options|Allowed nextEncounterId|"improvised"|"gate\.grim"/, each.name)
+    assert.match(asked, /"gate\.mood"/, each.name)
+    assert.equal(/write no beats/.test(asked), !!each.question && each.lands === here, `${each.name}: quiet`)
     const told = next.story.some((beat: StoryBeat) => beat.kind === "narration" && beat.text === "The line shuffles.")
     assert.equal(told, each.gmGoes === each.lands && !(each.question && each.lands === here), `${each.name}: told`)
     const world = game.records.get("fixture-adventure").worldState

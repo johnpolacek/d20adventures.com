@@ -626,7 +626,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
           const offer = offersIn(store.state, packs)[actor.id]
           if (offer?.question !== question || !offer.options.some((option) => option.answer === answer)) throw new Error("That way is no longer offered. Answer in your own words.")
         }
-        const beats = core.writeReply({ character: actor, playerInput: command.text, turn, target: command.target })
+        const beats = core.writeReply({ character: actor, playerInput: command.text, turn, target: command.target, judged: !!packs[store.state!.adventure.planId]?.artifacts.encounters[turn.encounterId]?.judge })
         await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: command.text, story: beats, target: command.target, ...(command.pick ? { pick: command.pick } : {}) })
       } else if (command.kind === "skip") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
