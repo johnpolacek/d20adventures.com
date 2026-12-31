@@ -13,7 +13,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 ## Slips in the Draft
 
-The prose answers these two. The conditions written on December 31 missed it. Neither fix touches a question, so neither changes the judge test. Fix both before the playthroughs, or they may stall where the old way did not.
+**Both fixed December 31,** before the playthroughs, with tests in `apps/desktop/runtime/judged-scenes.test.ts`. The prose answers these two, and the first conditions missed it. Neither fix touches a question, so neither changes the judge test.
 
 1. **A man driven off the boat (Battle on the Boat, proven).** Silas is down, Reinhard is in the river, and the tug drifts off with the heroes aboard. The notes say “down, bound or driven off the boat”. The condition only knows down, dead, fled or yielded.
    - Fix: once the tug is adrift with a hero aboard, a man who is not aboard counts as beaten.
@@ -56,6 +56,10 @@ The prose answers these two. The conditions written on December 31 missed it. Ne
 16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
     - Outcome: leave it to improvised play for now.
 
+17. **The telling and the record disagree (Battle on the Boat, seen in a saved game).** Reinhard shoves Lyra from across the cabin. The game moves her five feet and she is still inside. The game master tells her out of the window and into the river. The notes say a failed save always puts her out.
+    - The old way goes by the telling. The new way goes by the record, so the fight goes on with her aboard. One of the six saved games with a shove did this.
+    - Outcome: make the shove do what the notes say, or tell only what it did. A fix to the game, not a question.
+
 ## Closed on Purpose
 
 Players will try these, and the notes already say no. Leave them.
@@ -70,7 +74,8 @@ Players will try these, and the notes already say no. Leave them.
 
 | When | Gaps | What it takes |
 | :-- | :-- | :-- |
-| Before the playthroughs | 1, 2 | Two conditions |
+| Done | 1, 2 | Two conditions |
+| Before a roll out | 17 | A fix to the shove, or to how it is told |
 | First, after the verdict | 3, 4, 5, 7, 8 | One question reused, one given a second answer, one new opening, one new scene |
 | Next | 6, 9, 10, 11 | One new answer, two flags, one rule from John |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |

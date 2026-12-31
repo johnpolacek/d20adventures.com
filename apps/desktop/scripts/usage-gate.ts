@@ -51,7 +51,8 @@ export function planCosts(plans: readonly string[]): Map<string, FullCost | unde
   const seen = new Map<string, FullCost[]>(plans.map((plan) => [plan, []]))
   const sweeps = join(logs, "sweeps")
   if (existsSync(sweeps))
-    for (const label of readdirSync(sweeps))
+    // Single results are kept beside the sweeps' folders.
+    for (const { name: label } of readdirSync(sweeps, { withFileTypes: true }).filter((entry) => entry.isDirectory()))
       for (const run of readdirSync(join(sweeps, label)).filter((name) => name.startsWith("run")))
         for (const plan of plans) {
           const file = join(sweeps, label, run, plan, "gm-trace.jsonl")

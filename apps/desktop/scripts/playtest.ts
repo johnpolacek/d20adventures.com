@@ -60,6 +60,7 @@ import { planCosts, usageGate } from "./usage-gate"
 // --parallel plays parallel exploration as a hosted table does (plans/parallel-exploration.md): in Open Spotlight with
 // two or more scripted heroes ready, every one of them sends at once, and the host's worker runs their beats through
 // the website's lane scheduler, side by side on different targets and queued on one.
+// --unjudged plays judged encounters (plans/judged-encounters.md) the old way, to set one beside the other.
 
 type Plan = {
   adventure: string
@@ -168,6 +169,7 @@ const aiOpt = opt("--ai")?.split(",").map((s) => s.trim()).filter(Boolean)
 const runJudge = argv.includes("--judge")
 const plans: Record<string, Plan> = loadRecordSuite<Plan>("playtest-plans.json", suite, opt("--plans"))
 const parallel = argv.includes("--parallel")
+const unjudged = argv.includes("--unjudged")
 
 // `offer`: the call stopped to offer a hero a reaction, which the player answers, so it is not a dead wait.
 // `roundEnded`: the call ended a round and opened a new turn. A mid-round `continue` with 0 beats is an NPC
@@ -742,6 +744,7 @@ async function single(name: string, out: string) {
       return [p.adventure, { ...pack, artifacts: { ...artifacts, manifest: { ...artifacts.manifest, startEncounterId: p.startAt } } }]
     })) as Packs
   }
+  if (unjudged) for (const pack of Object.values(packs)) for (const encounter of Object.values(pack.artifacts.encounters)) delete encounter.judge
   const summary = await run(name, plan, packs, join(out, name)).catch(
     (error) => ({ plan: name, ended: `crashed: ${error instanceof Error ? error.message : error}` }) as Summary
   )
@@ -807,6 +810,7 @@ async function main() {
     ...(opt("--suite") ? ["--suite", suite] : []),
     ...(opt("--provider") ? ["--provider", provider] : []),
     ...(parallel ? ["--parallel"] : []),
+    ...(unjudged ? ["--unjudged"] : []),
     ...(modelName ? ["--model", modelName] : []),
     ...(effort ? ["--effort", effort] : []),
     ...(personaOpt ? ["--persona", personaOpt] : []),

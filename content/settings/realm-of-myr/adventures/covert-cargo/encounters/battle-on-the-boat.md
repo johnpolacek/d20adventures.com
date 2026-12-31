@@ -22,9 +22,20 @@ drift:
 transitionRules:
   - to: "the-crate"
     takenWhen:
+      # Down, bound or driven off the boat. One who is off it can climb back until it drifts away with a hero aboard.
       all:
-        - out: "npcs-1749163978757"
-        - out: "npcs-1749181492795"
+        - any:
+            - out: "npcs-1749163978757"
+            - all:
+                - flag: "cargo.adrift"
+                - aboard: "heroes"
+                - not: { aboard: "npcs-1749163978757" }
+        - any:
+            - out: "npcs-1749181492795"
+            - all:
+                - flag: "cargo.adrift"
+                - aboard: "heroes"
+                - not: { aboard: "npcs-1749181492795" }
   - to: "overboard"
     takenWhen:
       all:

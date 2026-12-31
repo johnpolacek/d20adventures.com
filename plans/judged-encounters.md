@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The questions are tuned and frozen, and the held-out rounds are next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. The playthroughs are next, and wait for John. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -135,7 +135,7 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - The replay found two faults in the game's side, both fixed. Someone shoved into the water beside the hull still counted as aboard. Someone who is down and heaved over is only told, never moved, so `lyraHeaved` asks.
    - Exit probes in `check-probe.ts` play with the judge taken off, so the questions `bench-v2` was built on have not changed.
    - **The prose leaves four things open, for John:** Lyra herself spotting a watcher. Lyra bolting in The Shipment, which has no way out for it. Lyra gone from The Transaction while another hero hides aboard. A hero the telling puts on deck while the record leaves them on the gangway, who does not count as aboard: in two old rounds the game would have gone to Overboard while the old game master fought on.
-5. **Judge test, paid. Tuned December 31, held-out rounds next.** `pnpm --dir apps/desktop exit:test` asks the old exit check and the new judge about the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort.
+5. **Judge test, paid. Done December 31, and passed.** `pnpm --dir apps/desktop exit:test` asks the old exit check and the new judge about the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort.
    - Each round that met a way out is asked about whole, and again stopped just before the one who met it began to act, where anyone had acted by then. The second is the hardest “not yet” there is, and the check is asked at that moment in play.
    - Held out: 20 rounds with a way out met for the judge to say, 36 with none, 16 stopped just short. Five more turn on the game's record. The old check is asked about them and the judge is not. The game's side of those five is replayed free where the save is kept.
    - The old check is right for ending a met round, unless it names a wrong way. The judge is right only with every labeled answer and no other. That favors the old check.
@@ -158,7 +158,23 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - The nine held-out rounds about where to go were read again against the rule once the wording was frozen, before any was asked. None changed.
    - **The limit on those nine:** the scripted heroes say nearly the same lines in both halves, so the held-out half says little about new wording there. The playthroughs use the same scripts.
    - Tuning took 1.36 million fresh tokens.
-6. **Play it, paid.** First fix the two slips in the drafted conditions (gaps 1 and 2 in `plans/judged-encounters-gaps.md`), which could stall a scene the old way would leave. `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.
+   - **Held-out rounds, asked once,** on commit 458937bce:
+
+     | | Old: caught | Old: passed | Judge: caught | Judge: passed | Middle wait, old and judge |
+     |---|---|---|---|---|---|
+     | Haiku 5.5 | 13 of 20 | 52 of 52 | 20 of 20 | 52 of 52 | 2.1 s, 1.8 s |
+     | Sonnet 5.6 | 14 of 20 | 52 of 52 | 20 of 20 | 52 of 52 | 1.6 s, 1.9 s |
+     | GPT-6 Luna | not asked | not asked | 20 of 20 | 52 of 52 | 2.7 s for the judge |
+
+   - Luna's old check was not run, to stay under John's cap. It cannot change the bar: the judge had all 72, and the old check could at best have the same. Over all three it is 216 of 216 against 203 at the most.
+   - A judge's call took about 3,000 fresh tokens, and an old check 5,000. The held-out rounds took 1.43 million, so the test took 2.79 million of the 3 million.
+   - **What the score does not say:**
+     - Five of the old check's six or seven misses are one question, where the party is going. Without it the old check has 12 or 13 of 14, and the judge 14.
+     - The old way has a second chance that is not measured here: the round-end game master may still move the scene on. The judge has none, so its misses would cost more. Only the playthroughs compare the two whole.
+     - What the old way did in the saved games, both chances together, where the label has a way out met: 29 of 32 rounds moved on to the right scene, 3 stayed put, none went to a wrong one. Where none was met, 19 of 19 stayed. So the most the judge can win back in games like these is about one round in ten.
+     - The two halves share scripts, so a new adventure's rounds would be a harder test than these.
+   - **The game's side of the held-out half,** replayed free with the labels as the judge's answers: 25 of the 26 settled rounds go where the label says. In the other (`sweeps/pass-a20d0dd6-claude-sonnet-5.6/run1/cargo-disturb#6`) Reinhard's shove moved Lyra five feet inside the cabin, and the game master told her out of the window and into the river. The old way believed the telling and went to Overboard. The new way believes the record and fights on. It is gap 17.
+6. **Play it, paid.** The two slips in the drafted conditions (gaps 1 and 2 in `plans/judged-encounters-gaps.md`) were fixed first, on December 31, since they could stall a scene the old way would leave. `cargo-nod`, `cargo-fake` and `cargo-disturb`, old (`playtest --unjudged`) and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000. Six whole `cargo-disturb` games took 1.6 to 2.0 million fresh tokens each, and 6 to 9 minutes.
 
 ### The Pass Bar
 

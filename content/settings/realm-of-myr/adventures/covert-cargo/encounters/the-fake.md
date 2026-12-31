@@ -34,9 +34,8 @@ transitionRules:
         - not: { aboard: "heroes" }
         - any:
             - judged: "lyraFled"
-            - all:
-                - has: { id: "npcs-1749181492795", condition: "charmed" }
-                - judged: { id: "silasDecides", equals: "refuse" }
+            # The deal is off, and with no hero aboard to contest it the tug casts off.
+            - judged: { id: "silasDecides", equals: "refuse" }
   - to: "the-transaction"
     requires:
       notFlag: "cargo.caseStolen"
