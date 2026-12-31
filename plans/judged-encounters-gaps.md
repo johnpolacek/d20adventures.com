@@ -59,7 +59,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 17. **The telling and the record disagree (Battle on the Boat, seen in a saved game).** Reinhard shoves Lyra from across the cabin. The game moves her five feet and she is still inside. The game master tells her out of the window and into the river. The notes say a failed save always puts her out.
     - The old way goes by the telling. The new way goes by the record, so the fight goes on with her aboard. One of the six saved games with a shove did this.
-    - **Seen in play on December 31, in two of three games, and fixed:** Poppen's feet ran out on the bank and the story put him on the deck. The game left for Overboard as if nobody were aboard, which was so. The story now says where his feet ran out.
+    - **Seen in play on December 31, in two of Haiku's first three games:** Poppen's feet ran out on the bank and the story put him on the deck. The game left for Overboard as if nobody were aboard, which was so. The story now says where his feet ran out.
+    - **That fix holds on Haiku and not on GPT-6 Luna.** Luna read the walk as ending at the gangway, or read no walk, so nothing fell short. It happened in all three of its games. The change proposed is in “The Verdict” in `plans/judged-encounters.md`.
+    - **Someone the story sends away and the record keeps (The Transaction, seen in all three of Luna's games).** Aelar walks into the woods, and the record has him on the boat for one to three rounds more. The men wait for him to be gone. The change proposed is a question, asked only while the record still has him there.
     - Outcome: make the shove do what the notes say, and have the telling and the record agree on where it leaves her. A fix to the game, not a question. Still open.
 
 ## Closed on Purpose

@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. John approved nine playthroughs the new way. Haiku's three are played and found two faults (step 6). Both are fixed, and Haiku and GPT-6 Luna play all three again. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. Nine games are played the new way (step 6). Haiku's last three meet the bar and GPT-6 Luna's three do not. **Recommended: change three things and play Luna's three again** (“The Verdict”). John has not decided yet. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -197,6 +197,21 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
      - **Fixed:** the game now tells it. “Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck” takes the place of the words that put him aboard. Checked free on every walk between two places of all eight scenes: out of a fight, where a hero walks as far as they like, it never speaks.
      - It speaks in judged scenes only, so other adventures play as before. The fault is not a judged one, so it should go everywhere whatever the verdict.
    - Waits were no longer: `cargo-disturb` took 9.9 seconds a continue on average, against 11.3 and 12.0 in the two old Haiku games.
+   - **Six more games after both fixes, December 31,** on commit d7b2e1bc0 (`.logs/judged-trial/click-claude-haiku-5-5` and `click-gpt-6-luna`), 7.9 million tokens. Every round was read against the written rules. All six played to an end.
+
+     | | Ways out taken | Wrong by the story | Stalled rounds | Middle wait at a round's end, new and old |
+     |---|---|---|---|---|
+     | Haiku 5.5 | 14 | 0 | 0 | 13.1 s, 16.2 s |
+     | GPT-6 Luna | 14 | 3 | 3 | 5.6 s, 4.0 s |
+
+   - Every hero spoke up in these six, so nobody clicked. The click is tested in the runtime tests and has not been seen in a whole game.
+   - **Luna's three wrong scenes are one fault, once in each game.** Battle on the Boat went to Overboard while the story had Poppen on the deck and the record had him ashore.
+     - The short walk speaks only when a hero's walk falls short of where the game took them to be going. In `cargo-nod` Luna read the walk as ending at the gangway, so he arrived and nothing fell short. In `cargo-fake` and `cargo-disturb` it read no move at all, and he stayed at the trees.
+     - The same line of Poppen's parts the story from the record in every saved old game too, on all three models. The old way hides it, since its game master goes by the story. The labels, written before any model answered, leave such rounds open.
+   - **Luna's three stalled rounds.** One is a miss by the judge: Lyra's silent nod to Silas was “not yet”, and right a round later. Two are in The Transaction: the story had Aelar gone into the woods, and the record kept him three rounds more, since Luna gave his turns as a pass and not as leaving.
+   - The old way stalled 3 rounds in the 6 saved `cargo-disturb` games, all on Sonnet, and none in Luna's.
+   - Luna's wait like for like, on `cargo-disturb`: 6.7 s new, against 3.9 and 4.1 s in the two old games. How busy the Mac was is not compared.
+   - Sonnet was not played. The nine games took about 14.6 of the 16 million tokens John approved.
 
 ### The Pass Bar
 
@@ -209,6 +224,30 @@ Set December 31, before any model answered, and not moved after. All of it must 
 5. **Wait:** the middle wait at a round's end grows by no more than a second on any model.
 
 Questions may be reworded on the tuning half, and not once a held-out round is scored. A label may be corrected only by the written rules in `exit-labels.json`, for both checks alike, and each correction is listed here. A call that fails is asked again and never scored.
+
+### The Verdict
+
+Written December 31. **Change, then play Luna's three again.** Neither roll out as it is, nor drop.
+
+| The bar | Haiku 5.5 | GPT-6 Luna | Sonnet 5.6 |
+|---|---|---|---|
+| 1. Caught | met, 20 of 20 | met, 20 of 20 | met, 20 of 20 |
+| 2. Passed | met, 52 of 52 | met, 52 of 52 | met, 52 of 52 |
+| 3. Against the old check | met | met | met |
+| 4. Played | met, after two fixes | **not met,** 3 wrong and 3 stalled | not played |
+| 5. Wait | met | **not met,** 1.6 s longer | not played |
+
+- **The judge is not what failed.** In six games it missed once and never took a way out that was not met.
+- **What failed is the record.** The story puts someone in one place and the game has them in another. The old way lets the game master go by the story, so nobody sees it. The new way goes by the record, so it shows.
+- Haiku's pass came after its first three games were used to find the faults, on the same three scripts. It says the fixes hold there, not how a new script would go.
+
+**The three changes,** all free to build and test, in judged scenes only:
+
+1. **Take a hero's walk from two places.** The model that writes the hero's words also names the place they end at. The game uses it when the reader gives no move, or one that stops sooner. The short walk then tells where their feet ran out.
+2. **Ask the judge whether Aelar has gone,** only while the record still has him there. `lyraHeaved` already does this for a fall the record cannot see.
+3. **Ask the judge and the game master at the same time at a round's end.** Today the game master waits for the judge, whose call takes Luna 2.0 seconds in the middle. That is likely most of the extra wait, though the two were not timed apart. The game master writes the scene going on, and what it wrote is thrown away when the judge changes anything. A thrown-away call is the cost, about once a scene.
+
+Playing Luna's three again takes about 3.2 million tokens on John's ChatGPT plan, and goes about 1.8 million over the 16 he approved. It needs his yes.
 
 ## If It Passes
 
