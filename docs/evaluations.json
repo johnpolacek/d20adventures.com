@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,13 +9,13 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 313,
+    "totalEvaluatedItems": 314,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 49,
       "superseded": 8,
       "trialed": 5,
-      "parked": 38,
+      "parked": 39,
       "rejected": 116,
       "reference_only": 16
     },
@@ -29,7 +29,7 @@
       "ai-models-llms": 17,
       "ai-image-generation": 8,
       "ai-agents-dev-tooling": 27,
-      "audio-voice-tts": 20,
+      "audio-voice-tts": 21,
       "ui-motion-design": 12,
       "game-engines-rpg-systems": 12,
       "web-infra-data-auth": 15,
@@ -13743,6 +13743,54 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": "Mirli (MIT, mirli-ai/soundbox; model outputs governed by each model's license)",
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "wyzowl-sfx-kit",
+      "name": "SFX Kit (Wyzowl)",
+      "aliases": [
+        "wyzowl/sfx-kit",
+        "sfx-kit"
+      ],
+      "category": "audio-voice-tts",
+      "kind": "asset-pack",
+      "url": "https://github.com/wyzowl/sfx-kit",
+      "repo": "wyzowl/sfx-kit",
+      "license": "CC0-1.0",
+      "cost": "Free",
+      "status": "parked",
+      "firstEvaluated": "2026-12-31",
+      "lastEvaluated": "2026-12-31",
+      "summary": "320 CC0 procedurally synthesized WAV sound effects (48 kHz, 24-bit, 67 MB) for videos, motion graphics, and interfaces, paired with AI-readable placement, loudness (LUFS), and voiceover-ducking metadata.",
+      "verdict": "Parked. Clean CC0 license and well-engineered AI placement metadata (sync.at, level.lufs, under_voiceover_db), but its library targets SaaS/explainer motion graphics and modern UI (swipes, pops, keyboards, phones, digital glitches, notification chimes) rather than tabletop fantasy. D20 Adventures' in-game SFX and ambience are already covered by OpenGameArt/Kenney CC0 packs and earshot (MIT), plans/sound.md forbids chime/ding result cues and prefers recordings first, and plans/hype-trailer.md requires trailer audio to come from the game. Worth keeping parked as a zero-cost cherry-pick source for future promo/explainer videos or optional subtle UI cues (page turn, card slide, wood tap) if Stage 6 UI sounds are ever added.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "sfx",
+        "audio",
+        "cc0",
+        "wav",
+        "motion-graphics",
+        "ui-sounds",
+        "video-editing",
+        "ai-metadata"
+      ],
+      "sources": [
+        {
+          "cli": "antigravity",
+          "date": "2026-12-31",
+          "sessionId": "e0866d5c-bb6d-47cf-b97a-1a42ac5436e4",
+          "title": "Evaluate wyzowl/sfx-kit"
+        }
+      ],
+      "credit": {
+        "author": "Wyzowl",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "SFX Kit by Wyzowl (CC0-1.0, optional)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
