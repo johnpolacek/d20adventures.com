@@ -1,0 +1,87 @@
+# Covert Cargo: What Has No Outcome Yet
+
+What a player could do in Covert Cargo that nothing follows from. Written 2026-12-31 for the trial in `plans/judged-encounters.md`. A report only: no scene, question or condition was changed for it. John chose to add outcomes after the trial's verdict, as its own phase.
+
+**How it was found, with no model calls:**
+
+- Every combination of answers and recorded facts in the eight judged scenes was listed, and those with no way out were read by hand. Most cannot happen, or mean the scene should go on.
+- An agent read all eleven scenes as a stubborn player would.
+- Those marked **proven** were put to the game's own rules, nine situations in all, with made-up positions and answers. Each gave no way out. The rest come from reading only.
+- Saved games say little. The five kept in `.logs/sweeps` all took the same path, from The Shipment through The Disturbance and The Transaction to the fight. None saw The Fake or The Crate, and none used an improvised ending.
+
+Where nothing follows, the scene plays on. A fight or an improvised ending can still end it.
+
+## Slips in the Draft
+
+The prose answers these two. The conditions written on December 31 missed it. Neither fix touches a question, so neither changes the judge test. Fix both before the playthroughs, or they may stall where the old way did not.
+
+1. **A man driven off the boat (Battle on the Boat, proven).** Silas is down, Reinhard is in the river, and the tug drifts off with the heroes aboard. The notes say “down, bound or driven off the boat”. The condition only knows down, dead, fled or yielded.
+   - Fix: once the tug is adrift with a hero aboard, a man who is not aboard counts as beaten.
+   - A man tied up still counts only when the game master marks him as yielding.
+2. **Silas refuses, and no hero is aboard (The Fake, proven).** Lyra stands on the pier. The fight needs her aboard, and the escape needs her in the trees or Silas charmed. The notes say the tug casts off once no hero contests it.
+   - Fix: a refusal with no hero aboard leads to The Escape, charmed or not.
+
+## Dead Ends
+
+3. **Lyra gets away while another hero is aboard (The Disturbance, The Fake, The Transaction, proven in each).** The escape waits until no hero is aboard. Poppen creeping aboard as Lyra runs is a likely play.
+   - Outcome: Battle on the Boat, once the men find him. It needs an opening of its own, since today's speaks to Lyra in the cabin. A flag, no new scene.
+   - If they never find him, see 5.
+4. **Aelar has gone, and Lyra is on the pier (The Transaction, proven).** The men can turn on her only aboard.
+   - Outcome: Battle on the Boat with the same new opening, on the pier.
+5. **A hero hides aboard and rides the tug to Kordavos (Battle on the Boat, proven).** With Lyra in the river and Poppen hidden, the fight never ends. Overboard's notes put him back on the bank, which undoes the player's choice.
+   - Outcome: a `cargo.stowaway` flag, and a short scene where he slips off at the quay and meets the others. **This is the one new scene worth writing.**
+6. **Silas is charmed, and Lyra stays aboard (The Fake, proven).** He spares her, she does not leave, and nothing moves.
+   - Outcome: Reinhard casts off after one more round. Anyone still aboard then is in Battle on the Boat, where a charmed Silas already will not harm her.
+7. **Lyra never gives a verdict (The Shipment, The Disturbance).** Silas may pay all the same, which only The Disturbance asks about. If he calls the deal off, neither scene goes anywhere.
+   - Outcome: one question in both scenes with two answers, he pays all the same or he calls it off. It takes the place of `paysAnyway`. A deal called off goes the way of a refusal in The Fake: the elves leave unpaid, and the men turn on the witness.
+8. **Lyra runs before her verdict (The Shipment, proven).** The notes expect it, since the men strike if she bolts. If she gets clean away, nothing follows.
+   - Outcome: The Escape, with the `lyraFled` question three other scenes use.
+
+## Choices With Nothing Behind Them
+
+9. **Sail the captured tug to Kordavos (The Crate).** The notes expect it, and say to warn them that it hands the stone back. If they go anyway, none of the three answers describes it, and the judge may pick a wrong one.
+   - Outcome: a fourth answer, leading to Down the Mordava with an opening of its own and the stone marked as arrived. Kordavos already plays that.
+10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
+    - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
+11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not.
+    - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
+12. **Cut the mooring line before the fight (The Fake).** The scene suggests it to players. The tug can drift only in Battle on the Boat.
+    - Outcome: go there with the line already cut. It needs a question, since the game keeps no record of it.
+13. **Follow the elves (The Transaction, The Escape).** Thalbern came to track stolen relics, and they always vanish.
+    - Outcome: a flag and a journal line for what a good track shows. No scene.
+14. **Go back to Wollandora with the stone lost (Overboard, The Escape).** This leads to The End, which reads as giving up. Thalbern may have pledged to report to her.
+    - Outcome: an opening in The End for one who pledged.
+15. **Lyra spots a watcher herself (The Shipment).** “Anyone aboard” makes it a disturbance by the letter.
+    - Outcome: none until she gives him away. The question already reads that way. Say so in the prose.
+16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
+    - Outcome: leave it to improvised play for now.
+
+## Closed on Purpose
+
+Players will try these, and the notes already say no. Leave them.
+
+- Buying off or joining Silas and Reinhard while both stand.
+- Opening the crate before the verdict.
+- Catching the tug once it has gone.
+- Carrying off the 500-pound stone by hand.
+- Bringing the elves into a fight that is not theirs.
+
+## The Order
+
+| When | Gaps | What it takes |
+| :-- | :-- | :-- |
+| Before the playthroughs | 1, 2 | Two conditions |
+| First, after the verdict | 3, 4, 5, 7, 8 | One question reused, one given a second answer, one new opening, one new scene |
+| Next | 6, 9, 10, 11 | One new answer, two flags, one rule from John |
+| Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
+
+No scene goes over six questions. The Shipment comes closest, with five.
+
+## How the Phase Runs, After the Verdict
+
+1. Turn the listing of dead ends into a free check, so each judged scene can be tried again after an edit.
+2. Add a step to `.agents/skills/structure-encounter/SKILL.md`: list dead ends, read as a stubborn player, propose, and stop for the author.
+3. For each gap John approves, take the cheapest outcome that is fair to the player: an existing scene, then a flag that changes the next opening, then a new scene.
+4. Label rounds for each new question before a model answers it, and hold them to the same bar.
+
+Nothing is made up during play. Improvised endings stay, for what no list foresees.

@@ -139,7 +139,7 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - The old check is right for ending a met round, unless it names a wrong way. The judge is right only with every labeled answer and no other. That favors the old check.
    - `lyraHeaved` was written after the labels, so an agent labeled it on December 31 for the three held-out rounds where Lyra is down, before any model answered.
    - Projected from past exit checks: an old check 4,000 to 5,000 fresh tokens, the judge 2,000 to 3,000, since its prompt is 60% shorter. One run of the held-out half is 149 calls and about 500,000 fresh tokens on each model.
-6. **Play it, paid.** `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.
+6. **Play it, paid.** First fix the two slips in the drafted conditions (gaps 1 and 2 in `plans/judged-encounters-gaps.md`), which could stall a scene the old way would leave. `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.
 
 ### The Pass Bar
 
@@ -155,6 +155,7 @@ Questions may be reworded on the tuning half, and not once a held-out round is s
 
 ## If It Passes
 
+- Close the gaps in Covert Cargo first: `plans/judged-encounters-gaps.md` lists what players could do that nothing follows from, and how that phase runs. John chose on December 31 to add those outcomes after the verdict, so they do not blur the old and new comparison.
 - Structure Welcome to Kordavos an act at a time, then The Midnight Summons.
 - Rework the bench: 14 of the 64 `bench-v2` rulings are exits, `cargo-disturb` is one of its six playthroughs, and the others all pass through scene changes. The judge becomes what those probes test. Then freeze.
 
