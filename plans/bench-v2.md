@@ -106,6 +106,11 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
 
 ### Phase 5. Freeze and release
 
+- **Paused December 31, before the freeze.** The game may change who decides a scene’s end (`plans/judged-encounters.md`). That would change 14 of the 64 rulings and every playthrough, and make a full panel out of date. Wait for the Covert Cargo trial. To resume:
+  1. If the trial passed, rework the exit probes and `cargo-disturb` first. If it was dropped, go on from here.
+  2. Play `kord-heist` and `kord-clan-pushback` once on each of the three models. No model has played either with the coin, stair and study door fixes. From real spend, about 4.8 million fresh Claude tokens and 1.4 million Luna.
+  3. Run the six round-end `festival-*` probes with the reworded coin ask.
+  4. Then steps 4 and 5 below: health checks, freeze, panel.
 - **Order agreed 2026-12-29.** Each step that calls a model needs John’s approval first.
   1. Try the new and changed probes on one model, to catch broken ones. Done December 29 on Sonnet 5.6 at medium effort, game `ec35e280711f`: 22 of 25 passed all three times. The other three were at fault, not Sonnet, and are fixed:
      - `road-remember-thalbern` failed a polite word aloud to Lyra before the whisper to Thalbern. The four promise and split-party probes now allow that. The warning must still be private and to him alone.

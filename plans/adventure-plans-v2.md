@@ -38,6 +38,7 @@ Goal: rethink how adventures are structured, compiled, viewed, and built in D20 
 
 - **Deterministic World State (`plans/world-state.md`):** Dead NPCs, declared `worldFlags`, `factions`, `attitudes`, `WorldCondition` predicates, `variants`, and cross-adventure carryover (`kordavos.ending` → *The Kingsgrave Siege*).
 - **Inventory, Gear & Merchants (`plans/inventory-and-merchants.md`):** Coin, `PartyPack`, authored `merchants`, SRD auto-pricing, scrolls, and weapon poisons.
+- **Judged Encounters (`plans/judged-encounters.md`):** A drafting step that adds judge questions and outcomes to an encounter’s prose, and a judge that decides its ways out. On trial with *Covert Cargo*.
 - **Exploration (`plans/exploration.md`):** Explicit `exploration` vs. `combat` mode, Open Spotlight, clickable stage `hotspots`, and geometry-in-set / meaning-in-encounter split.
 - **Adventure Packages (`plans/adventure-packages.md`):** `owner/name` figure refs, package assembly, `packages:check`, and creator workspace decoupling.
 - **[The Saga of the Oath](saga-of-the-oath.md)** covers *The Kingsgrave Siege* and the full eleven-adventure campaign.
