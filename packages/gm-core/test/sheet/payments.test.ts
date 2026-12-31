@@ -52,8 +52,8 @@ test("both round ends read payments, and one they cannot read costs no one a coi
   for (const schema of [wikiEncounterProgressionSchema, quietProgressionSchema]) {
     const read = (payments: unknown) => schema.parse({ nextEncounterId: "here", beats: [], payments }).payments
     assert.deepEqual(read([pays("ilya", 10)]), [pays("ilya", 10)])
-    assert.equal(read([{ from: "ilya", to: "guard", amount: -10, unit: "gp" }]), undefined)
-    assert.equal(read("ten gold"), undefined)
-    assert.equal(read(undefined), undefined)
+    assert.deepEqual(read([{ from: "ilya", to: "guard", amount: -10, unit: "gp" }]), [])
+    assert.deepEqual(read("ten gold"), [])
+    assert.deepEqual(read(undefined), [])
   }
 })

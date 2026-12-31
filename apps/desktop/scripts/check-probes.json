@@ -12078,7 +12078,7 @@
     "checks": [
       "round-end"
     ],
-    "expectNext": "the-gates-of-kordavos",
+    "expectNext": "the-front-of-the-line",
     "expectPayments": {
       "thalbern": 30
     }

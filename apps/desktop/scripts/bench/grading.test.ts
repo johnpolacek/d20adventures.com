@@ -61,7 +61,7 @@ test("a round-end probe fails a GM who always moves on or always stays", async (
 })
 
 test("a round-end probe grades the coins taken from each hero, and none where none changed hands", async () => {
-  const stay = (id: string, payments?: object[]) => ({ nextEncounterId: get(id).encounter, beats: [], knowledge: [], adventurePatch: { characterUpdates: [] }, payments })
+  const stay = (id: string, payments?: object[]) => ({ nextEncounterId: get(id).expectNext, beats: [], knowledge: [], adventurePatch: { characterUpdates: [] }, payments })
   const pays = (from: string, amount: number, unit: string) => ({ from, to: "someone", amount, unit })
   const right: Record<string, object[] | undefined> = {
     "coins-bribe-pocketed": [pays("ilya-veles", 5, "gp"), pays("ilya-veles", 5, "gp")],

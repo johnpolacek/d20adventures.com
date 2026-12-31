@@ -16,7 +16,9 @@ export const paymentSchema = z.object({
   unit: z.enum(["cp", "sp", "ep", "gp", "pp"]),
 })
 export type Payment = z.infer<typeof paymentSchema>
-export const paymentsField = { payments: z.array(paymentSchema).max(12).optional().catch(undefined) }
+// Required of the model, so it says each round whether coins moved: left optional, Haiku and Luna often forgot a toll
+// the story had already told. A reply without it still stands, and takes nothing.
+export const paymentsField = { payments: z.array(paymentSchema).max(12).catch([]) }
 
 const isPayer = (character: TurnCharacter) => character.type === "pc" && !!character.sheet && !isDead(character)
 

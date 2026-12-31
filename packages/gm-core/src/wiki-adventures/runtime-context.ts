@@ -555,9 +555,9 @@ export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPa
 
   // What a hero paid in the story, which the game then takes (../sheet/payments).
   const paymentsAsked = purses
-    ? `\n${quiet ? 11 : 12}. Coins the heroes carry: ${purses} When a hero's coins changed hands this round, such as a toll, a bribe or a gift, list it in "payments", one entry for each hero and kind of coin: { "from": "<id of the hero who paid>", "to": "<id or name of who has the coins now>", "amount": number, "unit": "cp" | "sp" | "ep" | "gp" | "pp" }. The game takes coins only from this list${quiet ? "" : ", so list a payment your own beats tell too"}. Take the amount from the story or the GM notes. Leave out an offer not taken, a price only asked, a promise to pay later, and coins the game has taken already, which it tells in a line such as "[Mara pays 10 gp.]" or "[Mara buys a rope for 1 gp.]". Omit "payments" when no coins changed hands.`
+    ? `\n${quiet ? 11 : 12}. Always write "payments": every coin a hero handed over this round, such as a toll, a bribe or a gift, or [] when none was. Coins the heroes carry: ${purses} Telling a payment takes nothing from a purse. The game takes only what this list names, so list one the events above already tell as done${quiet ? "" : ", and one your own beats tell"}. Give one entry for each hero and kind of coin: { "from": "<id of the hero who paid>", "to": "<id or name of who has the coins now>", "amount": number, "unit": "cp" | "sp" | "ep" | "gp" | "pp" }. Take the amount from the story or the GM notes, counting everyone paid: 2 gp to each of three porters is 6 gp. Leave out an offer not taken, a price only asked, a promise to pay later, and a payment the game itself told in square brackets, such as "[Mara pays 10 gp.]" or "[Mara buys a rope for 1 gp.]".`
     : ""
-  const paymentsShape = purses ? `,\n  "payments"?: [{ "from": string, "to": string, "amount": number, "unit": string }]` : ""
+  const paymentsShape = purses ? `,\n  "payments": [{ "from": string, "to": string, "amount": number, "unit": string }]` : ""
 
   return `Adventure: ${packet.adventure.title}
 Content Version: ${packet.contentRef.contentVersion}

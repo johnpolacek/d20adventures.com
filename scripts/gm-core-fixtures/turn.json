@@ -2693,6 +2693,7 @@
             }
           },
           "payments": {
+            "default": [],
             "maxItems": 12,
             "type": "array",
             "items": {
@@ -2732,7 +2733,8 @@
         "required": [
           "nextEncounterId",
           "beats",
-          "knowledge"
+          "knowledge",
+          "payments"
         ],
         "additionalProperties": false
       },
