@@ -169,7 +169,9 @@ export type FeatureBeat = {
 // The player's own words, before the GM wrote them into the story.
 export const ROAD_ACTIONS = ["reading", "private-reading", "gate", "river", "row", "stay"] as const
 export type RoadAction = (typeof ROAD_ACTIONS)[number]
-export type ReplyBeat = { kind: "reply"; roadAction?: RoadAction; by: StoryBy; character: string; text: string }
+// `pick` is the way on they clicked in a judged scene (../services/way-offer), as the scene's question and its answer.
+export type WayPick = { question: string; answer: string }
+export type ReplyBeat = { kind: "reply"; roadAction?: RoadAction; pick?: WayPick; by: StoryBy; character: string; text: string }
 // A walk the engine made, with no words: where the character stood, then each point of the path to where they
 // stopped, in the engine's feet (with optional elevation `z`). The stage walks them along this exact path and
 // uses optional `segments` to play traversal transitions (climb, vault, jump, drop, swim, crawl, fly).
@@ -217,6 +219,7 @@ export const moveBeats = (
 }
 
 const id = z.string().min(1).max(80)
+export const wayPickSchema = z.object({ question: z.string().min(1).max(24), answer: z.string().min(1).max(80) })
 const by = z.object({ step: z.enum(["intro", "reply", "roll", "npc", "round", "banter"]), character: id.optional() })
 const harmSchema = z.array(
   z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number(), restored: z.number().optional() })
@@ -278,7 +281,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     stabilized: z.array(id).optional(),
     deathSave: z.object({ successes: z.number(), failures: z.number(), fate: z.enum(["revived", "stable", "dead"]).optional() }).optional(),
   }),
-  z.object({ kind: z.literal("reply"), roadAction: z.enum(ROAD_ACTIONS).optional(), by, character: id, text: z.string() }),
+  z.object({ kind: z.literal("reply"), roadAction: z.enum(ROAD_ACTIONS).optional(), pick: wayPickSchema.optional(), by, character: id, text: z.string() }),
   z.object({
     kind: z.literal("feature"),
     stolenObject: z.enum(OBJECT_KINDS).optional(),

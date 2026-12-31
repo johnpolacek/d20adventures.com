@@ -34,6 +34,10 @@ judge:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         away: "Anywhere but Kordavos: upriver on the tug or toward Wollandora, into the woods, or home."
+      offer:
+        road: "take the road to Kordavos"
+        river: "go down the river to Kordavos"
+        away: "leave Kordavos behind"
     - id: "stone"
       ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still lies at the pier with the stone aboard nothing is."
       from: "honor whatever plausible custody plan the party executes"

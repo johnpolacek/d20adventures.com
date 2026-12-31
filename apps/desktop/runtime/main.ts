@@ -10,7 +10,7 @@ import { accountCommand, accountCommandSchema } from "./account"
 import { applyCharacterUpdates } from "./characters"
 import { feedbackCommand } from "./feedback"
 import { floorAt } from "./floor"
-import { adventureList, type CatalogInfo, commandSchema, type GameCommand, game, type Packs, suggest, suggestCommandSchema, transitionsOf } from "./game"
+import { adventureList, type CatalogInfo, commandSchema, type GameCommand, game, offersIn, type Packs, suggest, suggestCommandSchema, transitionsOf } from "./game"
 import { creationOptions, type HeroCommand, type HeroDraft, heroCommand, heroCommandSchema } from "./heroes"
 import { filesFetch, filesPlan } from "./files"
 import { hostCommand, hostCommandSchema } from "./host-commands"
@@ -349,7 +349,7 @@ async function main() {
       const httpProviders = await probeHttpProviders({ dataDir: dirname(savePath) })
       const providers = [...cliProviders, ...httpProviders]
       process.stdout.write(
-        `${JSON.stringify({ state, journal: gameJournal(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), checkpoints: store.listCheckpoints(), options: creationOptions(packs), ...(gmCalls.length > 0 ? { telemetry: { gmCalls } } : {}), ...hero })}\n`
+        `${JSON.stringify({ state, journal: gameJournal(state, packs), offers: offersIn(state, packs), providers, adventures: adventureList(packs), catalog, heroes: store.heroes(), saves: store.saves(), checkpoints: store.listCheckpoints(), options: creationOptions(packs), ...(gmCalls.length > 0 ? { telemetry: { gmCalls } } : {}), ...hero })}\n`
       )
     } catch (error) {
       process.stdout.write(

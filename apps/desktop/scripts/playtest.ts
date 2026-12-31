@@ -31,7 +31,7 @@ import { slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
 import { applyCharacterUpdates } from "../runtime/characters"
 import type { DropIn } from "../runtime/drop-in"
-import { adventureList, type GameCommand, game, type Packs, transitionsOf } from "../runtime/game"
+import { adventureList, type GameCommand, game, offersIn, type Packs, transitionsOf } from "../runtime/game"
 import { floorAt } from "../runtime/floor"
 import { type HostJob, type HostPost, hostLoop } from "../runtime/host"
 import { localLlm } from "../runtime/llm"
@@ -567,6 +567,13 @@ async function run(name: string, plan: Plan, packs: Packs, dir: string): Promise
     const fallback = typeof stage.fallback === "string" ? stage.fallback : (stage.fallback[actor.id] ?? "")
     const lines = (Array.isArray(own) ? (actor.id === plan.hero ? own : undefined) : own?.[actor.id]) ?? [fallback]
     const scriptedLine = handedBack && fallback ? fallback : lines[Math.min(i, lines.length - 1)]
+    // Once a hero has said all they came to say, they click the way the others have chosen, as a player would.
+    const offer = i >= lines.length ? offersIn(store.state, packs)[actor.id] : undefined
+    if (offer) {
+      const { answer, text, way } = offer.options[0]
+      log(`   pick ${offer.question}=${answer} (${way})`)
+      return { kind: "reply", turnId: turn._id, characterId: actor.id, text, pick: { question: offer.question, answer } }
+    }
     const line = typeof scriptedLine !== "string" && "foes" in scriptedLine ? lineForFoe(scriptedLine, turn.characters) : scriptedLine
     if (typeof line === "string") return { kind: "reply", turnId: turn._id, characterId: actor.id, text: line }
     const spot = (turn as { hotspots?: { id: string; kind: "prop" | "exit" | "place"; label: string; prompt: string }[] }).hotspots?.find((h) => h.id === line.click)

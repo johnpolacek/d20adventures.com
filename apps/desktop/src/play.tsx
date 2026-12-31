@@ -1,6 +1,7 @@
 import { playableHero } from "@d20/gm-core/character/hero-draft"
 import type { FigurePolicy, HostFigureCapabilities, PortraitPolicy } from "@d20/gm-core/host/figures"
 import type { DifficultyMode } from "@d20/gm-core/sheet/difficulty"
+import type { WayOffer } from "@d20/gm-core/services/way-offer"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Presence, Swap } from "@d20/ui/presence"
@@ -75,6 +76,7 @@ const failed = (error: unknown): HostResponse => ({ error: String(error) })
 export function DesktopGame() {
   const [save, setSave] = useState<Save | null>(null)
   const [journal, setJournal] = useState<JournalData | null>(null)
+  const [offers, setOffers] = useState<Record<string, WayOffer>>({})
   const [loaded, setLoaded] = useState(false)
   const [providers, setProviders] = useState<string[]>([])
   const [provider, setProvider] = useState(() => {
@@ -218,6 +220,7 @@ export function DesktopGame() {
           if (res.state) {
             telemetryRef.current.trackSaveChange(res.state, res.telemetry?.gmCalls)
           }
+          if (res.offers) setOffers(res.offers)
           if (!res.state) setJournal(null)
           else if (res.journal !== undefined) setJournal(res.journal)
           if (res.adventures) {
@@ -777,6 +780,7 @@ export function DesktopGame() {
       onEncounterChange={setShownEncounter}
       save={hosting ? hostedView : save}
       journal={hosting ? hostedBook?.journal : journal}
+      wayOffers={hosting ? undefined : offers}
       busy={hosting ? sending || Boolean(work?.busy) : busy}
       writing={!hosting && writing}
       art={art}
@@ -860,7 +864,7 @@ export function DesktopGame() {
           <Pill onClick={goHome}>Home</Pill>
         </>
       }
-      onReply={async (turnId, characterId, text, target, inputSource) => {
+      onReply={async (turnId, characterId, text, target, inputSource, pick) => {
         const activeTurn = (hosting ? hostedView : save)?.turns.find((t) => t._id === turnId)
         telemetryRef.current.trackAction({
           turnOrder: activeTurn?.order ?? 0,
@@ -870,7 +874,7 @@ export function DesktopGame() {
           isCombat: activeTurn?.mode === "combat",
         })
         if (hosting) return act(() => host({ kind: "hostAct", adventureId: hosting, turnId, action: { kind: "reply", characterId, text, ...(target ? { target } : {}) } }))
-        const res = await invoke({ kind: "reply", turnId, characterId, text, ...(target ? { target } : {}) })
+        const res = await invoke({ kind: "reply", turnId, characterId, text, ...(target ? { target } : {}), ...(pick ? { pick } : {}) })
         return Boolean(res && !res.error)
       }}
       onSkip={async (turnId, characterId) => {

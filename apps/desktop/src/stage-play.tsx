@@ -26,7 +26,8 @@ import type { SummonCommand } from "@d20/gm-core/sheet/summoned"
 import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { metres } from "@d20/gm-core/sheet/space"
 import { planPartyBanter } from "@d20/gm-core/story/banter"
-import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat } from "@d20/gm-core/story/beats"
+import type { WayOffer } from "@d20/gm-core/services/way-offer"
+import type { FeatureBeat, ObjectKind, Ready, RollBeat, StoryBeat, WayPick } from "@d20/gm-core/story/beats"
 import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { nameOf, rollSentence, storyNames, storyParagraphs } from "@d20/gm-core/story/render"
 import { extractStoryLighting } from "@d20/gm-core/story/story-lighting"
@@ -298,7 +299,9 @@ export function StagePlay(props: {
   // Host-only controls shown inside Scene Settings (e.g. switching the local or hosted GM provider/model).
   hostSettings?: ReactNode
   // Each resolves to whether the action was accepted.
-  onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget, inputSource?: InputSource) => Promise<boolean>
+  onReply: (turnId: string, characterId: string, text: string, target?: ReplyTarget, inputSource?: InputSource, pick?: WayPick) => Promise<boolean>
+  // The ways on that other heroes have chosen, by the hero who may click one in place of a reply. For the latest turn.
+  wayOffers?: Record<string, WayOffer>
   // Ends a hero's turn with no reply. Without it the card has no Skip button.
   onSkip?: (turnId: string, characterId: string) => Promise<boolean>
   // `result` is the first d20, and `second` the other of a roll with Advantage or Disadvantage. `rerolled` is the d20
@@ -2680,7 +2683,12 @@ export function StagePlay(props: {
   const holdActor = cardActor?.id
   const banterCount = turn?.story.filter((b) => b.by.step === "banter").length ?? 0
   const banterWaiting = Boolean(holdTurn && (banterInFlight === holdTurn || banterEligibleTurnId === holdTurn))
-  const holdKey = props.onSuggest && holdTurn && holdActor && !rr && !ended && !props.overlay && !banterWaiting ? `${holdTurn}:${holdActor}:${banterCount}` : null
+  // A way on offered to the hero, until the player asks to reply in their own words or has begun to. In a headset the
+  // reply card stays as it was.
+  const [ownWords, setOwnWords] = useState<string | null>(null)
+  const wayKey = `${holdTurn}:${holdActor}`
+  const wayOffer = holdActor && turn === latest && !inVR && !props.observing && ownWords !== wayKey && !replyTarget && !draft.trim() ? props.wayOffers?.[holdActor] : undefined
+  const holdKey = !wayOffer && props.onSuggest && holdTurn && holdActor && !rr && !ended && !props.overlay && !banterWaiting ? `${holdTurn}:${holdActor}:${banterCount}` : null
   useEffect(() => {
     if (!holdKey || !holdTurn || !holdActor) return
     let live = true
@@ -2775,6 +2783,7 @@ export function StagePlay(props: {
   else if (cardActor) {
     const result = offered?.key === holdKey && offered.cache === asked ? offered.result : undefined
     mode = { kind: "hold", recent, prompt: `What does ${cardActor.name.split(" ")[0]} do?` }
+    if (wayOffer) mode.offer = { options: wayOffer.options.map((option) => ({ id: option.answer, way: option.way, with: party.filter((c) => option.with.includes(c.id)) })) }
     if (Array.isArray(result)) mode.suggestions = result
     else if (holdKey && !result) mode.suggestions = "loading"
     else if (holdKey && gm && result) {
@@ -2931,6 +2940,10 @@ export function StagePlay(props: {
       setDraft("")
       setReplyTarget(null)
     }
+  }
+  const goWith = async (answer: string) => {
+    const option = wayOffer?.options.find((each) => each.answer === answer)
+    if (turn && actor && wayOffer && option) await props.onReply(turn._id, actor.id, option.text, undefined, "suggested", { question: wayOffer.question, answer })
   }
   const skip = async () => {
     if (turn && actor && (await props.onSkip?.(turn._id, actor.id))) {
@@ -4109,6 +4122,8 @@ export function StagePlay(props: {
                 party={party}
                 compact={compact}
                 onReply={reply}
+                onOffer={goWith}
+                onOwnWords={() => setOwnWords(wayKey)}
                 onAsk={props.onAsk && holdTurn && holdActor && !props.observing && !past ? request => props.onAsk!(holdTurn, holdActor, request) : undefined}
                 onReviewStory={journal.length ? () => {
                   setJournalTab("story")

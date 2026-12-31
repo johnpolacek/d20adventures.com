@@ -316,6 +316,46 @@ function ActionDemo() {
   )
 }
 
+// The dock when other heroes have chosen a way on: go with them, or answer in your own words.
+function WayOfferDemo() {
+  const hero = (id: string, name: string) => ({ id, name, role: "Hero", portrait: served(id === "thalbern" ? "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg" : `/stage/fixtures/covert-cargo/${id}-portrait.jpg`) })
+  const [lyra, poppen, thalbern] = [hero("lyra", "Lyra Silvanus"), hero("poppen", "Poppen Quickfoot"), hero("thalbern", "Thalbern")]
+  const [draft, setDraft] = useState("")
+  const [played, setPlayed] = useState("")
+  return (
+    <div className={cn(dock, "relative")}>
+      <ActionDock
+        actor={poppen}
+        party={[lyra, poppen, thalbern]}
+        compact={false}
+        mode={{
+          kind: "hold",
+          prompt: "What does Poppen do?",
+          offer: {
+            options: [
+              { id: "road", with: [lyra], way: "Take the road to Kordavos" },
+              { id: "river", with: [thalbern], way: "Go down the river to Kordavos" },
+            ],
+          },
+          recent: [
+            { speaker: { name: "Lyra", portrait: lyra.portrait }, text: "“The road, then. I want walls around me by noon.”" },
+            { speaker: { name: "Thalbern", portrait: thalbern.portrait }, text: "“The river is quieter.”" },
+          ],
+        }}
+        onPick={() => {}}
+        onOffer={(id) => setPlayed(id === "road" ? "Poppen goes with Lyra." : "Poppen goes with Thalbern.")}
+        draft={draft}
+        onDraft={setDraft}
+        onReply={(text) => {
+          setPlayed(text)
+          setDraft("")
+        }}
+      />
+      {played && <p role="status" className="p-3 font-serif text-sm whitespace-pre-wrap wrap-anywhere">{played}</p>}
+    </div>
+  )
+}
+
 // A scene as the game sets it: title, ornament, a drop cap on the opening line, and a closing beat.
 function NarrationDemo() {
   return (
@@ -1436,6 +1476,7 @@ const tiles: Tile[] = [
   { name: "Stage Chrome", full: true, demo: <ChromeDemo /> },
   { name: "Speech Button", demo: <SpeechDemo /> },
   { name: "Action Dock", full: true, demo: <ActionDemo /> },
+  { name: "Action Dock, a Way On", full: true, demo: <WayOfferDemo /> },
   { name: "Party", full: true, demo: <PartyDemo /> },
   { name: "Hero Select", full: true, demo: <HeroSelectDemo /> },
   { name: "Quest Journal & Lore Book", full: true, demo: <JournalDemo /> },

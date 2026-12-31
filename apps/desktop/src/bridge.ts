@@ -1,5 +1,6 @@
 import type { Ask } from "@d20/gm-core/ask"
 import type { HeroConcept } from "@d20/gm-core/character/hero-draft"
+import type { WayOffer } from "@d20/gm-core/services/way-offer"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { audioDiag } from "@d20/ui/sound/diag"
 import type { NarratorEngine } from "@d20/ui/sound/narrator"
@@ -32,6 +33,8 @@ export type GameResponse = {
   state: Save | null
   // The save's journal, worked out by the runtime from the adventure's content (runtime/journal.ts).
   journal?: JournalData | null
+  // The ways on each player's hero may click on this turn, by hero id (runtime/game.ts offersIn).
+  offers?: Record<string, WayOffer>
   providers?: string[]
   adventures?: AdventureInfo[]
   catalog?: CatalogInfo[]

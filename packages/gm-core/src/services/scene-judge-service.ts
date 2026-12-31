@@ -9,12 +9,14 @@ import type { StoryBeat } from "../story/beats"
 import {
   agreed,
   answersOf,
+  heroAnswer,
   type JudgedAnswers,
   judgedBeats,
   type JudgeQuestion,
   NOT_YET,
   needsBoat,
   perHero,
+  picksOf,
   type RuntimeJudge,
   sceneHolds,
   type SceneRecord,
@@ -27,7 +29,7 @@ import { nameOf, scriptLine, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneTurnsOf } from "../story/scene-state"
 import type { FlagValue, WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
-import { hasFled, isDead, isDown } from "../utils/turn-actors"
+import { hasFled, isDead, isDown, isHumanPc } from "../utils/turn-actors"
 import type { RuntimeEncounter } from "../wiki-adventures/types"
 import { checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate, type ImprovisedResolutionVerdict, improvisedResolutionCandidateSchema } from "./improvised-exit"
 
@@ -146,10 +148,15 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
   }
 }
 
-/** Whom a question asked of each hero is asked of: those here who can still speak for themselves. */
+/**
+ * Whom a question asked of each hero is asked of: those here who can still speak for themselves. AI companions go where
+ * the players do, so they are asked only where no player's hero can answer.
+ */
 export const heroesAsked = (characters: readonly TurnCharacter[]) => {
   const names = storyNames(characters)
-  return characters.filter((c) => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c)).map(({ id }) => ({ id, name: nameOf(names, id) }))
+  const able = characters.filter((c) => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c))
+  const played = able.filter(isHumanPc)
+  return (played.length ? played : able).map(({ id }) => ({ id, name: nameOf(names, id) }))
 }
 
 const readsAs = (question: JudgeQuestion, answer: string) => (answer === YES && !question.choices ? "yes" : `${answer} (${question.choices?.[answer] ?? answer})`)
@@ -261,11 +268,14 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const last = key ? heard.get(key) : undefined
     const kept = last && story.startsWith(last.story.slice(0, -1)) ? last : undefined
     const heroes = heroesAsked(args.turn.characters)
-    const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: agreed(judge.questions, heroes, { ...args.turn.judged, ...kept?.answers }) }
+    const picks = picksOf(judge.questions, heroes, args.turn.story)
+    const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: agreed(judge.questions, heroes, { ...args.turn.judged, ...kept?.answers, ...picks }) }
     const turn: JudgeTurn = { ...args.turn, judged: now.answers }
 
     // One who can change their mind is asked again while the story goes on, so what they last said settles nothing yet.
-    const mayChange = new Set(judge.questions.filter((question) => (question.canChange || question.eachHero) && !now.asked.has(question.id)).map((question) => question.id))
+    // One who clicked their answer this round has given it.
+    const clicked = (id: string) => heroes.every((hero) => heroAnswer(id, hero.id) in picks)
+    const mayChange = new Set(judge.questions.filter((question) => (question.eachHero ? !clicked(question.id) : question.canChange) && !now.asked.has(question.id)).map((question) => question.id))
     const firm = Object.fromEntries(Object.entries(now.answers).filter(([id]) => !mayChange.has(id)))
     const { way: sure, open: undecided } = wayTaken(ways, record, firm)
     // A flag that stands as an effect would set it needs no asking.
@@ -274,7 +284,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : [])].filter((id) => !now.asked.has(id)))
     // A round nobody has acted in yet has nothing to answer from.
     const asking = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
-    const questions = perHero(asking, heroes)
+    const questions = perHero(asking, heroes).filter((question) => !(question.id in picks))
 
     // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
     // questions, or by itself as a round ends that settled something new.

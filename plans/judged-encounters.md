@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. John approved nine playthroughs the new way. Haiku's three are played and found two faults (step 6), so Sonnet and Luna wait until those are settled. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. John approved nine playthroughs the new way. Haiku's three are played and found two faults (step 6). Both are fixed, and Haiku and GPT-6 Luna play all three again. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -72,6 +72,11 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
 - A question marked `canChange` is asked again after it is answered, since Silas can agree to pay and then refuse.
 - **Changed in tuning: a question marked `eachHero` is asked of each hero apart,** whom it names as `{hero}`. The judge says where Lyra is going, where Poppen is, where Thalbern is. The game knows who can answer and counts whether they agree. What each has said is kept for the next round.
 - **Changed in tuning: a question marked `byWord` is settled by what someone says.** Elsewhere the judge is told that a promise is not the deed.
+- **Added after Haiku's games: a player can click the way the others chose.** John's idea and his shape for it. Once another hero has said where they are going, a hero who has not is shown “Go With Lyra and Thalbern” and “Something Else…”, which brings back the reply box.
+  - `offer` on the question gives the words for each answer. The click is a reply like any other, with its answer beside it, so the judge is not asked about that hero.
+  - Only ways a hero in the scene has chosen are shown, so it gives nothing away. Nothing is shown in a fight. `services/way-offer.ts` finds them.
+  - It is in games on one computer. Guests of a hosted game type for now, and need the new saved `pick` in Convex first.
+- **Added after Haiku's games: AI companions go where the players go.** They are not asked while a player's hero can answer, so a quiet companion holds nobody.
 
 ### 2. Who Decides
 
@@ -186,7 +191,11 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
 
    - Every answer the judge gave was right. Both faults are in what the game does with them, so **as built it does not meet the bar's fourth line.**
    - **A quiet hero holds the party (gap 11).** In The Crate, Lyra and Thalbern had both said Kordavos by the second round. Poppen's script only pries at the crate, so the scene waited on him for 13 more rounds. A person would speak up sooner, but one who is away or busy would hold a table the same way. Not tested: whether the old game master would have moved on.
-   - **The story puts a hero aboard and the record does not (a wider case of gap 17).** Twice Haiku told Poppen onto the deck, and left out the `moves` field that would have put him there. When Lyra then went into the river, no hero was aboard by the record, so the game went to Overboard with Poppen back on the bank. The notes say the fight goes on while another hero contests the boat. In the saved old games the game master went by the story and fought on.
+     - **Fixed:** the click above. A scripted hero out of its own lines clicks, as a person would.
+   - **The story puts a hero aboard and the record does not (a wider case of gap 17).** Twice Haiku told Poppen onto the deck when he was on the bank. When Lyra then went into the river, no hero was aboard by the record, so the game went to Overboard with Poppen back on the bank. The notes say the fight goes on while another hero contests the boat. In the saved old games the game master went by the story and fought on.
+     - **The cause, found after:** Haiku left nothing out. Poppen's player had him creep down the gangway and onto the deck. The game walked him his 30 feet, which ran out on the riverbank, and told nobody. The record was right and the story was wrong.
+     - **Fixed:** the game now tells it. “Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck” takes the place of the words that put him aboard. Checked free on every walk between two places of all eight scenes: out of a fight, where a hero walks as far as they like, it never speaks.
+     - It speaks in judged scenes only, so other adventures play as before. The fault is not a judged one, so it should go everywhere whatever the verdict.
    - Waits were no longer: `cargo-disturb` took 9.9 seconds a continue on average, against 11.3 and 12.0 in the two old Haiku games.
 
 ### The Pass Bar
@@ -203,6 +212,7 @@ Questions may be reworded on the tuning half, and not once a held-out round is s
 
 ## If It Passes
 
+- Let the short walk (`sheet/short-walk.ts`) speak in every scene, and give hosted guests the click.
 - Close the gaps in Covert Cargo first: `plans/judged-encounters-gaps.md` lists what players could do that nothing follows from, and how that phase runs. John chose on December 31 to add those outcomes after the verdict, so they do not blur the old and new comparison.
 - Structure Welcome to Kordavos an act at a time, then The Midnight Summons.
 - Rework the bench: 14 of the 64 `bench-v2` rulings are exits, `cargo-disturb` is one of its six playthroughs, and the others all pass through scene changes. The judge becomes what those probes test. Then freeze.

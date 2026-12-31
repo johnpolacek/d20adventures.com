@@ -4,9 +4,11 @@ import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
 import { type CityMap, withCityContext } from "@d20/gm-core/citymap"
 import { type ActionSuggestion, recentHeroMoves, suggestActions, suggestionNarrative, visibleForStanding } from "@d20/gm-core/services/ai-pc-turn-service"
+import { type WayOffer, wayOffers } from "@d20/gm-core/services/way-offer"
 import { activeHotspots, canActInTurn, isHumanOwnedSummon, isOpenSpotlight, modeOf, spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { difficultyModeSchema, difficultyOf } from "@d20/gm-core/sheet/difficulty"
 import { pullIn } from "@d20/gm-core/sheet/focus"
+import { wayPickSchema } from "@d20/gm-core/story/beats"
 import { partyNameSchema } from "@d20/gm-core/story/party-name"
 import { inventoryActionSchema } from "@d20/gm-core/sheet/inventory"
 import { stepCommandSchema } from "@d20/gm-core/sheet/step"
@@ -125,6 +127,8 @@ export const commandSchema = z.discriminatedUnion("kind", [
         label: z.string().min(1).max(100),
       })
       .optional(),
+    // A way on the player clicked in place of words of their own (offersIn).
+    pick: wayPickSchema.optional(),
   }),
   // Swaps an archived adventure in as the current save.
   z.object({ kind: z.literal("resume"), archiveId: z.number().int().positive() }),
@@ -205,6 +209,11 @@ export function pendingRollAssists(turn: Save["turns"][number] | undefined, char
   const slot = slotOf(actor)
   if (slot.phase !== "awaiting_roll") return []
   return availableRollAssists({ characters: turn.characters, rollerId: characterId, roll: slot.required, inCombat: modeOf(turn) === "combat" })
+}
+/** The ways on each player's hero may click on the turn being played (@d20/gm-core/services/way-offer). */
+export function offersIn(save: Save | null, packs: Packs): Record<string, WayOffer> {
+  const turn = save?.adventure.status === "active" ? save.turns.find((t) => t._id === save.adventure.currentTurnId) : undefined
+  return save && turn ? wayOffers(packs[save.adventure.planId]?.artifacts.encounters[turn.encounterId], turn) : {}
 }
 export const suggestCommandSchema = z.object({ kind: z.literal("suggest"), turnId: z.string(), characterId: z.string() })
 // Replies the player could send on their hero's turn. It reads the save and writes nothing, so it runs beside a game
@@ -612,8 +621,13 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       const slot = slotOf(actor)
       if (command.kind === "reply") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
+        if (command.pick) {
+          const { question, answer } = command.pick
+          const offer = offersIn(store.state, packs)[actor.id]
+          if (offer?.question !== question || !offer.options.some((option) => option.answer === answer)) throw new Error("That way is no longer offered. Answer in your own words.")
+        }
         const beats = core.writeReply({ character: actor, playerInput: command.text, turn, target: command.target })
-        await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: command.text, story: beats, target: command.target })
+        await core.processTurnReply({ turnId: turn._id, characterId: actor.id, originalPlayerInput: command.text, story: beats, target: command.target, ...(command.pick ? { pick: command.pick } : {}) })
       } else if (command.kind === "skip") {
         if (slot.phase !== "pending" || actor.hasReplied) throw new Error("This reply is already saved. Resolve the pending roll.")
         delete actor.rollRequired

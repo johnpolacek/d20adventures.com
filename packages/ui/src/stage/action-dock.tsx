@@ -1,7 +1,7 @@
 "use client"
 
 import { topics, type Question } from "@d20/gm-core/ask"
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { ArrowUpRight, BookOpen, ChevronRight, Compass, Eye, MessageSquare, RotateCcw, Sparkles, X } from "../pen-icons"
 import { Presence } from "../presence"
@@ -11,7 +11,7 @@ import { Tip } from "../tooltip"
 import { cn, staggered } from "../utils"
 import { Portrait } from "./frame"
 import { chip, chipLit, chipPress, Pill, well } from "./hud"
-import type { CardCharacter, CardListenable, CardMode, PromptCardProps, RecentLine } from "./prompt-card"
+import type { CardCharacter, CardListenable, CardMode, CardOffer, PromptCardProps, RecentLine } from "./prompt-card"
 import { standingWords } from "./standing"
 
 // A brass line down the left of a column, fading at both ends.
@@ -318,6 +318,60 @@ function Questions({ ask, close, compact, open }: { ask: NonNullable<PromptCardP
   )
 }
 
+const spoken = new Intl.ListFormat("en", { type: "conjunction" })
+
+// The ways on other heroes have chosen, one button each, and a way back to the reply box.
+function Offer({ offer, compact, onOffer, onOwnWords }: { offer: CardOffer; compact: boolean; onOffer: (id: string) => void | Promise<void>; onOwnWords: () => void }) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  return (
+    <div className={cn("flex flex-wrap items-stretch", compact ? "gap-1.5" : "gap-2.5")}>
+      {offer.options.map(({ id, with: heroes, way }, i) => (
+        <Button
+          key={id}
+          variant="plain"
+          type="button"
+          disabled={chosen !== null}
+          style={staggered(i)}
+          onClick={() => {
+            setChosen(id)
+            // One that could not be sent can be tried again.
+            void Promise.resolve(onOffer(id)).finally(() => setChosen(null))
+          }}
+          className={cn(
+            "enter-rise stage-navy flex min-w-[min(100%,15rem)] flex-1 items-center rounded-hud border border-brass/45 text-left transition-[border-color,scale,opacity] duration-150 ease-snap not-disabled:hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent not-disabled:active:scale-[0.98]",
+            chosen !== null && (chosen === id ? "border-accent" : "opacity-50"),
+            compact ? "gap-2 px-2.5 py-1.5" : "gap-3 px-4 py-3"
+          )}
+        >
+          <span aria-hidden="true" className="flex shrink-0 gap-1">
+            {heroes.map((hero) => (
+              <Portrait key={hero.id} src={hero.portrait} name={hero.name} className={compact ? "h-6 w-5 p-px" : "h-9 w-[30px]"} initialsClass="text-4xs" />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cn("block font-display text-accent", compact ? "text-2xs" : "text-sm xl:text-base")}>Go With {spoken.format(heroes.map((hero) => hero.name.split(" ")[0]!))}</span>
+            <span className={cn("block font-serif text-foreground", compact ? "text-2xs" : "mt-0.5 text-xs xl:text-sm")}>{way}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-brass" />
+        </Button>
+      ))}
+      <Button
+        variant="plain"
+        type="button"
+        disabled={chosen !== null}
+        style={staggered(offer.options.length)}
+        onClick={onOwnWords}
+        className={cn(
+          "enter-rise shrink-0 self-center rounded-hud text-soft-foreground transition-colors duration-150 not-disabled:hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50",
+          compact ? "px-2 py-1.5 text-2xs" : "px-4 py-3 text-xs xl:text-sm"
+        )}
+      >
+        Something Else…
+      </Button>
+    </div>
+  )
+}
+
 type ActionProps = Pick<
   PromptCardProps,
   | "party"
@@ -335,6 +389,8 @@ type ActionProps = Pick<
   | "onClearTarget"
   | "votes"
   | "unworkable"
+  | "onOffer"
+  | "onOwnWords"
 > & {
   actor: CardCharacter
   mode: Extract<CardMode, { kind: "hold" }>
@@ -360,6 +416,8 @@ export function ActionDock({
   onClearTarget,
   demo,
   unworkable,
+  onOffer,
+  onOwnWords,
 }: ActionProps) {
   const [questionsOpen, setQuestionsOpen] = useState(false)
   const [ownDraft, setOwnDraft] = useState("")
@@ -367,6 +425,13 @@ export function ActionDock({
   const setDraft = onDraft ?? setOwnDraft
   const box = useRef<HTMLTextAreaElement>(null)
   const { suggestions, recent } = mode
+  // "Something Else" puts the offer away for the reply box, which then has the cursor.
+  const [ownWords, setOwnWords] = useState(false)
+  const offer = onOffer && !ownWords ? mode.offer : undefined
+  useEffect(() => {
+    if (ownWords) box.current?.focus({ preventScroll: true })
+  }, [ownWords])
+  const prompt = offer ? `Where does ${actor.name.split(" ")[0]} go?` : mode.prompt
   const [backup, setBackup] = useState<{ before: string; after: string } | null>(null)
   const choose = (text: string) => {
     if (draft !== text) setBackup({ before: backup?.after === draft ? backup.before : draft, after: text })
@@ -398,11 +463,11 @@ export function ActionDock({
           <HeroRing party={party} actor={actor} compact={compact} onPick={onPick} listenable={listenable} onListen={onListen} />
           <h2
             className={cn(
-              mode.prompt.length <= 60 ? "font-display text-accent" : "font-serif text-foreground",
-              compact ? "text-xs" : mode.prompt.length <= 60 ? (questionsOpen ? "text-base xl:text-lg" : "text-lg xl:text-xl") : "text-sm"
+              prompt.length <= 60 ? "font-display text-accent" : "font-serif text-foreground",
+              compact ? "text-xs" : prompt.length <= 60 ? (questionsOpen ? "text-base xl:text-lg" : "text-lg xl:text-xl") : "text-sm"
             )}
           >
-            {mode.prompt}
+            {prompt}
           </h2>
           {onReviewStory && !recent?.length && (
             <Button
@@ -415,185 +480,200 @@ export function ActionDock({
             </Button>
           )}
         </div>
-        {votes && votes.length > 0 && (
-          <div
-            className={cn("flex items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]", compact ? "mb-1" : "mb-2")}
-            aria-label="Teammate conversation votes"
-          >
-            {votes.map((v) => {
-              const first = v.voterName.split(" ")[0]
-              const summary = [v.stanceLabel, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
-              const content = (
-                <>
-                  <Portrait src={v.voterPortrait} name={v.voterName} className="h-5 w-4 p-px" initialsClass="text-4xs" />
-                  <span className="shrink-0 font-sans text-4xs font-medium tracking-wide text-accent uppercase">{first}</span>
-                  {summary && <span className="truncate font-sans text-4xs text-foreground/80">{summary}</span>}
-                  {v.nudge && <span className="truncate font-serif text-2xs text-foreground italic">“{v.nudge}”</span>}
-                </>
-              )
-              if (v.nudge) {
-                return (
-                  <Tip key={v.voterHeroId} label="Click to drop this nudge into your reply">
+        {offer && (
+          <Offer
+            offer={offer}
+            compact={compact}
+            onOffer={onOffer!}
+            onOwnWords={() => {
+              setOwnWords(true)
+              onOwnWords?.()
+            }}
+          />
+        )}
+        {!offer && (
+          <>
+            {votes && votes.length > 0 && (
+              <div
+                className={cn("flex items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]", compact ? "mb-1" : "mb-2")}
+                aria-label="Teammate conversation votes"
+              >
+                {votes.map((v) => {
+                  const first = v.voterName.split(" ")[0]
+                  const summary = [v.stanceLabel, v.suggestionLabel ? `“${v.suggestionLabel}”` : undefined].filter(Boolean).join(" · ")
+                  const content = (
+                    <>
+                      <Portrait src={v.voterPortrait} name={v.voterName} className="h-5 w-4 p-px" initialsClass="text-4xs" />
+                      <span className="shrink-0 font-sans text-4xs font-medium tracking-wide text-accent uppercase">{first}</span>
+                      {summary && <span className="truncate font-sans text-4xs text-foreground/80">{summary}</span>}
+                      {v.nudge && <span className="truncate font-serif text-2xs text-foreground italic">“{v.nudge}”</span>}
+                    </>
+                  )
+                  if (v.nudge) {
+                    return (
+                      <Tip key={v.voterHeroId} label="Click to drop this nudge into your reply">
+                        <Button
+                          variant="plain"
+                          type="button"
+                          onClick={() => choose(v.nudge!)}
+                          className={cn(chip, chipPress, "border-accent/40 bg-accent/10 py-1 pr-2.5 pl-1.5 text-left")}
+                        >
+                          {content}
+                        </Button>
+                      </Tip>
+                    )
+                  }
+                  return (
+                    <span
+                      key={v.voterHeroId}
+                      className={cn(chip, "py-1 pr-2.5 pl-1.5")}
+                    >
+                      {content}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+            {target && (
+              <div className={cn("flex items-center justify-start", compact ? "mb-1" : "mb-2")}>
+                <span className={cn(chip, chipLit, "py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide")}>
+                  {target.kind === "exit" ? (
+                    <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : target.kind === "npc" ? (
+                    <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : target.kind === "place" ? (
+                    <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{target.label}</span>
+                  {onClearTarget && (
                     <Button
                       variant="plain"
                       type="button"
-                      onClick={() => choose(v.nudge!)}
-                      className={cn(chip, chipPress, "border-accent/40 bg-accent/10 py-1 pr-2.5 pl-1.5 text-left")}
+                      aria-label={`Remove target ${target.label}`}
+                      onClick={() => {
+                        onClearTarget()
+                        box.current?.focus()
+                      }}
+                      className="grid h-4 w-4 shrink-0 place-items-center rounded-hud text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
                     >
-                      {content}
+                      <X className="h-3 w-3" aria-hidden="true" />
                     </Button>
-                  </Tip>
-                )
-              }
-              return (
-                <span
-                  key={v.voterHeroId}
-                  className={cn(chip, "py-1 pr-2.5 pl-1.5")}
-                >
-                  {content}
+                  )}
                 </span>
-              )
-            })}
-          </div>
-        )}
-        {target && (
-          <div className={cn("flex items-center justify-start", compact ? "mb-1" : "mb-2")}>
-            <span className={cn(chip, chipLit, "py-0.5 pr-1.5 pl-2.5 font-sans text-2xs tracking-wide")}>
-              {target.kind === "exit" ? (
-                <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : target.kind === "npc" ? (
-                <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : target.kind === "place" ? (
-                <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
-              ) : (
-                <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </div>
+            )}
+            <Textarea
+              plain
+              ref={box}
+              value={draft}
+              aria-label={mode.prompt}
+              onChange={(e) => {
+                const next = e.target.value
+                setDraft(next)
+                if (!next.trim() && target) onClearTarget?.()
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  if (!e.repeat) send()
+                }
+              }}
+              disabled={demo && !draft}
+              readOnly={demo}
+              rows={compact ? 2 : 4}
+              placeholder={demo ? "Demo only · Click Suggest for a reply" : `What does ${actor.name.split(" ")[0]} say and do?`}
+              className={cn(
+                well,
+                "block w-full min-w-0 resize-none field-sizing-content overflow-y-auto overscroll-contain text-left font-serif leading-[1.5] text-foreground placeholder:text-muted-foreground placeholder:italic focus:border-accent focus:outline-none disabled:cursor-not-allowed",
+                compact
+                  ? "max-h-[24dvh] min-h-[calc(2lh+12px)] px-2 py-1 text-xs"
+                  : "max-h-[min(31dvh,calc(9lh+26px))] min-h-[calc(4lh+26px)] px-4 py-2.5 text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base"
               )}
-              <span className="truncate">{target.label}</span>
-              {onClearTarget && (
+            />
+            <div className={cn("flex flex-wrap items-center gap-2 text-xs text-soft-foreground", compact ? "mt-1" : "mt-2")}>
+              {onAsk && (
                 <Button
                   variant="plain"
                   type="button"
-                  aria-label={`Remove target ${target.label}`}
-                  onClick={() => {
-                    onClearTarget()
-                    box.current?.focus()
-                  }}
-                  className="grid h-4 w-4 shrink-0 place-items-center rounded-hud text-accent/75 transition-colors hover:bg-accent/20 hover:text-accent"
+                  aria-expanded={questionsOpen}
+                  onClick={() => setQuestionsOpen(!questionsOpen)}
+                  className="inline-flex shrink-0 items-center gap-1.5 py-1 font-medium text-accent hover:text-accent-soft"
                 >
-                  <X className="h-3 w-3" aria-hidden="true" />
+                  <MessageSquare className="size-4" /> Ask the GM
                 </Button>
               )}
-            </span>
-          </div>
-        )}
-        <Textarea
-          plain
-          ref={box}
-          value={draft}
-          aria-label={mode.prompt}
-          onChange={(e) => {
-            const next = e.target.value
-            setDraft(next)
-            if (!next.trim() && target) onClearTarget?.()
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              if (!e.repeat) send()
-            }
-          }}
-          disabled={demo && !draft}
-          readOnly={demo}
-          rows={compact ? 2 : 4}
-          placeholder={demo ? "Demo only · Click Suggest for a reply" : `What does ${actor.name.split(" ")[0]} say and do?`}
-          className={cn(
-            well,
-            "block w-full min-w-0 resize-none field-sizing-content overflow-y-auto overscroll-contain text-left font-serif leading-[1.5] text-foreground placeholder:text-muted-foreground placeholder:italic focus:border-accent focus:outline-none disabled:cursor-not-allowed",
-            compact
-              ? "max-h-[24dvh] min-h-[calc(2lh+12px)] px-2 py-1 text-xs"
-              : "max-h-[min(31dvh,calc(9lh+26px))] min-h-[calc(4lh+26px)] px-4 py-2.5 text-sm [@media(min-width:1520px)_and_(min-height:900px)]:text-base"
-          )}
-        />
-        <div className={cn("flex flex-wrap items-center gap-2 text-xs text-soft-foreground", compact ? "mt-1" : "mt-2")}>
-          {onAsk && (
-            <Button
-              variant="plain"
-              type="button"
-              aria-expanded={questionsOpen}
-              onClick={() => setQuestionsOpen(!questionsOpen)}
-              className="inline-flex shrink-0 items-center gap-1.5 py-1 font-medium text-accent hover:text-accent-soft"
-            >
-              <MessageSquare className="size-4" /> Ask the GM
-            </Button>
-          )}
-          {backup?.before && !demo ? (
-            <Button
-              variant="plain"
-              type="button"
-              className="inline-flex items-center gap-1 py-1 hover:text-accent"
-              onClick={() => {
-                setDraft(backup.before)
-                setBackup(null)
-                box.current?.focus()
-              }}
-            >
-              <RotateCcw className="size-3" />
-              Restore draft
-            </Button>
-          ) : (
-            !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to send</span>
-          )}
-          <div className="ml-auto flex items-center gap-3">
-            {!demo && <SpeechButton field={box} value={draft} onChange={setDraft} />}
-            {mode.suggestion && (
-              <Pill variant="ai" onClick={() => mode.suggestion && choose(mode.suggestion)}>
-                Suggest
-              </Pill>
-            )}
-            {onSkip && (
-              <Button variant="plain" type="button" onClick={onSkip} className="px-1 py-1 hover:text-foreground">
-                Skip
-              </Button>
-            )}
-            <Button
-              variant="epic"
-              size="xs"
-              type="button"
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-              disabled={!draft.trim()}
-              onClick={() => send()}
-              className={cn("shrink-0", compact ? "px-4" : "px-6 py-1.5 text-sm")}
-            >
-              Send
-            </Button>
-          </div>
-        </div>
-        <Presence show={Boolean(warning)} motion="rise" asChild>
-          {warning && (
-            <div
-              role="alert"
-              className={cn(
-                "rounded-hud border border-accent/40 bg-black/50 text-left font-serif text-foreground",
-                compact ? "mt-1.5 px-3 py-2 text-2xs" : "mt-2.5 px-4 py-3 text-sm"
-              )}
-            >
-              <p>
-                {warning}. {actor.name.split(" ")[0]} would spend a spell slot for nothing.
-              </p>
-              <div className="mt-2 flex justify-end gap-2">
-                <Pill
+              {backup?.before && !demo ? (
+                <Button
+                  variant="plain"
+                  type="button"
+                  className="inline-flex items-center gap-1 py-1 hover:text-accent"
                   onClick={() => {
-                    setAsking(null)
+                    setDraft(backup.before)
+                    setBackup(null)
                     box.current?.focus()
                   }}
                 >
-                  Edit Reply
-                </Pill>
-                <Pill onClick={() => send(true)}>Send Anyway</Pill>
+                  <RotateCcw className="size-3" />
+                  Restore draft
+                </Button>
+              ) : (
+                !demo && !compact && <span className="hidden text-2xs text-muted-foreground 2xl:inline">Ctrl / ⌘ + Enter to send</span>
+              )}
+              <div className="ml-auto flex items-center gap-3">
+                {!demo && <SpeechButton field={box} value={draft} onChange={setDraft} />}
+                {mode.suggestion && (
+                  <Pill variant="ai" onClick={() => mode.suggestion && choose(mode.suggestion)}>
+                    Suggest
+                  </Pill>
+                )}
+                {onSkip && (
+                  <Button variant="plain" type="button" onClick={onSkip} className="px-1 py-1 hover:text-foreground">
+                    Skip
+                  </Button>
+                )}
+                <Button
+                  variant="epic"
+                  size="xs"
+                  type="button"
+                  aria-keyshortcuts="Control+Enter Meta+Enter"
+                  disabled={!draft.trim()}
+                  onClick={() => send()}
+                  className={cn("shrink-0", compact ? "px-4" : "px-6 py-1.5 text-sm")}
+                >
+                  Send
+                </Button>
               </div>
             </div>
-          )}
-        </Presence>
+            <Presence show={Boolean(warning)} motion="rise" asChild>
+              {warning && (
+                <div
+                  role="alert"
+                  className={cn(
+                    "rounded-hud border border-accent/40 bg-black/50 text-left font-serif text-foreground",
+                    compact ? "mt-1.5 px-3 py-2 text-2xs" : "mt-2.5 px-4 py-3 text-sm"
+                  )}
+                >
+                  <p>
+                    {warning}. {actor.name.split(" ")[0]} would spend a spell slot for nothing.
+                  </p>
+                  <div className="mt-2 flex justify-end gap-2">
+                    <Pill
+                      onClick={() => {
+                        setAsking(null)
+                        box.current?.focus()
+                      }}
+                    >
+                      Edit Reply
+                    </Pill>
+                    <Pill onClick={() => send(true)}>Send Anyway</Pill>
+                  </div>
+                </div>
+              )}
+            </Presence>
+          </>
+        )}
       </div>
       {onAsk && (
         <Questions

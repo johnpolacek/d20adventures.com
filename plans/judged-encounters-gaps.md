@@ -44,6 +44,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
     - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
 11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not. **Seen in play on December 31:** one who never says held The Crate for 13 rounds.
+    - **Partly closed:** a player who has not said can now click the way the others chose. Heroes who truly disagree still wait.
     - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
 12. **Cut the mooring line before the fight (The Fake).** The scene suggests it to players. The tug can drift only in Battle on the Boat.
     - Outcome: go there with the line already cut. It needs a question, since the game keeps no record of it.
@@ -58,8 +59,8 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 17. **The telling and the record disagree (Battle on the Boat, seen in a saved game).** Reinhard shoves Lyra from across the cabin. The game moves her five feet and she is still inside. The game master tells her out of the window and into the river. The notes say a failed save always puts her out.
     - The old way goes by the telling. The new way goes by the record, so the fight goes on with her aboard. One of the six saved games with a shove did this.
-    - **Seen in play on December 31, in two of three games:** the game master tells Poppen onto the deck and leaves him on the bank by the record. The game then leaves for Overboard as if nobody were aboard.
-    - Outcome: make the shove do what the notes say, and have the telling and the record agree on who is aboard. A fix to the game, not a question.
+    - **Seen in play on December 31, in two of three games, and fixed:** Poppen's feet ran out on the bank and the story put him on the deck. The game left for Overboard as if nobody were aboard, which was so. The story now says where his feet ran out.
+    - Outcome: make the shove do what the notes say, and have the telling and the record agree on where it leaves her. A fix to the game, not a question. Still open.
 
 ## Closed on Purpose
 

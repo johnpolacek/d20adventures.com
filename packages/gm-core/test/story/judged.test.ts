@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { GmPorts } from "../../src/ports"
 import { createExitCheck } from "../../src/services/exit-check-service"
-import { answersIn, createSceneJudge, judgeAsk, type JudgeTurn, sceneRecord } from "../../src/services/scene-judge-service"
+import { answersIn, createSceneJudge, heroesAsked, judgeAsk, type JudgeTurn, sceneRecord } from "../../src/services/scene-judge-service"
+import { wayOffers } from "../../src/services/way-offer"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { StoryBeat } from "../../src/story/beats"
 import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, waitsOn, wayTaken } from "../../src/story/judged"
@@ -267,6 +268,64 @@ test("a question asked of each hero is answered once they agree, by the game's o
   const down = [person("lyra", "pc"), person("poppen", "pc", { currentHp: 0, dead: true })] as never
   assert.equal((await court({ wayOn_lyra: { beat: 1, answer: "river" } }).judged(at([line("The river, then.")], {}, down)))?.way, "fake")
   assert.deepEqual(agreed([road], [], { wayOn: "road" }), {})
+})
+
+const wayOn = { id: "wayOn", ask: "Where has {hero} chosen to go?", from: "x", choices: { road: "By road.", river: "By river." }, eachHero: true as const, byWord: true as const, offer: { road: "take the road", river: "go down the river" } }
+const crossroads = { ...(scene as object), judge: { questions: [wayOn], ways: [{ to: "deal", when: says("wayOn", "road") }, { to: "fake", when: says("wayOn", "river") }] } } as never
+const three = (over: object = {}) => [person("lyra", "pc"), person("poppen", "pc", over), person("thalbern", "pc")] as never
+const clicks = (character: string, answer: string) => ({ kind: "reply", by: by("reply", character), character, text: "I’ll come with you.", pick: { question: "wayOn", answer } }) as unknown as StoryBeat
+
+test("a hero is offered the ways others have chosen, and only those", () => {
+  const offers = (judged: Record<string, string>, story: StoryBeat[] = [], characters = three(), mode: "exploration" | "combat" = "exploration") =>
+    wayOffers(crossroads, { ...turnOf(story, { characters, judged }), mode })
+  assert.deepEqual(offers({}), {}, "nobody has chosen, so nothing is pushed on anyone")
+  assert.deepEqual(offers({ wayOn_lyra: "road", wayOn_thalbern: "road" }), {
+    poppen: { question: "wayOn", options: [{ answer: "road", with: ["lyra", "thalbern"], way: "Take the road", text: "I’ll come with you. Let’s take the road." }] },
+  })
+  // A party of two minds: the one yet to choose sees both ways, the more chosen first, and the others see each other's.
+  const four = [...(three() as unknown as object[]), person("marta", "pc")] as never
+  const split = offers({ wayOn_lyra: "river", wayOn_thalbern: "road", wayOn_marta: "road" }, [], four)
+  assert.deepEqual(split.poppen.options.map((option) => option.answer), ["road", "river"])
+  assert.deepEqual(split.lyra.options.map((option) => option.with), [["thalbern", "marta"]])
+  assert.deepEqual(split.thalbern.options.map((option) => option.answer), ["river"])
+  // A click this round counts at once, before any judge is asked.
+  assert.deepEqual(Object.keys(offers({}, [clicks("lyra", "road")])), ["poppen", "thalbern"])
+  // Not in a fight, not to an AI companion, and not where the author wrote no words for it.
+  assert.deepEqual(offers({ wayOn_lyra: "road" }, [], three(), "combat"), {})
+  assert.deepEqual(Object.keys(offers({ wayOn_lyra: "road" }, [], three({ controlledBy: "ai" }))), ["thalbern"])
+  assert.deepEqual(wayOffers({ ...(crossroads as object), judge: { questions: [{ ...wayOn, offer: undefined }], ways: [] } } as never, turnOf([], { characters: three(), judged: { wayOn_lyra: "road" } })), {})
+  assert.deepEqual(wayOffers(undefined, turnOf([])), {})
+})
+
+test("a click is an exact answer, so the judge is not asked about it", async () => {
+  const at = (story: StoryBeat[], judged = {}) => ({ encounter: crossroads, turn: turnOf(story, { characters: three(), judged }), open, final: true })
+  const some = court({ wayOn_lyra: none, wayOn_thalbern: none })
+  const agreedNow = await some.judged(at([clicks("poppen", "road"), line("Good.", "poppen")], { wayOn_lyra: "road", wayOn_thalbern: "road" }))
+  assert.equal(agreedNow?.way, "deal")
+  assert.equal(agreedNow?.judged.wayOn_poppen, "road")
+  assert.doesNotMatch(some.asked[0], /- wayOn_poppen:/)
+  // Everyone clicked, so nothing is asked at all.
+  const all = court()
+  assert.equal((await all.judged(at([clicks("lyra", "river"), clicks("poppen", "river"), clicks("thalbern", "river"), line("Off we go.")])))?.way, "fake")
+  assert.equal(all.asked.length, 0)
+  // Words said after a click are read again, and may change it.
+  const back = court({ wayOn_lyra: none, wayOn_poppen: { beat: 2, answer: "river" }, wayOn_thalbern: none })
+  const typed = { kind: "reply", by: by("reply", "poppen"), character: "poppen", text: "No, the river." } as unknown as StoryBeat
+  const changed = await back.judged(at([clicks("poppen", "road"), line("Good.", "poppen"), typed, line("No, the river.", "poppen")], { wayOn_lyra: "road", wayOn_thalbern: "road" }))
+  assert.equal(changed?.way, undefined)
+  assert.equal(changed?.judged.wayOn_poppen, "river")
+  // An answer the question does not have is no answer.
+  const odd = court({ wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none })
+  assert.equal((await odd.judged(at([clicks("poppen", "sky"), line("Up.")])))?.judged.wayOn_poppen, undefined)
+  assert.match(odd.asked[0], /- wayOn_poppen:/)
+})
+
+test("AI companions go where the players do, and speak for the party only with no player in it", () => {
+  const ids = (characters: unknown[]) => heroesAsked(characters as never).map((hero) => hero.id)
+  const ai = { controlledBy: "ai" }
+  assert.deepEqual(ids([person("lyra", "pc"), person("poppen", "pc", ai), person("silas", "npc")]), ["lyra"])
+  assert.deepEqual(ids([person("lyra", "pc", ai), person("poppen", "pc", ai)]), ["lyra", "poppen"])
+  assert.deepEqual(ids([person("lyra", "pc", { fled: true }), person("poppen", "pc", ai)]), ["poppen"])
 })
 
 test("the scene sets its own flags as the round ends, asking what they wait on", async () => {

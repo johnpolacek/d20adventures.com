@@ -26,6 +26,11 @@ export type JudgeQuestion = {
    * they all give one answer. The judge says what each has chosen, and the game sees whether they agree.
    */
   eachHero?: true
+  /**
+   * Beside `eachHero`: each answer as a player is offered it once another hero has chosen it (../services/way-offer),
+   * in words that follow "Let’s", such as "take the road to Kordavos".
+   */
+  offer?: Record<string, string>
 }
 
 /**
@@ -105,6 +110,7 @@ export const judgeBlockSchema = z
           canChange: z.literal(true).optional(),
           byWord: z.literal(true).optional(),
           eachHero: z.literal(true).optional(),
+          offer: z.record(z.string().min(1), z.string().min(1)).optional(),
         })
         .strict()
     ),
@@ -115,7 +121,8 @@ export const judgeBlockSchema = z
 /** A question's answers besides "not yet". */
 export const answersOf = (question: JudgeQuestion): string[] => (question.choices ? Object.keys(question.choices) : [YES])
 
-const heroAnswer = (question: string, hero: string) => `${question}_${hero}`
+/** The id one hero's own answer to a question asked of each is kept under. */
+export const heroAnswer = (question: string, hero: string) => `${question}_${hero}`
 
 /** The questions as the judge is asked them, one asked of each hero once for each of them here. */
 export const perHero = (questions: readonly JudgeQuestion[], heroes: readonly { id: string; name: string }[]): JudgeQuestion[] =>
@@ -128,6 +135,21 @@ export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { i
   const each = new Map(questions.filter((question) => question.eachHero).map(({ id }) => [id, new Set(heroes.map((hero) => answers[heroAnswer(id, hero.id)]))]))
   const kept = Object.entries(answers).filter(([id]) => !each.has(id))
   return Object.fromEntries([...kept, ...[...each].flatMap(([id, given]) => ([...given].length === 1 && [...given][0] ? [[id, [...given][0]!]] : []))])
+}
+
+/**
+ * What heroes clicked this round, each under their own answer's id. A click is exact, so no judge is asked about it, and
+ * it stands until the hero says something more.
+ */
+export function picksOf(questions: readonly JudgeQuestion[], heroes: readonly { id: string }[], story: readonly StoryBeat[]): JudgedAnswers {
+  const last = new Map(story.flatMap((beat) => (beat.kind === "reply" ? [[beat.character, beat.pick]] : [])))
+  return Object.fromEntries(
+    heroes.flatMap(({ id }) => {
+      const pick = last.get(id)
+      const question = pick && questions.find((each) => each.id === pick.question && each.eachHero)
+      return question && answersOf(question).includes(pick.answer) ? [[heroAnswer(question.id, id), pick.answer]] : []
+    })
+  )
 }
 
 /** What a scene condition reads. `undefined` where the game cannot say. */

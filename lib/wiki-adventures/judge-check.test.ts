@@ -91,6 +91,15 @@ test("a question asked of each hero names the hero, and no other does", () => {
   assert.deepEqual(asked(`      ask: "${ask}"`, `      eachHero: true\n      ask: "What has {hero} said?"`), [])
 })
 
+test("a way offered to a player has words for every choice, on a question a hero's word settles", () => {
+  const offered = (offer: string, marks = "      eachHero: true\n      byWord: true\n") =>
+    compile({ judge: `judge:\n  questions:\n${QUESTION.replace(/      ask: "[^"]*"/, `${marks}      ask: "What has {hero} said?"`)}      offer: ${offer}\n` }).found
+  assert.deepEqual(offered(`{ magic: "call it magical", fake: "call it a fake" }`), [])
+  only(offered(`{ magic: "call it magical" }`), /offers no words for "fake"/)
+  only(offered(`{ magic: "call it magical", fake: "call it a fake", sold: "sell it" }`), /offers "sold", which is no answer/)
+  only(offered(`{ magic: "call it magical", fake: "call it a fake" }`, "      eachHero: true\n"), /byWord/)
+})
+
 test("a flag the scene sets for itself is checked as any other", () => {
   const sets = (flag: string, value = "true") => compile({ judge: `judge:\n  questions:\n${QUESTION}  sets:\n    - when: { judged: { id: verdict, equals: fake } }\n      setFlags: { ${flag}: ${value} }\n` })
   assert.deepEqual(sets("stolen").found, [])

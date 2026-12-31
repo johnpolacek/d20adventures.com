@@ -48,7 +48,7 @@ import { applyOfferedRestSpells, spendOfferedHitDice } from "../sheet/rest"
 import { resolveSummonCommand, type SummonCommand, summonCommandSchema } from "../sheet/summoned"
 import { spendOnThrow } from "../sheet/heroic-inspiration"
 import { type AppliedRollAssist, applyRollAssist, availableRollAssists, removeRollAssist } from "../sheet/roll-assist"
-import type { StoryBeat } from "../story/beats"
+import type { StoryBeat, WayPick } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
 import { namesHeard, unheardNote } from "../story/names"
@@ -239,12 +239,15 @@ export function createAdventure(ports: GmPorts) {
     originalPlayerInput,
     story: writing,
     target,
+    pick,
   }: {
     turnId: string
     characterId: string
     originalPlayerInput?: string
     story: StoryBeat[] | Promise<StoryBeat[]>
     target?: ReplyTarget
+    // The way on the player clicked in a judged scene (../services/way-offer), which the caller has checked.
+    pick?: WayPick
   }) {
     const userId = await ports.identity()
     if (!userId) {
@@ -344,7 +347,7 @@ export function createAdventure(ports: GmPorts) {
           ? `${readingPayer.payerName} pays Borina one silver piece for ${characterPerformingAction.name}'s reading.`
           : `${characterPerformingAction.name} pays Borina one silver piece.`
     const replyBeats: StoryBeat[] = [
-      ...(originalPlayerInput || roadAction ? [{ kind: "reply" as const, by, character: characterId, text: originalPlayerInput || storyProse(story), ...(roadAction ? { roadAction } : {}) }] : []),
+      ...(originalPlayerInput || roadAction ? [{ kind: "reply" as const, by, character: characterId, text: originalPlayerInput || storyProse(story), ...(roadAction ? { roadAction } : {}), ...(pick ? { pick } : {}) }] : []),
       ...(refused ? [] : paidReading(roadAction) ? visibleStory.map(b => {
         if (b.kind === "line" && b.speaker === characterId && !b.to) return { ...b, to: BORINA }
         if (b.kind === "action" && b.actor === characterId && !b.target) return { ...b, target: BORINA }

@@ -34,6 +34,10 @@ judge:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         away: "Anywhere but Kordavos: into hiding in the woods, home, or their own way apart from the others."
+      offer:
+        road: "take the road to Kordavos"
+        river: "go down the river to Kordavos"
+        away: "leave Kordavos behind"
 onEnter:
   setFlags:
     cargo.outcome: "overboard"

@@ -91,6 +91,10 @@ export interface CardSuggestion {
   label: string
   text: string
 }
+// The ways on that other heroes have chosen, offered to one who has not: who has chosen each, and the way in words.
+export interface CardOffer {
+  options: { id: string; with: CardCharacter[]; way: string }[]
+}
 // A stage object, exit, place, or NPC clicked to pre-fill the reply box, kept as a removable chip so the GM gets its id.
 export interface CardTarget {
   id: string
@@ -119,12 +123,13 @@ export interface RecentLine {
 }
 
 // `suggestions` are choices beside the reply box, placeholders while loading, or a notice if they failed. `suggestion` is
-// the demo's one scripted reply, behind its Suggest button.
+// the demo's one scripted reply, behind its Suggest button. `offer` stands in the reply box's place until the player
+// takes one of its ways or asks for the box.
 // A roll's `made` is its d20s once it is made (two with Advantage or Disadvantage), and `resolving` says the GM is still
 // answering it. `result` is the engine's answer once it is in: the verdict as the rules read it, and what the roll did.
 // A thinking card's `who` is the NPC or AI hero the GM is playing, shown with their portrait, by the name to call them.
 export type CardMode =
-  | { kind: "hold"; prompt: string; recent?: readonly RecentLine[]; suggestion?: string; suggestions?: CardSuggestion[] | "loading" | { notice: ReactNode } }
+  | { kind: "hold"; prompt: string; offer?: CardOffer; recent?: readonly RecentLine[]; suggestion?: string; suggestions?: CardSuggestion[] | "loading" | { notice: ReactNode } }
   | { kind: "roll"; roll: CardRoll; prompt?: string; made?: number[]; resolving?: boolean; result?: RollView }
   | { kind: "thinking"; note?: string; who?: CardCharacter }
   | { kind: "done"; next: string }
@@ -650,6 +655,10 @@ export type PromptCardProps = MotionProps & {
   onReply: (text: string) => void
   onAsk?: (request: Question) => Promise<string>
   onReviewStory?: () => void
+  // Takes one of the ways on offer, by its id. Without it no offer is shown.
+  onOffer?: (id: string) => void | Promise<void>
+  // The player put the offer away, to reply in words of their own.
+  onOwnWords?: () => void
   // Ends the hero's turn with no reply. Without it there is no Skip button.
   onSkip?: () => void
   // The d20s thrown: one, or two with Advantage or Disadvantage. `rerolled` is the d20 set aside when the player spent

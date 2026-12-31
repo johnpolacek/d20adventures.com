@@ -103,7 +103,7 @@ export const storyValidator = v.array(
       // A Death Saving Throw: the saves once it was made, and how it ended the hero's dying.
       deathSave: v.optional(v.object({ successes: v.number(), failures: v.number(), fate: v.optional(v.union(v.literal("revived"), v.literal("stable"), v.literal("dead"))) })),
     }),
-    v.object({ kind: v.literal("reply"), roadAction: v.optional(oneOf(ROAD_ACTIONS)), by, character: v.string(), text: v.string() }),
+    v.object({ kind: v.literal("reply"), roadAction: v.optional(oneOf(ROAD_ACTIONS)), pick: v.optional(v.object({ question: v.string(), answer: v.string() })), by, character: v.string(), text: v.string() }),
     // A class feature used with a Bonus Action, which the engine applied.
     v.object({
       kind: v.literal("feature"),

@@ -75,6 +75,12 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     if (question.choices && (Object.keys(question.choices).length < 2 || NOT_YET in question.choices))
       wrong(`The question "${question.id}" needs two choices or more, and "${NOT_YET}" is always there without being listed.`)
     if (!!question.eachHero !== question.ask.includes("{hero}")) wrong(`The question "${question.id}" names {hero} if it is asked of each hero, and only then.`)
+    if (question.offer) {
+      if (!question.eachHero || !question.byWord) wrong(`The question "${question.id}" offers players its answers, so it needs eachHero and byWord: a click is a hero's own word.`)
+      const [offered, answers] = [Object.keys(question.offer), answersOf(question)]
+      for (const answer of answers) if (!offered.includes(answer)) wrong(`The question "${question.id}" offers no words for "${answer}".`)
+      for (const answer of offered) if (!answers.includes(answer)) wrong(`The question "${question.id}" offers "${answer}", which is no answer to it. Its answers: ${answers.join(", ")}.`)
+    }
     if (!asked.has(question.id)) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
     for (const answer of asked.has(question.id) ? answersOf(question) : [])
       if (!asked.get(question.id)!.has(answer)) wrong(`Nothing reads the answer "${answer}" to "${question.id}".`, { severity: "warning" })
