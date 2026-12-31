@@ -22,6 +22,8 @@ export interface Armed {
   equip?: (gear: HandGear) => void
   hideShield?: () => void
   alignShield?: () => void
+  /** Turns a bow on the back aside of a head tipped into it. Last of all, once the head is where it will be. */
+  clearHead?: () => void
   weapons: Map<string, Weapon>
   // The weapon a move needs, or none: shows it, and hides any other that is not held through a hand.
   show: (clip: string | null) => Weapon | null

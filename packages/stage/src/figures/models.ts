@@ -1390,6 +1390,7 @@ export class Models {
           m.face.update(step, angles, voice, down || !motion ? 0 : (1 - h) * (1 - f), motion && !down && standing > 0.98)
         }
       }
+      m.armed?.clearHead?.()
       const shown = !this.standees.offstage.has(c.id)
       // Their feet keep to the treads as they crouch and as they sneak, which is a crouch of the clip's own.
       const crouching = Math.max(THREE.MathUtils.smootherstep(m.lowT, 0, 1), sneaks ? w : 0)

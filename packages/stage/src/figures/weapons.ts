@@ -341,6 +341,8 @@ export function bow(length = 1.44, thick = 0.02, portrait = false) {
   lay(rest)
   return {
     group: g,
+    // How far behind the grip the string lies at rest.
+    behind: -rest.z,
     update: (to: THREE.Vector3 | null, share: number) => {
       const mid = to ? rest.clone().lerp(to, portrait ? Math.max(0, 2 * share - 1) : share) : rest
       lay(mid)

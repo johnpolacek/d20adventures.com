@@ -34,6 +34,10 @@ const HOLDS: Record<string, { what: Weapon["what"]; hand: "L" | "R" }> = {
 const holds = (clip: string) => HOLDS[clip] ?? (clip.startsWith("Cut ") ? HOLDS.Swing : undefined)
 // When a clip lets the string go, in seconds: the draw of the borrowed shot is cut there (the figure's brief).
 const LOOSED = 1.5
+// The skull of a figure of ordinary height, for a bow on its back to keep clear of: how far its middle is up the head
+// joint, the room it needs from the string, and the most the bow turns to give it. Meters and radians.
+const SKULL = { up: 0.1, room: 0.15, most: 0.35 }
+
 export const BOW_NOCK_TIME = 0.6
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"]
 // How far each joint of a finger closes round a grip, from its knuckle out, in degrees. And round a bowstring: hooked.
@@ -308,7 +312,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   // close-up prop for both the nocked stance and the shot.
   const posedShot = hands.R?.wrist.userData.d20PosedShot === true
   const weapons = new Map<string, Weapon>()
-  const strings = new Map<Weapon, { update: (to: THREE.Vector3 | null, share: number) => void; seated: THREE.Quaternion }>()
+  const strings = new Map<Weapon, { update: (to: THREE.Vector3 | null, share: number) => void; seated: THREE.Quaternion; behind: number }>()
   const grips = new Map<string, Map<string, [number, number, number]>>()
   // Each sling's pouch: where it is in the world and where it was a step before, swung on its cords from the fist.
   const pouches = new Map<Weapon, { lay: (at: THREE.Vector3, loaded: boolean) => void; at: THREE.Vector3 | null; was: THREE.Vector3; hand: THREE.Vector3; clock: number }>()
@@ -343,7 +347,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       dispose: () => disposeWeaponGroup(g),
     }
     weapons.set(need.what, weapon)
-    if ("update" in made) strings.set(weapon, { update: made.update as (to: THREE.Vector3 | null, share: number) => void, seated: g.quaternion.clone() })
+    if ("update" in made) strings.set(weapon, { update: made.update as (to: THREE.Vector3 | null, share: number) => void, seated: g.quaternion.clone(), behind: "behind" in made ? made.behind : 0 })
     else pouches.set(weapon, { lay: made.lay, at: null, was: new THREE.Vector3(), hand: new THREE.Vector3(), clock: 0 })
   }
   // On a figure with an authored back socket, move the same prop between
@@ -636,6 +640,25 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       } else if (!hafted) {
         if (poseCarry(rig, w.group, support?.seat, id, weight, wearingShield)) support?.close(weight)
       }
+    },
+    // Low, a figure tips its head back into the string of the bow on its back. The bow turns aside, flat to the back,
+    // by just as much as the skull needs, and lies as its socket has it the rest of the time.
+    clearHead() {
+      if (!socket || !bow || !string || bow.group.parent !== socket || !bow.group.visible) return
+      const [head, skull] = [bones.get("Head"), at("Head")]
+      if (!head || !skull) return
+      const size = bow.group.getWorldScale(new THREE.Vector3()).z
+      skull.addScaledVector(new THREE.Vector3(0, 1, 0).transformDirection(head.matrixWorld), SKULL.up * size).sub(socket.getWorldPosition(new THREE.Vector3()))
+      const { x, y, z } = skull.applyQuaternion(socket.getWorldQuaternion(new THREE.Quaternion()).invert())
+      const room = SKULL.room * size
+      let turn = 0
+      if (Math.abs(x) < room) {
+        // The string runs along y. The skull has to be this far past it across the back.
+        const past = -string.behind * size - Math.sqrt(room * room - x * x)
+        const far = Math.hypot(y, z)
+        if (y > 0 && z > past && far > -past) turn = Math.acos(past / far) - Math.atan2(y, z)
+      }
+      bow.group.rotation.set(THREE.MathUtils.clamp(turn, 0, SKULL.most), 0, 0)
     },
     hideShield() { if (shield) shield.visible = false },
     alignShield() {
