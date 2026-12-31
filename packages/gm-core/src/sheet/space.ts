@@ -1345,13 +1345,16 @@ export function walk(
     swim?: { speed?: boolean; into?: boolean; frozen?: readonly Solid[] }
     walker?: Walker
     crowd?: readonly Crowd[]
+    /** Ground this walker may not enter, and that hides nothing: what they fear to go near (./dread). */
+    barred?: readonly Solid[]
   } = {}
 ): { at: Point; used: number; path: Point[] } {
   const ground = crowdGround(options.walker ?? {}, options.crowd ?? [])
   const rougher = [...(options.rough ?? []), ...ground.rough]
   // The floor as the walker meets it, with the creatures that bar the way as solid things. Where they stand clear of one is read on the plain floor.
   const plain = floor
-  if (ground.solids.length) floor = { ...floor, solids: [...floor.solids, ...ground.solids] }
+  const barred = [...ground.solids, ...(options.barred ?? [])]
+  if (barred.length) floor = { ...floor, solids: [...floor.solids, ...barred] }
   const short = options.stopShort ?? 0
   const gap = between(from, to)
   const others = options.others ?? []

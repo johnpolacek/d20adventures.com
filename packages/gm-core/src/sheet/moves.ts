@@ -2,6 +2,7 @@ import type { Size } from "@d20/srd"
 import { isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { movementEffects } from "./actions"
 import type { Afflicted } from "./conditions"
+import { dreadCrossed, dreadGround } from "./dread"
 import { floorAreas, floorInPlay, fogBlocked, roughGround, sightBlocked } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
@@ -274,7 +275,9 @@ export function takeMove(args: MoveArgs): Moved | undefined {
   // One who stands on a crate steps down off it as they go.
   const level = heightAt(from) > 0 && perch(args.floor.solids, from) !== undefined
   const mover = level ? { ...args.mover, position: { x: from.x, y: from.y } } : args.mover
-  const moved = footing({ ...args, mover }, moveTaken({ ...args, mover }))
+  const taken = footing({ ...args, mover }, moveTaken({ ...args, mover }))
+  // No one goes nearer to what they are Frightened of of their own will (./dread).
+  const moved = taken && dreadCrossed(mover, args.others, taken.path) ? undefined : taken
   const { to, other } = args.ask ?? {}
   // Beside a thing one looks at it, and in someone's way one looks at them.
   const thing = args.floor.places.find((place) => place.id === to && !!solidAt(args.floor.solids, place.at))
@@ -374,6 +377,8 @@ function moveTaken(args: MoveArgs): Moved | undefined {
   const climb = climbOf(args.mover)
   // Across water at swimming's cost, unless they have a Swim Speed. They go into it only to reach a place or someone in it.
   const speed = swimsFree(args.mover)
+  // Ground nearer to what they are Frightened of, which they go round or not at all (./dread).
+  const barred = dreadGround(args.mover, args.others)
   // The rest who stand in the way (SRD 5.2.1, Moving around Other Creatures): the one closed with is not, and the dead or one away
   // is in no one's way. One down and alive is Unconscious, so Incapacitated: passed through, at Difficult Terrain's cost. A foe of near size bars the way, and other creatures' spaces are Difficult Terrain.
   const crowd = (except?: string): Crowd[] =>
@@ -398,7 +403,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
     const areas = floorAreas(everyone)
     // The place or map coordinate named, when the move gets them all the way there and it hides them: the story said they hide there.
     const hideDest = ask.at ? stepOutsideFire(ask.at, from, skirtShapes) : place ? stepOutsideFire(place.at, from, skirtShapes) : undefined
-    const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd() }) : undefined
+    const there = hideDest ? walk(walkFloor, from, hideDest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, hideDest), frozen }, walker, crowd: crowd(), barred }) : undefined
     const reached =
       there &&
       there.used >= 0.5 &&
@@ -406,7 +411,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
       hidingCover({ floor, at: rounded(there.at), size, enemies, watchers, everyone, lighting: args.lighting, areas })
         ? there
         : undefined
-    const hid = reached ?? coverToHide({ floor, from, size, budget, standing, rough, enemies, watchers, everyone, lighting: args.lighting, areas, ...(speed ? { swims: true } : {}) })
+    const hid = reached ?? coverToHide({ floor, from, size, budget, standing, rough, enemies, watchers, everyone, lighting: args.lighting, areas, barred, ...(speed ? { swims: true } : {}) })
     return hid ? { at: rounded(hid.at), feet: Math.round(hid.used), path: hid.path.map(rounded), ...(args.dash ? { dash: true as const } : {}) } : undefined
   }
   const toward = someone(ask.to) ?? (!place && !ask.away ? someone(args.close?.target) : undefined)
@@ -428,7 +433,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
       ...(ask.feet !== undefined ? { distance: ask.feet } : {}),
       running: ask.running ?? true,
       budget,
-      floor,
+      floor: barred.length ? { ...floor, solids: [...floor.solids, ...barred] } : floor,
     })
     if (!jumped.jumped || !jumped.at) return undefined
     return {
@@ -535,10 +540,10 @@ function moveTaken(args: MoveArgs): Moved | undefined {
   let walked: ReturnType<typeof walk> | undefined
   if (ask.at) {
     const dest = stepOutsideFire(ask.at, from, skirtShapes)
-    walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: true, frozen }, walker, crowd: crowd() })
+    walked = walk(walkFloor, from, dest, budget, { others: standing, rough, climb, swim: { speed, into: true, frozen }, walker, crowd: crowd(), barred })
   } else if (place) {
     const dest = stepOutsideFire(place.at, from, skirtShapes)
-    walked = walk(walkFloor, from, dest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd() })
+    walked = walk(walkFloor, from, dest, budget, { others: crowding, rough, climb, swim: { speed, into: inWater(floor.water, dest), frozen }, walker, crowd: crowd(), barred })
   } else if (toward?.position) {
     const reach = args.close && args.close.target === toward.id ? args.close.reach : 5
     const targetInFire = staticFires.some((fire) => pointInSurface(padFireSolid(fire), toward.position))
@@ -550,8 +555,9 @@ function moveTaken(args: MoveArgs): Moved | undefined {
       swim: { speed, into: inWater(floor.water, toward.position), frozen },
       walker,
       crowd: crowd(toward.id),
+      barred,
     })
-  } else if (fleeing?.position) walked = walk(walkFloor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed, frozen }, walker, crowd: crowd() })
+  } else if (fleeing?.position) walked = walk(walkFloor, from, pushed(from, fleeing.position, budget), budget, { others: standing, rough, climb, swim: { speed, frozen }, walker, crowd: crowd(), barred })
   if (!walked || walked.used < 0.5) return undefined
   return { at: rounded(walked.at), feet: Math.round(walked.used), path: walked.path.map(rounded), ...(args.dash ? { dash: true as const } : {}) }
 }
@@ -687,6 +693,8 @@ export function coverToHide(args: {
   lighting?: Lighting
   /** They swim at no extra cost (`swimsFree`). */
   swims?: boolean
+  /** Ground they may not go through to get there (./dread). */
+  barred?: readonly Solid[]
 }): { at: Point; used: number; path: Point[] } | undefined {
   const { floor, from, size, budget } = args
   const hiding = floor.solids.filter((solid) => hidesCrouched(solid, size) && edgeGap(solid, from) <= budget)
@@ -708,7 +716,7 @@ export function coverToHide(args: {
     )
   )
   for (const spot of [...places, ...hugging]) {
-    const walked = walk(floor, from, spot, budget, { others: args.standing, rough: args.rough, swim: { speed: args.swims } })
+    const walked = walk(floor, from, spot, budget, { others: args.standing, rough: args.rough, swim: { speed: args.swims }, barred: args.barred })
     // Where the walk ends is what must hide them: a step short of the spot may be in an enemy's sight.
     if (walked.used >= 0.5 && between(walked.at, spot) <= 1 && covered(rounded(walked.at))) return walked
   }

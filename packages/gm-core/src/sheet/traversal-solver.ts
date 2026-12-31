@@ -4,6 +4,7 @@ import { movementEffects } from "./actions"
 import { meleeReachOf } from "./attack"
 import { turnEffectRule } from "./class-rules"
 import { type Afflicted, cannotAttack, cannotMove, exhaustionOf, hasCondition } from "./conditions"
+import { dreadGround } from "./dread"
 import { floorAreas, floorInPlay, roughGround } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
@@ -579,7 +580,7 @@ function buildSolverEnv(args: TraversalSolveOptions): SolverEnv {
       : []
   )
   const ground = crowdGround(walker, crowd)
-  const allSolids = [...playFloor.solids, ...ground.solids, ...guardSolids]
+  const allSolids = [...playFloor.solids, ...ground.solids, ...guardSolids, ...dreadGround(args.mover, activeOthers)]
   const allRough = ignoresRough ? [] : [...baseRough, ...ground.rough]
   const standing = activeOthers.flatMap((o) => (o.position ? [o.position] : []))
   const water = playFloor.water?.length ? playFloor.water : undefined

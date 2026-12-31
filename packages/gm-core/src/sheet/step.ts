@@ -2,6 +2,7 @@ import { z } from "zod"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { type Aware, type AwareFloor, knownTo } from "./awareness"
 import { cannotMove, isHidden } from "./conditions"
+import { dreadHolds } from "./dread"
 import { bonusActionsOf, bonusRuleFor, usable } from "./features"
 import type { HazardRuntimeState } from "./hazards-state"
 import { type Moved, mayHide, moveBudget, onlookers, takeMove } from "./moves"
@@ -159,6 +160,9 @@ export function stepOf(args: StepArgs): Step {
   if (!from) return no("Not in the scene.")
   const budget = moveBudget(hero, others)
   if (budget <= 0) return no(cannotMove(hero) ? "Cannot move." : "No movement left this turn.")
+  // One Frightened is told that is why, and not that there is no way (./dread).
+  const dread = dreadHolds(hero, others, command.at)
+  const afraid = dread && `Frightened of ${dread.name ?? "them"}. Cannot move closer.`
   // What the solver last made of the way.
   const told: TraversalSolveResult[] = []
   const base = {
@@ -175,7 +179,7 @@ export function stepOf(args: StepArgs): Step {
   let goal: Point = command.at
   if (command.how === "jump") {
     move = takeMove({ ...base, ask: { at: goal, jump: "long", constraint: { method: "jump", routeIntent: "explicit", ...(command.via ? { viaLinkId: command.via } : {}) } } })
-    if (!move) return no(told.at(-1)?.reason ?? "Too far to jump.")
+    if (!move) return no(afraid ?? told.at(-1)?.reason ?? "Too far to jump.")
   } else {
     const wet = inWater(floor.water, goal)
     const standing = others.flatMap((other) => (other.position && !isAway(other) && !isDead(other) ? [other.position] : []))
@@ -192,7 +196,7 @@ export function stepOf(args: StepArgs): Step {
     const dry = walk(wet)
     const swum = !dry.arrives && !wet && floor.water?.length ? walk(true) : undefined
     move = swum?.arrives ? swum.went : dry.went
-    if (!move || (!dry.arrives && !swum?.arrives)) return no("No way there.")
+    if (!move || (!dry.arrives && !swum?.arrives)) return no(afraid ?? "No way there.")
   }
   const path = [from, ...move.path]
   const quiet = command.sneak ? quietly(args, move.at) : undefined

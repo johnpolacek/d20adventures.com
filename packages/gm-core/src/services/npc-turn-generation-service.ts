@@ -1,13 +1,14 @@
 import { z } from "zod"
 import type { GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
+import { dreadedBy, dreadHolds } from "../sheet/dread"
 import { hitPointWords } from "../sheet/hit-points"
 import { boundWords } from "../sheet/masters"
 import { moveBudget } from "../sheet/moves"
 import type { EncounterFloor } from "../sheet/placement"
 import { aidPotions } from "../sheet/item-use"
 import { sidesWords } from "../sheet/sides"
-import { between, feetBetween } from "../sheet/space"
+import { BASE_REACH, between, feetBetween } from "../sheet/space"
 import { STANCES } from "../sheet/stand-spot"
 import { spellWords } from "../sheet/spells"
 import { statBlockLines } from "../sheet/stat-block-actions"
@@ -76,7 +77,8 @@ const npcActionOutcomeSchema = z.object({
 /**
  * Where an NPC on a floor may go on its turn, for its prompt and the menu its `moveTo` is picked from: the floor's named
  * places and everyone else here, each with how far off they are. One hidden by the Hide action is left out: it does
- * not know where they are. None when it has no position.
+ * not know where they are. Any way nearer to one it is Frightened of is left out too (../sheet/dread). None when it has
+ * no position.
  *
  * The Owlbear on the forest trail: "ferns (the thick ferns beside the trail, 53 feet away)", and "thalbern (Thalbern,
  * 58 feet away)" once Thalbern is no longer hidden.
@@ -84,9 +86,9 @@ const npcActionOutcomeSchema = z.object({
 export function npcWays(npc: TurnCharacter, characters: readonly TurnCharacter[], floor: EncounterFloor): { ids: string[]; words: string } | undefined {
   const from = npc.position
   if (!from) return undefined
-  const places = floor.places.map((place) => ({ id: place.id, words: `${place.id} (${place.label}, ${Math.round(between(from, place.at))} feet away)` }))
+  const places = floor.places.filter((place) => !dreadHolds(npc, characters, place.at)).map((place) => ({ id: place.id, words: `${place.id} (${place.label}, ${Math.round(between(from, place.at))} feet away)` }))
   const others = characters.flatMap((other) =>
-    other.id !== npc.id && other.position && !isDead(other) && !hasFled(other) && !isHidden(other)
+    other.id !== npc.id && other.position && !isDead(other) && !hasFled(other) && !isHidden(other) && !dreadHolds(npc, characters, other.position, BASE_REACH)
       ? [{ id: other.id, words: `${other.id} (${other.name}, ${Math.round(feetBetween(npc, other) ?? 0)} feet away)` }]
       : []
   )
@@ -262,6 +264,7 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   const npcSpellsList = spellWords(npc) || "None"
   // What its stat block lets it do this turn, one line each: a breath not yet recharged is left out.
   const blockLines = statBlockLines(npc)
+  const dreaded = dreadedBy(npc, turn.characters).map((other) => other.name)
   const npcDetails = `
 NPC Details:
 - Name: ${npc.name}
@@ -271,7 +274,7 @@ NPC Details:
 - Skills: ${npc.skills?.join(", ") || "None"}
 - Spells: ${npcSpellsList}
 ${blockLines.length ? `- Stat Block, what it can do this turn:\n${blockLines.map((line) => `  - ${line}`).join("\n")}\n` : ""}- Health: ${hitPointWords(npc)}
-- Conditions: ${conditionWords(npc) || "None"}
+- Conditions: ${conditionWords(npc) || "None"}${dreaded.length ? `. Frightened of ${dreaded.join(" and ")}, and cannot willingly move closer to them` : ""}
 `
 
   return {

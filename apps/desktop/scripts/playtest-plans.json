@@ -1975,9 +1975,9 @@
       }
     },
     "fallback": {
-      "vesper-rogue": "Vesper takes cover behind a column.",
-      "gideon-paladin": "Gideon Dashes toward Malakor.",
-      "taro-monk": "Taro Dashes toward Malakor."
+      "vesper-rogue": "Vesper holds their ground and takes the Dodge action.",
+      "gideon-paladin": "Gideon holds their ground and takes the Dodge action.",
+      "taro-monk": "Taro holds their ground and takes the Dodge action."
     },
     "max": 48,
     "startAt": "obsidian-sanctum"

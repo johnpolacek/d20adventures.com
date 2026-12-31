@@ -37,7 +37,7 @@ import { shapeOf } from "../sheet/shape"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
-import { attackReach, between, coverBonus, feetBetween, inWater, placedOf, within } from "../sheet/space"
+import { attackReach, between, coverBonus, feetBetween, inWater, placedOf, type Point, within } from "../sheet/space"
 import { attackModesFromSpells, saveBonusFor, saveModesFor } from "../sheet/spell-effects"
 import { endsThings } from "../sheet/spell-ends"
 import { areaOfSpell, type SpellChoice, spellRule } from "../sheet/spell-rules"
@@ -62,6 +62,7 @@ import {
 import { HARM_DICE, harmSizes, printedDiceSchema, type Stake } from "../sheet/stakes"
 import { combatStatsOf } from "../sheet/stat-block"
 import { blockActionsOf, blockActionWords } from "../sheet/stat-block-actions"
+import { dreadHolds, dreadRuling } from "../sheet/dread"
 import { activePocketsOf, type CrimeCharacter, evaluatePickpocket, pocketsWords } from "../sheet/crime"
 import { carriesIlmarin } from "../sheet/party-pack"
 import { type HazardActionKind, type HazardCharacter, evaluateHazardAction, hazardsWords } from "../sheet/hazards"
@@ -1673,11 +1674,21 @@ Action: "${action}"
               })
             : takeMove({ floor, mover: activeMover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting, hazards: options?.hazards, encounterId: options?.encounterId })
           : undefined
+      // One Frightened goes no nearer to what they fear (../sheet/dread). Where that is what kept them from going, or from
+      // a blow or a touch that fell short, the refusal says so, and a hero has their turn back to do something else.
+      let afraid: Refusal | undefined
+      const fearOf = (goal: Point | undefined, reach: number): Refusal | undefined => {
+        const feared = activeMover && dreadHolds(activeMover, others, goal, reach)
+        return feared && { ...dreadRuling(character, feared), ...("type" in character && character.type === "pc" ? { revise: true as const } : {}) }
+      }
+      const orAfraid = (refused: Refusal): Refusal => (afraid && (refused.name === "Out Of Reach" || refused.name === "Out Of Range") ? afraid : refused)
       // Branka stepped in front of Ilya and swung at Barok: she stopped beside Ilya, 21 feet unspent, and her swing was
       // refused as out of reach. One who goes to a friend and strikes or touches another goes on to that other, when
       // their move gets them there.
       const moveFor = (close?: { target: string; reach: number }) => {
         const walked = walkFor(ask, close)
+        const bound = onFloor.find((other) => other.id === (ask.to ?? close?.target))
+        afraid = leap || !activeMover ? undefined : fearOf(ask.at ?? bound?.position ?? (ask.to && floor ? placeAsked(floor, ask, activeMover.position)?.at : undefined), bound && !ask.at ? (close?.target === bound.id ? close.reach : 5) : 0)
         const target = close && onFloor.find((other) => other.id === close.target)
         const beside = ask.to && ask.to !== close?.target && onFloor.some((other) => other.id === ask.to)
         if (!close || !target || !beside || ask.at || ask.away || ask.jump || ask.spot || ask.feet || ask.constraint || !activeMover) return walked
@@ -1725,6 +1736,8 @@ Action: "${action}"
           encounterId: options?.encounterId,
           respectVisibility: isPcTurn,
         })
+        const dread = prev.reachable ? undefined : fearOf(destPoint, targetActor ? 5 : 0)
+        if (dread) return { kind: "revise" as const, ruling: dread }
         if (!prev.reachable && (routeConstraint.routeIntent === "explicit" || routeConstraint.routeIntent === "conditional")) {
           const why = prev.blocked ? "Route Blocked" : prev.requiresDash ? "Needs Dash" : "Out Of Reach"
           return {
@@ -1783,7 +1796,10 @@ Action: "${action}"
             return { roll: checked.roll, ...also }
           }
         }
-        moved(moveFor())
+        if (!moved(moveFor()) && afraid && isPcTurn && (pick.check === "none" || pick.check === "dash")) {
+          console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: "frightened" })
+          return { roll: null, ruling: afraid }
+        }
       }
       // Move-Attack-Move: post-action movement intent (resolved after the action/final attack using remaining Speed).
       const afterTo = pick.moveAfterTo?.trim() || undefined
@@ -2022,7 +2038,7 @@ Action: "${action}"
             ? castInSpace({ spell: reaching, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor, again: !!again, ...(spellAimAt ? { aimAt: spellAimAt } : {}) })
             : undefined
         if (spaced?.problem) {
-          also.ruling = spaced.problem
+          also.ruling = orAfraid(spaced.problem)
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
         }
@@ -2086,7 +2102,7 @@ Action: "${action}"
             moved: also.move?.feet,
           })
           if ("ruling" in made) {
-            also.ruling = made.ruling
+            also.ruling = orAfraid(made.ruling)
             return { roll: null, ...also }
           }
           const rollRequirement: ChosenRoll = {
@@ -2297,7 +2313,7 @@ Action: "${action}"
         if ("ruling" in made) {
           // With nothing left to shoot or throw, a hero is told before the turn is spent, as with no slot for a spell.
           const empty = isPcTurn && attackStockRuling(stood, attack)?.name === made.ruling.name
-          also.ruling = empty ? { ...made.ruling, revise: true } : made.ruling
+          also.ruling = empty ? { ...made.ruling, revise: true } : orAfraid(made.ruling)
           delete also.choices
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
@@ -2332,7 +2348,7 @@ Action: "${action}"
         const everyone = (options?.present ?? []).filter((other) => !isDead(other) && !hasFled(other))
         const spaced = mover && floor ? castInSpace({ spell: { name: id === "unarmed-grapple" ? "Grapple" : "Shove", range: { kind: "feet", distance: 5 } }, caster: { ...stood, id: mover.id }, everyone, named: [foe.id], floor }) : undefined
         if (spaced?.problem) {
-          also.ruling = spaced.problem
+          also.ruling = orAfraid(spaced.problem)
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
         }
@@ -2361,7 +2377,7 @@ Action: "${action}"
         const stood = withMove(character, also.move)
         const spaced = mover && floor ? castInSpace({ spell: { name: block.name, range, saveAbility: block.ability }, caster: { ...stood, id: mover.id }, everyone, named: chosen, floor }) : undefined
         if (spaced?.problem) {
-          also.ruling = spaced.problem
+          also.ruling = orAfraid(spaced.problem)
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }
         }

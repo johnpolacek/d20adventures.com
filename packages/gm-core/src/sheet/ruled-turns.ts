@@ -1,5 +1,6 @@
 import type { TakenAction } from "./actions"
 import { type Afflicted, withCondition } from "./conditions"
+import { unwilling } from "./dread"
 import { type Moved, takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { type Bearer, type RuledTurn, spellRule } from "./spell-rules"
@@ -37,7 +38,7 @@ export function ruledReading(
   const others = characters.filter((other) => other.id !== character.id)
   const moved =
     ruled.move && floor && character.position
-      ? takeMove({ floor, mover: character as Parameters<typeof takeMove>[0]["mover"], others: others as Parameters<typeof takeMove>[0]["others"], ask: ruled.move, dash: ruled.dash })
+      ? takeMove({ floor, mover: unwilling(character) as Parameters<typeof takeMove>[0]["mover"], others: others as Parameters<typeof takeMove>[0]["others"], ask: ruled.move, dash: ruled.dash })
       : undefined
   if (ruled.move?.away && floor && character.position && !moved) return undefined
   return { roll: null, ...(moved ? { move: moved } : {}), ...(ruled.dash ? { action: { action: "dash" as const } } : {}), ruling: { name: ruled.name, text: ruled.text, ...(ruled.prone ? { prone: true as const } : {}) } }

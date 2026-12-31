@@ -9,6 +9,7 @@
 import { attacksOf } from "./attack"
 import type { InScene } from "./attack-roll"
 import { conditionsOf, isHidden } from "./conditions"
+import { dreadHolds } from "./dread"
 import type { Drift, Vessel } from "./drift"
 import { examineOf, type ExamineOdds } from "./examine"
 import { type FloorCreature, type FloorMover, movementPreview } from "./floor-move"
@@ -242,6 +243,10 @@ export function targetFacts(hero: Aware, target: Aware, everyone: readonly Aware
     return { ...base, ...(approach ? { approach } : {}), tone: "ready", verdict: "In Range", notes }
   }
   if (cover === "total" && !approach) return { ...base, tone: "far", verdict: "Out Of Sight", notes: [COVER_NOTE.total] }
+  const dread = approach?.blocked ? dreadHolds(hero, present, target.position, reach) : undefined
+  if (dread) {
+    return { ...base, approach, tone: "far", verdict: "Too Frightened To Approach", notes: [`You are Frightened of ${first(dread.name)} and cannot move closer to them.`, ...(cover === "total" ? [COVER_NOTE.total] : [])] }
+  }
   if (!approach || approach.blocked) {
     return {
       ...base,

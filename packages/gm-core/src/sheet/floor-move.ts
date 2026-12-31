@@ -4,6 +4,7 @@ import { meleeReachOf } from "./attack"
 import { turnEffectRule } from "./class-rules"
 import { type Afflicted, cannotAttack, cannotMove } from "./conditions"
 import type { ReplyTarget } from "./encounter-mode"
+import { dreadGround } from "./dread"
 import { floorAreas, floorInPlay, roughGround } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
@@ -300,9 +301,10 @@ function buildMoveContext(floor: Floor, mover: FloorMover, creatures: readonly F
       climbable: false,
     })
   }
-  const allSolids = ground.solids.length || guardSolids.length ? [...playFloor.solids, ...ground.solids, ...guardSolids] : [...playFloor.solids]
+  const barred = dreadGround(mover, others)
+  const allSolids = [...playFloor.solids, ...ground.solids, ...guardSolids, ...barred]
   const allRough = ignoresRough ? [] : [...baseRough, ...ground.rough]
-  const combinedFloor: Floor = ground.solids.length ? { ...playFloor, solids: allSolids } : playFloor
+  const combinedFloor: Floor = ground.solids.length || barred.length ? { ...playFloor, solids: allSolids } : playFloor
   const standing = others.flatMap((other) => (other.position ? [other.position] : []))
   const water = playFloor.water?.length ? playFloor.water : undefined
   const onIce = (point: Point) => frozen.some((shape) => inSolid(shape, point))
