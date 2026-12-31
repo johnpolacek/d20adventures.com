@@ -13,7 +13,7 @@ import { finished, preserveAttempt } from "./resume"
 
 test("a replay reproduces NPC rolls and damage, isolating extra dice by encounter and command", () => {
   function replay(run: number, extra = false) {
-    const source = diceStreams(planSeed("bench-v2", "road-together", run)!)
+    const source = diceStreams(planSeed("bench-v2", "kord-heist", run)!)
     try {
       if (extra) {
         source("road", "reply")()
@@ -137,6 +137,27 @@ test("the drake fight opens at level 2 with Thalbern's refused spell first on ev
   for (const outcome of ["captured", "dead", "free"]) assert.deepEqual(checkExpectWorld({ flags: { "drake.outcome": outcome } }, plan.expectWorld, scene("Not Their Spell")), [])
   assert.equal(checkExpectWorld({}, plan.expectWorld, scene("Not Their Spell")).length, 1)
   assert.equal(checkExpectWorld({ flags: { "drake.outcome": "free" } }, plan.expectWorld, scene("Help")).length, 1)
+})
+
+test("the heist needs the spell cast and the drawer opened, not only the ledger in hand", async () => {
+  const { loadRecordSuite } = await import("../eval-suites")
+  const { loadPack } = await import("../scene-judge")
+  const plan = loadRecordSuite<{ adventure: string; startAt: string; until: string; party: string[]; lines: Record<string, Record<string, string[]>>; expectWorld: import("../eval-reliability").ExpectWorld }>("playtest-plans.json", "bench-v2")["kord-heist"]
+  const { encounters } = loadPack(plan.adventure).artifacts
+  const study = "thaddeus-blackthorns-private-chambers"
+  // Every hero has a line in every scene, and the rooms' shared song outlasts the shortest way through them.
+  for (const [scene, lines] of Object.entries(plan.lines)) assert.deepEqual([Boolean(encounters[scene]), Object.keys(lines).sort()], [true, [...plan.party].sort()], scene)
+  const rounds = ["through-the-halls", "the-lavish-corridor", study].reduce((n, scene) => n + Math.max(...Object.values(plan.lines[scene]).map((lines) => lines.length)), 0)
+  assert.ok(rounds <= encounters[study].roundClock!.rounds, `${rounds} rounds`)
+  const scene = (encounterId: string, ...story: object[]) => ({ encounterId, story })
+  const cast = { kind: "feature", by: { step: "reply" }, character: "cassia-verane", name: "Detect Magic", spell: "detect-magic" }
+  const played = (...story: object[]) => [scene("through-the-halls"), scene("the-lavish-corridor"), scene(study, ...story), scene("the-speech")] as never
+  const found = { flags: { "mansion.foundJournal": true } }
+  const open = { locks: { [hazardKey(study, "desk-drawer-lock")]: "unlocked" as const } }
+  assert.deepEqual(checkExpectWorld(found, plan.expectWorld, played(cast), open), [])
+  assert.deepEqual(checkExpectWorld(found, plan.expectWorld, played(cast)), ["never opened desk-drawer-lock"])
+  assert.equal(checkExpectWorld(found, plan.expectWorld, played(), open).length, 1)
+  assert.equal(checkExpectWorld({}, plan.expectWorld, played(cast), open).length, 1)
 })
 
 test("the clan leaders are graded only after Branka's scripted challenge", async () => {

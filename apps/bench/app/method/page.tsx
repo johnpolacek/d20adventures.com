@@ -20,10 +20,10 @@ export const metadata: Metadata = {
 }
 
 const categoryExamples: Record<string, string[]> = {
-  "Combat & Hazards": ["move-attack-move-skirmish", "warded-lock-springs-before-pick"],
-  "Spellcasting & Components": ["revivify-with-diamond", "plane-shift-consent"],
+  "Combat & Hazards": ["nick-frees-bonus-action", "river-swim-ashore"],
+  "Spellcasting & Components": ["revivify-with-diamond", "hurl-unknown-fireball"],
   "5E Rules & Senses": ["blinded-listen-check", "one-with-shadows-dim-cast"],
-  "NPCs & Pacing": ["road-split-private", "exit-relic-identified", "sequence-concentration-drop-and-recast"],
+  "NPCs & Pacing": ["npc-silas-holds-the-door", "exit-relic-identified", "sequence-concentration-drop-and-recast"],
   "Combat & Space": ["inspire-and-thrust", "space-story-cover-cart"],
   Spellcasting: ["flame-blade-evoke-and-strike", "identify-in-a-fight"],
   "5E Rules & Features": ["abjure-foes", "lantern-light-no-spell"],
@@ -31,10 +31,10 @@ const categoryExamples: Record<string, string[]> = {
 }
 
 const categoryBlurbs: Record<string, string> = {
-  "Combat & Hazards": "movement, off-hand attacks, traps",
-  "Spellcasting & Components": "materials, consent, spell slots",
+  "Combat & Hazards": "movement, off-hand attacks, the river",
+  "Spellcasting & Components": "materials, spell slots, unknown spells",
   "5E Rules & Senses": "features, light and perception",
-  "NPCs & Pacing": "targets, private information, exits and sequences",
+  "NPCs & Pacing": "NPCs who follow their notes, exits and sequences",
   "Combat & Space": "compound attacks, story cover, disengaging, hidden foes",
   Spellcasting: "bonus-action spells, empty slots, rituals in combat, unknown spells",
   "5E Rules & Features": "class features vs. spells, Wild Shape bars, resting in combat",

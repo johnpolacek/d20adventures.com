@@ -9,6 +9,7 @@ export const planCopy: Record<string, { title: string; note: string }> = {
   "road-mischief": { title: "Mischief on the Road", note: "Sneaking, stealing and talking a way out of it." },
   "road-party": { title: "A Party of Three", note: "One scripted hero and two played by AI, sharing the same scenes." },
   "road-together": { title: "Three on the Road", note: "Three scripted travellers share decisions on the road to Kordavos." },
+  "kord-heist": { title: "The Masquerade Heist", note: "Three heroes slip out of a ball, pay off two guards, open a warded desk and get back before the song ends. The model must have the magic and the locks played by the rules, and record that they found the ledger." },
   "road-linger": { title: "Off-Script Detour", note: "Ignoring the road's main hook for three turns per scene before moving on." },
   "cargo-nod": { title: "The Heist on the River", note: "A party of three through a deal, a fight on a boat and what comes after." },
   "cargo-disturb": { title: "Blown Cover on the River", note: "Poppen makes a noise on the bank before Lyra confirms the shipment. The party must take the road to Kordavos." },

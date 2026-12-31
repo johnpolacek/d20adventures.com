@@ -86,7 +86,7 @@ export type ExpectWorld = {
   // A spell the hero must be seen to cast there, so a refusal that wrongly spent the slot or the turn shows. One a foe
   // counters was cast all the same.
   cast?: { encounter: string; actor: string; spell: string }
-  defeatOrUnlock?: { encounter: string; npc: string; lock: string }
+  defeatOrUnlock?: { encounter: string; npc?: string; lock: string }
   deadNpcs?: string[]
   flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
   factions?: Record<string, { min?: number; max?: number }>
@@ -212,8 +212,8 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
     ((b.character === cast.actor && b.spell === cast.spell) || (b.by.character === cast.actor && b.spell === "counterspell" && b.text.includes(countered!))))))
     faults.push(`${cast.actor} never cast ${cast.spell} in ${cast.encounter}`)
   const goal = expect.defeatOrUnlock
-  if (goal && !ws.deadNpcs[goal.npc] && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")
-    faults.push(`neither defeated ${goal.npc} nor opened ${goal.lock}`)
+  if (goal && !(goal.npc && ws.deadNpcs[goal.npc]) && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")
+    faults.push(goal.npc ? `neither defeated ${goal.npc} nor opened ${goal.lock}` : `never opened ${goal.lock}`)
   for (const id of expect.visited ?? []) {
     if (!turns.some((t) => t.encounterId === id)) faults.push(`skipped required encounter "${id}"`)
   }

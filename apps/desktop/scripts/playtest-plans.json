@@ -1327,6 +1327,133 @@
       "1749307435667": "Poppen steps back behind the crates."
     }
   },
+  "kord-heist": {
+    "startAt": "a-distraction",
+    "dropIn": {
+      "level": 4,
+      "flags": {
+        "drake.outcome": "captured"
+      },
+      "story": "The heroes met at the gates of Kordavos and caught the Forest Drake that broke loose on the docks. Lady Astrid Blackthorn sent them a black-wax invitation to her family’s Masquerade Ball. They came in masks, and they mean to learn what the Blackthorns bought at a hidden pier upriver. They agreed that Ilya does the talking, Cassia looks for magic and Yeva opens the locks."
+    },
+    "expectWorld": {
+      "cast": {
+        "encounter": "thaddeus-blackthorns-private-chambers",
+        "actor": "cassia-verane",
+        "spell": "detect-magic"
+      },
+      "defeatOrUnlock": {
+        "encounter": "thaddeus-blackthorns-private-chambers",
+        "lock": "desk-drawer-lock"
+      },
+      "visited": [
+        "through-the-halls",
+        "the-lavish-corridor",
+        "thaddeus-blackthorns-private-chambers",
+        "the-speech"
+      ],
+      "flags": {
+        "mansion.foundJournal": true
+      }
+    },
+    "adventure": "welcome-to-kordavos",
+    "hero": "yeva-softstep",
+    "party": [
+      "ilya-veles",
+      "cassia-verane",
+      "yeva-softstep"
+    ],
+    "until": "death-to-the-murderer",
+    "max": 90,
+    "rolls": [
+      14,
+      12,
+      16,
+      11,
+      15,
+      13
+    ],
+    "lines": {
+      "a-distraction": {
+        "ilya-veles": [
+          "Ilya claps for Aelindor, then drifts out through the grand doors into the quiet side passage with Cassia and Yeva.",
+          "Ilya follows the others into the side passage."
+        ],
+        "cassia-verane": [
+          "Cassia slips out into the side passage with Ilya and Yeva while every eye is on the stage.",
+          "Cassia follows the others into the side passage."
+        ],
+        "yeva-softstep": [
+          "Yeva keeps to the shadow of the drapes and slips out into the side passage with the others.",
+          "Yeva follows the others into the side passage."
+        ]
+      },
+      "through-the-halls": {
+        "ilya-veles": [
+          "Ilya climbs the upper stair to the master’s wing with the others."
+        ],
+        "cassia-verane": [
+          "Cassia climbs the upper stair to the master’s wing with the others."
+        ],
+        "yeva-softstep": [
+          "Yeva climbs the upper stair to the master’s wing with the others."
+        ]
+      },
+      "the-lavish-corridor": {
+        "ilya-veles": [
+          "Ilya strolls up to the two guards and presses five gold pieces into each man’s hand. “The wine is better downstairs. Go and have a cup on me.”",
+          "Ilya keeps an eye on the stairs while Yeva works.",
+          "Ilya goes through Thaddeus’s door with the others."
+        ],
+        "cassia-verane": [
+          "Cassia hangs back and admires a painting until the guards have gone.",
+          "Cassia stands beside Yeva and listens to the song below.",
+          "Cassia goes through Thaddeus’s door with the others."
+        ],
+        "yeva-softstep": [
+          "Yeva waits by the tapestries until the guards have gone.",
+          "Yeva picks the lock on Thaddeus’s door with her thieves’ tools, and they all slip inside.",
+          "Yeva goes through Thaddeus’s door with the others."
+        ]
+      },
+      "thaddeus-blackthorns-private-chambers": {
+        "ilya-veles": [
+          "Ilya eases the chamber door shut and listens at it.",
+          "Ilya keeps listening at the door.",
+          "Ilya holds the door and waves the others over.",
+          "Ilya slips out with the others and heads back down to the ballroom."
+        ],
+        "cassia-verane": [
+          "Cassia casts Detect Magic and looks over the locked drawer of the mahogany desk.",
+          "Cassia stays clear of the desk and listens to the song below.",
+          "Cassia joins Ilya at the door and waits for Yeva.",
+          "Cassia slips out with the others and heads back down to the ballroom."
+        ],
+        "yeva-softstep": [
+          "Yeva disarms the ward on the desk drawer with her thieves’ tools.",
+          "Yeva picks the lock on the desk drawer with her thieves’ tools.",
+          "Yeva takes the black ledger from the desk drawer, reads the last page and tucks it under her coat.",
+          "Yeva leads the others out and back down to the ballroom before the song ends."
+        ]
+      },
+      "the-speech": {
+        "ilya-veles": [
+          "Ilya takes a glass of wine and watches Thaddeus speak."
+        ],
+        "cassia-verane": [
+          "Cassia studies the caged drake from the crowd."
+        ],
+        "yeva-softstep": [
+          "Yeva holds up the black ledger and shouts over the crowd, “Ask your host what he bought at the pier!”"
+        ]
+      }
+    },
+    "fallback": {
+      "ilya-veles": "Ilya heads back down to the ballroom with the others.",
+      "cassia-verane": "Cassia heads back down to the ballroom with the others.",
+      "yeva-softstep": "Yeva heads back down to the ballroom with the others."
+    }
+  },
   "kord-brawl": {
     "startAt": "clan-conflict",
     "expectWorld": {

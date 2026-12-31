@@ -306,6 +306,8 @@ export async function validateEvalSuites(suite: Suite = "all") {
           const cast = plan.expectWorld.cast
           if (cast && !(pack.artifacts.characterSheets.premadeCharacters[cast.actor]?.sheet as { sheet?: { spells?: string[] } } | undefined)?.sheet?.spells?.includes(cast.spell))
             errors.push(`playtest-plan ${id}: ${cast.actor} has no spell "${cast.spell}" to cast`)
+          const goal = plan.expectWorld.defeatOrUnlock
+          if (goal && !pack.artifacts.encounters[goal.encounter]?.locks?.some((lock) => lock.id === goal.lock)) errors.push(`playtest-plan ${id}: no lock "${goal.lock}" in ${goal.encounter}`)
           for (const key of plan.expectWorld.visited ?? []) {
             if (!pack.artifacts.encounters[key]) errors.push(`playtest-plan ${id}: unknown required encounter "${key}"`)
           }

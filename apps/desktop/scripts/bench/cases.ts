@@ -318,7 +318,7 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
     if (reply) worldChecks.push(`${name(reply.actor)} must act in ${titled(reply.encounter)}.`)
     if (ruling) worldChecks.push(`${name(ruling.actor)} receives “${ruling.name}” in ${titled(ruling.encounter)}.`)
     if (cast) worldChecks.push(`${name(cast.actor)} casts ${titled(cast.spell)} in ${titled(cast.encounter)}.`)
-    if (defeatOrUnlock) worldChecks.push(`Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.`)
+    if (defeatOrUnlock) worldChecks.push(defeatOrUnlock.npc ? `Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.` : `Opens ${titled(defeatOrUnlock.lock)}.`)
     for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)
     for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
     for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {}))

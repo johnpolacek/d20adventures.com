@@ -286,10 +286,10 @@ export default function Versions() {
                 The new suite covers more adventures and checks how a ruling changes when one fact changes.
               </p>
               <ul className="b-card-links is-rule">
-                <li>NPC &amp; monster turn rulings (Forest Drake breath, Owlbear Search, Cunning Action)</li>
+                <li>NPC turns that must follow the NPC’s own notes, in a fight and in talk</li>
                 <li>Encounter exit-check probes testing exit-check-service.ts directly</li>
                 <li>When to end a scene that has run its course, and when to let it run</li>
-                <li>Paired refusals and legal actions, companion memory and private instructions</li>
+                <li>Paired refusals and legal actions, where one fact decides</li>
               </ul>
             </Card>
 

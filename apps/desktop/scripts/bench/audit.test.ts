@@ -10,7 +10,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
       model: "model-strong",
       probes: {
         "tactical-sap": [{ pass: true }, { pass: true }, { pass: true }],
-        "barbarian-rage-reckless-strike": [{ pass: true }, { pass: true }, { pass: true }],
+        "action-used-refuses-attack": [{ pass: true }, { pass: true }, { pass: true }],
         "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
@@ -23,7 +23,7 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
       model: "model-weak",
       probes: {
         "tactical-sap": [{ pass: true }, { pass: true }, { pass: true }],
-        "barbarian-rage-reckless-strike": [{ pass: true }, { pass: false }, { pass: false }],
+        "action-used-refuses-attack": [{ pass: true }, { pass: false }, { pass: false }],
         "road-river-route": [{ pass: false }, { pass: false }, { pass: false }],
       },
       plans: {
@@ -47,9 +47,9 @@ test("auditSuiteDetails identifies saturated, impossible, flaky, and top separat
   )
   assert.deepEqual(
     report.probes.separators.map((p) => p.id),
-    ["barbarian-rage-reckless-strike"]
+    ["action-used-refuses-attack"]
   )
-  assert.equal(report.probes.flaky[0]?.id, "barbarian-rage-reckless-strike")
+  assert.equal(report.probes.flaky[0]?.id, "action-used-refuses-attack")
   assert.equal(report.probes.flaky[0]?.flakyModels, 1)
   assert.deepEqual(report.plans.telemetry, {
     stageDrops: 5,
@@ -68,12 +68,12 @@ test("a one-run difference stays in the noisy group", () => {
   const files = [0, 1, 2].map((m) => ({
     model: String(m), suite: "bench-v2",
     probes: { "tactical-sap": [{ pass: true }, { pass: m > 0 }, { pass: false }] },
-    plans: { "road-together": Array.from({ length: 3 }, () => ({ pass: false })) },
+    plans: { "kord-heist": Array.from({ length: 3 }, () => ({ pass: false })) },
   }))
   const report = auditSuiteDetails("bench-v2", files)
   assert.deepEqual(report.probes.separators, [])
   assert.deepEqual(report.probes.noisy[0].counts, { "0": 1, "1": 2, "2": 2 })
-  assert.equal(report.plans.impossible[0].id, "road-together")
+  assert.equal(report.plans.impossible[0].id, "kord-heist")
 })
 
 test("strict panels reject incomplete or single-family selections", async () => {
