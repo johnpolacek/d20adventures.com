@@ -33,12 +33,12 @@ Topics John has hands-on experience with and can answer directly on X and Reddit
 ## 3D Characters & AI Asset Pipelines
 - **2D art to rigged 3D figures for ~$2.30:** Turning painted character cards into rigged, animated GLBs with Hi3D + Blender (not Tripo), dedicated face textures, sculpted hands, IK pose tuning and separate weapon/equipment sockets. Link: `https://d20adventures.com/updates/turn-your-character-art-into-animated-3d-figures-with-hi3d-and-blender`
 - **Zero-cost 3D crowd figures:** Generating dozens of background NPCs and 60-person crowds for free without burning paid 3D credits.
-- **Asset Library for faster AI art iteration:** Versioned cards, fixed camera shots, live browser previews and side-by-side comparisons, plus headless local Blender for props. Link: `https://d20adventures.com/updates/iterate-faster-on-ai-art-with-an-asset-library`
+- **Asset Library for faster AI art iteration:** Versioned cards, fixed camera shots, live browser previews and side-by-side comparisons, plus headless local Blender for props.
 
 ## Real-Time Voice & Audio
-- **Free local TTS for AI games:** Pricing cloud TTS on a real game, picking Kokoro by ear, and running it free locally in both the desktop app and browser for narrator and character voices. Link: `https://d20adventures.com/updates/add-real-time-voice-to-your-games-ai-generated-text`
+- **Free local TTS for AI games:** Pricing cloud TTS on a real game, picking Kokoro by ear, and running it free locally in both the desktop app and browser for narrator and character voices.
 - **Spatial stage audio & voice input:** Camera-following spatial soundscapes and voice input for player turns.
 
 ## UI Systems & Multi-Agent Dev Workflow
-- **One React design system across surfaces:** Sharing `@d20/ui` (on Vercel's UI SDK) across a 3D game HUD, parchment docs/admin pages, desktop app, D20 Bench and VR with a live `/ui` catalog. Link: `https://d20adventures.com/updates/building-a-design-system-for-a-game-platform-with-ui-sdk`
+- **One React design system across surfaces:** Sharing `@d20/ui` (on Vercel's UI SDK) across a 3D game HUD, parchment docs/admin pages, desktop app, D20 Bench and VR with a live `/ui` catalog.
 - **Running multiple coding agents on an 8 GB Mac:** Shared heavy-command locks, single-Chrome browser locking, `AGENTS.md` + skills, and tracking evaluated tools in a JSON registry.
