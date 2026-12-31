@@ -310,6 +310,9 @@ Larya's legs, face and strap were each sent back once. Every fault was found the
 | Pale grey smears on dark skin or mail at the throat | `head.bare` looked for skin and found mail | Leave `head.bare` out under a mail hood, and give `head.shade` |
 | A dark sliver with a ragged edge on a rim | The picture was taken not to see it | `views.*.near` |
 | A shoulder plate's rim is painted on the chest | The arm is round and narrow where the plate should cover the chest | `arm.root` along the rim, `arm.square`, and a narrower `body.half` under it |
+| A gap or a notch between a shoulder plate and the arm | The plate was half chest and half arm. The chest ended in a thin wing, and the arm began lower | `arm.cut` up to the neckline, so the whole plate is arm, with `arm.root` along its rim, `arm.square`, and `body.half` under it. Lady Astrid has it |
+| Trim of the old shape comes back after the shape is changed | Every `touch` painted before still shows it, the necks and the chin too | Take those pictures out of `refs`, bake, `touch.py ask`, and paint them again. The one laid last wins, so mind the order in `touch` |
+| Bands zigzag down the outside of an arm in plate, or step where the back begins | The front and back pictures meet there and disagree | Touches named `side-left`, `turn` 80, and `back-left`, `turn` 140, with `solid`, and the same for the right. Lady Astrid has all four |
 | A second ear in the hair behind the ear | The back close-up paints its ear on the side of the hair | `head.hide` |
 | A hard light line across the cheek over a beard | The top of the beard’s lump is a shelf | First rings of `lumps` that start inside the face, and `melt` about 22 |
 | A mace head is striped from its side | It was cut out like a biscuit | `round` in its `gear` |
