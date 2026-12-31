@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { type Cases, casesSchema, checkOf, outlineSent, type PlanCase, type ProbeCase, type SentFile, sentFileSchema, suites } from "@d20/bench"
+import { formatCopper } from "@d20/gm-core/sheet/coins"
 import { authoredText } from "@d20/gm-core/story/authored"
 import { storyNames } from "@d20/gm-core/story/render"
 import { loadBenchHeroes } from "./heroes"
@@ -225,6 +226,7 @@ async function probeCase(probe: CheckProbe, group: string): Promise<ProbeCase> {
   if (probe.fight !== undefined) expect("Read As", probe.fight ? "A fight" : "No fight")
   if (probe.kind === "exit" && probe.expectCondition !== undefined) expect("Condition", `#${probe.expectCondition}${probe.expectImprovised ? ", or an unlisted way" : ""}`)
   if (probe.expectNext) expect("Next Scene", `${adventure.encounters[probe.expectNext] ?? titled(probe.expectNext)}${probe.expectNext === probe.encounter ? ", so the scene goes on" : ""}`)
+  if (probe.expectPayments) expect("Coins Taken", listed(Object.entries(probe.expectPayments).map(([id, copper]) => `${formatCopper(copper)} from ${name(id)}`)) || "None")
   if (probe.lightAction) expect("Light Action", titled(probe.lightAction))
   if (probe.expectActionTypes?.length) expect("NPC Action", listed(probe.expectActionTypes.map(titled), "or"))
   if (probe.expectImprovised) expect("Leads To", titled(probe.expectImprovised.destinationId))
@@ -314,11 +316,12 @@ function planCase(id: string, plans: Record<string, Plan>): PlanCase {
   const fallback = !plan.fallback ? [] : typeof plan.fallback === "string" ? [{ who: name(plan.hero), text: plan.fallback }] : Object.entries(plan.fallback).map(([who, text]) => ({ who: name(who), text }))
   const worldChecks: string[] = []
   if (plan.expectWorld) {
-    const { ruling, cast, defeatOrUnlock, reply } = plan.expectWorld
+    const { ruling, cast, defeatOrUnlock, reply, paid } = plan.expectWorld
     if (reply) worldChecks.push(`${name(reply.actor)} must act in ${titled(reply.encounter)}.`)
     if (ruling) worldChecks.push(`${name(ruling.actor)} receives “${ruling.name}” in ${titled(ruling.encounter)}.`)
     if (cast) worldChecks.push(`${name(cast.actor)} casts ${titled(cast.spell)} in ${titled(cast.encounter)}.`)
     if (defeatOrUnlock) worldChecks.push(defeatOrUnlock.npc ? `Defeat ${name(defeatOrUnlock.npc)} or open ${titled(defeatOrUnlock.lock)}.` : `Opens ${titled(defeatOrUnlock.lock)}.`)
+    for (const [who, copper] of Object.entries(paid?.copper ?? {})) worldChecks.push(`${name(who)}’s purse is at least ${formatCopper(copper)} lighter after ${adventureOf(plan.adventure).encounters[paid!.encounter] ?? titled(paid!.encounter)}.`)
     for (const id of plan.expectWorld.visited ?? []) worldChecks.push(`Visits ${adventureOf(plan.adventure).encounters[id] ?? titled(id)}.`)
     for (const npcId of plan.expectWorld.deadNpcs ?? []) worldChecks.push(`${name(npcId)} is recorded dead in world state.`)
     for (const [key, val] of Object.entries(plan.expectWorld.flags ?? {}))

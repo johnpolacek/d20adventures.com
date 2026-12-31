@@ -28,6 +28,7 @@ import { awardRoleplayInspiration, roleplayInspirationAwardSchema } from "../she
 import { noticeBeats, noticedOnArrival } from "../sheet/hiding"
 import { giveLoot, type LootGiven, lootDue } from "../sheet/loot"
 import { isPartyPackEmpty } from "../sheet/party-pack"
+import { paymentsField, purseWords, takePayments } from "../sheet/payments"
 import { raisedTo } from "../sheet/milestone"
 import { placeCharacters, sameFloor, standingWords } from "../sheet/placement"
 import { lightingWords } from "../sheet/sight"
@@ -87,6 +88,7 @@ export const wikiEncounterProgressionSchema = z.object({
   yields: z.array(z.string()).optional().catch(undefined),
   awardInspiration: roleplayInspirationAwardSchema.optional().catch(undefined),
   approvalPatch: z.array(approvalPatchItemSchema).max(6).optional().catch(undefined),
+  ...paymentsField,
 })
 
 // The round end that tells nothing: the way on, what was learned, a line for the record, and any bounded world-state
@@ -105,6 +107,7 @@ export const quietProgressionSchema = z.object({
     .max(4)
     .optional()
     .catch(undefined),
+  ...paymentsField,
 })
 
 // The round's ending as told: the GM's beats without a closing question to the players, which the game asks itself.
@@ -115,7 +118,7 @@ function tellRound(beats: StoryBeat[], playerNames: string[]): StoryBeat[] {
   return text ? [...beats.slice(0, -1), { ...last, text }] : beats.slice(0, -1)
 }
 
-type RoundEndAdventure = Partial<Pick<AdventureRecord, "hazards" | "crime" | "worldObjects" | "clock" | "knowledge" | "partyName" | "worldState" | "arrivals" | "openThreads">>
+type RoundEndAdventure = Partial<Pick<AdventureRecord, "hazards" | "crime" | "worldObjects" | "clock" | "knowledge" | "partyName" | "worldState" | "arrivals" | "openThreads" | "partyPack">>
 
 /**
  * Where everyone stands at a round's end, for the narration prompt, in the engine's own words and the same on every
@@ -193,13 +196,16 @@ export async function roundEndAsk(
     }
   }
   const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
+  // The coins the heroes have to pay with. At the crossing the game takes the reading's price and the fare itself.
+  const purses = turn.encounterId === CROSSING ? undefined : purseWords(turn.characters as TurnCharacter[], adventure.partyPack)
   return {
     packet,
     scene,
     encounterNow,
-    quietly: waitsOnAnswer(turn.story) && !packet.graph.rescue ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true }) : undefined,
+    purses,
+    quietly: waitsOnAnswer(turn.story) && !packet.graph.rescue ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses }) : undefined,
     ask: {
-      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene)}${whereabouts?.words ?? ""}`,
+      prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses })}${whereabouts?.words ?? ""}`,
       schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
     },
   }
@@ -261,7 +267,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // never shown (`roundEnd` below). So the GM is asked only the way on and what was learned, a third of the wait. The
       // facts must still be recorded: without them Wollandora gave her whole briefing again in The Midnight Summons. Should
       // it take a way out, or a hero be down and the rescue wait, the round is told after all, and the GM asked in full.
-      const { packet, scene, encounterNow, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
+      const { packet, scene, encounterNow, purses, quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn, order: currentTurnOrder, turns: allTurns, adventure, standing: footing })
       const quiet = quietly ? (await generateObject({ prompt: quietly, schema: quietProgressionSchema })).object : undefined
       const quietPatch =
         quiet?.adventurePatch && typeof quiet.adventurePatch === "object" && !Array.isArray(quiet.adventurePatch)
@@ -283,6 +289,7 @@ export function createAdvanceTurn(ports: GmPorts) {
               improvised: quiet.improvised,
               sceneFacts: quiet.sceneFacts,
               clearSceneFacts: quiet.clearSceneFacts,
+              payments: quiet.payments,
             }
           : (await generateObject(ask)).object
       // A reading is never permission to travel. Keep typed votes across rounds and
@@ -464,7 +471,9 @@ export function createAdvanceTurn(ports: GmPorts) {
             .filter((character) => !isDead(character) && !character.fled)
             // Initiative was rolled as the encounter began. Every round keeps that order.
             .sort((a, b) => (b.initiative ?? 0) - (a.initiative ?? 0))
-      const nextCharacters = drifts ? carried(cameOff, floorNow, floorNext, step) : cameOff
+      // The coins the round's story says a hero paid leave their purse, or the Party Pack where it falls short.
+      const paid = takePayments({ payments: purses ? llmResult.payments : undefined, characters: drifts ? carried(cameOff, floorNow, floorNext, step) : cameOff, partyPack: adventure.partyPack })
+      const nextCharacters = paid.characters
       if (fork?.payer && isTransition && nextEncounter.id === fork.next) {
         const payer = nextCharacters.find(c => c.id === fork.payer)
         if (payer?.sheet) payer.sheet = { ...payer.sheet, copper: (payer.sheet.copper ?? 0) - fork.price }
@@ -635,7 +644,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         if (raised.sheet && raised.sheet.level > character.sheet.level) companions.push(raised)
         return raised
       })
-      const leaving = giveLoot(levelled, due?.leaving ?? [], adventure.partyPack, nextWorldState)
+      const leaving = giveLoot(levelled, due?.leaving ?? [], paid.partyPack, nextWorldState)
       const entering = giveLoot(leaving.characters, due?.entering ?? [], leaving.partyPack, nextWorldState)
       const nextPartyPack =
         fork?.partyPackPays && isTransition && nextEncounter.id === fork.next
@@ -707,6 +716,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? told.filter((b) => quietly && b.kind === "action" && b.private) : told
       const story = [
         ...roundEnd,
+        ...paid.beats,
         ...(moved?.beats ?? []),
         ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),

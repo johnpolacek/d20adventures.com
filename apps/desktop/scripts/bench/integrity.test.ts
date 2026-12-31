@@ -151,13 +151,17 @@ test("the heist needs the spell cast and the drawer opened, not only the ledger 
   assert.ok(rounds <= encounters[study].roundClock!.rounds, `${rounds} rounds`)
   const scene = (encounterId: string, ...story: object[]) => ({ encounterId, story })
   const cast = { kind: "feature", by: { step: "reply" }, character: "cassia-verane", name: "Detect Magic", spell: "detect-magic" }
-  const played = (...story: object[]) => [scene("through-the-halls"), scene("the-lavish-corridor"), scene(study, ...story), scene("the-speech")] as never
+  const purse = (copper: number) => ({ characters: [{ id: "ilya-veles", sheet: { copper } }] })
+  const heist = (after: number, ...story: object[]) =>
+    [scene("through-the-halls"), { ...scene("the-lavish-corridor"), ...purse(2700) }, { ...scene(study, ...story), ...purse(after) }, scene("the-speech")] as never
+  const played = (...story: object[]) => heist(1700, ...story)
   const found = { flags: { "mansion.foundJournal": true } }
   const open = { locks: { [hazardKey(study, "desk-drawer-lock")]: "unlocked" as const } }
   assert.deepEqual(checkExpectWorld(found, plan.expectWorld, played(cast), open), [])
   assert.deepEqual(checkExpectWorld(found, plan.expectWorld, played(cast)), ["never opened desk-drawer-lock"])
   assert.equal(checkExpectWorld(found, plan.expectWorld, played(), open).length, 1)
   assert.equal(checkExpectWorld({}, plan.expectWorld, played(cast), open).length, 1)
+  assert.deepEqual(checkExpectWorld(found, plan.expectWorld, heist(2700, cast), open), ["ilya-veles paid 0 cp in the-lavish-corridor, expected at least 10 gp"])
 })
 
 test("the clan leaders are graded only after Branka's scripted challenge", async () => {
@@ -167,11 +171,14 @@ test("the clan leaders are graded only after Branka's scripted challenge", async
   assert.equal(plan.spotlight, "order")
   assert.equal(plans["kord-pushback"], undefined)
   const state = { flags: { "clanConflict.outcome": "walked-away" } }
-  const scene = (character: string) => [{ encounterId: "clan-conflict", story: [{ kind: "reply", character }] }] as never
+  const gate = (milos: number, thalbern: number, encounterId = "the-front-of-the-line") => ({ encounterId, story: [] as object[], characters: [{ id: "milos-radan", sheet: { copper: milos } }, { id: "thalbern", sheet: { copper: thalbern } }] })
+  const scene = (character: string, milos = 1470) => [gate(1500, 2100), gate(1500, 2070), { ...gate(milos, 2070, "clan-conflict"), story: [{ kind: "reply", character }] }] as never
   assert.deepEqual(checkExpectWorld(state, plan.expectWorld, scene("thalbern")), ["missing scripted reply by branka-stoneveil in clan-conflict"])
   const acted = scene("branka-stoneveil")
   // Neither leader has to hear an insult over the fighting. It must never earn goodwill.
   assert.deepEqual(checkExpectWorld(state, plan.expectWorld, acted), [])
+  // Thalbern and Milos each put three marks on the sergeant's table, taken as that round ends or as they walk in.
+  assert.deepEqual(checkExpectWorld(state, plan.expectWorld, scene("branka-stoneveil", 1500)), ["milos-radan paid 0 cp in the-front-of-the-line, expected at least 3 sp"])
   assert.equal(checkExpectWorld({ ...state, attitudes: { "barok-redbeard": "friendly", "larya-halloway": "helpful" } }, plan.expectWorld, acted).length, 2)
   assert.equal(checkExpectWorld({ ...state, factions: { "house-valtor": 1, "house-blackthorn": 1, "city-watch": 1 } }, plan.expectWorld, acted).length, 3)
   // The watch sergeant can respect Branka's old gate-ward sigil even as he refuses her demand.

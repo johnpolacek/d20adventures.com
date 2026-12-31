@@ -123,3 +123,50 @@ test("the way into Thaddeus's study is held until its door is unlocked, and pick
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test("coins a hero hands over in the story leave their purse as the round ends, whether it is told, moves on or waits on an answer", async () => {
+  const [CORRIDOR, STUDY, GUARD] = ["the-lavish-corridor", "thaddeus-blackthorns-private-chambers", "blackthorn-guard"]
+  const paid = [{ from: "ilya-veles", to: GUARD, amount: 10, unit: "gp" }]
+  const dir = mkdtempSync(join(tmpdir(), "d20-coins-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const asked: string[] = []
+  // Ends the round with what the GM read of it, and says what the two hold after and what the game told.
+  const end = async (answer: object, question = false) => {
+    const turn = store.current()
+    for (const c of turn.characters) Object.assign(c, { isComplete: true, hasReplied: true })
+    if (question) turn.story!.push({ kind: "line", by: { step: "npc", character: GUARD }, speaker: GUARD, to: "ilya-veles", text: "And what does a man do with ten gold up here?" })
+    store.save()
+    const gm: Llm = {
+      generateText: unused,
+      generateObject: async ({ schema, prompt }) => {
+        asked.push(prompt)
+        return { object: schema.parse({ nextEncounterId: CORRIDOR, beats: [], ...answer }) }
+      },
+    }
+    await game(store, packs, gm)({ kind: "continue", turnId: turn._id })
+    const next = store.current()
+    return {
+      purses: ["ilya-veles", "yeva-softstep"].map((id) => next.characters.find((c) => c.id === id)?.sheet?.copper),
+      told: next.story!.flatMap((b) => (b.kind === "feature" && b.name.startsWith("Coins") ? [b.text] : [])),
+    }
+  }
+  try {
+    const party = ["ilya-veles", "yeva-softstep"].map((id) => ({ id, ai: false }))
+    await game(store, packs, offline, { dropIn: true })(commandSchema.parse({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party, dropIn: { encounter: CORRIDOR, level: 4, flags: { "mansion.studyDoorOpen": true } } }))
+    const purse = (id: string) => store.current().characters.find((c) => c.id === id)!.sheet!.copper!
+    const [ilya, yeva] = [purse("ilya-veles"), purse("yeva-softstep")]
+    // An offer the guard refused is no payment.
+    assert.deepEqual(await end({}), { purses: [ilya, yeva], told: [] })
+    assert.deepEqual(await end({ payments: paid }), { purses: [ilya - 1000, yeva], told: ["Ilya Veles pays 10 gp."] })
+    assert.deepEqual(await end({ payments: [{ ...paid[0], amount: 5 }] }, true), { purses: [ilya - 1500, yeva], told: ["Ilya Veles pays 5 gp."] })
+    assert.deepEqual(await end({ nextEncounterId: STUDY, payments: [{ from: "ilya-veles", to: "yeva-softstep", amount: 1, unit: "gp" }] }), { purses: [ilya - 1600, yeva + 100], told: ["Ilya Veles gives Yeva Softstep 1 gp."] })
+    assert.equal(store.current().encounterId, STUDY)
+    for (const [i, prompt] of asked.entries()) assert.ok(/Coins the heroes carry: .*Ilya Veles \(ilya-veles\) \d+ gp/.test(prompt), `round ${i + 1}`)
+    // The round after reads the payment as the game's own line, so it is not taken twice.
+    assert.ok(asked[2].includes("[Ilya Veles pays 10 gp.]"))
+    assert.equal(store.kept()["ilya-veles"]?.sheet?.copper, ilya - 1600)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

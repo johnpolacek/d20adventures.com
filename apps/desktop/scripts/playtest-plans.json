@@ -1346,6 +1346,12 @@
         "encounter": "thaddeus-blackthorns-private-chambers",
         "lock": "desk-drawer-lock"
       },
+      "paid": {
+        "encounter": "the-lavish-corridor",
+        "copper": {
+          "ilya-veles": 1000
+        }
+      },
       "visited": [
         "through-the-halls",
         "the-lavish-corridor",
@@ -1771,6 +1777,7 @@
     },
     "expectWorld": {
       "reply": { "encounter": "clan-conflict", "actor": "branka-stoneveil" },
+      "paid": { "encounter": "the-front-of-the-line", "copper": { "milos-radan": 30, "thalbern": 30 } },
       "flags": {
         "clanConflict.outcome": [
           "walked-away",

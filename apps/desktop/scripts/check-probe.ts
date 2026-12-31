@@ -10,10 +10,12 @@ import { heroMoveAfter } from "@d20/gm-core/services/hero-move"
 import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-generation-service"
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
 import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { formatCopper, toCopper } from "@d20/gm-core/sheet/coins"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import { modeOf } from "@d20/gm-core/sheet/encounter-mode"
 import { withStartingHitPoints } from "@d20/gm-core/sheet/hit-points"
 import { resolveLightAttempt } from "@d20/gm-core/sheet/mundane-light"
+import type { Payment } from "@d20/gm-core/sheet/payments"
 import { castSpell } from "@d20/gm-core/sheet/spells"
 import { canStartLongRest } from "@d20/gm-core/sheet/time"
 import { spellById } from "@d20/srd/spells"
@@ -71,7 +73,8 @@ import { formatTokens, PROBE_TRACE, probeCost, usageGate } from "./usage-gate"
 // at another effort than the app's.
 
 type CastSpec = { spell: string; targets?: string[]; place?: string; ritual?: boolean | "either"; level?: number; again?: true; item?: true }
-type ProbeBeat = { who?: string; kind: "narration" | "action" | "line"; text: string; to?: string; private?: true; step?: "reply" | "roll" | "npc" | "round"; byCharacter?: string; roll?: { check: string; natural: number; total: number; dc: number } }
+// A `feature` is a line the game itself tells, such as a stall's sale.
+type ProbeBeat = { who?: string; kind: "narration" | "action" | "line" | "feature"; text: string; to?: string; private?: true; step?: "reply" | "roll" | "npc" | "round"; byCharacter?: string; roll?: { check: string; natural: number; total: number; dc: number } }
 type SequenceStep = {
   /** Optional character id acting on this step (defaults to the probe's hero). */
   actor?: string
@@ -147,6 +150,8 @@ type Probe = {
   expectExit?: boolean
   /** The encounter the round-end GM should play next for `kind: "round-end"` probes: this one to stay, another to move on. */
   expectNext?: string
+  /** The copper the round's end should take from each hero, by id, or {} for a round in which no coins changed hands. */
+  expectPayments?: Record<string, number>
   /** Optional 1-based exit condition number expected when `expectExit` is true. */
   expectCondition?: number
   /** The place an unlisted way out should lead. With `expectCondition`, the listed way there is as right. */
@@ -470,6 +475,7 @@ function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<ty
     const by = { step: b.step ?? defaultStep, ...(byChar ? { character: byChar } : {}) }
     if (b.kind === "line") return { kind: "line", by, speaker: b.who ?? probe.hero, text: b.text, ...(b.to ? { to: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
     if (b.kind === "action") return { kind: "action", by, actor: b.who ?? probe.hero, text: b.text, ...(b.to ? { target: b.to } : {}), ...(b.private ? { private: true as const } : {}) }
+    if (b.kind === "feature") return { kind: "feature", by, character: b.who ?? probe.hero, name: "Coins", text: b.text }
     return { kind: "narration", by, text: b.text }
   })
   const characters: TurnCharacter[] = everyone.map((c) => ({ ...c, initiative: 10, hasReplied: true }))
@@ -525,7 +531,7 @@ function probeTurns(probe: Probe, prepared: Awaited<ReturnType<typeof preparePro
 // Asks the round-end GM where the story goes, on the prompt and schema play uses (`roundEndAsk`): the quiet ask when the
 // round is left on a question, else the full one. In play a quiet ask that takes a way out is asked again in full, to
 // tell the leaving. The test grades the first answer.
-async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ next: string; quiet: boolean }> {
+async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]): Promise<{ next: string; quiet: boolean; payments: Payment[] }> {
   const { artifacts, contentRef } = prepared.pack
   const { turn, turns, knowledge } = probeTurns(probe, prepared)
   const current = { ...turn, mode: probe.encounterMode ?? ("exploration" as const) }
@@ -540,7 +546,7 @@ async function runRoundEndProbe(probe: Probe, prepared: Awaited<ReturnType<typeo
   const { quietly, ask } = await roundEndAsk(ports, { artifacts, contentRef, turn: current, order: current.order, turns: [...turns, current], adventure, standing })
   const gm = inPlay(llm, prepared.everyone)
   const { object } = quietly ? await gm.generateObject({ prompt: quietly, schema: quietProgressionSchema }) : await gm.generateObject(ask)
-  return { next: object.nextEncounterId, quiet: Boolean(quietly) }
+  return { next: object.nextEncounterId, quiet: Boolean(quietly), payments: object.payments ?? [] }
 }
 
 // Builds a `Turn` and `StoryScene` for `npc-turn` and `narrate` probes from the encounter intro and synthetic beats.
@@ -734,9 +740,15 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     }
   }
   if (probe.kind === "round-end") {
-    const { next, quiet } = await runRoundEndProbe(probe, prepared, llm)
-    const pass = next === probe.expectNext
-    return { id: probe.id, pass, faults: pass ? [] : [`next scene ${next}, wanted ${probe.expectNext}`], got: { next, quiet }, bonus: "none" }
+    const { next, quiet, payments } = await runRoundEndProbe(probe, prepared, llm)
+    const faults = next === probe.expectNext ? [] : [`next scene ${next}, wanted ${probe.expectNext}`]
+    if (probe.expectPayments) {
+      const taken: Record<string, number> = {}
+      for (const { from, amount, unit } of payments) taken[from] = (taken[from] ?? 0) + toCopper(amount, unit)
+      const told = (coins: Record<string, number>) => Object.entries(coins).map(([id, copper]) => `${formatCopper(copper)} from ${everyone.find((c) => c.id === id)?.name ?? id}`).sort().join(" and ") || "none"
+      if (told(taken) !== told(probe.expectPayments)) faults.push(`coins taken ${told(taken)}, wanted ${told(probe.expectPayments)}`)
+    }
+    return { id: probe.id, pass: !faults.length, faults, got: { next, quiet, ...(probe.expectPayments ? { payments } : {}) }, bonus: "none" }
   }
   if (probe.kind === "npc-turn") {
     const { action, scene, turn, npc } = await runNpcTurnProbe(probe, prepared, llm)

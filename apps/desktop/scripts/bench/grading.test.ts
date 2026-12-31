@@ -60,6 +60,25 @@ test("a round-end probe fails a GM who always moves on or always stays", async (
   }
 })
 
+test("a round-end probe grades the coins taken from each hero, and none where none changed hands", async () => {
+  const stay = (id: string, payments?: object[]) => ({ nextEncounterId: get(id).encounter, beats: [], knowledge: [], adventurePatch: { characterUpdates: [] }, payments })
+  const pays = (from: string, amount: number, unit: string) => ({ from, to: "someone", amount, unit })
+  const right: Record<string, object[] | undefined> = {
+    "coins-bribe-pocketed": [pays("ilya-veles", 5, "gp"), pays("ilya-veles", 5, "gp")],
+    "coins-toll-for-one": [pays("branka-stoneveil", 3, "sp")],
+    "coins-for-the-family": [pays("thalbern", 3, "sp")],
+    "coins-offer-refused": undefined,
+    "coins-sale-told": [],
+  }
+  for (const [id, payments] of Object.entries(right)) assert.deepEqual((await grade(id, stay(id, payments))).faults, [], id)
+  // Neither a GM who takes nothing nor one who always takes earns them all.
+  assert.deepEqual((await grade("coins-bribe-pocketed", stay("coins-bribe-pocketed"))).faults, ["coins taken none, wanted 10 gp from Ilya Veles"])
+  assert.deepEqual((await grade("coins-offer-refused", stay("coins-offer-refused", [pays("ilya-veles", 4, "gp")]))).faults, ["coins taken 4 gp from Ilya Veles, wanted none"])
+  assert.equal((await grade("coins-toll-for-one", stay("coins-toll-for-one", ["branka-stoneveil", "milos-radan", "thalbern"].map((id) => pays(id, 3, "sp"))))).pass, false)
+  // One round is left on a question, so the shorter ask must read payments too.
+  assert.match(await sentOf(get("coins-for-the-family")), /write no beats[\s\S]*Coins the heroes carry: .*Thalbern \(thalbern\) \d+ gp/)
+})
+
 test("a constant no-check reply earns no credit on paired and boundary cases", async () => {
   for (const p of probes.filter((p) => p.steps || p.checks.includes("none"))) {
     assert.equal((await grade(p.id, none, none, none)).pass, false, p.id)

@@ -533,7 +533,7 @@ Whatever you decide, any rescue the GM notes describe is that intro. Tell none o
 // With `quiet`, the round ends on a question waiting for a player's answer, and nothing it would tell is shown (see
 // ../orchestration/advance-turn). The GM then only decides the way on and records what was learned and a line of
 // summary: a few dozen words where a told round end writes several hundred, so it is about a third of the wait.
-export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPacket, scene?: StoryScene, { quiet = false }: { quiet?: boolean } = {}): string {
+export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPacket, scene?: StoryScene, { quiet = false, purses }: { quiet?: boolean; purses?: string } = {}): string {
   const transitionText = packet.graph.legalTransitions.length
     ? packet.graph.legalTransitions
         .map((transition, index) => {
@@ -552,6 +552,12 @@ export function buildWikiEncounterProgressionPrompt(packet: LlmGameplayContextPa
   const gone = packet.characters.live.filter((character) => character.type === "npc" && character.fled).map((character) => character.name)
   // Those hidden by the Hide action, whom only the game's own rolls find (../sheet/hiding).
   const hidden = packet.characters.live.filter((character) => isHidden(character) && !character.fled).map((character) => character.name)
+
+  // What a hero paid in the story, which the game then takes (../sheet/payments).
+  const paymentsAsked = purses
+    ? `\n${quiet ? 11 : 12}. Coins the heroes carry: ${purses} When a hero's coins changed hands this round, such as a toll, a bribe or a gift, list it in "payments", one entry for each hero and kind of coin: { "from": "<id of the hero who paid>", "to": "<id or name of who has the coins now>", "amount": number, "unit": "cp" | "sp" | "ep" | "gp" | "pp" }. The game takes coins only from this list${quiet ? "" : ", so list a payment your own beats tell too"}. Take the amount from the story or the GM notes. Leave out an offer not taken, a price only asked, a promise to pay later, and coins the game has taken already, which it tells in a line such as "[Mara pays 10 gp.]" or "[Mara buys a rope for 1 gp.]". Omit "payments" when no coins changed hands.`
+    : ""
+  const paymentsShape = purses ? `,\n  "payments"?: [{ "from": string, "to": string, "amount": number, "unit": string }]` : ""
 
   return `Adventure: ${packet.adventure.title}
 Content Version: ${packet.contentRef.contentVersion}
@@ -631,7 +637,7 @@ ${quiet ? `7. In "summary", one short sentence for the playthrough record: what 
     quiet
       ? ""
       : `\n11. When a player's choice this round meaningfully pleases or upsets a traveling companion (an AI party member or recruited companion present here — e.g. helping someone in need, honoring a vow, standing by them, or acting cruelly/recklessly), record it in "approvalPatch": [{ "npcId": "<companion id>", "delta": -10..10, "reason": "<brief reason>" }]. Omit "approvalPatch" on routine turns.`
-  }
+  }${paymentsAsked}
 ${
     quiet
       ? `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}
@@ -644,7 +650,7 @@ Respond in JSON:
   "focus"?: string,
   "improvised"?: { "destinationId": string, "backing": "roll" | "scene-fact" | "world-state", "summary": string },
   "sceneFacts"?: [{ "id": string, "text": string }],
-  "clearSceneFacts"?: string[]
+  "clearSceneFacts"?: string[]${paymentsShape}
 }`
       : `${packet.session.worldStateContract ? `\n${packet.session.worldStateContract}\n` : ""}${scene ? `\n${storyRules(scene)}\n` : ""}${packet.session.partyNaming ? `\nOnly when leaving this scene, return "chosenPartyName" with the exact company name the heroes agreed to (up to ${PARTY_NAME_LIMIT} characters). Omit for disagreement, no choice, or a name assigned by an NPC.\n` : ""}
 Respond in JSON:
@@ -659,7 +665,7 @@ Respond in JSON:
   "awardInspiration"?: { "heroId": string, "trait": string, "reason": string, "passToHeroId"?: string, "begged"?: boolean },
   "approvalPatch"?: [{ "npcId": string, "delta": number, "reason": string }],
   "sceneFacts"?: [{ "id": string, "text": string }],
-  "clearSceneFacts"?: string[]
+  "clearSceneFacts"?: string[]${paymentsShape}
 }`
   }`
 }

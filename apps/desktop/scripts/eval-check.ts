@@ -107,6 +107,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
           if (!probe.expectNext || (probe.expectNext !== probe.encounter && !ways.some((w) => w.toEncounterId === probe.expectNext)))
             errors.push(`check-probe ${probe.id}: expectNext must be this encounter or one it leads to`)
           if (!probe.beats?.length) errors.push(`check-probe ${probe.id}: round-end probe must include at least one beat`)
+          for (const id of Object.keys(probe.expectPayments ?? {})) if (!everyone.some((c) => c.id === id && c.type === "pc")) errors.push(`check-probe ${probe.id}: expectPayments names no hero "${id}"`)
           for (const b of [...(probe.beats ?? []), ...(probe.priorRounds ?? []).flat()]) {
             for (const id of [b.who, b.to, b.byCharacter]) if (id && !ids.has(id)) errors.push(`check-probe ${probe.id}: beat id "${id}" not in encounter`)
           }
@@ -308,6 +309,12 @@ export async function validateEvalSuites(suite: Suite = "all") {
             errors.push(`playtest-plan ${id}: ${cast.actor} has no spell "${cast.spell}" to cast`)
           const goal = plan.expectWorld.defeatOrUnlock
           if (goal && !pack.artifacts.encounters[goal.encounter]?.locks?.some((lock) => lock.id === goal.lock)) errors.push(`playtest-plan ${id}: no lock "${goal.lock}" in ${goal.encounter}`)
+          const paid = plan.expectWorld.paid
+          if (paid) {
+            if (!pack.artifacts.encounters[paid.encounter]) errors.push(`playtest-plan ${id}: unknown encounter "${paid.encounter}" to pay in`)
+            for (const [who, copper] of Object.entries(paid.copper))
+              if (!(plan.party ?? [plan.hero]).includes(who) || !(copper > 0)) errors.push(`playtest-plan ${id}: expectWorld.paid needs a hero of its party and some copper, not "${who}" ${copper}`)
+          }
           for (const key of plan.expectWorld.visited ?? []) {
             if (!pack.artifacts.encounters[key]) errors.push(`playtest-plan ${id}: unknown required encounter "${key}"`)
           }

@@ -8,6 +8,7 @@ import { spellById } from "@d20/gm-core/sheet/spells"
 import { hasFled, isDown } from "@d20/gm-core/utils/turn-actors"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
+import { formatCopper } from "@d20/gm-core/sheet/coins"
 import { normalizeWorldState, type NpcAttitude, type WorldState } from "@d20/gm-core/story/world-state"
 
 export { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES }
@@ -87,6 +88,8 @@ export type ExpectWorld = {
   // counters was cast all the same.
   cast?: { encounter: string; actor: string; spell: string }
   defeatOrUnlock?: { encounter: string; npc?: string; lock: string }
+  // The least copper each hero's purse must lose over the encounter: coins the story says they paid.
+  paid?: { encounter: string; copper: Record<string, number> }
   deadNpcs?: string[]
   flags?: Record<string, ExpectWorldFlag | ExpectWorldFlag[]>
   factions?: Record<string, { min?: number; max?: number }>
@@ -194,7 +197,7 @@ export function deadNpcViolationsOf(turns: readonly TurnRecord[]): DeadNpcViolat
 }
 
 /** Checks end-of-run `worldState` against a playtest plan's declared `expectWorld` assertions. */
-export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld, turns: readonly (Pick<TurnRecord, "encounterId"> & Partial<Pick<TurnRecord, "story">>)[] = [], hazards?: Partial<HazardRuntimeState>): string[] {
+export function checkExpectWorld(worldState: Partial<WorldState> | undefined, expect?: ExpectWorld, turns: readonly (Pick<TurnRecord, "encounterId"> & Partial<Pick<TurnRecord, "story" | "characters">>)[] = [], hazards?: Partial<HazardRuntimeState>): string[] {
   if (!expect) return []
   const ws = normalizeWorldState(worldState)
   const faults: string[] = []
@@ -214,6 +217,16 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
   const goal = expect.defeatOrUnlock
   if (goal && !(goal.npc && ws.deadNpcs[goal.npc]) && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")
     faults.push(goal.npc ? `neither defeated ${goal.npc} nor opened ${goal.lock}` : `never opened ${goal.lock}`)
+  if (expect.paid) {
+    // From the encounter's first round to the turn after its last, since a round's end takes what the round paid.
+    const { encounter, copper } = expect.paid
+    const purse = (at: number, id: string) => turns[at]?.characters?.find((c) => c.id === id)?.sheet?.copper ?? 0
+    const last = turns.findLastIndex((t) => t.encounterId === encounter)
+    for (const [id, least] of Object.entries(copper)) {
+      const paid = last < 0 ? 0 : purse(turns.findIndex((t) => t.encounterId === encounter), id) - purse(Math.min(last + 1, turns.length - 1), id)
+      if (paid < least) faults.push(`${id} paid ${formatCopper(paid)} in ${encounter}, expected at least ${formatCopper(least)}`)
+    }
+  }
   for (const id of expect.visited ?? []) {
     if (!turns.some((t) => t.encounterId === id)) faults.push(`skipped required encounter "${id}"`)
   }

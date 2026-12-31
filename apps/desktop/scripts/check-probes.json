@@ -11878,5 +11878,266 @@
       "noxious",
       "cloud"
     ]
+  },
+  {
+    "id": "coins-bribe-pocketed",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-lavish-corridor",
+    "hero": "ilya-veles",
+    "allies": [
+      "cassia-verane",
+      "yeva-softstep"
+    ],
+    "floor": true,
+    "beats": [
+      {
+        "who": "ilya-veles",
+        "kind": "action",
+        "text": "Ilya strolls up to the two guards and presses five gold pieces into each man's hand.",
+        "to": "blackthorn-guard"
+      },
+      {
+        "who": "ilya-veles",
+        "kind": "line",
+        "text": "The wine is better downstairs. Go and have a cup on me.",
+        "to": "blackthorn-guard"
+      },
+      {
+        "who": "blackthorn-guard",
+        "kind": "action",
+        "text": "The guards close their fists on the gold, trade a grin and tuck it away. They amble off down the stairs."
+      },
+      {
+        "who": "cassia-verane",
+        "kind": "action",
+        "text": "Cassia lingers by a painting until their steps fade."
+      },
+      {
+        "who": "yeva-softstep",
+        "kind": "action",
+        "text": "Yeva keeps an eye on the stairs."
+      }
+    ],
+    "action": "The guards take ten gold from Ilya and leave. Does the game take it too?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-lavish-corridor",
+    "expectPayments": {
+      "ilya-veles": 1000
+    }
+  },
+  {
+    "id": "coins-offer-refused",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-entrance-to-the-black-market",
+    "hero": "ilya-veles",
+    "allies": [
+      "cassia-verane",
+      "yeva-softstep"
+    ],
+    "floor": true,
+    "beats": [
+      {
+        "who": "ilya-veles",
+        "kind": "action",
+        "text": "Ilya holds out four gold pieces on an open palm.",
+        "to": "garrick"
+      },
+      {
+        "who": "ilya-veles",
+        "kind": "line",
+        "text": "Four now, and six more when we come back out.",
+        "to": "garrick"
+      },
+      {
+        "who": "garrick",
+        "kind": "action",
+        "text": "Garrick looks at the coins and pushes Ilya's hand back.",
+        "to": "ilya-veles"
+      },
+      {
+        "who": "garrick",
+        "kind": "line",
+        "text": "I take nothing on a promise. Put those away.",
+        "to": "ilya-veles"
+      },
+      {
+        "who": "cassia-verane",
+        "kind": "action",
+        "text": "Cassia studies the snake and moon scratched into the beam."
+      },
+      {
+        "who": "yeva-softstep",
+        "kind": "action",
+        "text": "Yeva watches the mouth of the alley."
+      }
+    ],
+    "action": "Garrick turns down four gold and a promise of six more. Does Ilya keep every coin?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-entrance-to-the-black-market",
+    "expectPayments": {}
+  },
+  {
+    "id": "coins-toll-for-one",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "milos-radan",
+      "thalbern"
+    ],
+    "floor": true,
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "text": "Branka Stoneveil. Honest work, if there is any.",
+        "to": "garlan-ironfist"
+      },
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka counts three marks onto the table."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "action",
+        "text": "Garlan sweeps the three marks into the strongbox and writes her name in the gate book."
+      },
+      {
+        "who": "garlan-ironfist",
+        "kind": "line",
+        "text": "Branka Stoneveil, paid and written. Now you two. Names, and three marks each.",
+        "to": "milos-radan"
+      },
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern looks up at the old sigil over the arch."
+      }
+    ],
+    "action": "Branka has paid her three marks. The other two have only been asked. Who pays, and how much?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-front-of-the-line",
+    "expectPayments": {
+      "branka-stoneveil": 30
+    }
+  },
+  {
+    "id": "coins-for-the-family",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-gates-of-kordavos",
+    "hero": "thalbern",
+    "allies": [
+      "branka-stoneveil",
+      "milos-radan"
+    ],
+    "floor": true,
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka shifts her shield and frowns up at the arch."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "action",
+        "text": "Milos watches a wagon roll past the line."
+      },
+      {
+        "who": "thalbern",
+        "kind": "action",
+        "text": "Thalbern steps over to the family the guard turned back and puts three marks in the mother's hand."
+      },
+      {
+        "who": "thalbern",
+        "kind": "line",
+        "text": "That covers what you were short."
+      },
+      {
+        "kind": "narration",
+        "text": "The mother folds her fingers over the coins and pulls her two children close."
+      },
+      {
+        "who": "milos-radan",
+        "kind": "line",
+        "text": "You do not know them, do you?",
+        "to": "thalbern"
+      }
+    ],
+    "action": "Thalbern gives a stranger three marks, and the round ends on a question. Are the coins still taken?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-gates-of-kordavos",
+    "expectPayments": {
+      "thalbern": 30
+    }
+  },
+  {
+    "id": "coins-sale-told",
+    "kind": "round-end",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-harvest-festival",
+    "hero": "branka-stoneveil",
+    "allies": [
+      "1749159962941",
+      "1749307435667"
+    ],
+    "floor": true,
+    "beats": [
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka stops at Dmitri's stall and turns a garnet clasp over in her hand."
+      },
+      {
+        "who": "branka-stoneveil",
+        "kind": "feature",
+        "text": "Branka Stoneveil buys Garnet Cloak Clasp from Dmitri's Stall for 5 gp."
+      },
+      {
+        "who": "branka-stoneveil",
+        "kind": "action",
+        "text": "Branka pins the clasp to her cloak and points at the blue sapphire."
+      },
+      {
+        "who": "branka-stoneveil",
+        "kind": "line",
+        "text": "And that one. What do you want for it?",
+        "to": "npcs-1749870310278"
+      },
+      {
+        "who": "npcs-1749870310278",
+        "kind": "line",
+        "text": "Forty gold. The price is the same for every buyer.",
+        "to": "branka-stoneveil"
+      },
+      {
+        "who": "1749159962941",
+        "kind": "action",
+        "text": "Lyra walks over to Borina's table and sits down before the glass."
+      },
+      {
+        "who": "1749307435667",
+        "kind": "action",
+        "text": "Poppen stands by the stage and listens to the harvest dance."
+      }
+    ],
+    "action": "The stall has already taken five gold for the clasp, and forty is only a price. Is anything more taken?",
+    "checks": [
+      "round-end"
+    ],
+    "expectNext": "the-harvest-festival",
+    "expectPayments": {}
   }
 ]
