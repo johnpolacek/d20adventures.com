@@ -43,7 +43,7 @@
       "dodge": "Sidestep"
     },
     "lands": {
-      "Swing": 0.4,
+      "Swing": 0.45,
       "Shoot": 1.5
     },
     "gaits": {

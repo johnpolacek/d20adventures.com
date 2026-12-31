@@ -25,7 +25,7 @@
     "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
-    "Swing": "ual1:Sword_Attack",
+    "Swing": "cut",
     "Sling": "ual2:OverhandThrow",
     "Dodge": "ual1:Roll",
     "Sidestep": "m2m/dodge-left",
@@ -33,9 +33,6 @@
     "Fall": "ual1:Death01",
     "Stab": "m2m/dagger-stab",
     "Throw": "m2m/knife-throw"
-  },
-  "eased": {
-    "Swing": 85
   },
   "bob": {
     "Run": 0.3

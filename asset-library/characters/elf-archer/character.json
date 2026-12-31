@@ -23,13 +23,10 @@
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
     "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
-    "Swing": "ual1:Sword_Attack",
+    "Swing": "cut",
     "Sidestep": "m2m/dodge-left",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01"
-  },
-  "eased": {
-    "Swing": 85
   },
   "drawn": {
     "Shoot": {

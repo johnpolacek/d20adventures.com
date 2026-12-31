@@ -63,7 +63,7 @@
       "throw": "Throw"
     },
     "lands": {
-      "Swing": 0.4,
+      "Swing": 0.45,
       "Sling": 0.38,
       "Stab": 0.6,
       "Throw": 0.42

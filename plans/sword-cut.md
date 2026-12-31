@@ -79,11 +79,16 @@ In a fight on the temple stage, five feet from a cultist, the left foot does not
 
 ## The other figures
 
-Tried on the lightest copy of the 30 figures with one on this Mac, by the leg and weapon checks. Nothing was written.
+Rolled out 2026-12-31 with `reclip.ts`, each filmed and looked at, and each passing the leg and weapon checks.
 
-- Aelar's cloak goes 7.8 cm under the ground at 0.55 s, and Garlan's right foot 2.5 cm at 0.43 s. Mend both first.
-- The Covenant swordsman, the Covenant torchbearer and the halfling wayfarer pinch thin at a knee, to 0.30 to 0.39 of its size. Mend them first too.
-- Branka, the half-orc brawler and Reinhard in his jerkin fail the check of how the hilt sits in the palm, which no clip changes.
-- The other 20 pass both.
-- A further 28 with the clip have no light copy here, and are not tried.
-- `pilot.ts` has to learn the recipe `cut` before a figure it builds takes this, or the next rebuild fails to play it.
+- Have it: both caravan guards, Milos, Silas, the elf fighter, the elf archer, the dwarf warden, Poppen, the hooded and sailor patrons, Vera Azimov and the warehouse thug.
+- Their armpits still fail the arm check, as most did with the old cut. Poppen passed it before and is now a little over, 2.4 times where the limit is 2.
+- The half-orc ranger was put back to the old cut. The new one pinched his elbows to 0.25 and 0.38 of their size.
+- Silas's cloak swells over his stepping leg. It was worse in the old cut, which lunged deeper.
+
+Still to do:
+
+- Aelar's cloak goes 7.8 cm under the ground at 0.55 s, and Garlan's right foot 2.5 cm at 0.43 s.
+- The Covenant swordsman, the Covenant torchbearer and the halfling wayfarer pinch thin at a knee, to 0.30 to 0.39 of its size.
+- Branka, the half-orc brawler and Reinhard in his jerkin fail the check of how the hilt sits in the palm, which no clip changes. Their legs pass.
+- 15 in the adventures have no copy on this Mac and are not tried: the ancient undead, the three Baroks, Beric, Bram, the Covenant assassin and rogue, the guard, the three Laryas, Scarface Alaric and thugs B and C.

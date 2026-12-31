@@ -4,6 +4,7 @@ import { readFile, stat } from "node:fs/promises"
 import { dedup, meshopt, prune, simplifyPrimitive } from "@gltf-transform/functions"
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer"
 import type { Document } from "@gltf-transform/core"
+import { cut } from "../cut"
 import { gltfIO, readUnpacked } from "../gltf"
 import { type Part, retarget } from "../retarget"
 import { plant } from "../../characters/thalbern-opus/build/pose"
@@ -21,6 +22,7 @@ const CLIPS: Record<string, string> = {
 }
 // What a cast member needs besides, by the name it is played under in person.json's "clips": "ual1:Sword_Idle", or parts of
 // clips one after another, "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8", as pipeline/pilot.ts writes them.
+// "cut" is the sword cut posed on the figure's own skeleton (../cut.ts), which plants its own feet and takes no pose.
 const LOOPS = ["Idle", "Walk", "Run"]
 // Triangles in both hands, by level.
 const HANDS = [7000, 2200, 640]
@@ -59,6 +61,12 @@ async function main() {
   for (const [level, most] of HANDS.entries()) {
     const doc = await readUnpacked(io, `${prefix}${level}.glb`)
     for (const [name, spec] of Object.entries({ ...CLIPS, ...own })) {
+      if (spec === "cut") {
+        const library = libraries.get("ual1") ?? (await io.read("asset-library/moves/ual1.glb"))
+        libraries.set("ual1", library)
+        if (cut(doc, library, name) === null) throw new Error(`${name}: this skeleton takes no cut`)
+        continue
+      }
       const parts: Part[] = []
       for (const part of spec.split(">")) {
         const [whole, ease] = part.trim().split("~")

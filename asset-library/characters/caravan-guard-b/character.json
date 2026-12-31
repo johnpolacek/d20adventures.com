@@ -20,7 +20,7 @@
     "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": { "from": "m2m/sprint", "loop": true },
-    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Swing": "cut",
     "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
     "Idle": "ual1:Idle_Loop",
     "Walk": { "from": "m2m/walk-female", "loop": true },

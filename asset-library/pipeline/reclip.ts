@@ -9,7 +9,7 @@
 // `reclip.ts Swing cut <id>` gives a figure the sword cut posed on its own skeleton (cut.ts).
 //
 // The recipe goes in the figure's brief, so a rebuild makes the same clip. A brief that turned or damped the old clip
-// (`chin`, `torsoScale`) loses that, since it was measured on the old one.
+// (`chin`, `eased`, `torsoScale`) loses that, since it was measured on the old one.
 import { existsSync } from "node:fs"
 import { readFile, stat, writeFile } from "node:fs/promises"
 import { isDeepStrictEqual } from "node:util"
@@ -99,15 +99,34 @@ async function main() {
     for (const [path, bytes] of writes) await writeFile(path, bytes)
     await writeFile(`${dir}/figure.json`, written(text.figure, figure, swaps))
     if (brief.borrowed) brief.borrowed[name] = from
-    if (brief.chin) delete brief.chin[name]
-    if (brief.chin && !Object.keys(brief.chin).length) delete brief.chin
+    for (const kept of ["chin", "eased"]) {
+      if (brief[kept]) delete brief[kept][name]
+      if (brief[kept] && !Object.keys(brief[kept]).length) delete brief[kept]
+    }
     await writeFile(
       `${dir}/character.json`,
       written(text.brief, brief, [
         [new RegExp(`("${name}": )"[^"]*"`), `$1"${from}"`],
         [new RegExp(`\\n *"chin": \\{\\s*"${name}": \\d+\\s*\\},`), ""],
+        [new RegExp(`\\n *"eased": \\{\\s*"${name}": \\d+\\s*\\},`), ""],
       ])
     )
+    // An extra is built from its person.json, and its place on the shelf made from that.
+    const extra = `${dir}/build/person.json`
+    if (existsSync(extra)) {
+      const was = await readFile(extra, "utf8")
+      const person = JSON.parse(was)
+      const lands = person.about?.motion?.lands
+      if (person.clips?.[name]) person.clips[name] = from
+      if (from === "cut" && lands?.[name]) lands[name] = CUT_LANDS
+      await writeFile(
+        extra,
+        written(was, person, [
+          [new RegExp(`("clips": \\{[^}]*"${name}": )"[^"]*"`), `$1"${from}"`],
+          ...(from === "cut" ? ([[new RegExp(`("lands": \\{[^}]*"${name}": )[\\d.]+`), `$1${CUT_LANDS}`]] as [RegExp, string][]) : []),
+        ])
+      )
+    }
     console.log(id, [...writes.keys()].map((p) => p.split("/").pop()).join(" "), JSON.stringify(figure.motion.gaits))
   }
 }

@@ -60,26 +60,26 @@
       "dodge": "Sidestep"
     },
     "lands": {
-      "Swing": 0.4
+      "Swing": 0.45
     }
   },
   "lods": [
     {
       "file": "lod0.glb",
       "triangles": 50000,
-      "megabytes": 2.18,
+      "megabytes": 2.19,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19998,
-      "megabytes": 0.82,
+      "megabytes": 0.83,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 5998,
-      "megabytes": 0.49,
+      "megabytes": 0.5,
       "texture": 512
     }
   ]

@@ -597,7 +597,7 @@ One move at a time, tried on one figure, before the rest get it. The sword cut w
 5. Old beside new on film, then in a fight on `/dev/stage`. Stop for the owner's yes.
 6. The rest, with `pipeline/reclip.ts`. Look at one tall, one short, one heavy and one robed. `lands` moves with the blow.
 
-`pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut <id>` gives a figure the sword cut. `pilot.ts` cannot yet build it, so a rebuilt figure needs that run again.
+`pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut <id>` gives a figure the sword cut and writes `"Swing": "cut"` in its brief, so a rebuild makes it again. A figure with a build of its own, as Thalbern has, needs that run again after a rebuild.
 
 Run `pnpm assets:coverage` to check the local exports against the adventure cast and stock choices. Add `--json` for individual cards, encounters, unassigned roles and unused clips. Run `pnpm assets:playback` to play each model at level 1 through the Stage mixer in Chrome. Both commands need the local library. Neither calls a generator.
 

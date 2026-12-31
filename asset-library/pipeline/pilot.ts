@@ -65,6 +65,7 @@ import { dataUri, fal, fetchBuffer } from "../../lab/stage-art/gen"
 import { digest, modes, references, type HeroMode } from "./hero-hands"
 import { closeWeb, newHandRepair } from "./webbing"
 import { cloak } from "./cloak"
+import { cut as swordCut } from "./cut"
 import { checkDetail, inspectDetail } from "./detail"
 import { paintedEyes } from "../../packages/stage/src/figures/eye-whites"
 import { placeEyes } from "./eye-holes"
@@ -1888,6 +1889,13 @@ async function borrow(base: Document, borrowed: Record<string, BorrowedSpec> = {
   for (const [name, entry] of Object.entries(borrowed)) {
     const from = typeof entry === "string" ? entry : entry.from
     const opts: RetargetOptions = typeof entry === "string" ? defaults : { ...defaults, ...entry }
+    // "cut": the sword cut, posed on the figure's own skeleton (cut.ts).
+    if (from === "cut") {
+      const trunk = await library("ual1")
+      if (trunk && swordCut(base, trunk, name) !== null) made.push(name)
+      else say("borrow", `${name}: the cut needs asset-library/moves/ual1.glb and a person's skeleton`)
+      continue
+    }
     // "ual1:Sword_Attack", "m2m/bow-pull", and parts of clips one after another: "m2m/bow-pull@0-1.5 > m2m/bow-release".
     const parts = await Promise.all(
       from.split(">").map(async (part) => {

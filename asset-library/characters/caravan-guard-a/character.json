@@ -22,7 +22,7 @@
     "Sprint": { "from": "m2m/sprint", "loop": true },
     "Idle": "ual1:Idle_Loop",
     "Walk": "ual1:Walk_Loop",
-    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Swing": "cut",
     "Block": "ual2:Sword_Block",
     "Sidestep": "m2m/dodge-left",
     "Hit": "ual1:Hit_Chest",
