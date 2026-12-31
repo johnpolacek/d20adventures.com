@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side and the compiler checks are built. Drafting Covert Cargo next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. The paid judge test is next, and waits for John. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -39,15 +39,16 @@ In encounter frontmatter. An encounter without `judge` plays exactly as today, s
 ```yaml
 judge:
   questions:
-    - id: "lyraVerdict"
-      ask: "What has Lyra told Silas or Reinhard about the crate?"
-      from: "when Lyra says the shipment is fake or has no magical properties"
-      choices:
-        magic: "She confirmed its magic, in words or with a nod to Silas."
-        fake: "She said it is fake or has no magic, true or not."
     - id: "lyraClear"
-      ask: "Has Lyra got away from Silas and Reinhard?"
+      ask: "Has Lyra got off the boat by her own doing and lost both Silas and Reinhard?"
       from: "If Lyra gets off the boat by her own doing and loses them, she has escaped."
+    - id: "silasDecides"
+      ask: "What has Silas settled on about paying Aelar with the scrollcase?"
+      from: "Once Silas says he will pay, end the scene on his word"
+      canChange: true
+      choices:
+        pay: "He said he will hand over the scrollcase."
+        refuse: "He said he will not pay."
   sets:
     - when: { inWater: "1749159962941" }
       setFlags: { cargo.lyraWet: true }
@@ -58,9 +59,12 @@ transitionRules:
     takenWhen: { all: [{ not: { aboard: "heroes" } }, { judged: "lyraClear" }] }
 ```
 
+The kinds, shortened from two scenes. The real blocks are in Covert Cargo's encounter files.
+
 - A question with no `choices` is yes or no. Every question can also be answered “not yet”, and that is the answer when unsure.
 - `requires` still says whether a way out may be taken. `takenWhen` says it is taken.
 - **Changed: a way out can test what the game records about people, not only flags.** `out` (dead, down, fled or yielded), `attacked`, `aboard`, `inWater`, `has` (a condition such as Charmed), `roundAtLeast`, and `judged`. In Battle on the Boat, both men beaten and Lyra in the river with no one aboard are on record, so neither needs a judge. Only “has she lost them?” does.
+- `roundAtLeast: 3` means three rounds of the scene have been played out, so it comes true as the third ends. Counted from the start of a round, it would end the third after its first actor.
 - **Changed: these kinds work only in `takenWhen` and the judge's own `sets`.** Loot, variants and hotspots are read where there is no round to look at, so they keep `WorldCondition`.
 - An outcome is more than an exit. `sets` sets a flag when its condition holds, whether or not the scene ends. The game master can no longer set that flag in the scene.
 - **Exits use conditions, never a total score.** With a score, four of five could open the gate with no one in the book.
@@ -115,22 +119,39 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
 
 1. **Baseline, free.** Note the commit. Collect the test rounds: `scripts/judge-labels.json` holds 109 Covert Cargo rounds with their stories, and `.logs/sweeps/*/run1/cargo-disturb/adventure.sqlite` holds whole games on three models. Those labels are for the scene judge and say nothing about exits.
 2. **Label, free. Done December 31.** `apps/desktop/scripts/exit-labels.json` holds 152 rounds: every distinct real round from seven scenes, and 53 of the 76 from The Shipment, whose rounds are close copies of each other. An agent labeled them against the written rules at the top of that file, before any model answered. Labels are the way out met, the beat that met it, and the answer to each question. 25 rounds turn on where someone stands and not on the words, so they test the game's side and stay out of the judge's score.
-   - Split in half within each scene and outcome. The held-out half has 25 rounds with a way out met and 36 with none.
+   - Split in half within each scene and outcome. The held-out half has 25 rounds with a way out met and 36 with none. The tuning half has 26 and 39. In the rest the way out is left open.
    - **The limit:** The Fake, The Crate and The Escape have six real rounds between them. Many rounds come from the same scripts, so the halves are not strangers. Extra rounds written by hand may tune the questions and are never scored.
    - **The prose left two things open.** Going to Kordavos with no road named: labeled as the Marquis Road, which every scripted game takes. Lyra herself spotting a watcher, when “anyone aboard” makes a disturbance: left out of the score.
 3. **Build the format, the game's side and the checks, free. Done December 31.** Unit tests first: conditions, order, unsure, a beat that is not there, answers kept across rounds, an encounter with no `judge` unchanged.
    - All 420 round-end and exit-check prompts the playtest plans and probes can build came out the same, letter for letter, before and after.
    - The code: `story/judged.ts` (conditions), `services/scene-judge-service.ts` (the judge), `exit-check-service.ts` and `orchestration/advance-turn.ts` (where it is asked), all in `packages/gm-core/src`.
-4. **Draft Covert Cargo with the skill, free.** Read the result against the prose.
-5. **Judge test, paid.** The old exit check and the new judge on the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort. Allow 6,000 to 8,000 fresh tokens a call.
+4. **Draft Covert Cargo with the skill, free. Done December 31.** Eight scenes have a block, with 17 questions between them, ten of them different. The other three have one way on or none.
+   - Each question was read against the sentence it came from. A free replay of the 38 tuning rounds whose saves are kept, with the labels as the judge's answers, sends all 26 settled ones where the label says. The label leaves the way out open in the other 12.
+   - With the blocks taken off, all 420 prompts are the old ones letter for letter. So the trial can be dropped by removing them.
+   - Tried on a scene it was not written against, Kordavos's gate (`the-front-of-the-line`), in memory only. It compiled clean, and showed the round count above and the next rule.
+   - **New rule: what a question asks must show before the round ends.** An answer the game master would only tell at the round's end comes a round late.
+   - The replay found two faults in the game's side, both fixed. Someone shoved into the water beside the hull still counted as aboard. Someone who is down and heaved over is only told, never moved, so `lyraHeaved` asks.
+   - Exit probes in `check-probe.ts` play with the judge taken off, so the questions `bench-v2` was built on have not changed.
+   - **The prose leaves four things open, for John:** Lyra herself spotting a watcher. Lyra bolting in The Shipment, which has no way out for it. Lyra gone from The Transaction while another hero hides aboard. A hero the telling puts on deck while the record leaves them on the gangway, who does not count as aboard: in two old rounds the game would have gone to Overboard while the old game master fought on.
+5. **Judge test, paid. Built, not run.** `pnpm --dir apps/desktop exit:test` asks the old exit check and the new judge about the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort.
+   - Each round that met a way out is asked about whole, and again stopped just before the one who met it began to act, where anyone had acted by then. The second is the hardest “not yet” there is, and the check is asked at that moment in play.
+   - Held out: 20 rounds with a way out met for the judge to say, 36 with none, 16 stopped just short. Five more turn on the game's record. The old check is asked about them and the judge is not. The game's side of those five is replayed free where the save is kept.
+   - The old check is right for ending a met round, unless it names a wrong way. The judge is right only with every labeled answer and no other. That favors the old check.
+   - `lyraHeaved` was written after the labels, so an agent labeled it on December 31 for the three held-out rounds where Lyra is down, before any model answered.
+   - Projected from past exit checks: an old check 4,000 to 5,000 fresh tokens, the judge 2,000 to 3,000, since its prompt is 60% shorter. One run of the held-out half is 149 calls and about 500,000 fresh tokens on each model.
 6. **Play it, paid.** `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.
 
-Set the bar before step 5 and do not move it. A starting proposal:
+### The Pass Bar
 
-- On held-out rounds, the judge catches at least 90% of met conditions and passes at least 90% of unmet ones, on each model.
-- It beats the old check on the same rounds, and is worse on no model.
-- No wrong scene in any playthrough, and no more stalled rounds than before.
-- The wait at a round's end does not grow by more than a second.
+Set December 31, before any model answered, and not moved after. All of it must hold.
+
+1. **Caught:** on held-out rounds the judge catches at least 90% of the ways out met, on each model. 18 of 20.
+2. **Passed:** it passes at least 95% of the rounds with none met, those stopped just short included, on each model. 50 of 52. The first draft said 90%. A miss costs a round, and a false one skips a scene, so this one is tighter.
+3. **Against the old check:** over the same 72 rounds it is right at least as often on every model, and more often over all three.
+4. **Played:** no wrong scene in any playthrough, and no more stalled rounds than the old way.
+5. **Wait:** the middle wait at a round's end grows by no more than a second on any model.
+
+Questions may be reworded on the tuning half, and not once a held-out round is scored. A label may be corrected only by the written rules in `exit-labels.json`, for both checks alike, and each correction is listed here. A call that fails is asked again and never scored.
 
 ## If It Passes
 

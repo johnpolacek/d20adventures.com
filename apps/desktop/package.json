@@ -20,6 +20,7 @@
     "suggest:probe": "tsx scripts/suggest-probe.ts",
     "suggest:review": "tsx scripts/suggest-review.ts",
     "eval:check": "tsx scripts/eval-check.ts",
+    "exit:test": "tsx scripts/exit-test.ts",
     "failure:sample": "tsx scripts/failure-sample.ts",
     "judge:labels": "tsx scripts/judge-labels.ts",
     "placement:check": "tsx scripts/placement-check.ts",
