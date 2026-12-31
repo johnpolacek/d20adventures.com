@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. Nine games are played the new way (step 6). Haiku's last three meet the bar and GPT-6 Luna's three do not. **Recommended: change three things and play Luna's three again** (“The Verdict”). John has not decided yet. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. Twelve games are played the new way (step 6). Haiku's last three meet the bar. GPT-6 Luna's did not, so three things were changed and its three played again: better, and still short of the bar, with one wrong scene, one stalled round and a wait 1.4 seconds longer (“The Verdict”). **Recommended: two small fixes, tested on the two moments that failed.** John has not decided yet. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -250,7 +250,36 @@ Written December 31. **Change, then play Luna's three again.** Neither roll out 
    - **Built December 31:** `aelarGone`. Eleven of the labeled rounds were labeled for it before any model was asked.
 3. **Ask the judge and the game master at the same time at a round's end.** Today the game master waits for the judge, whose call takes Luna 2.0 seconds in the middle. That is likely most of the extra wait, though the two were not timed apart. The game master writes the scene going on, and what it wrote is thrown away when the judge changes anything. A thrown-away call is the cost, about once a scene.
 
-Playing Luna's three again takes about 3.2 million tokens on John's ChatGPT plan, and goes about 1.8 million over the 16 he approved. It needs his yes.
+   - **Built December 31.** The guess is made only where the judge has something to be asked.
+
+**Luna's three again, December 31,** after John's yes, on commit 57ff7523a (`.logs/judged-trial/third-gpt-6-luna`). Every round was read against the written rules. `cargo-disturb` stopped at the token cap in Overboard, with its last way out unplayed. The other two played to an end.
+
+| GPT-6 Luna | Ways out taken | Wrong by the story | Stalled rounds | Middle wait at a round's end |
+|---|---|---|---|---|
+| Before the changes | 14 | 3 | 3 | 5.6 s |
+| After | 13 | 1 | 1 | 5.4 s |
+| The old way, two games | | 0 | 0 | 4.0 s |
+
+- **The walk:** the short walk was told in two games of the three. In `cargo-disturb` the reader stopped him at the gangway and the writer's place took him on. In `cargo-nod` it failed as before: the story put Poppen on the deck and the record left him on the gangway, so the fight ended with him “aboard”. What the writer named there was not logged. Asked by itself, Luna had named the deck 8 times of 8, after a rewording. Before it, 2 of 3.
+- **Aelar gone:** the men turned on Lyra in the round the story saw him off, in all three. The question had all 11 labeled rounds, and the 7 stopped just before.
+- **The one stall is the nod again.** Lyra “meets Silas's eyes and gives him a silent nod”, and Luna said “not yet” until she nodded a second time, as it did before the changes. Only the scene's opening says a nod is how she confirms, and the judge is not shown the opening after the first round.
+- **The wait:** the changes hardly moved it. Each kind of call took as long as in the old games, so the model was no slower. The old games had more empty rounds, which are quick. By kind of round, new and old:
+
+  | The round's end | New | Old |
+  |---|---|---|
+  | nothing but the telling | 4.0 s | 3.3 s |
+  | someone acts first, and the scene goes on | 5.4 s | 4.5 s |
+  | the scene is left | 6.1 s | 5.0 s |
+
+  So about a second in rounds of the same kind, from few rounds of each. The bar as written is not met. How much of it a player feels is not measured, since the app writes ahead while they read.
+- The games took 3.3 million tokens and the small tests of the new wording 0.4 million, against the 3.2 million quoted.
+
+**What is left,** both free to build:
+
+1. **Say what a nod means** in the question about Lyra's verdict.
+2. **Let the game say where a hero stands,** in a fight over a boat, whenever their turn ends ashore after a walk, as in “Poppen is on the gangway, not yet aboard.” No model has to name a place for it, so none can miss it.
+
+Test both on the two moments that failed, ten times each, about 0.2 million tokens. That says more than whole games, which reach each moment once. Then play `cargo-nod` once more, about 0.9 million.
 
 ## If It Passes
 
