@@ -6,7 +6,7 @@ import type { Chain, Rig } from "./ik"
 const up = new Vector3(0, 1, 0)
 
 // Turns a bone by a turn of the world.
-const spin = (bone: Object3D, by: Quaternion) => {
+export const spin = (bone: Object3D, by: Quaternion) => {
   const now = bone.getWorldQuaternion(new Quaternion()).premultiply(by)
   bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(now)).normalize()
 }
@@ -28,7 +28,7 @@ function within(from: Vector3, far: number, x: number, z: number) {
 // Moves an ankle a little way, its foot turned by `tip`. The knee stays in the plane the clip bends it in, so it moves
 // as smoothly as the ankle does. `Chain.reach` tries the knee round in steps of 15 degrees, and a leg near one of its
 // limits snapped from one to the next.
-function shift(leg: Chain, move: Vector3, tip: Quaternion) {
+export function shift(leg: Chain, move: Vector3, tip: Quaternion) {
   const at = (bone: Object3D) => bone.getWorldPosition(new Vector3())
   const [hip, knee, ankle] = [at(leg.upper), at(leg.lower), at(leg.end)]
   const foot = leg.end.getWorldQuaternion(new Quaternion()).premultiply(tip)

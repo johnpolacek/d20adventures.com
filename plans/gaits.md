@@ -55,6 +55,7 @@ Begun 2026-11-24, from `pnpm assets:legs` (`asset-library/pipeline/legcheck.ts`,
 
 - Walk and Walk m2m good: `ual1:Walk_Loop` stays. Walk relaxed, Walk cautious, Sneak stealth and Sneak run bad.
 - Sneak crouch (`ual1:Crouch_Fwd_Loop`) is the sneak, with the head lifted to look ahead: `"chin": { "Sneak": 40 }`. It looked 39° under level.
+- `ual1:Walk_Loop` turns the hips 2° the wrong way, with the chest and not against it. The stage puts that right as it plays (`packages/stage/src/figures/hips.ts`, 2026-12-31): 4° to each side, the hip forward with its own foot. It measures each figure's walk as it loads, and leaves one whose hips lead already. The clips in the figures are as they were, so the Asset Library and the walkers in a crowd show the walk without it.
 - Both jogs bad, Quaternius's "too bouncy". On the trial, Run calm and Run calmer are that jog with the hips' rise and fall kept to a half and to three tenths (`"bob"` in a brief, `bob` in `pilot.ts`).
 - Sprint m2m good, Sprint ok: `m2m/sprint` is the sprint.
 - The run is Run calmer: Quaternius's jog with its hips kept to three tenths of their rise and fall, `"bob": { "Run": 0.3 }`.

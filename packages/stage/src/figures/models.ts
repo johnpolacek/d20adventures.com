@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import type { Floor } from "../surface"
 import { fitFeet } from "./feet"
+import { hipLead, leadHips, type Swing } from "./hips"
 import { Face, type FaceFit, type SpeechPose } from "./face"
 import type { outfit } from "./outfit"
 import { handleTool, type Implement } from "./tools"
@@ -120,27 +121,30 @@ const seconds = (a: THREE.AnimationAction) => Math.max(a.getClip().duration, 1e-
 
 type Lows = [number, number]
 // Where each gait's clip has the left foot furthest ahead, so two that blend can be kept in step, and how low it takes
-// the ball of each foot, in the figure's own frame (feet.ts). Played on a mixer of its own, which leaves the bones as
+// the ball of each foot, in the figure's own frame (feet.ts), and what its hips want to lead a walk (hips.ts). Played on a mixer of its own, which leaves the bones as
 // they were. Nothing for a figure whose legs are not a person's.
-function strides(root: THREE.Object3D, clips: THREE.AnimationClip[]): { start: number; low?: Lows }[] {
+function strides(root: THREE.Object3D, clips: THREE.AnimationClip[]): { start: number; low?: Lows; lead?: number }[] {
   const { limbs, bones } = rigFor(root)
   const [left, right] = [limbs.get("legL")?.end, limbs.get("legR")?.end]
   if (!left || !right) return clips.map(() => ({ start: 0 }))
   const balls = [bones.get("LeftToeBase") ?? left, bones.get("RightToeBase") ?? right]
+  const hips = leadHips(rigFor(root))
   const mixer = new THREE.AnimationMixer(root)
   const at = new THREE.Vector3()
   const ahead = (o: THREE.Object3D) => root.worldToLocal(o.getWorldPosition(at)).z
   const found = clips.map((clip) => {
     const a = mixer.clipAction(clip).play()
     const low: Lows = [Infinity, Infinity]
+    const swings: Swing[] = []
     const samples = Array.from({ length: 24 }, (_, i) => {
       a.time = (i / 24) * clip.duration
       mixer.update(0)
       for (const [n, ball] of balls.entries()) low[n] = Math.min(low[n], root.worldToLocal(ball.getWorldPosition(at)).y)
+      if (hips) swings.push(hips.swing())
       return ahead(left) - ahead(right)
     })
     a.stop()
-    return { start: strideStart(samples), low }
+    return { start: strideStart(samples), low, lead: hips ? hipLead(swings) : 0 }
   })
   mixer.uncacheRoot(root)
   return found
@@ -216,8 +220,8 @@ interface Model {
   fall: THREE.AnimationAction | null
   walk: THREE.AnimationAction | null
   // Its gaits, the walk among them, each with the speed its clip was made for, where its stride starts in that clip and
-  // its share now, and how low it takes the ball of each foot.
-  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number; low?: Lows }[]
+  // its share now, how low it takes the ball of each foot, and what its hips want to lead a walk.
+  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number; low?: Lows; lead?: number }[]
   seat: THREE.AnimationAction | null
   seatAdditive: boolean
   // Authored Crouch clip when present, else procedural postureClip fallback.
@@ -225,6 +229,7 @@ interface Model {
   crouchAdditive: boolean
   body?: BodyLanguage
   feet?: ReturnType<typeof fitFeet>
+  hips?: ReturnType<typeof leadHips>
   face?: Face
   gaze: GazeRig | null
   skins: ReturnType<typeof bindDistanceSkin>
@@ -759,6 +764,7 @@ export class Models {
       body,
       gaze,
       face,
+      hips: leadHips(rigFor(root)),
       feet: this.floor ? fitFeet(rigFor(root), this.floor) : undefined,
       seat,
       seatAdditive,
@@ -1289,16 +1295,19 @@ export class Models {
         const holds = (side: "L" | "R") => both || (side === "L" && strapped) || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
         m.modelled.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow" })
       }
-      // Unwind post-mixer passes in reverse (LIFO) order of application (body -> a staff -> armed -> gaze -> face -> feet).
+      // Unwind post-mixer passes in reverse (LIFO) order of application (body -> hips -> a staff -> armed -> gaze -> face -> feet).
       // armed snapshots all rig joints (including Spine2/Neck/Head) before gaze runs, so gaze must unwind before armed.
       m.feet?.before()
       m.face?.before()
       m.gaze?.before()
       m.armed?.before()
       m.carried?.before?.()
+      m.hips?.before()
       m.body?.before()
       m.mixer.update(step)
       m.body?.after()
+      const walking = m.gaits.find((g) => g.gait === "walk")
+      if (walking?.lead && !m.skins?.distant) m.hips?.update(walking.lead * walking.share * (1 - f) * (1 - h) * (1 - v) * w)
       // Staves planted beside a caster must release the wrist during a weapon move.
       const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.fromBlock || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
