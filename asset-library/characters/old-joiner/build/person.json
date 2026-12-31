@@ -5,7 +5,7 @@
     "role": "Craftsman of the town",
     "made": "2026-12-25",
     "speed": {
-      "walk": 0.89,
+      "walk": 0.98,
       "run": 5.65
     },
     "cast": []

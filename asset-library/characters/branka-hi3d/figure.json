@@ -51,11 +51,11 @@
     "gaits": {
       "sneak": {
         "clip": "Sneak",
-        "speed": 0.39
+        "speed": 0.52
       },
       "walk": {
         "clip": "Walk",
-        "speed": 0.66
+        "speed": 0.52
       },
       "run": {
         "clip": "Run",

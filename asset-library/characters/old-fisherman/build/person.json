@@ -5,7 +5,7 @@
     "role": "Man of the river, in the town and on the quay",
     "made": "2026-12-25",
     "speed": {
-      "walk": 0.79,
+      "walk": 0.89,
       "run": 5.15
     },
     "cast": []

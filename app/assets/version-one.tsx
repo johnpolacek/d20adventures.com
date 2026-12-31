@@ -479,7 +479,7 @@ export function VersionOne() {
                     <code>pnpm assets:legs</code>
                   </td>
                   <td>Foot slide, floor contact, loop seam</td>
-                  <td>2 cm of slide, 2 cm off the floor, 1 cm and 5° at the seam</td>
+                  <td>2 cm of slide with the planted foot held, 2 cm off the floor, 1 cm and 5° at the seam</td>
                 </tr>
                 <tr>
                   <td>

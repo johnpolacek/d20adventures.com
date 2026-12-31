@@ -4,7 +4,7 @@
   "name": "Oak-Warden",
   "role": "Commoner archetype: Valkaran elder, keeper of the sacred oaks, pilgrim",
   "made": "2026-12-22",
-  "speed": {"walk": 0.96, "run": 5.66}
+  "speed": {"walk": 0.99, "run": 5.66}
  },
  "height": 1780,
  "recipe": 2,

@@ -6,6 +6,8 @@
 //   pnpm assets:weapons                               every fingered figure on disk with a weapon clip
 //   pnpm assets:weapons --json                        machine-readable JSON summary
 //
+// It exits 1 when any figure is over a limit.
+//
 // Checks per figure & weapon clip:
 //   palm    grip-to-palm clearance at rest: dist(seat, palm skin) - gripRadius. 0 mm = flush against palm;
 //           positive = floating off palm; negative = buried in palm. Limit: |palm| <= 10 mm.
@@ -567,6 +569,7 @@ async function main() {
     if (rep) reports.push(rep)
   }
 
+  if (reports.some((r) => !r.ok)) process.exitCode = 1
   if (asJson) {
     console.log(JSON.stringify(reports, null, 2))
     return

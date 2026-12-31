@@ -45,7 +45,7 @@
     "gaits": {
       "walk": {
         "clip": "Walk Heavy",
-        "speed": 0.35
+        "speed": 0.36
       }
     }
   },

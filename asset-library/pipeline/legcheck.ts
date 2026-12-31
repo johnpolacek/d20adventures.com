@@ -2,6 +2,9 @@
 //
 //   pnpm assets:legs thalbern-hi3d               every clip
 //   pnpm assets:legs thalbern-hi3d "Idle,Walk"   the clips named, by comma
+//   pnpm assets:legs thalbern-hi3d --write       its walk's and sneak's speeds measured again and kept, with no check
+//
+// It exits 1 when anything is over a limit.
 //
 // For each clip:
 //   slide   how far a planted foot slides along the ground, in a clip the figure stands in
@@ -13,20 +16,22 @@
 //   and under it, how much of each knee's and ankle's cross-section is left at its thinnest and thickest (pinch.ts)
 // And for each gait, a walk, a sneak, a run or a sprint, the speed it goes at (gait.ts). The game plays a gait at the
 // speed `motion.gaits` in figure.json gives it, and a walk with none at 1.2 metres a second: `slip` is how far a planted
-// foot slides in a step at that speed.
+// foot slides in a step at that speed. A walk or a sneak has two: as its clip has it, and as the game shows it, with the
+// planted foot held (packages/stage/src/figures/foot-lock.ts), which is the one with a limit. A run may skate.
 //
 // The limits were set here, 2026-11-24, from how the game shows a figure: about 160 pixels tall, so 2 cm is two pixels.
 // A foot is planted while it is within 3 cm of the lowest it goes in the clip.
 
-import { readFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { readFile, writeFile } from "node:fs/promises"
 import { apart } from "./extras/one-draw"
 import { gltfIO } from "./gltf"
-import { type Gaits, gaitSpeed, plantedSpans } from "./gait"
+import { type Balls, type Gaits, gaitSpeed, measureGaits, plantedSpans, treadSlip, treadSpeed } from "./gait"
 import { pinch, pinchLines } from "./pinch"
 import { angle, type Mat, mul, posed, skinPoint } from "./pose"
 import { type Quat, qinv, qmul, qunit } from "./quat"
 
-const LIMITS = { slide: 2, floor: 2, seam: 1, seamDeg: 5, hitchDeg: 6, knee: 2, speed: 0.15 }
+const LIMITS = { slide: 2, slip: 2, floor: 2, seam: 1, seamDeg: 5, hitchDeg: 6, knee: 2, speed: 0.15 }
 const STRIDE = 1.2
 const FRAMES = 60
 // A clip whose hips go farther than this from where they start moves the figure about: its feet are not held to the
@@ -104,6 +109,34 @@ function seamMotion(rots: Quat[][], jointNames: string[]) {
 
 type Figure = { height: number; lods: { file: string }[]; motion?: { idle?: string; walk?: string; gaits?: Gaits } }
 
+// The speeds of a figure's walk and sneak, measured and kept where the game reads them, and where an extra's shelf entry
+// is made from (extras/shelf.py). Its run and sprint are left: how they play was settled by eye (plans/gaits.md).
+async function rewrite(dir: string, figure: Figure, doc: Parameters<typeof measureGaits>[0]) {
+  const found = measureGaits(doc, figure.height, figure.motion?.walk)
+  const kept = figure.motion?.gaits
+  if (!kept) throw new Error(`${dir} has no motion.gaits to write`)
+  const said: string[] = []
+  // The files are laid out by hand in places, so only the numbers change.
+  const set = async (file: string, within: string, gait: string, speed: number) => {
+    const text = await readFile(file, "utf8")
+    const at = new RegExp(`("${within}"\\s*:\\s*\\{[\\s\\S]*?"${gait}"\\s*:\\s*(?:\\{[^}]*?"speed"\\s*:\\s*)?)[\\d.]+`)
+    if (!at.test(text)) throw new Error(`${file}: no ${within}.${gait} to set`)
+    const next = text.replace(at, `$1${speed}`)
+    JSON.parse(next)
+    await writeFile(file, next)
+  }
+  const person = `${dir}/build/person.json`
+  const brief = existsSync(person) ? JSON.parse(await readFile(person, "utf8")) : null
+  for (const gait of ["walk", "sneak"] as const) {
+    const [was, now] = [kept[gait], found[gait]]
+    if (!was || !now || was.clip !== now.clip || !now.speed) continue
+    said.push(`${gait} ${was.speed} to ${now.speed} m/s`)
+    await set(`${dir}/figure.json`, "gaits", gait, now.speed)
+    if (brief?.about?.speed?.[gait]) await set(person, "speed", gait, now.speed)
+  }
+  console.log(`${dir.split("/").pop()}: ${said.join(", ") || "no walk or sneak to measure"}`)
+}
+
 async function main() {
   const [id, only] = process.argv.slice(2).filter((a) => !a.startsWith("--"))
   if (!id) throw new Error("Name a character: pnpm assets:legs <id> [clip,clip]")
@@ -112,6 +145,7 @@ async function main() {
   // The lightest copy: the same bones and clips, and fewer points to pose for the floor.
   const file = figure.lods[figure.lods.length - 1].file
   const doc = apart(await (await gltfIO()).read(`${dir}/${file}`))
+  if (process.argv.includes("--write")) return rewrite(dir, figure, doc)
   const skin = doc.getRoot().listSkins()[0]
   const joints = skin?.listJoints() ?? []
   const bind = skin?.getInverseBindMatrices()
@@ -214,10 +248,15 @@ async function main() {
     // The walk's own speed: how fast a planted foot goes back, and which way.
     let walk = ""
     if (walks(name) && !/strafe/i.test(name)) {
-      const { speed, back } = gaitSpeed(frames, feet, spans, scale)
       // At the speed the game plays it at, the ground goes back under the figure as fast: a planted foot should too.
-      const kept = Object.values(figure.motion?.gaits ?? {}).find((g) => g?.clip === name)
+      const [gait, kept] = Object.entries(figure.motion?.gaits ?? {}).find(([, g]) => g?.clip === name) ?? []
       const plays = kept?.speed ?? STRIDE
+      const treads = gait ? gait === "walk" || gait === "sneak" : !/run|jog|sprint/i.test(name)
+      const balls = legs.map((leg) => poses.map(({ of }) => of(leg.toe).map((v) => v * scale))) as Balls
+      const size = figure.height / 1.8
+      const measured = gaitSpeed(frames, feet, spans, scale)
+      const back = measured.back
+      const speed = treads ? treadSpeed(frames, balls, size) : measured.speed
       let slip = 0
       for (const [side, runs] of spans.entries())
         for (const [from, to] of runs)
@@ -226,7 +265,11 @@ async function main() {
             const [p, q] = [feet[side][f], feet[side][from]]
             slip = Math.max(slip, Math.hypot((p[0] - q[0]) * scale - back[0] * plays * dt, (p[2] - q[2]) * scale - back[1] * plays * dt))
           }
-      walk = `walks ${speed.toFixed(2)} m/s, slip ${(slip * 100).toFixed(1)} cm at ${plays}`
+      const shown = treads ? treadSlip(frames, balls, plays, size) : null
+      if (shown) slip = shown.clip
+      const over = !!shown && (!!kept || name === figure.motion?.walk) && shown.held * 100 > LIMITS.slip
+      walk = `walks ${speed.toFixed(2)} m/s, slip ${(slip * 100).toFixed(1)} cm at ${plays}${shown ? `, ${(shown.held * 100).toFixed(1)}${over ? "!" : ""} cm with the foot held` : ""}`
+      if (over && shown) bad.push(`${name}: a planted foot slips ${(shown.held * 100).toFixed(1)} cm a step in the game, more than the foot lock can hold`)
       if ((kept || name === figure.motion?.walk) && Math.abs(speed - plays) / plays > LIMITS.speed)
         bad.push(`${name} walks at ${speed.toFixed(2)} m/s, and the game plays it as ${plays}${kept ? "" : ", having no motion.gaits: rebuild it"}: a planted foot slips ${(slip * 100).toFixed(1)} cm`)
     }
@@ -280,6 +323,7 @@ async function main() {
     console.log(thin.lines.join("\n"))
     bad.push(...thin.bad)
   }
+  if (bad.length) process.exitCode = 1
   console.log(bad.length ? `\n${bad.length} over a limit:\n${bad.map((b) => `  ${b}`).join("\n")}` : "\nNothing over a limit.")
 }
 

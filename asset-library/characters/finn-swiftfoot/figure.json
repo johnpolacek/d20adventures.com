@@ -6,7 +6,7 @@
     "finn-swiftfoot"
   ],
   "party": false,
-  "height": 1.0,
+  "height": 1,
   "front": "front.webp",
   "thumb": "thumb.webp",
   "source": {
@@ -36,7 +36,7 @@
     "gaits": {
       "walk": {
         "clip": "Walk",
-        "speed": 0.39
+        "speed": 0.54
       },
       "run": {
         "clip": "Run",

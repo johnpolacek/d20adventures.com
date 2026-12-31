@@ -118,27 +118,47 @@ function disposeMaterial(mat: THREE.Material, seen?: Set<THREE.Texture>) {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const seconds = (a: THREE.AnimationAction) => Math.max(a.getClip().duration, 1e-3)
 
-// Where each gait's clip has the left foot furthest ahead, so two that blend can be kept in step. Played on a mixer of
-// its own, which leaves the bones as they were. Nought for a figure whose legs are not a person's.
-function strideStarts(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
-  const { limbs } = rigFor(root)
+type Lows = [number, number]
+// Where each gait's clip has the left foot furthest ahead, so two that blend can be kept in step, and how low it takes
+// the ball of each foot, in the figure's own frame (feet.ts). Played on a mixer of its own, which leaves the bones as
+// they were. Nothing for a figure whose legs are not a person's.
+function strides(root: THREE.Object3D, clips: THREE.AnimationClip[]): { start: number; low?: Lows }[] {
+  const { limbs, bones } = rigFor(root)
   const [left, right] = [limbs.get("legL")?.end, limbs.get("legR")?.end]
-  if (!left || !right || clips.length < 2) return clips.map(() => 0)
+  if (!left || !right) return clips.map(() => ({ start: 0 }))
+  const balls = [bones.get("LeftToeBase") ?? left, bones.get("RightToeBase") ?? right]
   const mixer = new THREE.AnimationMixer(root)
   const at = new THREE.Vector3()
   const ahead = (o: THREE.Object3D) => root.worldToLocal(o.getWorldPosition(at)).z
-  const starts = clips.map((clip) => {
+  const found = clips.map((clip) => {
     const a = mixer.clipAction(clip).play()
-    const samples = Array.from({ length: 12 }, (_, i) => {
-      a.time = (i / 12) * clip.duration
+    const low: Lows = [Infinity, Infinity]
+    const samples = Array.from({ length: 24 }, (_, i) => {
+      a.time = (i / 24) * clip.duration
       mixer.update(0)
+      for (const [n, ball] of balls.entries()) low[n] = Math.min(low[n], root.worldToLocal(ball.getWorldPosition(at)).y)
       return ahead(left) - ahead(right)
     })
     a.stop()
-    return strideStart(samples)
+    return { start: strideStart(samples), low }
   })
   mixer.uncacheRoot(root)
-  return starts
+  return found
+}
+
+// How low the gaits now playing take the ball of each foot, or nothing in a run or a sprint, which may skate
+// (gaits.ts).
+function treadOf(gaits: Model["gaits"]): Lows | undefined {
+  const low: Lows = [0, 0]
+  let held = 0
+  for (const g of gaits) {
+    if (!g.share) continue
+    if (!g.low) return
+    low[0] += g.share * g.low[0]
+    low[1] += g.share * g.low[1]
+    if (g.gait === "walk" || g.gait === "sneak") held += g.share
+  }
+  return held > 0.5 ? low : undefined
 }
 
 interface Given {
@@ -196,8 +216,8 @@ interface Model {
   fall: THREE.AnimationAction | null
   walk: THREE.AnimationAction | null
   // Its gaits, the walk among them, each with the speed its clip was made for, where its stride starts in that clip and
-  // its share now.
-  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number }[]
+  // its share now, and how low it takes the ball of each foot.
+  gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number; low?: Lows }[]
   seat: THREE.AnimationAction | null
   seatAdditive: boolean
   // Authored Crouch clip when present, else procedural postureClip fallback.
@@ -608,9 +628,9 @@ export class Models {
       if (a) gaits.push({ gait, action: a, speed: g.speed, start: 0, share: 0 })
     }
     if (walk && !gaits.some((g) => g.gait === "walk")) gaits.push({ gait: "walk", action: walk, speed: STRIDE, start: 0, share: 0 })
-    const starts = strideStarts(root, gaits.map((g) => g.action.getClip()))
+    const found = strides(root, gaits.map((g) => g.action.getClip()))
     for (const [i, g] of gaits.entries()) {
-      g.start = starts[i]
+      Object.assign(g, found[i])
       g.action.setEffectiveWeight(0)
     }
     const crouchAdditive = !authoredCrouch
@@ -1373,7 +1393,7 @@ export class Models {
       const shown = !this.standees.offstage.has(c.id)
       // Their feet keep to the treads as they crouch and as they sneak, which is a crouch of the clip's own.
       const crouching = Math.max(THREE.MathUtils.smootherstep(m.lowT, 0, 1), sneaks ? w : 0)
-      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion, crouching)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion, crouching, w > 0 ? treadOf(m.gaits) : undefined)
       if (m.tool) {
         m.armed?.hideShield?.()
         if (!m.tool.update(step)) this.tool(c.id, null)

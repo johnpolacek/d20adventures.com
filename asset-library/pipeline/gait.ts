@@ -4,6 +4,7 @@
 // (packages/stage/src/figures/models.ts).
 
 import type { Document } from "@gltf-transform/core"
+import { DOWN, FootLock } from "../../packages/stage/src/figures/foot-lock"
 import { mul, posed, skinPoint } from "./pose"
 
 // A foot is planted while it is within this of the lowest it goes in the clip, in the file's units.
@@ -47,6 +48,58 @@ export function gaitSpeed(frames: number[], feet: number[][][], spans: [number, 
   return { speed: (Math.hypot(x, z) * scale) / (dt || 1), back: [x / long, z / long] }
 }
 
+// The balls of the two feet through a walk or a sneak, in metres: how far across, up and ahead each is, by frame.
+export type Balls = [number[][], number[][]]
+
+// The speed of a walk or a sneak: the middle of the speeds a foot goes back at while its ball is down. `gaitSpeed`
+// counts every frame a foot is low, and in a crouched walk the foot is low as it swings ahead as well, which made each
+// sneak out to be half as fast as it is.
+export function treadSpeed(frames: number[], balls: Balls, size: number) {
+  const going: number[] = []
+  for (const foot of balls) {
+    const least = Math.min(...foot.map((p) => p[1]))
+    for (let f = 1; f < foot.length; f++) {
+      const [a, b] = [foot[f - 1], foot[f]]
+      const dt = frames[f] - frames[f - 1]
+      if (dt > 1e-6 && Math.max(a[1], b[1]) < least + DOWN * size && b[2] < a[2]) going.push((a[2] - b[2]) / dt)
+    }
+  }
+  going.sort((a, b) => a - b)
+  return going[going.length >> 1] ?? 0
+}
+
+// How far a planted foot slips in a walk or a sneak played at its own `speed`: as the clip has it, and as the game
+// shows it, with the foot held (foot-lock.ts). A foot is planted from when its ball comes down until it lifts or
+// swings ahead. The clip is run through twice, since a foot can be down as it loops.
+export function treadSlip(frames: number[], balls: Balls, speed: number, size: number) {
+  let [clip, held] = [0, 0]
+  const long = frames[frames.length - 1]
+  for (const foot of balls) {
+    const least = Math.min(...foot.map((p) => p[1]))
+    const lock = new FootLock()
+    let from: { x: number; z: number; shown: { x: number; z: number } } | null = null
+    let before = 0
+    for (let n = 0; n < 2; n++)
+      for (const [f, p] of foot.entries()) {
+        // The last frame of a loop is its first.
+        if (n && !f) continue
+        const time = n * long + frames[f]
+        const at = { x: p[0], z: p[2] + speed * time }
+        lock.step({ ...at, height: p[1] - least, ahead: p[2] }, time - before || 1 / 60, size)
+        before = time
+        if (!lock.held) {
+          from = null
+          continue
+        }
+        const shown = { x: at.x + lock.x, z: at.z + lock.z }
+        from ??= { ...at, shown }
+        clip = Math.max(clip, Math.hypot(at.x - from.x, at.z - from.z))
+        held = Math.max(held, Math.hypot(shown.x - from.shown.x, shown.z - from.shown.z))
+      }
+  }
+  return { clip, held }
+}
+
 // Each gait clip the figure has, with its speed, for a figure `height` metres tall. `walk` names its walk when that is
 // not Walk: the owlbear's is Walk Heavy.
 export function measureGaits(doc: Document, height: number, walk?: string): Gaits {
@@ -86,12 +139,18 @@ export function measureGaits(doc: Document, height: number, walk?: string): Gait
     const at = posed(clip)
     const frames = Array.from({ length: Math.ceil(long * FRAMES) + 1 }, (_, f) => Math.min(long, f / FRAMES))
     const feet = legs.map(() => [] as number[][])
+    const balls: Balls = [[], []]
     for (const t of frames) {
       const world = at(t)
       for (const [side, [ankle, toe]] of legs.entries()) {
         const [a, b] = [world(ankle!).slice(12, 15), world(toe!).slice(12, 15)]
         feet[side].push([0, 1, 2].map((k) => (a[k] + b[k]) / 2))
+        balls[side].push(b.map((v) => v * scale))
       }
+    }
+    if (gait === "walk" || gait === "sneak") {
+      out[gait] = { clip: name, speed: Math.round(treadSpeed(frames, balls, height / 1.8) * 100) / 100 }
+      continue
     }
     const spans = feet.map((foot) => plantedSpans(foot.map((p) => p[1])))
     out[gait] = { clip: name, speed: Math.round(gaitSpeed(frames, feet, spans, scale).speed * 100) / 100 }

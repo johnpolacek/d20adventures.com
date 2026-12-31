@@ -11,7 +11,7 @@
 //   pnpm assets:arms thalbern-rodin --parts=before.glb   each point's part read from another rigging of the same mesh,
 //                                                       so the same edges are measured before and after a change
 //
-// The limits are those of MengTo's game-dev-combat-animation skill (github.com/MengTo/Skills, MIT), found on rigs
+// It exits 1 when anything is over a limit. The limits are those of MengTo's game-dev-combat-animation skill (github.com/MengTo/Skills, MIT), found on rigs
 // with no bones to twist an arm, as these are:
 //   the elbow bends between 10 and 152 degrees, a straight arm being 0
 //   no arm is raised past 105 degrees from hanging
@@ -257,6 +257,7 @@ async function main() {
     console.log(thin.lines.join("\n"))
     bad.push(...thin.bad)
   }
+  if (bad.length) process.exitCode = 1
   console.log(bad.length ? `\n${bad.length} over a limit:\n${bad.map((b) => `  ${b}`).join("\n")}` : "\nNothing over a limit.")
 }
 

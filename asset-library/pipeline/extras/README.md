@@ -353,7 +353,7 @@ for c in mesh weights clips weapons arms legs; do pnpm assets:$c <id>; done
 pnpm assets:review <id> --check-only
 ```
 
-Weights, clips and weapons must pass. Mesh fails on folds inside the cuffs and under the arms, as our paid figures do. Arms and legs go over a limit, mostly in Talk, Run and Fall, and so do our paid figures. Put the walking speed `assets:legs` measures into `about.speed`, so the feet do not slide.
+Weights, clips and weapons must pass. Mesh fails on folds inside the cuffs and under the arms, as our paid figures do. Arms and legs go over a limit, mostly in Talk, Run and Fall, and so do our paid figures. Once it is on the shelf run `pnpm assets:legs <id> --write`, which measures the walking speed and puts it in `about.speed` and `figure.json`, so the feet do not slide.
 
 Then have judges who have not seen the build score it beside a figure already in the crowd: same camera, light and moment, names hidden, order shuffled, and one crop as close as the asset page zooms. Keep it if it wins or ties. `judge.sh` takes the pictures and hides who is who, with the same server and Chrome as `stills.mjs`. Give one judge folder `a` and another folder `b`.
 

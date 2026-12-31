@@ -65,7 +65,8 @@ Begun 2026-11-24, from `pnpm assets:legs` (`asset-library/pipeline/legcheck.ts`,
 
 - [x] The owner synced and archived the rebuilt figures, 2026-11-24.
 - [ ] The owner watches them sneak, walk and hurry in the app.
-- [ ] Poppen's sneak looked at.
+- [x] Poppen's sneak looked at, 2026-12-31. The measure was at fault, and for everyone: it took a foot swinging ahead close to the ground for a planted one. His sneak goes 0.35 m/s, Thalbern's 0.76. Every walk and sneak is measured again.
+- [x] A planted foot is held where it lands in a walk or a sneak, 2026-12-31 (`packages/stage/src/figures/foot-lock.ts`, `feet.ts`). The leg bends to it and the heel comes up when the leg runs out. It gives way past 12 cm. A run or a sprint still skates, as the owner chose.
 - [x] A move in the scene plays at its pace, 2026-11-25. It used to walk at 1.1 m/s whatever the story said, so Thalbern sprinting from the owlbear walked.
   - The engine marks a move made with the Dash action (`Moved.dash`), and its `MoveBeat` takes the pace `hurry`.
   - The GM may give any action a `pace`, not only an entrance: walk, hurry, `sprint` (new, 4.5 m/s) or sneak.

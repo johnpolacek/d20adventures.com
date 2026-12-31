@@ -36,7 +36,7 @@
     "gaits": {
       "walk": {
         "clip": "Walk",
-        "speed": 0.74
+        "speed": 0.91
       },
       "run": {
         "clip": "Run",

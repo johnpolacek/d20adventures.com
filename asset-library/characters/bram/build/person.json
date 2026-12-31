@@ -5,7 +5,7 @@
   "role": "Innkeeper of the Dragonbone Inn",
   "cast": ["bram"],
   "made": "2026-12-23",
-  "speed": {"walk": 0.99, "run": 5.89},
+  "speed": {"walk": 1.01, "run": 5.89},
   "motion": {"moves": {"melee": "Swing", "dodge": "Sidestep"}, "lands": {"Swing": 0.4}}
  },
  "height": 1860,

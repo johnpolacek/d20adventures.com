@@ -5,7 +5,7 @@
     "role": "Guest at the masquerade",
     "made": "2026-12-25",
     "speed": {
-      "walk": 0.91,
+      "walk": 1,
       "run": 5.68
     },
     "cast": [
