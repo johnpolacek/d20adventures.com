@@ -139,7 +139,10 @@ export function recentCredits(now) {
 
 function run(events, now) {
   const prompt = fs.readFileSync(path.join(root, ".agents/skills/d20-scout/x-prompt.md"), "utf8")
-  const input = [prompt, "Today in Chicago: " + chicago(now), "Recent public updates: " + JSON.stringify(recentUpdates(now)),
+  const lessonsPath = path.join(root, ".agents/skills/d20-scout/lessons.md")
+  const lessons = fs.existsSync(lessonsPath) ? fs.readFileSync(lessonsPath, "utf8").trim() : ""
+  const input = [prompt, ...(lessons ? ["Lessons learned building D20 Adventures and D20 Bench:\n" + lessons] : []),
+    "Today in Chicago: " + chicago(now), "Recent public updates: " + JSON.stringify(recentUpdates(now)),
     "Recent credited creators (14d): " + JSON.stringify(recentCredits(now)),
     "Exclude handles: " + [...exclusions(events, now).handles].join(", ")].join("\n")
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "d20-scout-"))
