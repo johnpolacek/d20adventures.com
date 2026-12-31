@@ -1,0 +1,10 @@
+{
+  "front": [
+    "public/stage/fixtures/welcome-to-kordavos/astrid-blackthorn-front.webp",
+    "public/stage/fixtures/welcome-to-kordavos/astrid-blackthorn-back.webp",
+    "source-painting.jpg"
+  ],
+  "back": ["front.png", "public/stage/fixtures/welcome-to-kordavos/astrid-blackthorn-back.webp"],
+  "left": ["front.png", "back.png"],
+  "right": ["front.png", "back.png", "left.png"]
+}
