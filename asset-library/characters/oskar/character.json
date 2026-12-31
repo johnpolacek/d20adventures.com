@@ -17,9 +17,6 @@
     { "hue": [325, 358], "minSat": 0.3, "tint": "#642f52", "strength": 0.72, "light": 1.06 },
     { "hue": [43, 85], "minSat": 0.1, "tint": "#555534", "strength": 0.65, "light": 1.05 }
   ],
-  "chin": {
-    "Sneak": 40
-  },
   "bob": {
     "Run": 0.3
   },
@@ -33,7 +30,7 @@
     },
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
-    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": { "from": "m2m/sprint", "loop": true },
     "Sidestep": "m2m/dodge-left",

@@ -54,7 +54,11 @@ export default function LicensesPage() {
           <a href="https://github.com/marginsystems/the-lost-storm" target="_blank" rel="noopener noreferrer">
             The Lost Storm
           </a>{" "}
-          (CC0 1.0 / MIT).
+          (CC0 1.0 / MIT). The sneak is adapted from{" "}
+          <a href="https://github.com/Bingeljell/image-to-3dlab" target="_blank" rel="noopener noreferrer">
+            AssetFurnace
+          </a>{" "}
+          (Apache 2.0, Bingeljell), made with NVIDIA Kimodo.
         </p>
         <p>
           Stage spell effects: Procedural shaders adapted from{" "}

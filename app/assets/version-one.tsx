@@ -302,7 +302,7 @@ export function VersionOne() {
           title="Mends, Clips and Paint"
           cost="Free"
           stamps={[
-            ["Clips", <><Ext to="quaternius">Quaternius</Ext> UAL 1 and 2, <Ext to="mesh2motion">Mesh2Motion</Ext>, all CC0</>],
+            ["Clips", <><Ext to="quaternius">Quaternius</Ext> UAL 1 and 2, <Ext to="mesh2motion">Mesh2Motion</Ext>, CC0. <Ext to="assetFurnace">AssetFurnace</Ext>, Apache 2.0</>],
             ["Paint", <><Ext to="blender">Blender</Ext> 5.3, headless</>],
             ["Files", "pipeline/pilot.ts, retarget.ts, paint.py"],
             ["Rebuild", "pnpm assets:pilot <id>"],
@@ -316,7 +316,7 @@ export function VersionOne() {
             We smooth the raised edges of her eyelids and let each side of her robe move with the knee beneath it.
           </p>
           <p>
-            Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty-one, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run
+            Then it copies animation clips onto the skeleton from two free libraries, the <Ext to="quaternius">Universal Animation Library</Ext> by Quaternius and <Ext to="mesh2motion">Mesh2Motion</Ext>, both CC0. The sneak is a low creep from <Ext to="assetFurnace">AssetFurnace</Ext>, made with NVIDIA’s Kimodo, with the hands eased lower and apart. <Ext to="lostStorm">The Lost Storm</Ext>, a game <Ext to="lostStormPost">Mark Arguinbaev shared on X</Ext>, fits the same clips as they load, and we checked our own fitting against it. Thalbern carries twenty-one, from an idle and a walk to a bow shot and a sword cut, and his sneak, walk, run
             and sprint are measured so the stage can pick a gait by speed. Last, headless <Ext to="blender">Blender</Ext> paints the close face onto the head and takes the shine off everything that is not metal.
           </p>
           <p>

@@ -97,10 +97,10 @@
       "id": "Sneak",
       "role": "sneak",
       "file": "asset-library/characters/thalbern-hand-sculpt/lod0.glb",
-      "source": "thalbern-hi3d-polish/Sneak",
+      "source": "kimodo/low-creep",
       "loop": true,
       "rootMotion": "in-place",
-      "durationSeconds": 2,
+      "durationSeconds": 1.6,
       "contactEvents": []
     },
     {

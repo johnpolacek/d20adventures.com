@@ -25,7 +25,7 @@
     "Idle": "ual1:Idle_Loop",
     "Combat Idle": "m2m/fighting-idle",
     "Walk": "m2m/walk-female",
-    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
     "Sidestep": "m2m/dodge-left",
@@ -33,9 +33,6 @@
     "Fall": "ual1:Death01",
     "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
     "Staff Idle": "m2m/polearm-idle"
-  },
-  "chin": {
-    "Sneak": 40
   },
   "bob": {
     "Run": 0.3

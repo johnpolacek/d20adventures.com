@@ -12,10 +12,10 @@
     "totalEvaluatedItems": 314,
     "byStatus": {
       "adopted": 81,
-      "partially_adopted": 49,
+      "partially_adopted": 50,
       "superseded": 8,
       "trialed": 5,
-      "parked": 39,
+      "parked": 38,
       "rejected": 116,
       "reference_only": 16
     },
@@ -2140,6 +2140,63 @@
       }
     },
     {
+      "id": "image-to-3dlab-assetfurnace",
+      "name": "AssetFurnace (image-to-3dlab)",
+      "aliases": [
+        "Bingeljell/image-to-3dlab",
+        "AssetFurnace"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "asset-pack",
+      "url": "https://github.com/Bingeljell/image-to-3dlab",
+      "repo": "Bingeljell/image-to-3dlab",
+      "license": "Apache-2.0",
+      "cost": "Free",
+      "status": "partially_adopted",
+      "firstEvaluated": "2026-12-13",
+      "lastEvaluated": "2026-12-31",
+      "summary": "Apache-2.0 repository containing Kimodo-generated `.npz` locomotion clips matching realistic sneak, walk, and run speeds.",
+      "verdict": "Its `crouch_sneak` clip is the Sneak of the 25 people the game uses, chosen by the owner on 2026-12-31 from three seen on Thalbern in the game. `asset-library/pipeline/kimodo.py` finds the loop, maps the bones and eases the arms lower and apart. The walks and runs were not taken.",
+      "adoptedParts": [
+        "`crouch_sneak.npz` (commit 0d213f087209), looped and with its arms eased, as `kimodo/low-creep`"
+      ],
+      "whereUsed": [
+        "asset-library/pipeline/kimodo.py",
+        "asset-library/pipeline/reclip.ts",
+        "app/licenses/page.tsx"
+      ],
+      "tags": [
+        "animations",
+        "gaits",
+        "kimodo",
+        "apache-2.0",
+        "locomotion"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2026-12-13",
+          "sessionId": "59990c1d-d6f0-4198-a2b6-73b297c87198",
+          "title": "Handoff prompts for further investigation"
+        },
+        {
+          "cli": "claude",
+          "date": "2026-12-31",
+          "sessionId": "76ac641f-5615-472f-9fdf-07fa8c3194d4",
+          "title": "Asset generation animation practices, and a new sneak"
+        }
+      ],
+      "credit": {
+        "author": "Bingeljell",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "AssetFurnace (github.com/Bingeljell/image-to-3dlab), Apache-2.0. Motion made with NVIDIA Kimodo.",
+        "updateCredit": "pending",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": true
+      }
+    },
+    {
       "id": "film-camp",
       "name": "Film Camp",
       "aliases": [
@@ -2383,51 +2440,6 @@
       ],
       "credit": {
         "author": "patch-gg",
-        "handle": null,
-        "discoveredVia": null,
-        "attribution": null,
-        "updateCredit": "not_applicable",
-        "creditedInUpdates": [],
-        "creditedOnLicenses": false
-      }
-    },
-    {
-      "id": "image-to-3dlab-assetfurnace",
-      "name": "AssetFurnace (image-to-3dlab)",
-      "aliases": [
-        "Bingeljell/image-to-3dlab",
-        "AssetFurnace"
-      ],
-      "category": "3d-rigging-motion",
-      "kind": "asset-pack",
-      "url": "https://github.com/Bingeljell/image-to-3dlab",
-      "repo": "Bingeljell/image-to-3dlab",
-      "license": "Apache-2.0",
-      "cost": "Free",
-      "status": "parked",
-      "firstEvaluated": "2026-12-13",
-      "lastEvaluated": "2026-12-13",
-      "summary": "Apache-2.0 repository containing Kimodo-generated `.npz` locomotion clips matching realistic sneak, walk, and run speeds.",
-      "verdict": "Shortlisted from the `awesome-blender` review to test its Kimodo-generated gait clips (`crouch_sneak` 0.83 m/s, `sneak` 0.81 m/s, `walk_woman` 1.19 m/s, `run_b` 3.67 m/s) on `thalbern-hi3d-gaits` once a new bone map is written.",
-      "adoptedParts": [],
-      "whereUsed": [],
-      "tags": [
-        "animations",
-        "gaits",
-        "kimodo",
-        "apache-2.0",
-        "locomotion"
-      ],
-      "sources": [
-        {
-          "cli": "claude",
-          "date": "2026-12-13",
-          "sessionId": "59990c1d-d6f0-4198-a2b6-73b297c87198",
-          "title": "Handoff prompts for further investigation"
-        }
-      ],
-      "credit": {
-        "author": "Bingeljell",
         "handle": null,
         "discoveredVia": null,
         "attribution": null,

@@ -37,6 +37,7 @@ const SITES = {
 
 // Where the ideas came from: each project's repo and, where its author posted it, the post.
 const SOURCES = {
+  assetFurnace: "https://github.com/Bingeljell/image-to-3dlab",
   anymachine: "https://github.com/apekshik/anymachine",
   anymachinePost: "https://x.com/apekshik/status/2124655714312540222",
   blenderSkills: "https://github.com/patch-gg/cloud-blender-skills",

@@ -19,7 +19,7 @@
     "Idle": "ual1:Idle_Loop",
     "Combat Idle": "m2m/fighting-idle",
     "Walk": "m2m/walk-female",
-    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
     "Swing": "ual1:Sword_Attack",
@@ -33,9 +33,6 @@
   },
   "eased": {
     "Swing": 85
-  },
-  "chin": {
-    "Sneak": 40
   },
   "bob": {
     "Run": 0.3

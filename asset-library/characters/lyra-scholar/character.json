@@ -24,7 +24,7 @@
       "from": "m2m/walk-female",
       "loop": true
     },
-    "Sneak": "ual1:Crouch_Fwd_Loop",
+    "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": {
       "from": "m2m/sprint",
@@ -35,9 +35,6 @@
     "Fall": "ual1:Death01",
     "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
     "Area": "ual1:Spell_Simple_Enter > m2m/two-hand-blast > ual1:Spell_Simple_Exit"
-  },
-  "chin": {
-    "Sneak": 40
   },
   "bob": {
     "Run": 0.3

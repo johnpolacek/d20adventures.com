@@ -42,7 +42,7 @@
     "gaits": {
       "sneak": {
         "clip": "Sneak",
-        "speed": 0.52
+        "speed": 0.61
       },
       "walk": {
         "clip": "Walk",
@@ -83,7 +83,7 @@
     {
       "file": "lod2.glb",
       "triangles": 5970,
-      "megabytes": 0.55,
+      "megabytes": 0.56,
       "texture": 512
     }
   ]
