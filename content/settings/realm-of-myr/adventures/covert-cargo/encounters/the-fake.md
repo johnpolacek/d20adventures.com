@@ -13,9 +13,60 @@ landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
 settableFlags: ["cargo.paid"]
 transitionRules:
+  - to: "battle-on-the-boat"
+    takenWhen:
+      any:
+        - attacked: "anyone"
+        # He means to pay, and reaches for a case that is gone.
+        - all:
+            - flag: "cargo.caseStolen"
+            - any:
+                - judged: "caseMissed"
+                - judged: { id: "silasDecides", equals: "pay" }
+        # The deal is off, and nothing but her charm would spare the one who saw it.
+        - all:
+            - judged: { id: "silasDecides", equals: "refuse" }
+            - aboard: "1749159962941"
+            - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+  - to: "the-escape"
+    takenWhen:
+      all:
+        - not: { aboard: "heroes" }
+        - any:
+            - judged: "lyraFled"
+            - all:
+                - has: { id: "npcs-1749181492795", condition: "charmed" }
+                - judged: { id: "silasDecides", equals: "refuse" }
   - to: "the-transaction"
     requires:
       notFlag: "cargo.caseStolen"
+    takenWhen:
+      judged: { id: "silasDecides", equals: "pay" }
+judge:
+  questions:
+    - id: "silasDecides"
+      ask: "What has Silas settled on about paying Aelar with the scrollcase? Weighing it, making threats, or asking Lyra to say it again settles nothing."
+      from: "Once Silas says he will pay, end the scene on his word"
+      canChange: true
+      choices:
+        pay: "He said he will hand over the scrollcase."
+        refuse: "He said he will not pay, and not only until the crate is opened or Lyra answers him."
+    - id: "caseMissed"
+      ask: "Has Silas found out that his scrollcase is gone?"
+      from: "Silas discovers the stolen payment"
+    - id: "lyraFled"
+      ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
+      from: "when Lyra slips off the boat and flees into the dark woods"
+  sets:
+    # Attacked before he is paid, Aelar demands the case and Silas shoves it at him.
+    - when:
+        all:
+          - attacked: "anyone"
+          - notFlag: "cargo.caseStolen"
+          - not:
+              judged: { id: "silasDecides", equals: "refuse" }
+      setFlags:
+        cargo.paid: true
 variants:
   - when:
       flag: "cargo.caseStolen"

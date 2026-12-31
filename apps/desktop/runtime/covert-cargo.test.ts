@@ -15,6 +15,7 @@ import { castIdFor, partyScene, portraitFor, sceneFor } from "./scenes-node"
 import { encounterFloor } from "./floor"
 import { game, type Packs, suggest, transitionsOf } from "./game"
 import { type HostJob, type HostPost, hostLoop } from "./host"
+import { judgeSays, leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -72,7 +73,7 @@ test("the real core walks Covert Cargo from the pier into the cabin and back to 
           return { object: schema.parse({ nextEncounterId: next, beats: [{ kind: "narration", text: `On to ${next}.` }], adventurePatch: {} }) }
         },
       }
-      await game(store, packs, llm)({ kind: "continue", turnId: store.current()._id })
+      await game(store, packs, leadingTo(store, next, llm))({ kind: "continue", turnId: store.current()._id })
       assert.equal(store.current().encounterId, next)
       // A new encounter stages everyone afresh: in the cabin fight Thalbern's thicket is at (-1.4, -6.4) metres.
       assert.ok(
@@ -138,7 +139,7 @@ function stubLlm(
   advance: () => Record<string, unknown>,
   npcAction: Record<string, unknown> = { actionSummary: "Cuts at the mage.", beats: [{ kind: "narration", text: "The blade comes down." }], actionType: "attack" }
 ): Llm {
-  return {
+  return judgeSays({}, {
     generateText: async () => ({ text: "Steel rings in the saloon." }),
     generateObject: async ({ schema }) => {
       const answers = [
@@ -156,7 +157,7 @@ function stubLlm(
       if (schema.safeParse({ met: false }).success) return { object: schema.parse({ met: false }) }
       throw new Error("Unexpected model request")
     },
-  }
+  })
 }
 
 async function inTheBattle(run: (store: LocalStore, play: (llm: Llm) => Promise<unknown>) => Promise<void>) {
@@ -171,7 +172,7 @@ async function inTheBattle(run: (store: LocalStore, play: (llm: Llm) => Promise<
     await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
     for (const next of ["the-fake", "battle-on-the-boat"]) {
       done(() => true)
-      await play(stubLlm(() => ({ nextEncounterId: next, beats: [{ kind: "narration", text: `On to ${next}.` }], adventurePatch: {} })))
+      await play(leadingTo(store, next, stubLlm(() => ({ nextEncounterId: next, beats: [{ kind: "narration", text: `On to ${next}.` }], adventurePatch: {} }))))
     }
     done((c) => c.type === "pc")
     await run(store, play)
@@ -225,6 +226,7 @@ test("a killing blow leaves a hero alive, and nobody comes to the rescue: Thalbe
 
     // Silas runs on his turn and is out of the encounter, and the fight ends at the crate.
     for (const c of store.current().characters) if (c.name !== "Silas") c.hasReplied = c.isComplete = true
+    for (const c of store.current().characters) if (c.type === "npc" && c.name === "Reinhard") c.yielded = true
     store.save()
     const runs = { actionSummary: "Silas runs.", beats: [{ kind: "narration", text: "Silas goes over the bow rail." }], actionType: "flee" }
     const round = store.current()._id
@@ -239,7 +241,7 @@ test("a killing blow leaves a hero alive, and nobody comes to the rescue: Thalbe
 })
 
 // The model for a round where each NPC walks to the saloon door and does nothing else there.
-const walksOff = (): Llm => ({
+const walksOff = (): Llm => judgeSays({}, {
   generateText: async () => ({ text: "Boots ring on the boards." }),
   generateObject: async ({ schema }) => {
     for (const answer of [
@@ -488,7 +490,7 @@ test("the fight is written to end with Lyra in the river, on a pier the tug has 
   await inTheBattle(async (store, play) => {
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    const stub = stubLlm(() => ({ nextEncounterId: "overboard", beats: [{ kind: "narration", text: "Reinhard heaves her over the rail." }], adventurePatch: {} }))
+    const stub = leadingTo(store, "overboard", stubLlm(() => ({ nextEncounterId: "overboard", beats: [{ kind: "narration", text: "Reinhard heaves her over the rail." }], adventurePatch: {} })))
     const prompts: string[] = []
     await play({
       ...stub,
@@ -531,7 +533,7 @@ test("fleeing on foot leads to the empty pier, a dry book and the woods", async 
     for (const nextEncounterId of ["the-escape", "the-end"]) {
       for (const c of store.current().characters) c.hasReplied = c.isComplete = true
       store.save()
-      await play(stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They run." }], adventurePatch: {} })))
+      await play(leadingTo(store, nextEncounterId, stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They run." }], adventurePatch: {} }))))
       assert.equal(store.current().encounterId, nextEncounterId)
     }
     const flags = store.state!.adventure.worldState!.flags
@@ -548,7 +550,7 @@ test("slipping down the Mordava sets road.approach=river-bank so Welcome to Kord
     for (const nextEncounterId of ["the-crate", "down-the-mordava"]) {
       for (const c of store.current().characters) c.hasReplied = c.isComplete = true
       store.save()
-      await play(stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They slip along the reeds." }], adventurePatch: {} })))
+      await play(leadingTo(store, nextEncounterId, stubLlm(() => ({ nextEncounterId, beats: [{ kind: "narration", text: "They slip along the reeds." }], adventurePatch: {} }))))
       assert.equal(store.current().encounterId, nextEncounterId)
     }
     assert.equal(store.state!.adventure.status, "completed")
@@ -565,7 +567,7 @@ test("a fight the heroes win follows its own transition, however hurt they are",
     Object.assign(lyra(store), withDamage(lyra(store), 3).character)
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await play(stubLlm(() => ({ nextEncounterId: "the-crate", beats: [{ kind: "narration", text: "Reinhard falls." }], adventurePatch: {} })))
+    await play(leadingTo(store, "the-crate", stubLlm(() => ({ nextEncounterId: "the-crate", beats: [{ kind: "narration", text: "Reinhard falls." }], adventurePatch: {} }))))
     assert.equal(store.current().encounterId, "the-crate")
   })
 })
@@ -583,7 +585,7 @@ test("Covert Cargo opens in exploration mode for the non-combat standoff, while 
     for (const next of ["the-fake", "battle-on-the-boat"]) {
       for (const c of store.current().characters) c.hasReplied = c.isComplete = true
       store.save()
-      await game(store, packs, stubLlm(() => ({ nextEncounterId: next, beats: [], adventurePatch: {} })))({ kind: "continue", turnId: store.current()._id })
+      await game(store, packs, leadingTo(store, next, stubLlm(() => ({ nextEncounterId: next, beats: [], adventurePatch: {} }))))({ kind: "continue", turnId: store.current()._id })
     }
     const turn = store.current()
     assert.equal(turn.encounterId, "battle-on-the-boat")
@@ -621,7 +623,7 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     for (const c of turn.characters) c.hasReplied = c.isComplete = true
     store.save()
 
-    await play(stubLlm(() => ({ nextEncounterId: "overboard", beats: [], adventurePatch: {} })))
+    await play(leadingTo(store, "overboard", stubLlm(() => ({ nextEncounterId: "overboard", beats: [], adventurePatch: {} }))))
     const over = store.current()
     assert.equal(over.encounterId, "overboard")
     assert.deepEqual(over.characters.find((c) => c.name === "Poppen Quickfoot")?.position, poppenSpot)
@@ -672,7 +674,7 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
     await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, stubLlm(() => ({ nextEncounterId: "the-transaction", beats: [], adventurePatch: {} })))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "the-transaction", stubLlm(() => ({ nextEncounterId: "the-transaction", beats: [], adventurePatch: {} }))))({ kind: "continue", turnId: store.current()._id })
     const tx = store.current()
     assert.equal(tx.encounterId, "the-transaction")
     const aelar = tx.characters.find((c) => c.name === "Aelar Moonglimmer")
@@ -716,7 +718,7 @@ test("Covert Cargo regression: dropping Concentration clears Detect Magic on a n
     }
     store.save()
 
-    const mockLlm = (pick: Record<string, unknown>, replyBeat: Record<string, unknown>): Llm => ({
+    const mockLlm = (pick: Record<string, unknown>, replyBeat: Record<string, unknown>): Llm => judgeSays({}, {
       generateText: async () => ({ text: "" }),
       generateObject: async ({ schema }) => {
         for (const candidate of [

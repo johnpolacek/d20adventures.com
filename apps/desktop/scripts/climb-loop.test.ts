@@ -11,6 +11,7 @@ import {
   validateEncounterPatchOnSourceTree,
 } from "../../../lib/wiki-adventures/encounter-markdown-patch"
 import type { Packs } from "../runtime/game"
+import { judgeSays } from "../runtime/judged-way"
 import { LocalStore } from "../runtime/store"
 import {
   aggregateScorecards,
@@ -527,7 +528,7 @@ describe("climb-loop scoring, battery, safety guards, keep/revert, retest, probe
         patchedArtifacts: pack.artifacts,
         basePack: pack,
         rounds: 1,
-        gmLlm: mockGmLlm,
+        gmLlm: judgeSays({}, mockGmLlm),
         playerLlm: mockPlayerLlm,
         judgeFn: async (_artifacts, turns) =>
           turns.map((t) => ({

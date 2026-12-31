@@ -12,6 +12,25 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
+transitionRules:
+  - to: "return-to-the-city"
+    takenWhen:
+      judged: { id: "wayOn", equals: "road" }
+  - to: "down-the-mordava"
+    takenWhen:
+      judged: { id: "wayOn", equals: "river" }
+  - to: "the-end"
+    takenWhen:
+      judged: { id: "wayOn", equals: "away" }
+judge:
+  questions:
+    - id: "wayOn"
+      ask: "Where has the whole party settled on going? One hero's plan settles nothing until every other hero here who can answer goes along with it."
+      from: "Let the party decide cleanly without forcing their route."
+      choices:
+        road: "To Kordavos, by the ridge trail and the Marquis Road, or with no way there named."
+        river: "To Kordavos, by the trail along the river bank and a hired barge."
+        away: "Anywhere but Kordavos: into hiding in the woods, home, or each their own way."
 onEnter:
   setFlags:
     cargo.outcome: "escaped"

@@ -4,7 +4,7 @@ import type { GmPorts } from "../ports"
 import { hasCondition } from "../sheet/conditions"
 import { aboard, adrift, type Drift } from "../sheet/drift"
 import type { EncounterFloor } from "../sheet/placement"
-import { inWater } from "../sheet/space"
+import { heightAt, inWater, type Point } from "../sheet/space"
 import type { StoryBeat } from "../story/beats"
 import {
   answersOf,
@@ -105,10 +105,13 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
   const { turn, floor } = args
   const find = (id: string) => turn.characters.find((c) => c.id === id)
   const attacked = attackedThisRound(turn.story)
-  const isAboard = (c: TurnCharacter) => (floor?.vessel && c.position ? aboard(floor.vessel, c.position) : undefined)
+  // The water comes up to the hull, so one shoved over the side lies within a rail's width of the deck: in the water,
+  // and not aboard. One up on something over the water is in neither.
+  const wet = (point: Point) => heightAt(point) <= 0 && inWater(floor?.water, point)
+  const isAboard = (c: TurnCharacter) => (floor?.vessel && c.position ? aboard(floor.vessel, c.position) && !wet(c.position) : undefined)
   return {
     worldState: args.worldState,
-    round: args.round ?? 1,
+    round: args.round ?? 0,
     // One no longer on the turn died, left for good, or was never brought in.
     out: (id) => {
       const c = find(id)
@@ -128,8 +131,6 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
       if (!floor?.water) return undefined
       const c = find(id)
       if (!c) return false
-      const water = floor.water
-      const wet = (point: { x: number; y: number }) => inWater(water, point) && !(floor.vessel && aboard(floor.vessel, point))
       if (c.position && wet(c.position)) return true
       // In and out again within the round: thrown over the rail, and pulled back. A walk told as the last round ended is
       // left out, since a boat adrift has moved the river's edges since.
@@ -241,7 +242,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
         )
       : [args.turn]
     const priorTurns = scene.slice(0, -1)
-    const record = sceneRecord({ turn: args.turn, worldState, floor, round: scene.length })
+    const record = sceneRecord({ turn: args.turn, worldState, floor, round: final ? scene.length : scene.length - 1 })
     const ways = judge.ways.filter((way) => args.open.includes(way.to))
 
     const key = args.turn.id ? `${encounter.adventureId}/${encounter.id}/${args.turn.id}` : undefined
@@ -255,9 +256,12 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const mayChange = new Set(judge.questions.filter((question) => question.canChange && !now.asked.has(question.id)).map((question) => question.id))
     const firm = Object.fromEntries(Object.entries(now.answers).filter(([id]) => !mayChange.has(id)))
     const { way: sure, open: undecided } = wayTaken(ways, record, firm)
-    const forFlags = (judge.sets ?? []).flatMap((effect) => waitsOn(effect.when, record, firm))
+    // A flag that stands as an effect would set it needs no asking.
+    const unset = (judge.sets ?? []).filter((effect) => Object.entries(effect.setFlags).some(([flag, value]) => worldState?.flags?.[flag] !== value))
+    const forFlags = unset.flatMap((effect) => waitsOn(effect.when, record, firm))
     const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : [])].filter((id) => !now.asked.has(id)))
-    const questions = judge.questions.filter((question) => waiting.has(question.id))
+    // A round nobody has acted in yet has nothing to answer from.
+    const questions = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
 
     // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
     // questions, or by itself as a round ends that settled something new.

@@ -19,6 +19,45 @@ drift:
   flag: "cargo.adrift"
   feet: 10
   out: [6, 2]
+transitionRules:
+  - to: "the-crate"
+    takenWhen:
+      all:
+        - out: "npcs-1749163978757"
+        - out: "npcs-1749181492795"
+  - to: "overboard"
+    takenWhen:
+      all:
+        - not: { aboard: "heroes" }
+        - any:
+            - flag: "cargo.lyraWet"
+            - inWater: "1749159962941"
+            # The game moves one who is shoved. One who is down is heaved over in the telling alone.
+            - all:
+                - out: "1749159962941"
+                - judged: "lyraHeaved"
+  - to: "the-escape"
+    takenWhen:
+      all:
+        - not: { aboard: "heroes" }
+        - judged: "lyraClear"
+judge:
+  questions:
+    - id: "lyraClear"
+      ask: "Has Lyra got off the boat by her own doing and lost both Silas and Reinhard? She has lost them only if they have given up on her or can no longer reach her. With either still after her, she has not."
+      from: "If Lyra gets off the boat by her own doing and loses them, she has escaped."
+    - id: "lyraHeaved"
+      ask: "Lyra is down. Has Silas or Reinhard put her over the side, over the rail or out through a window? Lifting her or carrying her toward it is not that yet."
+      from: "If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open window into the river with no saving throw."
+  sets:
+    - when:
+        any:
+          - inWater: "1749159962941"
+          - all:
+              - out: "1749159962941"
+              - judged: "lyraHeaved"
+      setFlags:
+        cargo.lyraWet: true
 variants:
   - when:
       all:

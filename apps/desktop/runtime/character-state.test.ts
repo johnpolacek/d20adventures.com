@@ -15,6 +15,7 @@ import { strictModelSchema } from "./strict-state.mjs"
 import { characterInfo } from "../src/character-info"
 import { applyCharacterUpdates, characterState, desktopPatchSchema, nextCharacterState } from "./characters"
 import { game, type Packs } from "./game"
+import { judgeSays } from "./judged-way"
 import { schemaLlm } from "./llm"
 import { LocalStore } from "./store"
 
@@ -554,13 +555,13 @@ test("Open Spotlight skips deck NPCs on private hidden beats and passes Previous
         }
       },
     }
-    await game(store, packs, advanceToR2)({ kind: "continue", turnId: r1._id })
+    await game(store, packs, judgeSays({}, advanceToR2))({ kind: "continue", turnId: r1._id })
     const r2 = store.current()
     assert.equal(r2.mode, "exploration")
 
     // 1. Poppen takes a private stay-hidden beat -> 0 NPC model calls should run when continuing.
     let npcCalls = 0
-    const hiddenBeatLlm: Llm = {
+    const hiddenBeatLlm: Llm = judgeSays({}, {
       generateText: unused,
       async generateObject({ schema, prompt }) {
         const shape = schema instanceof z.ZodObject ? schema.shape : {}
@@ -571,14 +572,14 @@ test("Open Spotlight skips deck NPCs on private hidden beats and passes Previous
         }
         return { object: schema.parse({ met: false }) }
       },
-    }
+    })
     await game(store, packs, hiddenBeatLlm)({ kind: "reply", turnId: r2._id, characterId: poppen.id, text: "Poppen stays hidden and silent." })
     await game(store, packs, hiddenBeatLlm)({ kind: "continue", turnId: r2._id })
     assert.equal(npcCalls, 0, "private hidden beat must not wake deck NPCs")
 
     // 2. Lyra takes an open unaddressed beat -> exactly 1 lead NPC acts (not all 3), sees Silas's R1 nod and sceneFacts, never sees Poppen.
     const npcPrompts: string[] = []
-    const openBeatLlm: Llm = {
+    const openBeatLlm: Llm = judgeSays({}, {
       generateText: unused,
       async generateObject({ schema, prompt }) {
         const shape = schema instanceof z.ZodObject ? schema.shape : {}
@@ -592,7 +593,7 @@ test("Open Spotlight skips deck NPCs on private hidden beats and passes Previous
         }
         return { object: schema.parse({ met: false }) }
       },
-    }
+    })
     await game(store, packs, openBeatLlm)({ kind: "reply", turnId: r2._id, characterId: lyra.id, text: "Lyra studies the crate seams." })
     // Call continue twice: first runs the single lead NPC, second skips the remaining two unaddressed NPCs.
     await game(store, packs, openBeatLlm)({ kind: "continue", turnId: r2._id })

@@ -14,6 +14,25 @@ mode: "exploration"
 lighting: "dim"
 roundBudget: 2
 settableFlags: ["cargo.caseStolen"]
+transitionRules:
+  - to: "battle-on-the-boat"
+    takenWhen:
+      any:
+        - attacked: ["npcs-1749181492795", "npcs-1749163978757", "1749159962941"]
+        # Aelar is gone or dealt with, and Lyra is still theirs to turn on.
+        - all:
+            - out: "npcs-1749184389465"
+            - aboard: "1749159962941"
+  - to: "the-escape"
+    takenWhen:
+      all:
+        - not: { aboard: "heroes" }
+        - judged: "lyraFled"
+judge:
+  questions:
+    - id: "lyraFled"
+      ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
+      from: "when Lyra gets clear off the boat and flees into the dark woods before Silas and Reinhard trap her in the cabin"
 onEnter:
   setFlags:
     cargo.paid: true

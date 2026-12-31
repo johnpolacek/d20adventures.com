@@ -115,6 +115,9 @@ test("who is out, aboard and in the water is read from the record", () => {
   assert.equal(now.aboard("lyra"), false)
   assert.equal(now.aboard("reinhard"), true)
   assert.equal(now.aboard("heroes"), false, "the one hero aboard is down")
+  // Shoved over the side, one comes down beside the hull, within a rail's width of the deck.
+  const beside = sceneRecord({ turn: { encounterId: "e", story: [], characters: [person("poppen", "pc", { position: { x: 9.6, y: 0 } })] as unknown as JudgeTurn["characters"] }, floor })
+  assert.deepEqual([beside.inWater("poppen"), beside.aboard("poppen"), beside.aboard("heroes")], [true, false, false])
   // Over the rail and back within the round. One the last round's end told is not this round's.
   const dip = (step: "npc" | "round"): StoryBeat[] => [{ kind: "move", by: by(step, "reinhard"), character: "reinhard", path: [{ x: 15, y: 6 }, { x: 25, y: 6 }, { x: 15, y: 6 }] }]
   assert.equal(sceneRecord({ turn: { encounterId: "e", story: dip("npc"), characters }, floor }).inWater("reinhard"), true)
@@ -239,6 +242,31 @@ test("the scene sets its own flags as the round ends, asking what they wait on",
   assert.deepEqual((await judged({ encounter: sets as never, turn, open, final: true }))?.setFlags, { alarm: true })
   assert.deepEqual(gmFlagsOf(sets as never), ["mood"], "the GM may not set it too")
   assert.deepEqual(gmFlagsOf(sets as never, false), ["alarm", "mood"])
+})
+
+test("a round limit holds as that round ends, and not as it begins", async () => {
+  const fuse = { ...(scene as object), judge: { questions: [], ways: [{ to: "brawl", when: { roundAtLeast: 2 } }] } }
+  const { judged } = court({})
+  const turn = { ...turnOf([line("It is still burning.")]), order: 2 }
+  const priorTurns = [{ encounterId: turn.encounterId, story: [line("A fuse is lit.")], order: 1 }]
+  assert.equal((await judged({ encounter: fuse as never, turn, open, priorTurns }))?.way, undefined, "the second round is still being played")
+  assert.equal((await judged({ encounter: fuse as never, turn, open, priorTurns, final: true }))?.way, "brawl")
+})
+
+test("a round with nothing told in it is not asked about", async () => {
+  const { judged, asked } = court({ verdict: { beat: 1, answer: "magic" } })
+  assert.equal((await judged({ encounter: scene, turn: turnOf([]), open, final: true }))?.way, undefined)
+  assert.equal(asked.length, 0)
+})
+
+test("a flag that already stands is not asked about again", async () => {
+  const sets = { ...(scene as object), judge: { questions: [judge.questions[1]], ways: [], sets: [{ when: { judged: "noticed" }, setFlags: { alarm: true } }] } }
+  const { judged, asked } = court({ noticed: { beat: 1, answer: "yes" } })
+  const at = { encounter: sets as never, turn: turnOf([line("Who goes there?", "silas")]), open, final: true }
+  await judged({ ...at, worldState: { flags: { alarm: true } } as never })
+  assert.equal(asked.length, 0)
+  await judged(at)
+  assert.equal(asked.length, 1)
 })
 
 test("a judge that cannot be asked lets the round play on, but not end", async () => {

@@ -13,15 +13,54 @@ landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
 roundBudget: 3
 transitionRules:
-  - to: "the-transaction"
-    requires:
-      notFlag: "cargo.caseStolen"
   # A fight here makes Silas pay in a hurry. Where the case was stolen first, cargo.caseStolen outranks this flag.
   - to: "battle-on-the-boat"
+    takenWhen:
+      any:
+        - attacked: "anyone"
+        # He means to pay, and reaches for a case that is gone.
+        - all:
+            - flag: "cargo.caseStolen"
+            - any:
+                - judged: "caseMissed"
+                - judged: { id: "lyraVerdict", equals: "magic" }
+                - judged: "paysAnyway"
     sets:
       setFlags:
         cargo.paid: true
         cargo.earlyAmbush: true
+  - to: "the-transaction"
+    requires:
+      notFlag: "cargo.caseStolen"
+    takenWhen:
+      any:
+        - judged: { id: "lyraVerdict", equals: "magic" }
+        - judged: "paysAnyway"
+  - to: "the-fake"
+    takenWhen:
+      judged: { id: "lyraVerdict", equals: "fake" }
+  - to: "the-escape"
+    takenWhen:
+      all:
+        - not: { aboard: "heroes" }
+        - judged: "lyraFled"
+judge:
+  questions:
+    - id: "lyraVerdict"
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      from: "Silas only pays on Lyra's confirmation"
+      choices:
+        magic: "She confirmed its magic, in words or with a nod to Silas."
+        fake: "She said it is fake or holds no magic, whether or not that is true."
+    - id: "paysAnyway"
+      ask: "Has Lyra refused to answer after a direct ultimatum, and has Silas then said he will pay all the same?"
+      from: "if Lyra explicitly refuses to answer after a direct ultimatum and he decides to gamble on the crate anyway."
+    - id: "caseMissed"
+      ask: "Has Silas found out that his scrollcase is gone?"
+      from: "If the case is missing, Silas turns on Lyra and the elves withdraw unpaid."
+    - id: "lyraFled"
+      ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
+      from: "when the characters flee off the boat and pier."
 variants:
   - when:
       flag: "cargo.caseStolen"

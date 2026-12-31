@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { withOneUsed } from "@d20/gm-core/sheet/item-use"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { game, type Packs, transitionsOf } from "./game"
+import { leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -57,7 +58,7 @@ test("loot an adventure gives is given once, and what a hero gains and drinks go
     })
     const first = store.current()._id
     roundOver()
-    await game(store, looted, onTo("the-fake"))({ kind: "continue", turnId: first })
+    await game(store, looted, leadingTo(store, "the-fake", onTo("the-fake")))({ kind: "continue", turnId: first })
     assert.equal(store.current().encounterId, "the-fake")
     // Each hero holds none, and Thalbern holds a plain Shortsword: the sword is his. The potions go one to each.
     assert.deepEqual(sheetOf(THALBERN).items, [sword, potion])
@@ -79,7 +80,7 @@ test("loot an adventure gives is given once, and what a hero gains and drinks go
     const thalbern = turn.characters.find((c) => c.id === THALBERN)!
     thalbern.sheet = withOneUsed(thalbern.sheet as Sheet, 1)
     roundOver()
-    await game(store, looted, onTo("the-transaction"))({ kind: "continue", turnId: turn._id })
+    await game(store, looted, leadingTo(store, "the-transaction", onTo("the-transaction")))({ kind: "continue", turnId: turn._id })
     assert.deepEqual(store.kept()[THALBERN].sheet.items, [sword])
 
     // A new game of The Midnight Summons: he comes with the sword and without the potion.

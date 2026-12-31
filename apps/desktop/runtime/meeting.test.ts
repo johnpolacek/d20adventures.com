@@ -10,6 +10,7 @@ import { cleanLearned, knowledgeNote, ledgerNote } from "@d20/gm-core/story/know
 import { heardNames, namesHeard, namesMetBefore, namesNote, unheardNote } from "@d20/gm-core/story/names"
 import { storyNames } from "@d20/gm-core/story/render"
 import { game, type Packs, suggest, transitionsOf } from "./game"
+import { leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -103,7 +104,7 @@ async function endRound(store: LocalStore, beats?: unknown[], encounter = store.
   for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
   store.save()
   const prompts: string[] = []
-  await game(store, packs, table(prompts, { beats, encounter }))({ kind: "continue", turnId: store.current()._id })
+  await game(store, packs, leadingTo(store, encounter, table(prompts, { beats, encounter })))({ kind: "continue", turnId: store.current()._id })
   return prompts.find((p) => p.includes("Available Transition Options")) ?? ""
 }
 
@@ -324,7 +325,7 @@ test("heroes who come on together from Covert Cargo already know each other at t
           throw new Error("Unexpected model request")
         },
       }
-      await game(store, packs, cargo)({ kind: "continue", turnId: store.current()._id })
+      await game(store, packs, leadingTo(store, nextEncounterId, cargo))({ kind: "continue", turnId: store.current()._id })
     }
     assert.equal(store.state!.adventure.status, "completed")
 

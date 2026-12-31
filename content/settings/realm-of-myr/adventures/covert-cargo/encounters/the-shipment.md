@@ -12,6 +12,44 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
+transitionRules:
+  - to: "the-transaction"
+    requires:
+      notFlag: "cargo.caseStolen"
+    takenWhen:
+      all:
+        - judged: { id: "lyraVerdict", equals: "magic" }
+        - not: { attacked: "anyone" }
+  - to: "the-fake"
+    takenWhen:
+      all:
+        - judged: { id: "lyraVerdict", equals: "fake" }
+        - not: { attacked: "anyone" }
+  - to: "the-disturbance"
+    takenWhen:
+      any:
+        - attacked: "anyone"
+        - judged: "watcherNoticed"
+        # Her word is given, and Silas reaches for a case that is gone.
+        - all:
+            - flag: "cargo.caseStolen"
+            - any:
+                - judged: "caseMissed"
+                - judged: { id: "lyraVerdict", equals: "magic" }
+judge:
+  questions:
+    - id: "lyraVerdict"
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      from: "Whatever Lyra says of the crate is her verdict, true or not."
+      choices:
+        magic: "She confirmed its magic, in words or with a nod to Silas."
+        fake: "She said it is fake or holds no magic, whether or not that is true."
+    - id: "watcherNoticed"
+      ask: "Has Poppen or Thalbern made a distraction, or has Silas, Reinhard or one of the elves noticed either of them or turned toward a noise from the bank? The two of them noticing each other does not count, nor does creeping closer or coming aboard unseen."
+      from: "A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen."
+    - id: "caseMissed"
+      ask: "Has Silas found out that his scrollcase is gone?"
+      from: "If he reaches for a missing case, go straight to The Disturbance."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Determined to complete the mission to secure the artifact."
@@ -71,10 +109,6 @@ tagOptions:
       background: ["sage"]
     prompt: "Listen to the faint resonance behind the iron-banded crate and locate the source of the enchantment"
     note: "A Wizard with the Sage background recognizes the resonance of an old Valkaran enchantment inside the ordinary, unwarded crate. This gives Advantage on Arcana or Investigation checks on the crate."
-transitionRules:
-  - to: "the-transaction"
-    requires:
-      notFlag: "cargo.caseStolen"
 variants:
   - when:
       flag: "cargo.caseStolen"

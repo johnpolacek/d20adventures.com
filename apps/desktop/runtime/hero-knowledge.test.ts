@@ -9,6 +9,7 @@ import { cleanStory } from "@d20/gm-core/story/clean"
 import { characterScript, turnScript } from "@d20/gm-core/story/turn"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { game, type Packs, suggest, transitionsOf } from "./game"
+import { judgeSays } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -68,7 +69,7 @@ async function aiMove(store: LocalStore, id: string): Promise<string> {
   store.save()
   const moves: string[] = []
   try {
-    await game(store, packs, heroModel(id, moves))({ kind: "continue", turnId: turn._id })
+    await game(store, packs, judgeSays({}, heroModel(id, moves)))({ kind: "continue", turnId: turn._id })
   } finally {
     store.current().mode = prevMode
     store.save()

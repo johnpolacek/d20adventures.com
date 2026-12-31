@@ -8,6 +8,7 @@ import { withCondition } from "@d20/gm-core/sheet/conditions"
 import { withDamage } from "@d20/gm-core/sheet/death"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { game, type Packs, suggest, transitionsOf } from "./game"
+import { leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 import { chapterOf, storyNote } from "./story"
 
@@ -37,7 +38,7 @@ async function playing(run: (store: LocalStore, step: (next: string, patch?: Rec
   const step = async (next: string, patch: Record<string, unknown> = {}, prompts: string[] = []) => {
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, gm(next, patch, prompts))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, next, gm(next, patch, prompts)))({ kind: "continue", turnId: store.current()._id })
   }
   try {
     await run(store, step)

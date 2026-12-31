@@ -1,0 +1,79 @@
+---
+name: structure-encounter
+description: Read a D20 Adventures encounter's prose and write its judge block beside it, with what the game already tracks, what a judge model is asked, and what each answer causes. Use when asked to structure an encounter, add judged exits, write or revise a judge block or a takenWhen, or after editing the prose of an encounter that has one.
+---
+
+# Structure an Encounter
+
+The prose stays as it is. You add frontmatter that says when each way out is taken, so the game decides it and the game master only tells it. The format and the reasons for it are in `plans/judged-encounters.md`. The types are in `packages/gm-core/src/story/judged.ts`.
+
+Structure only the adventures John has asked for. Today that is Covert Cargo.
+
+## 1. Read
+
+- The whole encounter: its intro, GM notes, variants, `pockets`, `settableFlags`, `transitionRules` and Transitions.
+- Each scene it leads to, as far as its intro, variants and `onEnter`. They say what must already be true.
+- The scenes that lead here, and the flags in `adventure.md`.
+
+## 2. Split each way out into clauses
+
+Take each sentence under `## Transitions` and write down every clause, with the GM notes that add to it. Beside each clause write who can say whether it is true. Try these in order and stop at the first that fits.
+
+1. **The world state:** `flag`, `notFlag`, `dead`, `standing`, `attitude`.
+2. **The game's record of the scene:**
+
+| Condition | True when |
+| :-- | :-- |
+| `out: <id>` | dead, down, fled, yielded or no longer in the scene |
+| `attacked: <id>`, a list, or `"anyone"` | someone else attacked them this round, hit or miss |
+| `aboard: <id>` or `"heroes"` | on the set's boat. `heroes` is any hero able to act |
+| `inWater: <id>` | in the water now, or at any time this round |
+| `has: { id, condition }` | under a condition, such as `charmed` |
+| `roundAtLeast: <n>` | that many of the scene's rounds have been played out, so it comes true as round n ends |
+
+3. **The judge:** only what someone said, decided or was seen to do, which no record holds.
+
+Never ask the judge what the first two can answer. `aboard` and `inWater` need a set with a boat.
+
+`roundAtLeast` is for an outside event, such as a fuse. Never put it on a way out that chooses for the players.
+
+## 3. Write the questions
+
+- One question for each thing decided, not one for each way out. Two answers to one decision are two `choices` of one question.
+- Without `choices` a question is yes or no. "Not yet" is always there, and is the answer when unsure, so never list it.
+- **Name the person.** "Lyra", not "someone" or "the heroes", when the prose means Lyra.
+- **It stands alone.** The judge reads the story and not the GM notes. Put what it needs in the question.
+- **Say what does not count,** where people will come close: a plan, a promise, a private thought, a half-kept bargain.
+- Ask what happened, never where the story should go.
+- **It must show before the round ends.** The game picks the way out first, and the game master tells the closing after. So a guard waving the party through as the scene closes is the outcome. Ask for what brings him to it.
+- Add `canChange: true` only for someone who can go back on it.
+- `from` is a sentence or a clause copied from the encounter's body, the one that makes the question matter. Variants are not the body.
+- Six questions at most, and most scenes need one or two.
+
+## 4. Write the conditions
+
+- Every way out in Transitions gets a `transitionRules` entry with a `takenWhen`. Keep any `requires` and `sets` already there. `requires` says a way may be taken, `takenWhen` says it is.
+- The first that holds wins, so order them. A fight goes before a deal, and a way that needs more goes before one that needs less.
+- Put the clauses of the record beside the question in one `all`. The judge is not asked once the record has settled it.
+- No scores and no counting. A way out opens on conditions.
+- `sets` gives a flag its value whenever its condition holds as a round ends. Use it when the notes tell the game master to set a flag on something the game or the judge can see. The game master can then no longer set that flag here.
+
+## 5. Check each question against its sentence
+
+Make a table for John: question, the sentence, and what you read into it. Then ask of each:
+
+- Does the question mean what the sentence says, no wider and no narrower?
+- Does every clause of every way out appear in a condition? Name any you dropped and why.
+- Read the scene's intro as the judge would. Would any answer already look true?
+- Walk three rounds through: the way out met plainly, one that comes close, and a clever one nobody wrote.
+- Can the scene get stuck, with everyone gone and no condition true?
+
+Do not invent an answer the prose does not give. List what it leaves open and let the author settle it.
+
+## 6. Validate
+
+1. `d20_file_validate` on the file, or compile the adventure. Fix every `judge.*` finding.
+2. `pnpm --filter @d20/desktop prepare:runtime`, then the tests in `apps/desktop/runtime/judged-scenes.test.ts`.
+3. A probe or a playtest spends John's usage. Show the cost and ask first.
+
+A later edit to the prose can leave a question behind. The compiler warns when its `from` is gone. Read the question again before you copy in the new sentence.

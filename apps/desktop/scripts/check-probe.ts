@@ -482,6 +482,13 @@ function exitTurnOf(probe: Probe, { encounter, everyone }: Awaited<ReturnType<ty
   return { encounterId: probe.encounter, story: [...intro, ...added], characters }
 }
 
+// The pack with one encounter's judge taken off. An exit probe tests the exit check bench-v2 was built on, so a scene that
+// has since gained a judge (plans/judged-encounters.md) is asked the same question here as before.
+function unjudged(pack: Awaited<ReturnType<typeof prepareProbe>>["pack"], id: string) {
+  const { judge: _judge, ...encounter } = pack.artifacts.encounters[id]!
+  return { ...pack, artifacts: { ...pack.artifacts, encounters: { ...pack.artifacts.encounters, [id]: encounter } } }
+}
+
 // Runs `createExitCheck` against the GM LLM (with no fast decider) and captures its `{ met, condition }` decision.
 type ExitDecision = { met: boolean; condition?: number; improvised?: { destinationId: string; backing: string } }
 async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof prepareProbe>>, llm: GmPorts["llm"]) {
@@ -505,8 +512,7 @@ async function checkExitProbe(probe: Probe, prepared: Awaited<ReturnType<typeof 
     llm: spyLlm,
     content: {
       isWikiAdventure: () => true,
-      loadWikiRuntime: async () => prepared.pack as unknown as Awaited<ReturnType<GmPorts["content"]["loadWikiRuntime"]>>,
-      floor: async () => prepared.floor,
+      loadWikiRuntime: async () => unjudged(prepared.pack, probe.encounter) as unknown as Awaited<ReturnType<GmPorts["content"]["loadWikiRuntime"]>>,
     },
   } as unknown as GmPorts)
   const met = await exitMet({ settingId: prepared.pack.artifacts.manifest.settingId, planId: probe.adventure, turn: exitTurnOf(probe, prepared), worldState: probe.worldState })

@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { autoChoices } from "@d20/gm-core/sheet/milestone"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { game, type Packs, transitionsOf } from "./game"
+import { leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -143,7 +144,7 @@ test("an adventure's end raises its heroes to the level of the adventure that fo
     plain.store.current().encounterId = "the-escape"
     plain.store.state!.adventure.currentEncounterId = "the-escape"
     roundOver(plain.store)
-    await game(plain.store, unmarked, onTo("return-to-the-city"))({ kind: "continue", turnId: plain.store.current()._id })
+    await game(plain.store, unmarked, leadingTo(plain.store, "return-to-the-city", onTo("return-to-the-city")))({ kind: "continue", turnId: plain.store.current()._id })
     assert.equal(plain.store.state!.adventure.status, "completed")
     for (const id of [LYRA, POPPEN, THALBERN]) assert.deepEqual([sheetOf(plain.store, id).level, hero(plain.store, id).levelDue], [1, undefined], id)
     assert.deepEqual(plain.store.kept(), {})
@@ -174,7 +175,7 @@ test("an adventure's end raises its heroes to the level of the adventure that fo
     store.current().encounterId = "the-escape"
     store.state!.adventure.currentEncounterId = "the-escape"
     roundOver(store)
-    await game(store, raised, onTo("return-to-the-city"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, raised, leadingTo(store, "return-to-the-city", onTo("return-to-the-city")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.state!.adventure.status, "completed")
     for (const id of [POPPEN, THALBERN]) {
       assert.deepEqual([sheetOf(store, id).level, hero(store, id).levelDue], [2, undefined], id)

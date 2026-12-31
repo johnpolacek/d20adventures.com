@@ -29,7 +29,8 @@ export type JudgeQuestion = {
 export type SceneCondition =
   | WorldCondition
   | { judged: string | { id: string; equals: string } }
-  // The scene has reached this round. For an outside event only, never a choice that is the players' to make.
+  // This many of the scene's rounds have been played out, so it comes true as that round ends and not as it begins. For
+  // an outside event only, never a choice that is the players' to make.
   | { roundAtLeast: number }
   // Out of it: dead, down, fled, yielded, or no longer in the scene.
   | { out: string }
@@ -107,6 +108,7 @@ export const answersOf = (question: JudgeQuestion): string[] => (question.choice
 /** What a scene condition reads. `undefined` where the game cannot say. */
 export type SceneRecord = {
   worldState?: Partial<WorldState>
+  /** The rounds of the scene played out so far. */
   round: number
   out: (id: string) => boolean
   attacked: (ids: readonly string[] | "anyone") => boolean

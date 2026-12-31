@@ -13,6 +13,47 @@ landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
 settableFlags: ["oathStone.custody", "cargo.caseStolen"]
+transitionRules:
+  - to: "return-to-the-city"
+    takenWhen:
+      judged: { id: "wayOn", equals: "road" }
+  - to: "down-the-mordava"
+    takenWhen:
+      judged: { id: "wayOn", equals: "river" }
+  - to: "the-end"
+    takenWhen:
+      judged: { id: "wayOn", equals: "away" }
+judge:
+  questions:
+    - id: "wayOn"
+      ask: "Where has the whole party settled on going? One hero's plan settles nothing until every other hero here who can answer goes along with it."
+      from: "they have two clear ways into Kordavos"
+      choices:
+        road: "To Kordavos, by the ridge trail and the Marquis Road, or with no way there named."
+        river: "To Kordavos, by the trail along the river bank and a hired barge."
+        away: "Anywhere but Kordavos: upriver on the tug or toward Wollandora, into the woods, or home."
+    - id: "stone"
+      ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still lies at the pier with the stone aboard nothing is."
+      from: "honor whatever plausible custody plan the party executes"
+      canChange: true
+      choices:
+        upriver: "They took it upriver on the tug, to hide it or for themselves."
+        wollandora: "They are taking it back to Wollandora, or have arranged with her to fetch it."
+        sunk: "They sank it in the river, or hid it by scuttling the tug."
+  # Until then it is left at the pier, as the scene opens.
+  sets:
+    - when:
+        judged: { id: "stone", equals: "upriver" }
+      setFlags:
+        oathStone.custody: "taken-upriver"
+    - when:
+        judged: { id: "stone", equals: "wollandora" }
+      setFlags:
+        oathStone.custody: "returned-wollandora"
+    - when:
+        judged: { id: "stone", equals: "sunk" }
+      setFlags:
+        oathStone.custody: "hidden-sunk"
 onEnter:
   setFlags:
     cargo.outcome: "held-boat"

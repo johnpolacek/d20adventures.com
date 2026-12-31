@@ -8,6 +8,7 @@ import type { StoryBeat } from "@d20/gm-core/story/beats"
 import { cleanLearned, type KnownFact, knowledgeNote, ledgerNote, mergeKnowledge, privateFacts } from "@d20/gm-core/story/knowledge"
 import { storyNames } from "@d20/gm-core/story/render"
 import { game, type Packs, transitionsOf } from "./game"
+import { judgeSays } from "./judged-way"
 import { LocalStore } from "./store"
 import { chapterOf, storyNote } from "./story"
 
@@ -89,8 +90,9 @@ async function endRound(store: LocalStore, learned: unknown[] = [], encounter = 
   for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
   store.save()
   const prompts: string[] = []
-  await game(store, packs, table(prompts, encounter, learned))({ kind: "continue", turnId: store.current()._id })
-  return prompts.find((p) => p.includes("Available Transition Options")) ?? ""
+  await game(store, packs, judgeSays({}, table(prompts, encounter, learned)))({ kind: "continue", turnId: store.current()._id })
+  // The round's end asks where the story goes, or in a judged scene is told.
+  return prompts.find((p) => p.includes("Available Transition Options") || p.includes("Where the Story Goes")) ?? ""
 }
 
 test("a round's private beats are one fact for those in them, and facts merge by id with their knowers growing", () => {
