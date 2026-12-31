@@ -59,4 +59,6 @@ bash src/run.sh proof
 
 Verify writes the matched meshes for the Blender check. Check writes work/check.json. Proof captures 15 views in Chromium at the same camera, time and lighting across all three versions. It moves the near plane past the thigh for the palm inspection. The shuffled close-ups in proof/blind.webp have a separate answer key. After rebuilding, regenerate the [GPU texture copies](../../README.md#gpu-texture-copies) for LOD0 and LOD1. The intermediate files stay local.
 
+Then put his sword cut back, from the repo root: `pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut thalbern-hand-sculpt`.
+
 See [the shared hand process](../../pipeline/hero-hands.md) for four-view references and detail preservation before rigging new figures.

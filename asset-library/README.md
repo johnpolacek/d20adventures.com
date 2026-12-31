@@ -586,6 +586,19 @@ A beast on four legs has a route of its own since 2026-11-24: `"stance": "four"`
 
 To add a borrowed clip to a finished figure, edit its `borrowed` recipe in `character.json` and run `pnpm assets:pilot <id> --add-clips`. This retargets missing clips onto the existing exports, including any packed siblings. It measures gaits again and preserves the painted mesh, rig and existing clips. To deliberately replace one clip, also pass `--replace-clip=Walk` with its name. Check the result in the library.
 
+### Reworking a move
+
+One move at a time, tried on one figure, before the rest get it. The sword cut was the first, and `plans/sword-cut.md` is the brief to copy.
+
+1. Brief: what the owner has said of it, what is wrong in numbers, and the numbers wanted, each with its source.
+2. Key poses on the real figure, in the asset page's light. Stop for the owner's yes.
+3. The move. Use a library clip if one meets the brief. Otherwise pose it as `pipeline/cut.ts` does: joints carried between keys, planted feet solved to the ground, a step kept in the hips.
+4. `assets:legs`, `assets:arms` and `assets:weapons`, beside the old clip's results.
+5. Old beside new on film, then in a fight on `/dev/stage`. Stop for the owner's yes.
+6. The rest, with `pipeline/reclip.ts`. Look at one tall, one short, one heavy and one robed. `lands` moves with the blow.
+
+`pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut <id>` gives a figure the sword cut. `pilot.ts` cannot yet build it, so a rebuilt figure needs that run again.
+
 Run `pnpm assets:coverage` to check the local exports against the adventure cast and stock choices. Add `--json` for individual cards, encounters, unassigned roles and unused clips. Run `pnpm assets:playback` to play each model at level 1 through the Stage mixer in Chrome. Both commands need the local library. Neither calls a generator.
 
 `asset-library/clips.ts` holds Idle, Walk and Hit. They are written as turns per bone, not recorded, and no character owns them. The skeleton has one bone to a hand and a generated figure's fingers come straight and spread, so `relaxHands` bends them in the mesh once, when a figure loads: curled a little toward the palm and drawn together, with the hand brought into line with the forearm. The files on disk are not changed.

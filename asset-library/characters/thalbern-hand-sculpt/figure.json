@@ -60,7 +60,7 @@
       "cast": "Cast"
     },
     "lands": {
-      "Swing": 0.4,
+      "Swing": 0.45,
       "Shoot": 1.5,
       "Stab": 0.6,
       "Throw": 0.42,
@@ -89,19 +89,19 @@
     {
       "file": "lod0.glb",
       "triangles": 216976,
-      "megabytes": 10,
+      "megabytes": 10.01,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 20240,
-      "megabytes": 2.03,
+      "megabytes": 2.04,
       "texture": 1536
     },
     {
       "file": "lod2.glb",
       "triangles": 6379,
-      "megabytes": 1.12,
+      "megabytes": 1.13,
       "texture": 768
     }
   ],

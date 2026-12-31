@@ -6,12 +6,15 @@
 // build of its own, and many at once. Copies not on disk come from the public site, whose files a sync puts there.
 // Then `pnpm assets:sync <id>`.
 //
+// `reclip.ts Swing cut <id>` gives a figure the sword cut posed on its own skeleton (cut.ts).
+//
 // The recipe goes in the figure's brief, so a rebuild makes the same clip. A brief that turned or damped the old clip
 // (`chin`, `torsoScale`) loses that, since it was measured on the old one.
 import { existsSync } from "node:fs"
 import { readFile, stat, writeFile } from "node:fs/promises"
 import { isDeepStrictEqual } from "node:util"
 import type { Document } from "@gltf-transform/core"
+import { CUT_LANDS, cut } from "./cut"
 import { checkDetail, inspectDetail } from "./detail"
 import { measureGaits } from "./gait"
 import { gltfIO } from "./gltf"
@@ -45,7 +48,7 @@ function written(text: string, wanted: unknown, swaps: [RegExp, string][]) {
 async function main() {
   if (!ids.length) throw new Error("Name a clip, where it is from and the figures")
   const io = await gltfIO()
-  const library = await io.read(`asset-library/moves/${from}.glb`)
+  const library = await io.read(`asset-library/moves/${from === "cut" ? "ual1" : from}.glb`)
   for (const id of ids) {
     const dir = `asset-library/characters/${id}`
     const text = { figure: await readFile(`${dir}/figure.json`, "utf8"), brief: await readFile(`${dir}/character.json`, "utf8") }
@@ -68,7 +71,7 @@ async function main() {
         const doc = await io.read(path)
         const before = inspectDetail(doc)
         drop(doc)
-        const long = retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
+        const long = from === "cut" ? cut(doc, library, name) : retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
         if (long === null) throw new Error(`${path}: ${from} cannot be played`)
         const bytes = await io.writeBinary(doc)
         const checked = await io.readBinary(bytes)
@@ -88,6 +91,10 @@ async function main() {
         }
         writes.set(path, bytes)
       }
+    if (from === "cut" && figure.motion.lands?.[name]) {
+      figure.motion.lands[name] = CUT_LANDS
+      swaps.push([new RegExp(`("lands": \\{[^}]*"${name}": )[\\d.]+`), `$1${CUT_LANDS}`])
+    }
     // Nothing is written until every copy has passed.
     for (const [path, bytes] of writes) await writeFile(path, bytes)
     await writeFile(`${dir}/figure.json`, written(text.figure, figure, swaps))
