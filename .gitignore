@@ -102,3 +102,6 @@ convex/_generated/
 # Python
 __pycache__/
 *.pyc
+
+# Night agents: state, private reports and playtests (plans/night-agents.md)
+/.night/
