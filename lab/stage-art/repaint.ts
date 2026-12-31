@@ -11,9 +11,12 @@
 // `plate` is a capture in raw/captures with its camera (capture.ts --camera --q=cast=off), such as gate-plate-gate.
 // Writes public/stage-lab/<plate>-<style>.png and .json, and a copy to ~/Desktop/kordavos-gate-spike.
 
+import { existsSync } from "node:fs"
 import { copyFile, mkdir } from "node:fs/promises"
 import sharp from "sharp"
 import { DESKTOP, dirs, edgeDrift, gptEdit, interiorDiff, jpeg, paintImage, PUB, RAW } from "./gen"
+
+const captureFile = (plate: string) => (existsSync(`${RAW}/captures/${plate}.webp`) ? `${RAW}/captures/${plate}.webp` : `${RAW}/captures/${plate}.png`)
 
 const ART = "public/stage/art/welcome-to-kordavos/the-gates-of-kordavos.webp"
 
@@ -123,7 +126,7 @@ async function main() {
   // drift <plate> <painting in public/stage-lab, no extension>...: how well each painting kept the plate's edges.
   if (argv[0] === "drift" && argv[1]) {
     for (const name of argv.slice(2)) {
-      const d = await edgeDrift(`${RAW}/captures/${argv[1]}.png`, `${PUB}/${name}.png`, `${RAW}/${name}-edges.jpg`)
+      const d = await edgeDrift(captureFile(argv[1]), `${PUB}/${name}.png`, `${RAW}/${name}-edges.jpg`)
       console.log(`${name}: within 2 px ${d.within2}%, within 8 px ${d.within8}%`)
     }
     return
@@ -159,7 +162,7 @@ async function main() {
   const words = style === "target" ? targetWords(s.prompt, flags) : worded(s.prompt, flags)
   const prompt = `${words}${flags.includes("--fill") ? `\n\n${FILL}` : ""}${flags.includes("--sharpen") ? `\n\n${SHARPEN}` : ""}${flags.includes("--clear") ? `\n\n${CLEAR}` : ""}`
   await dirs()
-  const src = `${RAW}/captures/${plate}.png`
+  const src = captureFile(plate)
   const { width = 0, height = 0 } = await sharp(src).metadata()
   const images = [await jpeg(src, cli ? 2048 : 2880), ...(s.art ? [await jpeg(ART, 1600)] : [])]
   const ratio = width / Math.max(1, height)

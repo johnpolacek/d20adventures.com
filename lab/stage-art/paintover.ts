@@ -7,9 +7,12 @@
 // `plate` is a capture name in raw/captures (default plate-stones, from capture.ts --name=plate --camera --q=cast=off).
 // Writes public/stage-lab/stones-paint-<model>.png with the plate's camera as .json, and raw/stones-paint-<model>-edges.jpg.
 
+import { existsSync } from "node:fs"
 import { copyFile } from "node:fs/promises"
 import sharp from "sharp"
 import { ART, dirs, edgeDrift, gemini, gptEdit, jpeg, PUB, RAW } from "./gen"
+
+const captureFile = (plate: string) => (existsSync(`${RAW}/captures/${plate}.webp`) ? `${RAW}/captures/${plate}.webp` : `${RAW}/captures/${plate}.png`)
 
 const PROMPT = `The first image is a render from a 3D game. Repaint it as a finished painting in the style of the second image.
 
@@ -20,7 +23,7 @@ Match the second image: its palette, its moonlit night light, its mist, its brus
 const MODELS = { gemini: "gemini-3-pro-image", gpt: "gpt-image-2" } as const
 
 async function paint(which: keyof typeof MODELS, plate: string) {
-  const src = `${RAW}/captures/${plate}.png`
+  const src = captureFile(plate)
   const { width = 0, height = 0 } = await sharp(src).metadata()
   const png =
     which === "gemini"
@@ -36,7 +39,7 @@ async function paint(which: keyof typeof MODELS, plate: string) {
 
 // The render's edges in red over the painting, and how many of them have a painted edge within a few pixels.
 async function overlay(which: keyof typeof MODELS, plate: string) {
-  const src = `${RAW}/captures/${plate}.png`
+  const src = captureFile(plate)
   const painted = `${PUB}/stones-paint-${which}.png`
   const d = await edgeDrift(src, painted, `${RAW}/stones-paint-${which}-edges.jpg`)
   console.log(`${which}: render edges with a painted edge within 2 px ${d.within2}%, within 8 px ${d.within8}% (${RAW}/stones-paint-${which}-edges.jpg)`)

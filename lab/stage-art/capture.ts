@@ -1,16 +1,17 @@
-// Captures lab views over CDP from a real-GPU Chrome, like scripts/stage-verify.ts: one PNG per shot from the Stage's own
-// canvas, at 1350x900 CSS and device scale 2 (3:2, the paint-over models' shape).
+// Captures lab views over CDP from a real-GPU Chrome, like scripts/stage-verify.ts: one WebP (or PNG with --png) per shot
+// from the Stage's own canvas, at 1350x900 CSS and device scale 2 (3:2, the paint-over models' shape).
 //
 //   pnpm exec next dev -p 3057
-//   one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name=plain [--q=backdrop=stones-backdrop.webp] [--shots=stones,river] [--camera]
+//   one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name=plain [--q=backdrop=stones-backdrop.webp] [--shots=stones,river] [--camera] [--png]
 //   For gameplay reviews, --expect-build=<id> checks the live scene before saving any frames.
 //   Without one-chrome, start Chrome yourself (see scripts/stage-verify.ts).
 //
-// Writes lab/stage-art/raw/captures/<name>-<shot>.png, and with --camera the shot's camera as <name>-<shot>.json.
+// Writes lab/stage-art/raw/captures/<name>-<shot>.webp (or .png with --png), and with --camera the shot's camera as <name>-<shot>.json.
 // It waits its turn on scripts/heavy-lock.mjs, as stage-verify does.
-// It first deletes captures older than a week (prune.ts), except those raw/captures/keep.txt names.
+// It first prunes old/oversized captures (prune.ts), except those raw/captures/keep.txt names.
 
 import { mkdir, writeFile } from "node:fs/promises"
+import sharp from "sharp"
 import { speakerShot } from "../../packages/stage/src/director"
 import { holdHeavyLock } from "../../scripts/heavy-lock.mjs"
 import { pruneCaptures } from "./prune"
@@ -20,6 +21,11 @@ const PORT = process.env.STAGE_CDP_PORT || "9478"
 const OUT = "lab/stage-art/raw/captures"
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const asPng = process.argv.includes("--png")
+const saveFrame = async (stem: string, png: Buffer) => {
+  if (asPng) await writeFile(`${OUT}/${stem}.png`, png)
+  else await writeFile(`${OUT}/${stem}.webp`, await sharp(png).webp({ quality: 90 }).toBuffer())
+}
 
 type Msg = { id?: number; method?: string; params?: { exceptionDetails?: { text: string; exception?: { description?: string } } }; result?: unknown; error?: unknown }
 
@@ -133,7 +139,7 @@ async function main() {
     await delay(1200)
     await ev(`window.__stage.shot(${JSON.stringify(glide[1])})`)
     await delay(Number(glide[2] ?? 1000))
-    await writeFile(`${OUT}/${name}-glide.png`, await pull("window.__stage.capture()"))
+    await saveFrame(`${name}-glide`, await pull("window.__stage.capture()"))
     console.log(`${name}-glide`)
   }
   // --record=<seconds>: the canvas as it plays, in real time, as WebM.
@@ -149,7 +155,7 @@ async function main() {
   if (process.argv.includes("--view")) {
     await ev("window.__stage.shot(window.__lab.view, { instant: true })")
     await delay(1500)
-    await writeFile(`${OUT}/${name}-view.png`, await pull("window.__stage.capture()"))
+    await saveFrame(`${name}-view`, await pull("window.__stage.capture()"))
     if (process.argv.includes("--camera")) await writeFile(`${OUT}/${name}-view.json`, JSON.stringify(await ev("window.__lab.camera()")))
     await record(`${name}-view`)
     console.log(`${name}-view`)
@@ -164,7 +170,7 @@ async function main() {
     for (let i = 0; i < count; i++) {
       await ev(`window.__lab.figures[${JSON.stringify(castId)}].pose(${JSON.stringify(clip)}, ${(i / count) * seconds})`)
       await delay(350)
-      await writeFile(`${OUT}/${name}-${clip}-${i}.png`, await pull("window.__stage.capture()"))
+      await saveFrame(`${name}-${clip}-${i}`, await pull("window.__stage.capture()"))
     }
     console.log(`${name}-${clip} x${count}`)
   }
@@ -181,7 +187,7 @@ async function main() {
       await ev(arg("do") as string)
       await delay(700)
     }
-    await writeFile(`${OUT}/${name}-${shot}.png`, await pull("window.__stage.capture()"))
+    await saveFrame(`${name}-${shot}`, await pull("window.__stage.capture()"))
     // --fps: frames drawn over two seconds of this shot.
     if (process.argv.includes("--fps")) {
       const f0 = await ev<number>("window.__stage.stats().frame")

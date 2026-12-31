@@ -113,7 +113,7 @@ node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-
 node -e 'const s=require("sharp");const [,src,out,l,t]=process.argv;s(src).extract({left:+l,top:+t,width:900,height:600}).toFile(out)' <picture> <crop>.png <left> <top>
 ```
 
-Live frames are `lab/stage-art/raw/captures/<name>-r<n>-<shot>.png`. Copy each round's frames to the Desktop folder.
+Live frames are `lab/stage-art/raw/captures/<name>-r<n>-<shot>.webp` (or `.png` with `--png`). Copy each round's frames to the Desktop folder.
 
 ## The judge
 
