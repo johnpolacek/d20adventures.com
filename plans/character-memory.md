@@ -2,7 +2,7 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** third draft. John chose to test first, December 31. The nine test calls ran that day: one right, one wrong, seven dodged. With the past shown, three right, all Sonnet's. With a rule on answering as well, six right. No game code has changed.
+**Status:** John approved step 4 on December 31, to be built once the Covert Cargo trial is decided. The tests behind that: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six. No game code has changed.
 
 ## The Idea
 
@@ -11,7 +11,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes:** tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies:** stop telling an NPC that a hero rolled Deception.
 3. **Baseline:** nine test calls, three hard moments on three models.
-4. **Reach and replay:** only if the baseline shows forgetting.
+4. **Reach, replay and answering:** approved, waiting on the Covert Cargo trial.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What Exists
@@ -146,9 +146,9 @@ Nine clean answers rule out common forgetting. They do not rule out rare forgett
 - The lines shown were picked by hand. Real replay shows a whole history, which is harder.
 - The rule touches every NPC turn. Before it goes in the game, run the `npc-turn` probes in `check-probes.json`, for NPCs who keep secrets, lie or stay silent.
 
-## 4. Reach and Replay
+## 4. Reach, Replay and Answering
 
-Only if the baseline calls for it, in this order. Run the same cases after each.
+Approved December 31. Build the three together, since the tests show a memory helps Haiku and Luna only with the rule. Then run `memory:probe` with no flags: it uses the prompt play uses, so it tests the real replay and rule.
 
 **Raise the limits.** 40 facts where a model plays the character: NPC turns and AI heroes. A fact is about 124 characters, so a full list adds roughly 900 tokens, and few NPCs will ever fill it. Raise the GM's 20 as well, since it can update a fact only by an id it can see. This alone should fix Astrid's case.
 
@@ -161,7 +161,9 @@ Only if the baseline calls for it, in this order. Run the same cases after each.
 
 It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra model call and no new saved field.
 
-**The gate.** John sees the cost first.
+**Answer the hero.** Put the two lines in `apps/desktop/scripts/memory-probes/rule.txt` into the game's NPC prompt, just before “When a player asks this NPC something it knows” in `npc-turn-generation-service.ts`. Then take `--rule` out of the probe.
+
+**The gate.** John sees the cost first. Run the `npc-turn` probes in `check-probes.json` too, for NPCs who keep secrets, lie or stay silent.
 
 - The three baseline cases, plus three where the past does not matter. An NPC who drags it up there fails.
 - Four faults: contradicts what happened, asks again what was answered, denies a meeting, drops a promise. A secret or an unheard name given away fails the gate outright.
@@ -183,7 +185,7 @@ Nothing here starts until step 4 has shipped and still falls short.
 
 ## Timing
 
-- The tests, the repeat filter and the baseline can go ahead now.
-- The recap, Astrid's confession, step 2 and step 4 change prompts or content, so they wait until the Covert Cargo trial in `plans/judged-encounters.md` is decided.
+- Everything here that changes play waits, the repeat filter included. The trial's playthroughs count stalled rounds, old way against new, and a change to what NPCs say would muddy that.
+- So the repeat filter, the recap, Astrid's confession, step 2 and step 4 wait until the Covert Cargo trial in `plans/judged-encounters.md` is decided.
 - Do not land them between a bench calibration run and the freeze. Before both or after both is fine.
 - When step 4 ships, update section 4 of `docs/npc-behavioral-coherence.md`.
