@@ -34,6 +34,7 @@ import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "
 import { ruledReading } from "../sheet/ruled-turns"
 import { auraOnSave } from "../sheet/save-rules"
 import { shapeOf } from "../sheet/shape"
+import { type ShortWalk, shortWalk } from "../sheet/short-walk"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
@@ -299,6 +300,8 @@ export type TurnReading = {
   spendsBonus?: true
   /** Where the move took the roller before they acted, and the feet it used. */
   move?: Moved
+  /** A walk whose feet ran out before its goal, in a judged scene (../sheet/short-walk): the story tells where it got to. */
+  short?: ShortWalk
   /** A staged extra approached during exploration, for reply beats without a listener. */
   approached?: string
   roadAction?: RoadAction
@@ -437,6 +440,8 @@ export function createRollRequirementService(ports: GmPorts) {
     target?: ReplyTarget
     // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id (applied to Persuasion/Influence checks).
     attitudes?: Record<string, NpcAttitude>
+    // The encounter has a judge block (../story/judged), which reads the story for where everyone is.
+    judged?: true
     // Authored encounter locks, traps, hidden secrets, traversal rules, and pickpocketable NPC pockets, plus current runtime state.
     encounterId?: string
     encounter?: EncounterHazards & { traversal?: readonly EncounterTraversalRule[] }
@@ -1382,6 +1387,7 @@ Action: "${action}"
         | "bonus"
         | "spendsBonus"
         | "move"
+        | "short"
         | "moveAfter"
         | "ruling"
         | "choices"
@@ -1711,6 +1717,9 @@ Action: "${action}"
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move
         else delete also.move
+        const short = options?.judged && activeMover && floor ? shortWalk({ floor, mover: activeMover, others: onFloor, ask, moved: move }) : undefined
+        if (short) also.short = short
+        else delete also.short
         return move
       }
       // Route-preserving check for explicit/conditional route requests:

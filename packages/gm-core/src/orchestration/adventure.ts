@@ -52,7 +52,7 @@ import type { StoryBeat } from "../story/beats"
 import { type CrimeCommand, crimeCommandSchema } from "../story/crime-state"
 import { diffCharacters } from "../story/merge-turn"
 import { namesHeard, unheardNote } from "../story/names"
-import { storyProse, withoutCastEffect } from "../story/turn"
+import { storyProse, withoutCastEffect, withShortWalk } from "../story/turn"
 import type { Lighting } from "../sheet/sight"
 import type { TurnCharacter } from "../types/adventure"
 import { rollD20, rollDie } from "../utils/game-utils"
@@ -325,7 +325,8 @@ export function createAdventure(ports: GmPorts) {
             },
           ]
         : []
-    const visibleStory = stripActionForRuling ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
+    const told = stripActionForRuling ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
+    const visibleStory = reading.short && !stripActionForRuling ? withShortWalk(told, characterPerformingAction, reading.short) : told
     const by = { step: "reply" as const, character: characterId }
     // Preserve departure choices ("gate", "river", "row") and explicit "stay" even when the hero also casts a spell or
     // rolls a check; only refused actions drop roadAction, and paid card readings stay plain non-combat turns.

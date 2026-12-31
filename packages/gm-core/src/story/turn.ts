@@ -7,6 +7,7 @@ import { floorOf } from "../sheet/drift"
 import type { ReactionTaken } from "../sheet/reactions"
 import type { ConcentrationLoss, ConcentrationSave } from "../sheet/spell-effects"
 import type { RoundFact } from "../sheet/spell-rounds"
+import { type ShortWalk, shortWalkWords } from "../sheet/short-walk"
 import type { Cast, SaveRoll } from "../sheet/spells"
 import { spellRule } from "../sheet/spell-rules"
 import { isDown } from "../utils/turn-actors"
@@ -282,6 +283,21 @@ export function withoutCastEffect(story: StoryBeat[], caster: string): StoryBeat
     const { effect, ...action } = beat
     return action
   })
+}
+
+/**
+ * A hero's reply told as far as their walk got (../sheet/short-walk). Their beats were written beside the walk, from
+ * the player's words, and put them at the end of it, so the deeds go and where they got to is told instead. What they
+ * said, how they went and what they drew stay.
+ */
+export function withShortWalk(story: StoryBeat[], hero: { id: string; name: string }, short: ShortWalk): StoryBeat[] {
+  const deeds = story.filter((beat): beat is Extract<StoryBeat, { kind: "action" }> => beat.kind === "action" && beat.actor === hero.id)
+  const pace = deeds.find((beat) => beat.pace)?.pace
+  const ready = deeds.filter((beat) => beat.ready).at(-1)?.ready
+  return [
+    ...story.filter((beat) => beat.kind !== "action" || beat.actor !== hero.id),
+    { kind: "action", by: { step: "reply", character: hero.id }, actor: hero.id, text: shortWalkWords(hero.name, short), ...(pace ? { pace } : {}), ...(ready ? { ready } : {}) },
+  ]
 }
 
 export function reactionBeat(by: StoryBy, taken: ReactionTaken): StoryBeat {

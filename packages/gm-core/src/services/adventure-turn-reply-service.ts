@@ -57,7 +57,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     names: StoryNames,
     worldState?: Partial<WorldState>,
     hazards?: Partial<HazardRuntimeState>
-  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards; strangers?: boolean }> {
+  ): Promise<{ encounterIntro: string; encounterInstructions: string; hotspots?: ActiveHotspot[]; lighting?: Lighting; roundBudget?: number; encounter?: EncounterHazards; judged?: true; strangers?: boolean }> {
     if (isLocalWikiAdventure(settingId, planId)) {
       const { artifacts } = await loadWikiAdventureRuntime(settingId, planId)
       const encounter = activeEncounter(artifacts.encounters[encounterId], worldState)
@@ -78,6 +78,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
         ...(encounter.roundBudget !== undefined ? { roundBudget: encounter.roundBudget } : {}),
         encounter,
+        ...(encounter.judge ? { judged: true as const } : {}),
         ...(artifacts.manifest.strangers ? { strangers: true } : {}),
       }
     }
@@ -142,7 +143,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     originalPlayerInput?: string
     target?: ReplyTarget
   }): Promise<TurnReading> {
-    const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter, strangers } = await resolveEncounterContent(
+    const { encounterIntro, encounterInstructions, hotspots, lighting, roundBudget, encounter, judged, strangers } = await resolveEncounterContent(
       args.adventure.settingId,
       args.adventure.planId,
       args.turn.encounterId,
@@ -199,6 +200,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
       encounterId: args.turn.encounterId,
       ...(encounter ? { encounter } : {}),
+      ...(judged ? { judged } : {}),
       ...(args.adventure.hazards ? { hazards: args.adventure.hazards } : {}),
       ...(args.adventure.crime ? { crime: args.adventure.crime } : {}),
       ...(args.adventure.worldObjects ? { worldObjects: args.adventure.worldObjects } : {}),

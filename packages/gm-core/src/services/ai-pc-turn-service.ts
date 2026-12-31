@@ -24,7 +24,7 @@ import { type RelationshipDecl, relationshipsNote, relationshipTag } from "../st
 import { storyRules } from "../story/prompt"
 import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
 import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
-import { characterScript, sceneFor, storyOutputObject, storyProse } from "../story/turn"
+import { characterScript, sceneFor, storyOutputObject, storyProse, withShortWalk } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { standingWords } from "../sheet/placement"
@@ -553,7 +553,8 @@ export function createAiPcTurnService(ports: GmPorts) {
       }
       const { beats, reading, primary } = decided
       const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
-      const visibleBeats = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name) ? beats.filter((b) => b.kind !== "action") : beats
+      const refused = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name)
+      const visibleBeats = refused ? beats.filter((b) => b.kind !== "action") : reading.short ? withShortWalk(beats, actor, reading.short) : beats
       const rollRequirement =
         primary.kind === "roll" ? primary.roll : primary.kind === "cast" ? primary.cast : primary.kind === "feature" ? primary.feature : null
 
