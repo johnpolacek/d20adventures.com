@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { GmPorts } from "@d20/gm-core/ports"
-import { answersOf, judgedBeats, NOT_YET } from "@d20/gm-core/story/judged"
+import { heroesAsked } from "@d20/gm-core/services/scene-judge-service"
+import { answersOf, judgedBeats, NOT_YET, perHero } from "@d20/gm-core/story/judged"
 import { hasText } from "@d20/gm-core/story/beats"
 import { type Answer, askCase, asksOf, type Case, casesOf, cutBefore, loadRows, scoreOf } from "./exit-test"
 import { loadPack } from "./scene-judge"
@@ -11,7 +12,9 @@ const { artifacts } = loadPack("covert-cargo")
 type Ask = { prompt: string; schema: { parse: (value: unknown) => unknown } }
 const llm = (reply: (ask: Ask) => unknown) => ({ generateObject: async (ask: Ask) => ({ object: ask.schema.parse(reply(ask)) }) }) as unknown as GmPorts["llm"]
 const asked = (c: Case) => artifacts.encounters[c.row.encounterId]!.judge!.questions.filter((question) => question.id in c.row.answers)
-const replyWith = (c: Case, answers: Record<string, string>) => Object.fromEntries(asked(c).map(({ id }) => [id, answers[id] ? { beat: 1, answer: answers[id] } : { beat: 0, answer: NOT_YET }]))
+// A label holds what the heroes all chose, so each of them is asked and says the same.
+const replyWith = (c: Case, answers: Record<string, string>) =>
+  Object.fromEntries(asked(c).flatMap((question) => perHero([question], heroesAsked(c.row.characters)).map(({ id }) => [id, answers[question.id] ? { beat: 1, answer: answers[question.id] } : { beat: 0, answer: NOT_YET }])))
 
 test("every label answers a question its scene still asks, from a beat the judge can point at", () => {
   for (const row of rows) {

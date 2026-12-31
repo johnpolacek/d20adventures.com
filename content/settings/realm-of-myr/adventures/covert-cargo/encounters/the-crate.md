@@ -26,11 +26,13 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has the whole party settled on going? One hero's plan settles nothing until every other hero here who can answer goes along with it."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, or what another wants for {hero} is no choice."
+      eachHero: true
+      byWord: true
       from: "they have two clear ways into Kordavos"
       choices:
-        road: "To Kordavos, by the ridge trail and the Marquis Road, or with no way there named."
-        river: "To Kordavos, by the trail along the river bank and a hired barge."
+        road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
+        river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         away: "Anywhere but Kordavos: upriver on the tug or toward Wollandora, into the woods, or home."
     - id: "stone"
       ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still lies at the pier with the stone aboard nothing is."

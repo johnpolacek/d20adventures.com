@@ -46,6 +46,10 @@ Never ask the judge what the first two can answer. `aboard` and `inWater` need a
 - **Say what does not count,** where people will come close: a plan, a promise, a private thought, a half-kept bargain.
 - Ask what happened, never where the story should go.
 - **It must show before the round ends.** The game picks the way out first, and the game master tells the closing after. So a guard waving the party through as the scene closes is the outcome. Ask for what brings him to it.
+- **Say what is enough,** and not only what is not. “It is chosen once {hero} says where they will go or sets out.”
+- **Tell the choices apart in the words the scene will use.** Two trails that both leave the bank need where each one goes.
+- Add `byWord: true` when someone's word settles it, such as an agreement or a choice of road. Without it the judge holds that a promise is not the deed.
+- **Never ask whether the party has agreed.** Add `eachHero: true` and ask about `{hero}`, as in “Where has {hero} chosen to go?” The game asks it of each hero able to act and counts whether they agree. It is asked again each round, so it needs no `canChange`.
 - Add `canChange: true` only for someone who can go back on it.
 - `from` is a sentence or a clause copied from the encounter's body, the one that makes the question matter. Variants are not the body.
 - Six questions at most, and most scenes need one or two.

@@ -48,7 +48,9 @@ export const judgeSays = (answers: Record<string, string>, llm: Llm): Llm => ({
   generateObject: async (request) => {
     if (!request.prompt.startsWith("You are the judge of a tabletop scene.")) return llm.generateObject(request)
     const asked = request.schema instanceof z.ZodObject ? Object.keys(request.schema.shape).filter((id) => id !== "improvised") : []
-    return { object: request.schema.parse(Object.fromEntries(asked.map((id) => [id, answers[id] ? { beat: 1, answer: answers[id] } : { beat: 0, answer: NOT_YET }]))) }
+    // One asked of each hero has the hero's id after its own, and they all say the same.
+    const answerTo = (id: string) => Object.entries(answers).find(([question]) => id === question || id.startsWith(`${question}_`))?.[1]
+    return { object: request.schema.parse(Object.fromEntries(asked.map((id) => [id, answerTo(id) ? { beat: 1, answer: answerTo(id) } : { beat: 0, answer: NOT_YET }]))) }
   },
 })
 

@@ -74,6 +74,7 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
   for (const question of judge.questions) {
     if (question.choices && (Object.keys(question.choices).length < 2 || NOT_YET in question.choices))
       wrong(`The question "${question.id}" needs two choices or more, and "${NOT_YET}" is always there without being listed.`)
+    if (!!question.eachHero !== question.ask.includes("{hero}")) wrong(`The question "${question.id}" names {hero} if it is asked of each hero, and only then.`)
     if (!asked.has(question.id)) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
     for (const answer of asked.has(question.id) ? answersOf(question) : [])
       if (!asked.get(question.id)!.has(answer)) wrong(`Nothing reads the answer "${answer}" to "${question.id}".`, { severity: "warning" })

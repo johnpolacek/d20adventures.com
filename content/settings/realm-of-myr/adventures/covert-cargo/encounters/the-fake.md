@@ -45,9 +45,10 @@ transitionRules:
 judge:
   questions:
     - id: "silasDecides"
-      ask: "What has Silas settled on about paying Aelar with the scrollcase? Weighing it, making threats, or asking Lyra to say it again settles nothing."
+      ask: "What has Silas settled on about paying Aelar with the scrollcase? His word settles it, before the case changes hands. Weighing it, making threats, or asking Lyra to say it again settles nothing."
       from: "Once Silas says he will pay, end the scene on his word"
       canChange: true
+      byWord: true
       choices:
         pay: "He said he will hand over the scrollcase."
         refuse: "He said he will not pay, and not only until the crate is opened or Lyra answers him."

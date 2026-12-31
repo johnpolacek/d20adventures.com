@@ -1425,8 +1425,8 @@
    "encounterId": "overboard",
    "split": "tune",
    "way": "return-to-the-city",
-   "beat": 8,
-   "answers": { "wayOn": { "answer": "road", "beat": 8 }
+   "beat": 3,
+   "answers": { "wayOn": { "answer": "road", "beat": 3 }
    },
    "story": [ { "kind": "narration", "by": { "step": "round" }, "text": "The mist downstream shows no sign of the tug, already far beyond catching on foot. The reed-lined bank trail runs downriver, where a hailed barge could carry travelers past the Watch gate. A wooded ridge trail climbs to the Marquis Road and South Gate.", "place": "trail" }, { "kind": "reply", "by": { "step": "reply", "character": "1749307435667" }, "character": "1749307435667", "text": "“Kordavos it is. I'm coming.”" }, { "kind": "line", "by": { "step": "reply", "character": "1749307435667" }, "text": "Kordavos it is. I'm coming.", "speaker": "1749307435667", "to": "1749159962941", "alsoTo": [ "thalbern" ] }, { "kind": "reply", "by": { "step": "reply", "character": "1749159962941" }, "character": "1749159962941", "text": "“That boat is going to Kordavos. I'm going after it.”" }, { "kind": "line", "by": { "step": "reply", "character": "1749159962941" }, "text": "That boat is going to Kordavos. I'm going after it.", "speaker": "1749159962941", "to": "1749307435667" }, { "kind": "action", "by": { "step": "reply", "character": "1749159962941" }, "text": "Lyra sets out along the wooded ridge trail, heading for the Marquis Road.", "actor": "1749159962941", "pace": "walk" }, { "kind": "reply", "by": { "step": "reply", "character": "thalbern" }, "character": "thalbern", "text": "“We can't catch that boat now. We join the Marquis Road, enter through the South Gate, and check the docks.”" }, { "kind": "line", "by": { "step": "reply", "character": "thalbern" }, "text": "We can't catch that boat now. We join the Marquis Road, enter through the South Gate, and check the docks.", "speaker": "thalbern", "to": "1749159962941", "alsoTo": [ "1749307435667" ] }
    ],

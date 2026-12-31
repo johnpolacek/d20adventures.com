@@ -4,9 +4,9 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core/ports"
 import { createDetailedExitCheck, checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate } from "@d20/gm-core/services/exit-check-service"
-import { answersIn, judgeAsk } from "@d20/gm-core/services/scene-judge-service"
+import { answersIn, heroesAsked, judgeAsk } from "@d20/gm-core/services/scene-judge-service"
 import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
-import { judgedBeats, NOT_YET } from "@d20/gm-core/story/judged"
+import { agreed, judgedBeats, NOT_YET, perHero } from "@d20/gm-core/story/judged"
 import { storyNames, storyText } from "@d20/gm-core/story/render"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { RuntimeEncounter } from "@d20/gm-core/wiki-adventures/types"
@@ -21,8 +21,9 @@ import { formatTokens, usageGate } from "./usage-gate"
 // rounds (exit-labels.json), one model at a time.
 //
 //   pnpm --dir apps/desktop exit:test --provider claude --model claude-sonnet-5-6 [--split held|tune] [--arm old|new]
-//     [--runs 1] [--effort medium] [--out folder] [--dry-run] [--budget 1m] [--session name] [--yes]
+//     [--runs 1] [--effort medium] [--match question] [--out folder] [--dry-run] [--budget 1m] [--session name] [--yes]
 //
+// --match asks only about the rounds labeled for the questions it names, comma apart, after those were reworded.
 // Each answer is written to <out>/<model>.jsonl as it comes, and a run started again asks only what is missing there.
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -93,19 +94,23 @@ const beforeOf = (c: Case) => (c.row.before ? [{ encounterId: c.row.encounterId,
 function askJudge(artifacts: Artifacts, c: Case) {
   const encounter = artifacts.encounters[c.row.encounterId] as RuntimeEncounter & { judge: NonNullable<RuntimeEncounter["judge"]> }
   const turn = turnOf(c)
-  const questions = encounter.judge.questions.filter((question) => question.id in c.row.answers)
+  const heroes = heroesAsked(turn.characters)
+  const labeled = encounter.judge.questions.filter((question) => question.id in c.row.answers)
+  const questions = perHero(labeled, heroes)
   const evidenceOptions = { priorTurns: beforeOf(c), encounter }
   const allowed = encounter.judge.ways.map((way) => way.to)
   const improvise = !!encounter.objective && checkImprovisedExitEvidence(turn, undefined, evidenceOptions).hasAnyBacking
   const ask = judgeAsk({ encounter, turn, questions, summary: summaryOf(c.row), ...(improvise ? { improvise: allowed } : {}) })
-  return { encounter, turn, questions, evidenceOptions, allowed, ask }
+  // A question asked of each hero is labeled by what they all chose.
+  const answered = (reply: Parameters<typeof answersIn>[0]) => Object.fromEntries(Object.entries(agreed(labeled, heroes, answersIn(reply, questions, ask.beats))).filter(([id]) => id in c.row.answers))
+  return { encounter, turn, evidenceOptions, allowed, ask, answered }
 }
 
 /** The judge's answers, right when they are the labeled ones and no way nobody wrote is taken. */
 async function askNew(artifacts: Artifacts, c: Case, llm: GmPorts["llm"]) {
-  const { encounter, turn, questions, evidenceOptions, allowed, ask } = askJudge(artifacts, c)
+  const { encounter, turn, evidenceOptions, allowed, ask, answered } = askJudge(artifacts, c)
   const reply = (await llm.generateObject({ prompt: ask.prompt, schema: ask.schema })).object as Parameters<typeof answersIn>[0]
-  const answers = answersIn(reply, questions, ask.beats)
+  const answers = answered(reply)
   const candidate = reply.improvised as ImprovisedResolutionCandidate | undefined
   const improvised = !Object.keys(answers).length && candidate ? evaluateImprovisedResolution({ objective: encounter.objective, allowedDestinationIds: allowed, candidate, turn, evidenceOptions }) : undefined
   const same = JSON.stringify(Object.entries(answers).sort()) === JSON.stringify(Object.entries(c.want).sort())
@@ -178,7 +183,8 @@ async function main() {
   const arms: Arm[] = opt("--arm") ? [opt("--arm") as Arm] : ["old", "new"]
   if (!["held", "tune"].includes(split) || !arms.every((arm) => ["old", "new"].includes(arm)) || !Number.isInteger(runs) || runs < 1) throw new Error("Usage: exit:test --provider claude --model <id> [--split held|tune] [--arm old|new] [--runs 1]")
   const artifacts = loadPack(ADVENTURE).artifacts
-  const cases = casesOf(loadRows().filter((row) => row.split === split))
+  const match = opt("--match")?.split(",")
+  const cases = casesOf(loadRows().filter((row) => row.split === split && (!match || match.some((id) => id in row.answers))))
 
   // One file for each model, so a run that stopped goes on where it was.
   const out = join(resolve(opt("--out") ?? join(here, "../.logs/exit-test", split)), `${model ?? provider}.jsonl`)

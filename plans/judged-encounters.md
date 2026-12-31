@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. The paid judge test is next, and waits for John. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The questions are tuned and frozen, and the held-out rounds are next. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -30,7 +30,7 @@ Goal: write an encounter as prose, as now. A drafting step reads it and adds the
 
 ## Design
 
-Checked against the code on December 31, before building. Six things changed from the first draft, each marked **Changed**.
+Checked against the code on December 31, before building. Six things changed from the first draft, and two more in tuning, each marked **Changed**.
 
 ### 1. Format
 
@@ -70,6 +70,8 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
 - **Exits use conditions, never a total score.** With a score, four of five could open the gate with no one in the book.
 - Two ways out true at once: the first in `transitionRules` wins, so order them.
 - A question marked `canChange` is asked again after it is answered, since Silas can agree to pay and then refuse.
+- **Changed in tuning: a question marked `eachHero` is asked of each hero apart,** whom it names as `{hero}`. The judge says where Lyra is going, where Poppen is, where Thalbern is. The game knows who can answer and counts whether they agree. What each has said is kept for the next round.
+- **Changed in tuning: a question marked `byWord` is settled by what someone says.** Elsewhere the judge is told that a promise is not the deed.
 
 ### 2. Who Decides
 
@@ -133,12 +135,29 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - The replay found two faults in the game's side, both fixed. Someone shoved into the water beside the hull still counted as aboard. Someone who is down and heaved over is only told, never moved, so `lyraHeaved` asks.
    - Exit probes in `check-probe.ts` play with the judge taken off, so the questions `bench-v2` was built on have not changed.
    - **The prose leaves four things open, for John:** Lyra herself spotting a watcher. Lyra bolting in The Shipment, which has no way out for it. Lyra gone from The Transaction while another hero hides aboard. A hero the telling puts on deck while the record leaves them on the gangway, who does not count as aboard: in two old rounds the game would have gone to Overboard while the old game master fought on.
-5. **Judge test, paid. Built, not run.** `pnpm --dir apps/desktop exit:test` asks the old exit check and the new judge about the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort.
+5. **Judge test, paid. Tuned December 31, held-out rounds next.** `pnpm --dir apps/desktop exit:test` asks the old exit check and the new judge about the same held-out rounds, on Sonnet 5.6, Haiku 5.5 and GPT-6 Luna at medium effort.
    - Each round that met a way out is asked about whole, and again stopped just before the one who met it began to act, where anyone had acted by then. The second is the hardest “not yet” there is, and the check is asked at that moment in play.
    - Held out: 20 rounds with a way out met for the judge to say, 36 with none, 16 stopped just short. Five more turn on the game's record. The old check is asked about them and the judge is not. The game's side of those five is replayed free where the save is kept.
    - The old check is right for ending a met round, unless it names a wrong way. The judge is right only with every labeled answer and no other. That favors the old check.
    - `lyraHeaved` was written after the labels, so an agent labeled it on December 31 for the three held-out rounds where Lyra is down, before any model answered.
    - Projected from past exit checks: an old check 4,000 to 5,000 fresh tokens, the judge 2,000 to 3,000, since its prompt is 60% shorter. One run of the held-out half is 149 calls and about 500,000 fresh tokens on each model.
+   - **Tuning.** On the first run of the tuning half no model took a way out that was not met. They missed ways that were, nearly all of them where the party is going.
+
+     | Tuning half, first run | Caught | Passed | Stopped short |
+     |---|---|---|---|
+     | Haiku 5.5 | 15 of 20 | 39 of 39 | 19 of 19 |
+     | Sonnet 5.6 | 17 of 20 | 39 of 39 | 18 of 19 |
+     | GPT-6 Luna | 12 of 20 | 39 of 39 | 19 of 19 |
+
+   - What was wrong, and what changed:
+     - Sonnet took “the bank trail into the woods” for the river. The choices now say where each trail goes, in the words the game master uses.
+     - Luna would not add up three heroes who each say Kordavos in turn. So the judge is asked about each hero, and the game adds them up (`eachHero`).
+     - Luna took “We join the Marquis Road” for a plan, and a plan was never enough. `byWord` marks the questions a word settles, the three about where to go and the one about Silas paying.
+   - After that all three models had all 18 rounds about where to go: 7 caught, 5 passed, 6 stopped short. Silas's question was right on every model when last asked, on Haiku and Sonnet before `byWord` was put on it. The other questions are as first asked, and were not asked again.
+   - One tuning label corrected by the written rule: in `sweeps/pass-a20d0dd6-claude-sonnet-5.6/run1/cargo-disturb#9` the deciding beat is 3 and not 8, since the other two heroes had said it the round before.
+   - The nine held-out rounds about where to go were read again against the rule once the wording was frozen, before any was asked. None changed.
+   - **The limit on those nine:** the scripted heroes say nearly the same lines in both halves, so the held-out half says little about new wording there. The playthroughs use the same scripts.
+   - Tuning took 1.36 million fresh tokens.
 6. **Play it, paid.** First fix the two slips in the drafted conditions (gaps 1 and 2 in `plans/judged-encounters-gaps.md`), which could stall a scene the old way would leave. `cargo-nod`, `cargo-fake` and `cargo-disturb`, old and new, on the same three models. Take the cost from real spend, since projections run low: a round-end call was projected at 11,000 tokens and took 22,000.
 
 ### The Pass Bar

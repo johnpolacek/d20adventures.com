@@ -19,6 +19,13 @@ export type JudgeQuestion = {
   choices?: Record<string, string>
   /** Asked again once answered, for someone who can change their mind. The latest answer stands. */
   canChange?: true
+  /** Settled by what someone says, such as an agreement or where they are going. Elsewhere a promise is not the deed. */
+  byWord?: true
+  /**
+   * Asked of each hero here able to act, whom `ask` names as {hero}, and asked again each round. It is answered while
+   * they all give one answer. The judge says what each has chosen, and the game sees whether they agree.
+   */
+  eachHero?: true
 }
 
 /**
@@ -57,13 +64,14 @@ export type RuntimeJudge = JudgeBlock & {
   ways: { to: string; when: SceneCondition }[]
 }
 
-/** What the judge has settled in this scene: each answered question's answer. Kept on the turn from round to round. */
+/** What the judge has settled in this scene: each answered question's answer, and each hero's own to one asked of each. Kept on the turn from round to round. */
 export const judgedAnswersSchema = z.record(z.string(), z.string())
 export type JudgedAnswers = z.infer<typeof judgedAnswersSchema>
 
 const idSchema = z.string().min(1)
-// A question's id is a key of the judge's reply and of a saved record, where Convex takes no other marks.
-const questionIdSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,39}$/)
+// A question's id is a key of the judge's reply and of a saved record, where Convex takes no other marks. A model's
+// tools take a key of 64 at most, and a hero's id may be put after this one.
+const questionIdSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,23}$/)
 
 export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
   z.union([
@@ -95,6 +103,8 @@ export const judgeBlockSchema = z
           from: z.string().min(1),
           choices: z.record(z.string().min(1), z.string().min(1)).optional(),
           canChange: z.literal(true).optional(),
+          byWord: z.literal(true).optional(),
+          eachHero: z.literal(true).optional(),
         })
         .strict()
     ),
@@ -104,6 +114,21 @@ export const judgeBlockSchema = z
 
 /** A question's answers besides "not yet". */
 export const answersOf = (question: JudgeQuestion): string[] => (question.choices ? Object.keys(question.choices) : [YES])
+
+const heroAnswer = (question: string, hero: string) => `${question}_${hero}`
+
+/** The questions as the judge is asked them, one asked of each hero once for each of them here. */
+export const perHero = (questions: readonly JudgeQuestion[], heroes: readonly { id: string; name: string }[]): JudgeQuestion[] =>
+  questions.flatMap(({ eachHero, ...question }) =>
+    eachHero ? heroes.map(({ id, name }) => ({ ...question, id: heroAnswer(question.id, id), ask: question.ask.replaceAll("{hero}", name), canChange: true as const })) : [question]
+  )
+
+/** The answers with those the heroes give as one, and without any they no longer agree on. */
+export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { id: string }[], answers: JudgedAnswers): JudgedAnswers {
+  const each = new Map(questions.filter((question) => question.eachHero).map(({ id }) => [id, new Set(heroes.map((hero) => answers[heroAnswer(id, hero.id)]))]))
+  const kept = Object.entries(answers).filter(([id]) => !each.has(id))
+  return Object.fromEntries([...kept, ...[...each].flatMap(([id, given]) => ([...given].length === 1 && [...given][0] ? [[id, [...given][0]!]] : []))])
+}
 
 /** What a scene condition reads. `undefined` where the game cannot say. */
 export type SceneRecord = {

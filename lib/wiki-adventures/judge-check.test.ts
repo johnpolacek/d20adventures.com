@@ -83,6 +83,14 @@ test("a question nothing reads, and one whose sentence is gone, are found", () =
   only(compile({ body: BODY.replace("whether", "if") }).found, /warning: .*came from a sentence the encounter no longer has/)
 })
 
+test("a question asked of each hero names the hero, and no other does", () => {
+  const asked = (from: string, to: string) => compile({ judge: `judge:\n  questions:\n${QUESTION.replace(from, to)}` }).found
+  const ask = QUESTION.match(/ask: "([^"]*)"/)![1]!
+  only(asked(ask, "What has {hero} said?"), /names \{hero\} if it is asked of each hero/)
+  only(asked("      ask:", "      eachHero: true\n      ask:"), /names \{hero\} if it is asked of each hero/)
+  assert.deepEqual(asked(`      ask: "${ask}"`, `      eachHero: true\n      ask: "What has {hero} said?"`), [])
+})
+
 test("a flag the scene sets for itself is checked as any other", () => {
   const sets = (flag: string, value = "true") => compile({ judge: `judge:\n  questions:\n${QUESTION}  sets:\n    - when: { judged: { id: verdict, equals: fake } }\n      setFlags: { ${flag}: ${value} }\n` })
   assert.deepEqual(sets("stolen").found, [])

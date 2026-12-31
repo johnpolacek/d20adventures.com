@@ -7,12 +7,14 @@ import type { EncounterFloor } from "../sheet/placement"
 import { heightAt, inWater, type Point } from "../sheet/space"
 import type { StoryBeat } from "../story/beats"
 import {
+  agreed,
   answersOf,
   type JudgedAnswers,
   judgedBeats,
   type JudgeQuestion,
   NOT_YET,
   needsBoat,
+  perHero,
   type RuntimeJudge,
   sceneHolds,
   type SceneRecord,
@@ -144,14 +146,20 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
   }
 }
 
+/** Whom a question asked of each hero is asked of: those here who can still speak for themselves. */
+export const heroesAsked = (characters: readonly TurnCharacter[]) => {
+  const names = storyNames(characters)
+  return characters.filter((c) => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c)).map(({ id }) => ({ id, name: nameOf(names, id) }))
+}
+
 const readsAs = (question: JudgeQuestion, answer: string) => (answer === YES && !question.choices ? "yes" : `${answer} (${question.choices?.[answer] ?? answer})`)
 
-/** What the judge is asked, and the shape of its reply. The reply names the beat before the answer, so it looks first. */
+/** What the judge is asked, with one asked of each hero as `perHero` gives it, and the shape of its reply. The reply names the beat before the answer, so it looks first. */
 export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJudge }; turn: JudgeTurn; questions: readonly JudgeQuestion[]; summary?: string; improvise?: readonly string[] }) {
   const { encounter, turn, questions } = args
   const names = storyNames(turn.characters)
   const { opening, round } = judgedBeats(turn.story)
-  const settled = encounter.judge.questions.flatMap((question) => {
+  const settled = perHero(encounter.judge.questions, heroesAsked(turn.characters)).flatMap((question) => {
     const answer = turn.judged?.[question.id]
     return answer ? [`- ${question.ask} ${readsAs(question, answer)}`] : []
   })
@@ -162,6 +170,8 @@ export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJ
     .filter(Boolean)
     .slice(-3)
   const ways = encounter.transitions.filter((way) => args.improvise?.includes(way.toEncounterId))
+  const spoken = questions.filter((question) => question.byWord).length
+  const deeds = spoken === questions.length ? "" : ` A plan, a threat, an offer, a question or a promise is not the deed${spoken ? ", except where a question says their word settles it" : ""}, and what may come next has not happened.`
   const parts = [
     `You are the judge of a tabletop scene. You say what has happened in it. The game decides what follows from that, so give no thought to where it leads.`,
     `The scene is "${encounter.title}".${encounter.objective ? ` The heroes' objective: ${encounter.objective}` : ""}`,
@@ -177,12 +187,13 @@ export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJ
           .map((question) => {
             const now = question.canChange && turn.judged?.[question.id]
             const choices = question.choices ? `\n${Object.entries(question.choices).map(([id, means]) => `  "${id}": ${means}`).join("\n")}` : ` Answer "${YES}" once it has.`
-            return `- ${question.id}: ${question.ask}${choices}${now ? `\n  It stands at "${now}". Answer again only if a beat above changes that, and "${NOT_YET}" if none does.` : ""}`
+            const byWord = question.byWord ? "\n  Their word settles this one, before anything is done about it." : ""
+            return `- ${question.id}: ${question.ask}${choices}${byWord}${now ? `\n  It stands at "${now}". Answer again only if a beat above changes that, and "${NOT_YET}" if none does.` : ""}`
           })
           .join("\n")}
 
 For each question, first find the one beat above that answers it and give its number as "beat". Then give the "answer". When no beat does, give beat 0 and the answer "${NOT_YET}".
-- Judge only what the beats above tell as done or said. A plan, a threat, an offer, a question or a promise is not the deed, and what may come next has not happened.
+- Judge only what the beats above tell as done or said.${deeds}
 - Every part of an answer must be true, of the very person the question names.
 - Judge what people mean, not the words they use. The same thing said another way counts.
 - When you are not sure, the answer is "${NOT_YET}".`
@@ -249,11 +260,12 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const story = JSON.stringify(args.turn.story)
     const last = key ? heard.get(key) : undefined
     const kept = last && story.startsWith(last.story.slice(0, -1)) ? last : undefined
-    const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: { ...args.turn.judged, ...kept?.answers } }
+    const heroes = heroesAsked(args.turn.characters)
+    const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: agreed(judge.questions, heroes, { ...args.turn.judged, ...kept?.answers }) }
     const turn: JudgeTurn = { ...args.turn, judged: now.answers }
 
     // One who can change their mind is asked again while the story goes on, so what they last said settles nothing yet.
-    const mayChange = new Set(judge.questions.filter((question) => question.canChange && !now.asked.has(question.id)).map((question) => question.id))
+    const mayChange = new Set(judge.questions.filter((question) => (question.canChange || question.eachHero) && !now.asked.has(question.id)).map((question) => question.id))
     const firm = Object.fromEntries(Object.entries(now.answers).filter(([id]) => !mayChange.has(id)))
     const { way: sure, open: undecided } = wayTaken(ways, record, firm)
     // A flag that stands as an effect would set it needs no asking.
@@ -261,7 +273,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const forFlags = unset.flatMap((effect) => waitsOn(effect.when, record, firm))
     const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : [])].filter((id) => !now.asked.has(id)))
     // A round nobody has acted in yet has nothing to answer from.
-    const questions = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
+    const asking = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
+    const questions = perHero(asking, heroes)
 
     // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
     // questions, or by itself as a round ends that settled something new.
@@ -281,8 +294,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
         return { judged: now.answers, setFlags: {} }
       }
       const given = answersIn(reply, questions, ask.beats)
-      now.answers = { ...now.answers, ...given }
-      for (const question of questions) now.asked.add(question.id)
+      now.answers = agreed(judge.questions, heroes, { ...now.answers, ...given })
+      for (const question of asking) now.asked.add(question.id)
       if (improvising) {
         now.askedToImprovise = true
         now.improvised = reply.improvised as ImprovisedResolutionCandidate | undefined

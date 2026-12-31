@@ -5,7 +5,7 @@ import { createExitCheck } from "../../src/services/exit-check-service"
 import { answersIn, createSceneJudge, judgeAsk, type JudgeTurn, sceneRecord } from "../../src/services/scene-judge-service"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { StoryBeat } from "../../src/story/beats"
-import { gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, waitsOn, wayTaken } from "../../src/story/judged"
+import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, waitsOn, wayTaken } from "../../src/story/judged"
 
 // A judged encounter (plans/judged-encounters.md): a judge says what has happened, and the game picks the way out.
 
@@ -177,6 +177,19 @@ test("the judge reads the round by beat, and neither the GM's secrets nor the pl
   assert.ok(!schema.safeParse({ verdict: { beat: 1, answer: "perhaps" }, noticed: none, pays: none }).success)
 })
 
+test("someone's word settles a question that is marked for it, and no other", () => {
+  const turn = turnOf([line("You will have your payment.", "silas")])
+  const plain = judgeAsk({ encounter: scene, turn, questions: judge.questions }).prompt
+  assert.doesNotMatch(plain, /word settles/)
+  const marked = judgeAsk({ encounter: scene, turn, questions: judge.questions.map((question) => (question.id === "pays" ? { ...question, byWord: true as const } : question)) }).prompt
+  assert.match(marked, /"refuse": He refuses\.\n  Their word settles this one/)
+  assert.match(marked, /is not the deed, except where a question says their word settles it/)
+  assert.equal(marked.match(/Their word settles this one/g)?.length, 1)
+  const alone = judgeAsk({ encounter: scene, turn, questions: [{ ...judge.questions[2], byWord: true }] }).prompt
+  assert.doesNotMatch(alone, /is not the deed/, "nothing asked here is a deed")
+  assert.ok(judgeBlockSchema.safeParse({ questions: [{ id: "pays", ask: "Does he?", from: "x", byWord: true }] }).success)
+})
+
 test("an unsure answer, or one that points at no beat, settles nothing", () => {
   const reply = { verdict: { beat: 9, answer: "magic" }, noticed: { beat: 0, answer: "yes" }, pays: { beat: 2, answer: "not yet" } }
   assert.deepEqual(answersIn(reply, judge.questions, 3), {})
@@ -231,6 +244,29 @@ test("answers come with the turn from round to round, and one who can change the
   const settled = court({ noticed: none })
   await settled.judged({ encounter: scene, turn: turnOf([line("Hm.")], { judged: { verdict: "fake" } }), open: ["deal", "brawl"] })
   assert.doesNotMatch(settled.asked[0], /verdict: What has Lyra/)
+})
+
+test("a question asked of each hero is answered once they agree, by the game's own count", async () => {
+  const road = { id: "wayOn", ask: "Where has {hero} chosen to go?", from: "x", choices: { road: "By road.", river: "By river." }, eachHero: true as const }
+  const fork = { ...(scene as object), judge: { questions: [road], ways: [{ to: "deal", when: says("wayOn", "road") }, { to: "fake", when: says("wayOn", "river") }] } } as never
+  const party = [person("lyra", "pc"), person("poppen", "pc"), person("silas", "npc")] as never
+  const at = (story: StoryBeat[], judged = {}, characters = party) => ({ encounter: fork, turn: turnOf(story, { characters, judged }), open, final: true })
+  const one = court({ wayOn_lyra: { beat: 1, answer: "road" }, wayOn_poppen: none })
+  const first = await one.judged(at([line("The road.")]))
+  assert.equal(first?.way, undefined)
+  assert.deepEqual(first?.judged, { wayOn_lyra: "road" }, "what one hero said is kept for the round after")
+  assert.match(one.asked[0], /wayOn_lyra: Where has lyra chosen/i)
+  assert.doesNotMatch(one.asked[0], /wayOn_silas|\{hero\}/)
+  const both = court({ wayOn_lyra: none, wayOn_poppen: { beat: 1, answer: "road" } })
+  const second = await both.judged(at([line("I'm coming.", "poppen")], first?.judged))
+  assert.equal(second?.way, "deal")
+  assert.match(both.asked[0], /It stands at "road"/)
+  // One who changes their mind parts the party again, and one who cannot answer is not waited for.
+  const parted = court({ wayOn_lyra: { beat: 1, answer: "river" }, wayOn_poppen: none })
+  assert.equal((await parted.judged(at([line("No, the river.")], second?.judged)))?.way, undefined)
+  const down = [person("lyra", "pc"), person("poppen", "pc", { currentHp: 0, dead: true })] as never
+  assert.equal((await court({ wayOn_lyra: { beat: 1, answer: "river" } }).judged(at([line("The river, then.")], {}, down)))?.way, "fake")
+  assert.deepEqual(agreed([road], [], { wayOn: "road" }), {})
 })
 
 test("the scene sets its own flags as the round ends, asking what they wait on", async () => {
