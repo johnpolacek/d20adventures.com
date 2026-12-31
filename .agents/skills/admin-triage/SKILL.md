@@ -24,9 +24,10 @@ pnpm admin:check --json       # structured output
      - Trace it in the codebase and write a targeted fix + regression test where appropriate.
      - Run the relevant checks (`pnpm typecheck`, package tests touched by the fix).
      - Commit the fix to `main` (never push or deploy — John pushes/deploys).
-3. **External Hosting & Share Links:**
+3. **Demo Games, External Hosting & Share Links:**
+   - Report how many new site demo games were played in the last 24h and in the 7d window (`demoGames`: new games, unique players, completed).
    - Call out any games hosted by users outside of John (`externalHosted`), external linked desktop devices (`externalDevices`), and pending device link requests (`pendingDeviceLinks`).
-   - Call out any share-link or invite-link activity: `/@handle` host profiles (`hostProfiles`), guests joining or requesting seats on hosted games (`inviteActivity`), and non-owner watches (`spectatorWatches`).
+   - Call out any share-link or invite-link activity: `/@handle` host profiles (`hostProfiles`), guests joining or requesting seats on hosted games (`inviteActivity`), non-owner watches (`spectatorWatches`), and daily share/invite link visits (`visits`).
 4. **AI Budget:**
    - If `aiBudget.alert` is true (`>= 80%` of daily limit), call it out at the top of the summary.
 5. **Player Feedback (hold for approval):**
@@ -34,4 +35,4 @@ pnpm admin:check --json       # structured output
    - If any feedback note is `New`, run `pnpm feedback assess` (read-only assessment).
    - List open notes in the summary and wait for John to pick which ones to do.
 6. **Report concisely:**
-   - External hosted games, linked devices, and share/invite link activity first; then telemetry (what was already fixed in `main`, what was newly fixed and committed with hashes), AI budget, and open feedback waiting on John.
+   - New demo games played, external hosted games, linked devices, and share/invite link activity first; then telemetry (what was already fixed in `main`, what was newly fixed and committed with hashes), AI budget, and open feedback waiting on John.

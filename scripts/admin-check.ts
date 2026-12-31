@@ -549,10 +549,28 @@ async function main() {
         }))
     : null
 
+  const last24hMs = now - DAY_MS
+  const demoAdventures = adventuresRaw.filter((a) => !a.host)
+  const externalDemo = demoAdventures.filter((a) => !isSelfUser(a.ownerId))
+  const summarizeDemo = (list: AdventureDoc[]) => ({
+    count: list.length,
+    players: new Set(list.map((a) => a.ownerId)).size,
+    completed: list.filter((a) => a.status === "completed").length,
+  })
+  const demoInWindow = externalDemo.filter((a) => (a.createdAt ?? a._creationTime) >= sinceMs)
+  const demoLast24h = externalDemo.filter((a) => (a.createdAt ?? a._creationTime) >= last24hMs)
+  const selfDemoInWindow = demoAdventures.filter((a) => isSelfUser(a.ownerId) && (a.createdAt ?? a._creationTime) >= sinceMs).length
+
   const report = {
     checkedAt: new Date(now).toISOString(),
     target: prod ? "prod" : "dev",
     windowDays: opts.all ? null : opts.days,
+    demoGames: {
+      last24h: summarizeDemo(demoLast24h),
+      inWindow: summarizeDemo(demoInWindow),
+      selfInWindow: selfDemoInWindow,
+      totalRetained: externalDemo.length,
+    },
     playtesting: {
       sessions: playSessions.length,
       diagSessions: diagSessions.length,
@@ -683,7 +701,16 @@ async function main() {
   }
 
   console.log("")
-  // 3. AI Budget
+  // 4. Demo games (site)
+  const d24 = report.demoGames.last24h
+  const dWin = report.demoGames.inWindow
+  const selfNote = report.demoGames.selfInWindow > 0 ? ` · +${report.demoGames.selfInWindow} self` : ""
+  console.log(
+    `Demo Games (site): ${d24.count} new in last 24h (${d24.players} players, ${d24.completed} completed) · ${dWin.count} in ${label} (${dWin.players} players, ${dWin.completed} completed${selfNote})`
+  )
+
+  console.log("")
+  // 5. AI Budget
   const spendStr = `$${report.aiBudget.usd.toFixed(2)}`
   const limitStr = dailyLimitUsd !== null ? `$${dailyLimitUsd.toFixed(2)}` : "unset"
   const pctStr = budgetPct !== null ? ` (${budgetPct}%)` : ""
