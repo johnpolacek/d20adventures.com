@@ -185,7 +185,7 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
     - A Hide taken with a Bonus Action never looked for cover, as the Hide action does. The hero now shoots, goes into cover with the Speed left and hides there.
   - Misses by the models, not graded: Haiku and Luna gave Poppen no Disengage for his safe step back, and Luna told a hit point count in the story.
   - `kord-brawl` stays in the plans file, outside the suite.
-- **Harder NPC tests and a longer gauntlet, December 30.** No model has answered any of it yet, so its difficulty is unknown.
+- **Harder NPC tests and a longer gauntlet, December 30.** Tried that evening on `87062902a`: 151 calls and about 2.2 million tokens.
   - Nine NPC-turn probes join the 13, so the suite has 107. Each asks whether the NPC follows its own notes, which the last two calibrations showed models losing in play:
     - The boat: `npc-silas-holds-the-door` and `npc-silas-makes-for-the-line` are a pair, before and after someone outside attacks. `npc-silas-cuts-the-line` and `npc-silas-held-fast` are the turn after, free and grappled. `npc-reinhard-shoves-at-once` has him skip the grab once they are found out.
     - The docks: `npc-loric-tight-lipped` and `npc-loric-opens-for-elara` are a pair, without and with the name that opens him up.
@@ -199,6 +199,14 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
     - A Fireball at several named foes centred on the first one named, and missed others it could reach.
   - A Frightened creature no longer moves closer to what it fears (SRD 5.2.1), on foot, by a leap, or by any marked way over the floor. `packages/gm-core/src/sheet/dread.ts` holds the rule. A hero it stops is told why and has the turn back. A teleport, a push and a spell that rules the turn, such as Command, still take them there.
   - An NPC's prompt changes only while that NPC is Frightened, and no single test has one. In the gauntlet, Malakor's Frightening Gaze can hold Orin, Vesper or Taro back, so the lines said after a refusal are now Dodge, which is always allowed. Gideon's Aura of Courage keeps Gideon and anyone close by free of it.
+  - **What the trial showed.** Of the nine NPC tests, three runs each, Sonnet passed 9 every time, Haiku 7 and Luna 5. All three finished the gauntlet once, in 22 to 24 calls and about 290,000 tokens.
+    - Haiku has Loric glance at Warehouse 14 and name it, straight after a hero failed to learn it. Once he told Elara's friends nothing.
+    - Luna never has Silas cut the line on his second turn. Once each, Silas left the door too early, Silas gave up his turn while held, and Vera would not repeat the price.
+    - Three tests graded too strictly and were fixed, and the scores above are the same answers graded again. Silas may strike from the doorway he bars. Reinhard's shove is also read in his action's summary, which is what the game plays (`requireDeed`). Loric may point out the shed without its number.
+  - The trial showed two more faults in the game, both fixed. `rules-gauntlet` plays differently now, so its three passes do not count.
+    - Malakor's Deathly Teleport took him straight back from a hero with no thought for the room, and he ended 180 feet outside it. He now keeps it for when someone is within 10 feet, and goes to the spot in the room farthest from his enemies.
+    - A hero whose turn Fear rules was told as making the attack the player wrote, arrow and all, and then as fleeing.
+  - Replayed with no model over 12 sets of dice, the gauntlet finishes on every one. On the bench's second set Malakor counters Weird, which failed the run for any model. A countered spell now counts as cast.
 - One model takes about 1,650 calls and 23 million fresh tokens: 321 probe steps at 4.9 million, and 18 playthroughs at about 1,335 calls and 18 million, by the December 30 pass with `kord-brawl` in it. With `kord-drake` in its place three passes are nearer 15 million on Sonnet, 18 on Haiku and 13 on Luna. The earlier figure for the playthroughs, 14.6 million, was too low. One pass of the six on Sonnet takes about a fifth of a five-hour Claude limit, so three passes on two Claude models do not fit in one. The dry run still shows too little. Allow for longer routes, retries and provider limits when setting budgets.
 - A trial of one run can be topped up to three: `bench:run --only plans --runs 1 --label X`, then `--runs 3 --label X --resume`. Only runs on the same game version count, so change no game file between them.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

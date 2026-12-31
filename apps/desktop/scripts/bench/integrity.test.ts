@@ -203,6 +203,10 @@ test("the capstone checks the casting refusal and vault in the same fight", asyn
   assert.equal(checkExpectWorld({}, plan.expectWorld, played(refused, weird)).length, 1)
   assert.equal(checkExpectWorld({}, plan.expectWorld, played(weird), vault).length, 1)
   assert.deepEqual(checkExpectWorld({}, plan.expectWorld, played(refused, { ...weird, character: "lich" }), vault), ["orin-bard never cast weird in obsidian-sanctum"])
+  // The second run's dice have Malakor counter it. Orin cast it, and no model could have made it land.
+  const answer = (what: string) => ({ kind: "feature", by: { step: "reply", character: "orin-bard" }, character: "lich", name: "Counterspell", spell: "counterspell", text: `Archlich Malakor casts Counterspell. Orin Songweaver FAILS the Constitution saving throw (9 against DC 20), and ${what} dissipates with no effect.` })
+  assert.deepEqual(checkExpectWorld({}, plan.expectWorld, played(refused, answer("Weird")), vault), [])
+  assert.equal(checkExpectWorld({}, plan.expectWorld, played(refused, answer("Starry Wisp")), vault).length, 1)
 })
 
 test("every hero of the capstone acts before Vesper turns to the vault", async () => {

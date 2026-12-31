@@ -308,6 +308,8 @@ export type TurnReading = {
   rest?: RestKind
   /** Something the move asked for that the rules of space do not allow, to be told in the story: an attack out of reach. */
   ruling?: Refusal
+  /** The whole turn was a spell's to rule (../sheet/ruled-turns), so nothing the player wrote for it happened. */
+  ruledTurn?: true
   /** Persistent dynamic traversal link or environmental modification created by validated creative adjudication. */
   worldObjectUpsert?: WorldObject
   /** Persistent ground surface (e.g. frozen ice bridge) created by validated creative adjudication. */
@@ -453,7 +455,7 @@ export function createRollRequirementService(ports: GmPorts) {
   async function readAction(action: string, character: Character, options?: Options): Promise<TurnReading> {
     // A turn a spell rules (Command's word, Fear's flight) is taken by its rule, whatever was asked (../sheet/ruled-turns).
     const ruled = "id" in character ? ruledReading(character, (options?.present ?? []) as Parameters<typeof ruledReading>[1], options?.floor) : undefined
-    if (ruled) return ruled
+    if (ruled) return { ...ruled, ruledTurn: true }
     const self = "id" in character ? character.id : undefined
     const sightCtx: SightContext = {
       lighting: options?.lighting,

@@ -5,10 +5,10 @@ import { damageTaken, defensesOf } from "./attack"
 import { hasCondition, withCondition } from "./conditions"
 import { afterHarm, type DeathRules, withDamage, withHealing } from "./death"
 import { adjustSaveDcForDifficulty } from "./difficulty"
-import { takeMove } from "./moves"
+import { takeMove, takeTeleport } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { sameSide } from "./sides"
-import { between, moveToward, type Point, sizeOf, solidAt, speedOf, within } from "./space"
+import { between, type Point, sizeOf, speedOf, within } from "./space"
 import { endConcentration, withSpellEffect } from "./spell-effects"
 import { type Castee, rollSave } from "./spells"
 import { readBlockAction, useBlockAction } from "./stat-block-actions"
@@ -184,6 +184,26 @@ const addTurnEffect = <T extends SpecialLegend>(character: T, id: string, by: st
   turnEffects: [...(character.turnEffects ?? []).filter((effect) => effect.id !== id), { id, by, turns: 2 }],
 })
 
+/** Whether one is within so many feet of the space another stands in. True where either has no place on a floor. */
+const caughtBy = (legend: SpecialLegend, enemy: SpecialLegend, feet: number): boolean =>
+  !legend.position || !enemy.position || within({ at: legend.position, size: sizeOf(legend) }, { at: enemy.position, size: sizeOf(enemy) }, feet)
+
+/**
+ * Where one teleports to get clear: of the floor's named places and staged spots, the one it can see and stand on that
+ * is farthest from its nearest enemy, or as far toward it as the teleport goes. A room is known by its spots alone where
+ * it has no walls, so the way is always toward one of them. Malakor went 60 feet straight back from Orin, twice over,
+ * and stood 180 feet outside his own throne room.
+ */
+function clearSpot<T extends SpecialLegend>(legend: T, characters: readonly T[], enemies: readonly T[], floor: EncounterFloor, feet: number) {
+  const others = characters.filter((other) => other.id !== legend.id)
+  const nearest = (at: Point) => Math.min(...enemies.flatMap((enemy) => (enemy.position ? [between(at, enemy.position)] : [])))
+  return [...floor.places, ...floor.cast, ...floor.party]
+    .map((spot) => spot.at)
+    .concat(floor.spare)
+    .flatMap((at) => takeTeleport({ floor, mover: legend, others, ask: { at }, feet, sees: true }) ?? [])
+    .reduce<ReturnType<typeof takeTeleport>>((best, spot) => (!best || nearest(spot.at) > nearest(best.at) ? spot : best), undefined)
+}
+
 /** Whether a special Legendary Action option is currently eligible to fire. */
 export function specialCanFire<T extends SpecialLegend>(args: {
   legend: T
@@ -200,6 +220,8 @@ export function specialCanFire<T extends SpecialLegend>(args: {
   if (special.kind === "psychic-drain") {
     return enemies.some((enemy) => hasCondition(enemy, "charmed") || hasCondition(enemy, "grappled"))
   }
+  // Kept for when someone has come close enough to be caught by it.
+  if (special.kind === "deathly-teleport") return enemies.some((enemy) => caughtBy(legend, enemy, special.radius))
   if (special.kind === "save-rider") {
     if (special.underwaterOnly && underwater === false) return false
     const maxDist = special.range ?? special.area?.size
@@ -279,19 +301,13 @@ export function executeLegendarySpecial<T extends SpecialLegend>(args: {
   if (special.kind === "deathly-teleport") {
     const origin = legend.position
     let moved = 0
-    if (origin) {
-      const foe = args.enemies.find((enemy) => enemy.position)
-      const destTarget: Point = foe?.position
-        ? { x: origin.x + (origin.x - foe.position.x || 1) * 10, y: origin.y + (origin.y - foe.position.y) * 10 }
-        : { x: origin.x + special.teleportFeet, y: origin.y }
-      const step = moveToward(origin, destTarget, special.teleportFeet, 0)
-      if (step.used >= 0.5 && (!args.floor || !solidAt(args.floor.solids, step.at))) {
-        put({ ...find(legend.id), position: step.at })
-        moved = Math.round(step.used)
-      }
+    const step = origin && args.floor ? clearSpot(legend, characters, args.enemies, args.floor, special.teleportFeet) : undefined
+    if (step) {
+      put({ ...find(legend.id), position: step.at })
+      moved = step.feet
     }
     facts.push(`${legend.name} teleports${moved > 0 ? ` ${moved} feet` : ""} in a burst of necrotic energy.`)
-    const caught = args.enemies.filter((enemy) => !origin || !enemy.position || between(origin, enemy.position) <= special.radius)
+    const caught = args.enemies.filter((enemy) => caughtBy(legend, enemy, special.radius))
     const raw = parseDiceTotal(special.damage.dice, args.roll)
     for (const enemy of caught) {
       const live = find(enemy.id)

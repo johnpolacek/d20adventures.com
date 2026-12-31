@@ -4,6 +4,7 @@ import { checkSucceeds } from "@d20/gm-core/sheet/check"
 import { rollInitiative } from "@d20/gm-core/sheet/initiative"
 import { sideOf } from "@d20/gm-core/sheet/sides"
 import { type Floor, inWater } from "@d20/gm-core/sheet/space"
+import { spellById } from "@d20/gm-core/sheet/spells"
 import { hasFled, isDown } from "@d20/gm-core/utils/turn-actors"
 import { DEAD_CONTINUES_PER_ENCOUNTER, deadContinuesLimit, MAX_DEAD_CONTINUES } from "@d20/bench/suite"
 import type { TurnRecord } from "@d20/gm-core"
@@ -82,7 +83,8 @@ export type ExpectWorld = {
   visited?: string[]
   reply?: { encounter: string; actor: string }
   ruling?: { encounter: string; actor: string; name: string }
-  // A spell the hero must be seen to cast there, so a refusal that wrongly spent the slot or the turn shows.
+  // A spell the hero must be seen to cast there, so a refusal that wrongly spent the slot or the turn shows. One a foe
+  // counters was cast all the same.
   cast?: { encounter: string; actor: string; spell: string }
   defeatOrUnlock?: { encounter: string; npc: string; lock: string }
   deadNpcs?: string[]
@@ -205,7 +207,9 @@ export function checkExpectWorld(worldState: Partial<WorldState> | undefined, ex
     b.kind === "feature" && b.by.step === "reply" && b.character === ruling.actor && b.name === ruling.name)))
     faults.push(`missing ${ruling.name} for ${ruling.actor} in ${ruling.encounter}`)
   const cast = expect.cast
-  if (cast && !turns.some(t => t.encounterId === cast.encounter && t.story?.some(b => b.kind === "feature" && b.character === cast.actor && b.spell === cast.spell)))
+  const countered = cast && `and ${spellById.get(cast.spell)?.name} dissipates`
+  if (cast && !turns.some(t => t.encounterId === cast.encounter && t.story?.some(b => b.kind === "feature" &&
+    ((b.character === cast.actor && b.spell === cast.spell) || (b.by.character === cast.actor && b.spell === "counterspell" && b.text.includes(countered!))))))
     faults.push(`${cast.actor} never cast ${cast.spell} in ${cast.encounter}`)
   const goal = expect.defeatOrUnlock
   if (goal && !ws.deadNpcs[goal.npc] && lockStatusOf(hazards, goal.encounter, goal.lock) === "locked")

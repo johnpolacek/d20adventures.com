@@ -766,5 +766,21 @@ test("Covert Cargo regression: dropping Concentration clears Detect Magic on a n
       added.some((b) => b.kind === "action" && b.actor === thalbern.id && /moves \d+ feet forward, coming up short/i.test(b.text)),
       "Out Of Range ruling after moving must still leave a movement action beat"
     )
+
+    // 3. Thalbern, Frightened by a Fear spell, writes a shot. The spell rules his turn: he runs, and no arrow is told.
+    store.current().characters = store.current().characters.map((c) =>
+      c.id === thalbern.id ? { ...c, position: { x: -4.6, y: -21 }, isComplete: false, hasReplied: false, actionUsed: undefined, movementUsed: undefined, conditions: [{ id: "frightened", source: silas.id, spell: "fear", turns: 9 }] } : c
+    ) as never
+    store.save()
+    const beforeFear = store.current().story.length
+    await game(
+      store,
+      packs,
+      mockLlm({ check: "attack", weapon: "longbow", target: silas.id }, { kind: "action", who: thalbern.id, to: silas.id, text: "Thalbern looses an arrow at Silas.", effect: { kind: "arrow" } })
+    )({ kind: "reply", turnId: store.current()._id, characterId: thalbern.id, text: "shoot Silas" })
+    const feared = store.current().story.slice(beforeFear)
+    assert.ok(feared.some((b) => b.kind === "feature" && b.name === "Fear"), JSON.stringify(feared))
+    assert.ok(feared.some((b) => b.kind === "move" && b.character === thalbern.id))
+    assert.ok(!feared.some((b) => b.kind === "action" && b.actor === thalbern.id), "a shot that was never made is not told")
   })
 })

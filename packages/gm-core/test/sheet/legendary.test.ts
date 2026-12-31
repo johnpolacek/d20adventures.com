@@ -349,3 +349,26 @@ test("All 19 newly wired Legendary Actions execute deterministically (Deathly Te
   assert.equal(drained.taken[0]?.name, "Psychic Drain")
   assert.equal(drained.characters.find((c) => c.id === "abo")?.hitPoints, 107)
 })
+
+test("Deathly Teleport stays in the room, waits for someone close, and gets clear of them", () => {
+  // The Obsidian Sanctum in short: the entry, the throne and the vault, on a floor with no walls.
+  const sanctum: EncounterFloor = {
+    ...floor,
+    places: [
+      { id: "entry", label: "the entry", at: { x: 0, y: 20 } },
+      { id: "vault", label: "the vault", at: { x: 0, y: -28 } },
+      { id: "side", label: "the side door", at: { x: 40, y: -10 } },
+    ],
+  }
+  const spent = { "Legendary Action: Disrupt Life": 1, "Legendary Action: Frightening Gaze": 1 }
+  const lich: Character = { id: "lich", name: "Malakor", type: "npc", statBlock: "lich", hitPoints: 315, initiative: 14, position: { x: 0, y: -20 }, featureUses: spent }
+  const knight = (y: number): Character => ({ id: "champ", name: "Champion", type: "npc", statBlock: "knight", side: "party", hitPoints: 52, initiative: 15, position: { x: 0, y } })
+  const after = (y: number) => legendaryActionsAfter({ characters: [knight(y), lich], endedId: "champ", floor: sanctum, d20: falls(10), roll: falls(5, 6), ask: no })
+  // With the knight beside him, he goes to the spot in sight that is farthest from the knight, and no farther.
+  const gone = after(-15)
+  assert.equal(gone.taken[0]?.name, "Deathly Teleport")
+  assert.deepEqual(gone.characters.find((c) => c.id === "lich")?.position, { x: 40, y: -10 })
+  assert.equal(gone.characters.find((c) => c.id === "champ")?.hitPoints, 41)
+  // With no one within 10 feet it would harm no one, so he keeps it.
+  assert.notEqual(after(20).taken[0]?.name, "Deathly Teleport")
+})

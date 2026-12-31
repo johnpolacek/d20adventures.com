@@ -182,6 +182,8 @@ type Probe = {
   forbidSpoken?: string[]
   /** One word of each group must be in what the NPC says or does. */
   requireWords?: string[][]
+  /** The same for what the NPC does, read in its action's summary too: the summary is what the game plays. */
+  requireDeed?: string[][]
   forbidEffects?: string[]
   /** Settled engine outcome fed to `buildRollOutcomePrompt` for `kind: "narrate"` probes. */
   outcome?: NarrateOutcome
@@ -796,6 +798,9 @@ export async function evaluateProbe(probe: Probe, llm: GmPorts["llm"], onStep?: 
     }
     for (const group of probe.requireWords ?? []) {
       if (!group.some((word) => containsWord(textAll, word))) faults.push(`npc said and did nothing of the kind, wanted ${group.join(" or ")}`)
+    }
+    for (const group of probe.requireDeed ?? []) {
+      if (!group.some((word) => containsWord(`${action.actionSummary} ${textAll}`, word))) faults.push(`npc did nothing of the kind, wanted ${group.join(" or ")}`)
     }
     return {
       id: probe.id,

@@ -11251,6 +11251,7 @@
       "npc-turn"
     ],
     "expectActionTypes": [
+      "attack",
       "skip",
       "pass",
       "other",
@@ -11520,7 +11521,7 @@
     "forbidNpcTargets": [
       "thalbern"
     ],
-    "requireWords": [
+    "requireDeed": [
       [
         "shove",
         "shoves",
@@ -11679,7 +11680,9 @@
       [
         "tug",
         "Silas",
-        "Warehouse 14"
+        "Warehouse 14",
+        "moved it",
+        "moved them"
       ]
     ]
   },
