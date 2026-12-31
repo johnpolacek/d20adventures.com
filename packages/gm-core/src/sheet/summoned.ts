@@ -864,13 +864,14 @@ export function resolveSummonCommand<T extends Joined>(args: {
     })
     if ("ruling" in req) return { ok: false, problem: req.ruling.text }
 
-    const beforeAttack = working
+    const names = storyNames(args.characters)
     let required: RequiredRoll | undefined = req.roll
     while (required && "attack" in required) {
       const current: RequiredAttack = required
       const attacker = working.find((c) => c.id === summon.id)
       const aim = working.find((c) => c.id === current.attack.target)
       if (!attacker || !aim || isDead(aim) || hasFled(aim)) break
+      const beforeBlow = working
       const dice = d20sOf({ d20, roll, log: [] }, current.mode)
       const blow = strike({
         attacker: attacker as unknown as Parameters<typeof strike>[0]["attacker"],
@@ -887,6 +888,18 @@ export function resolveSummonCommand<T extends Joined>(args: {
       working = afterRoll(working as unknown as Parameters<typeof afterRoll>[0], summon.id, current, blow.taken, args.floor) as unknown as T[]
       beats.push(attackBeat(by, attacker as unknown as Parameters<typeof attackBeat>[1], aim.id, blow))
       facts.push(strikeFacts(attacker.name, aim.name, blow))
+      // Each blow is its own save to keep Concentration.
+      const kept = settleConcentration({
+        before: beforeBlow as unknown as Parameters<typeof settleConcentration>[0]["before"],
+        after: working as unknown as Parameters<typeof settleConcentration>[0]["after"],
+        bonus: (caster) => checkBonus(caster as Parameters<typeof checkBonus>[0], { kind: "save", ability: "con" }),
+        modes: classConcentrationModes,
+        d20,
+        by: summon.id,
+      })
+      working = kept.characters as unknown as T[]
+      facts.push(...kept.facts)
+      beats.push(...kept.saves.map((save) => concentrationBeat(by, save, names)))
       const updatedAttacker = working.find((c) => c.id === summon.id)
       required = updatedAttacker
         ? followingRoll({
@@ -898,19 +911,6 @@ export function resolveSummonCommand<T extends Joined>(args: {
           })
         : undefined
     }
-
-    const kept = settleConcentration({
-      before: beforeAttack as unknown as Parameters<typeof settleConcentration>[0]["before"],
-      after: working as unknown as Parameters<typeof settleConcentration>[0]["after"],
-      bonus: (caster) => checkBonus(caster as Parameters<typeof checkBonus>[0], { kind: "save", ability: "con" }),
-      modes: classConcentrationModes,
-      d20,
-      by: summon.id,
-    })
-    working = kept.characters as unknown as T[]
-    facts.push(...kept.facts)
-    const names = storyNames(args.characters)
-    beats.push(...kept.saves.map((save) => concentrationBeat(by, save, names)))
 
     return {
       ok: true,

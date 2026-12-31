@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -9,7 +9,7 @@ import { validateEvalSuites } from "../scripts/eval-check"
 import { formatForecast, gradeForecast, parseExpectations, parseTokenBudget, readMetric } from "../scripts/eval-forecast"
 import { checkExpectWorld, deadNpcViolationsOf, runPassed } from "../scripts/eval-reliability"
 import { loadArraySuite, loadRecordSuite, parseSuite } from "../scripts/eval-suites"
-import { checkBudget, readSessionLedger, recordSessionSpend } from "../scripts/usage-gate"
+import { checkBudget, readSessionLedger, recordSessionSpend, trueSpend } from "../scripts/usage-gate"
 
 test("parseTokenBudget parses plain numbers and k/m suffixes", () => {
   assert.equal(parseTokenBudget("250000"), 250000)
@@ -65,6 +65,23 @@ test("gradeForecast marks baseline comparisons unknown when no baseline is provi
   const grades = gradeForecast({ deadContinues: 2 }, expectations)
   assert.equal(grades[0].status, "unknown")
   assert.match(grades[0].note ?? "", /no --baseline/)
+})
+
+test("a session is charged what a run really spent, where that is over its projection", () => {
+  const dir = mkdtempSync(join(tmpdir(), "spend-"))
+  try {
+    const over = join(dir, "over.txt")
+    const under = join(dir, "under.txt")
+    writeFileSync(over, "700\n800\n0\n")
+    writeFileSync(under, "100\n")
+    recordSessionSpend("s", { what: "over", calls: 2, fresh: 1000, cached: 0, spend: over }, dir)
+    recordSessionSpend("s", { what: "under", calls: 5, fresh: 900, cached: 0, spend: under }, dir)
+    recordSessionSpend("s", { what: "no file", calls: 1, fresh: 50, cached: 0 }, dir)
+    const { spentCalls, spentFresh } = trueSpend(readSessionLedger("s", dir))
+    assert.deepEqual([spentCalls, spentFresh], [3 + 5 + 1, 1500 + 900 + 50])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test("checkBudget and session ledger enforce cumulative token and call caps", () => {

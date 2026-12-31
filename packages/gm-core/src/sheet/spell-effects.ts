@@ -666,8 +666,9 @@ export type ConcentrationLoss = { character: string; spell: string }
 /**
  * Settle Concentration after something has happened: everyone as they were before it, and as they are now. A caster
  * who is now dead, down or Incapacitated loses it. One who lost hit points makes a Constitution saving throw against
- * 10 or half the damage, whichever is higher, and loses it on a failure. `save` gives a caster's Constitution save
- * bonus, and `d20` throws the die. Before that, a hero it dropped to 0 hit points may still stand by a class feature
+ * 10 or half the damage, whichever is higher and never over 30, and loses it on a failure. Each blow is its own save,
+ * so a turn of several attacks is settled after each. `bonus` gives a caster's Constitution save bonus, and `d20`
+ * throws the die. Before that, a hero it dropped to 0 hit points may still stand by a class feature
  * (../class-rules `afterDowned` through ./late-rules: Relentless Rage), told with the facts.
  */
 export function settleConcentration<T extends Bearer>(args: {
@@ -718,7 +719,7 @@ export function settleConcentration<T extends Bearer>(args: {
       const bonus = args.bonus(now) + saveBonusFromSpells(now, "con") + auraOnSaveLate(now, characters)
       const adds = args.roll ? rollAdds(now, "saving-throws", args.roll) : []
       const added = adds.reduce((sum, add) => sum + add.amount, 0)
-      const dc = Math.max(10, Math.floor(lost / 2))
+      const dc = Math.min(30, Math.max(10, Math.floor(lost / 2)))
       const total = natural + bonus + added
       const thrown = { dice, natural, bonus, total, dc, success: total >= dc, mode, ...(adds.length ? { adds } : {}) } as const
       const answered = answerSaveLate({ characters, saverId: was.id, name: now.name ?? "The caster", result: { ...thrown, dice }, stakes: { concentration: now.concentration.spell }, d20: args.d20 })

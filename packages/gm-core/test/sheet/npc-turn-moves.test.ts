@@ -9,6 +9,7 @@ import { type EncounterFloor, type FloorPlanInMetres, floorFromMetres } from "..
 import type { Sheet } from "../../src/sheet/sheet"
 import { between } from "../../src/sheet/space"
 import type { Turn, TurnCharacter } from "../../src/types/adventure"
+import { setDiceSource } from "../../src/utils/game-utils"
 import { buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
 
 // An NPC's turn moves it where its own turn says it goes, and one that goes on its way leaves the encounter for good.
@@ -154,4 +155,27 @@ test("an NPC is not offered the way to a hero who is hidden from it", () => {
   const ways = npcWays(owlbear, [hidden, owlbear], prowl())
   assert.equal(ways?.ids.includes("thalbern"), false)
   assert.ok(ways?.ids.includes("ferns"))
+})
+
+test("each blow of a Multiattack is its own save to keep Concentration", async () => {
+  const floor = prowl()
+  const turn = scene(floor)
+  const beside = { ...floor.cast[1].at!, x: floor.cast[1].at!.x + 5 }
+  turn.characters = turn.characters.map((character) =>
+    character.id === "thalbern" ? ({ ...character, tempHitPoints: 100, position: beside, concentration: { spell: "hunters-mark" } } as TurnCharacter) : character
+  )
+  // The highest face of every die: both Rends land, and both saves hold.
+  setDiceSource(() => 0.99)
+  try {
+    const { processNpcTurnWithLLM } = play(floor, [
+      { actionSummary: "The owlbear rends Thalbern.", beats: [beat("It rears up.")], actionType: "attack", targets: ["thalbern"] },
+      { check: "attack", weapon: "rend", target: "thalbern", fight: true },
+      { beats: [beat("Its claws land twice.")] },
+    ])
+    const { beatsToAppend } = await processNpcTurnWithLLM({ turn, npcId: "owlbear", firstTurn: false })
+    const rolls = beatsToAppend.flatMap((one) => (one.kind === "roll" ? [one.concentration ? "save" : one.check] : []))
+    assert.deepEqual(rolls, ["Rend", "save", "Rend", "save"])
+  } finally {
+    setDiceSource()
+  }
 })

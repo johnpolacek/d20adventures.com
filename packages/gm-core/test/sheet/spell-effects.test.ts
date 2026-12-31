@@ -192,6 +192,10 @@ test("Concentration: one spell at a time, a Constitution save when hurt, and non
   const broken = settleConcentration({ before: blessed.characters, after: struck, bonus: con, d20: falls(8) })
   assert.deepEqual([find(broken.characters, "milos").concentration, find(broken.characters, "milos").spellEffects, find(broken.characters, "branka").spellEffects], [undefined, undefined, undefined])
   assert.deepEqual(broken.facts, ["Milos loses Concentration, and Bless ends."])
+  // Half of 74 is 37, and no save to keep it is ever harder than 30.
+  const sturdy = blessed.characters.map((character) => (character.id === "milos" ? { ...character, hitPoints: 100 } : character))
+  const battered = sturdy.map((character) => (character.id === "milos" ? { ...character, hitPoints: 26 } : character))
+  assert.equal(settleConcentration({ before: sturdy, after: battered, bonus: con, d20: falls(9) }).saves[0].dc, 30)
   // Dropped to 0, he loses it with no save, and `ended` records the loss so the story tells it.
   const felled = blessed.characters.map((character) => (character.id === "milos" ? withDamage(character, 9).character : character))
   const lost = settleConcentration({ before: blessed.characters, after: felled, bonus: con, d20: falls() })

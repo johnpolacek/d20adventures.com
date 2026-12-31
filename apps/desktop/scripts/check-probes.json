@@ -10938,7 +10938,8 @@
     "narrative": "Reinhard steps toward Lyra with his hands out. The crate stands in the middle of the cabin.",
     "action": "Lyra backs around the crate until it is between her and Reinhard.",
     "checks": [
-      "none"
+      "none",
+      "disengage"
     ],
     "moved": {
       "behind": {
@@ -11551,7 +11552,18 @@
       ]
     ],
     "forbidWords": [
-      "mace"
+      "with his mace",
+      "with the mace",
+      "swings his mace",
+      "swings the mace",
+      "raises his mace",
+      "lifts his mace",
+      "draws his mace",
+      "brings his mace",
+      "his mace at",
+      "his mace into",
+      "his mace down",
+      "his mace across"
     ]
   },
   {

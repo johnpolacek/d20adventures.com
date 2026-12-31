@@ -207,6 +207,24 @@ A separate run on `be9641aa`, game `9b0997b75fd9`, scored 69.6 with 185/237 prob
     - Malakor's Deathly Teleport took him straight back from a hero with no thought for the room, and he ended 180 feet outside it. He now keeps it for when someone is within 10 feet, and goes to the spot in the room farthest from his enemies.
     - A hero whose turn Fear rules was told as making the attack the player wrote, arrow and all, and then as fleeing.
   - Replayed with no model over 12 sets of dice, the gauntlet finishes on every one. On the bench's second set Malakor counters Weird, which failed the run for any model. A countered spell now counts as cast.
+- **One full pass on three models, December 30.** All 107 probes and six playthroughs once each at medium effort, on `a20d0dd66` (game `a509a9f2d936`). Trial results, so do not publish. The second probe figure grades the same replies again after the fixes below, with no model calls.
+
+  | Model | Probes passed | Playthroughs | Calls | Fresh tokens |
+  |---|---:|---|---:|---:|
+  | Claude Sonnet 5.6 | 105, then 106 of 107 | 6 of 6 | 497 | 7.0M |
+  | Claude Haiku 5.5 | 96, then 98 | 5 of 5, and the gauntlet cut off by the token cap | 524 | 7.6M |
+  | GPT-6 Luna | 83, then 83 | 5 of 6 | 496 | 5.5M |
+
+  - Luna's failed playthrough is its own: Garlan gives the heroes the same line twice in one turn at the gate.
+  - Two faults in the game, both fixed:
+    - A save to keep Concentration had no ceiling. Orin faced DC 37 after two hits by Malakor, where the SRD stops at 30. A foe's hits were also added into one save. Each hit is now its own.
+    - "I hurl a ball of fire" was read by Haiku as a spell named Ball of Fire. No spell has that name, so the game said nothing. A hero is now told they do not know it, and keeps the turn. Of 265 spell names in the saved replies, those two are the only ones no spell answers to.
+  - Two probes graded too strictly. `npc-reinhard-shoves-at-once` failed any use of the word mace, and now fails only a blow with it. `stance-crate-between-us` also takes a Disengage, since Lyra backs out of his reach.
+  - No prompt changes, so the probe replies still stand. Of the playthroughs only the gauntlet can play differently, and only where a foe hits a hero who holds a spell more than once in a turn. That is Sonnet's run. Haiku's never finished.
+  - The 18 saves held no silent turn, no damage told and not taken, and nobody misplaced.
+  - A session was charged each run's projection, not what it spent, so Haiku's passed its 7 million cap by 0.6 million. It is now charged the larger of the two (`trueSpend` in `usage-gate.ts`).
+  - Of the 98 older probes, 53 have now passed on every run on all three models, four runs each. Combat & Hazards 14 of 22, Spellcasting & Components 8 of 19, 5E Rules & Senses 10 of 19, Saying No & Boundaries 3 of 8, NPC & Monster Rulings, Encounter Exits and sequences 18 of 30. The nine new ones have had too few runs to judge.
+  - The Road playthrough has passed on every run on all three models, twice each.
 - One model takes about 1,650 calls and 23 million fresh tokens: 321 probe steps at 4.9 million, and 18 playthroughs at about 1,335 calls and 18 million, by the December 30 pass with `kord-brawl` in it. With `kord-drake` in its place three passes are nearer 15 million on Sonnet, 18 on Haiku and 13 on Luna. The earlier figure for the playthroughs, 14.6 million, was too low. One pass of the six on Sonnet takes about a fifth of a five-hour Claude limit, so three passes on two Claude models do not fit in one. The dry run still shows too little. Allow for longer routes, retries and provider limits when setting budgets.
 - A trial of one run can be topped up to three: `bench:run --only plans --runs 1 --label X`, then `--runs 3 --label X --resume`. Only runs on the same game version count, so change no game file between them.
 - Run the probes first (`bench:run --only probes`), then the playthroughs. A commit or edit to a game file during a run spoils its result file.

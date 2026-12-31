@@ -80,6 +80,10 @@ test("a spell a hero cannot cast hands the turn back instead of spending it", as
   const unknown = await readFor("cure-wounds", lyra)
   assert.equal(unknown?.name, "Not Their Spell")
   assert.equal(unknown?.revise, true)
+  // "I hurl a ball of fire" was read as a spell by a name no spell has, and nothing was said of it.
+  const loose = await readFor("Ball of Fire", lyra)
+  assert.deepEqual([loose?.name, loose?.text, loose?.revise], ["Not Their Spell", "Lyra Silvanus does not know Ball of Fire. The spell is not cast.", true])
+  assert.equal(await readFor("none", lyra), undefined)
   const npc = await readFor("cure-wounds", { ...lyra, type: "npc" } as TurnCharacter)
   assert.equal(npc?.revise, undefined)
 })

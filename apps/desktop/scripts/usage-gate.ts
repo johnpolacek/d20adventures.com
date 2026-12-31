@@ -105,6 +105,8 @@ export type SessionRun = {
   fresh: number
   cached: number
   hypothesis?: string
+  /** The live spend file of a capped run: one line a call, with its fresh tokens. */
+  spend?: string
 }
 
 export type SessionLedger = {
@@ -123,6 +125,19 @@ export function readSessionLedger(session: string, dir = SESSIONS_DIR): SessionL
   const file = sessionPath(session, dir)
   if (!existsSync(file)) return { session, spentCalls: 0, spentFresh: 0, spentCached: 0, runs: [] }
   return JSON.parse(readFileSync(file, "utf8")) as SessionLedger
+}
+
+/** The ledger with each run charged what it really spent, where that is over its projection. A run is entered at its
+ * projection before it starts, and one that went over once let the next pass the session's cap. */
+export function trueSpend(ledger: SessionLedger): SessionLedger {
+  let { spentCalls, spentFresh } = ledger
+  for (const run of ledger.runs) {
+    if (!run.spend || !existsSync(run.spend)) continue
+    const calls = readFileSync(run.spend, "utf8").split("\n").filter(Boolean)
+    spentCalls += Math.max(0, calls.length - run.calls)
+    spentFresh += Math.max(0, calls.reduce((sum, line) => sum + (Number(line) || 0), 0) - run.fresh)
+  }
+  return { ...ledger, spentCalls, spentFresh }
 }
 
 // Runs in parallel may share a session. Each takes the session's lock to read, add and write its spend, so none is
@@ -180,6 +195,7 @@ export function recordSessionSpend(
       fresh: Math.round(entry.fresh),
       cached: Math.round(entry.cached),
       ...(entry.hypothesis ? { hypothesis: entry.hypothesis } : {}),
+      ...(entry.spend ? { spend: entry.spend } : {}),
     })
     const written = `${file}.${process.pid}.tmp`
     writeFileSync(written, `${JSON.stringify(ledger, null, 2)}\n`)
@@ -253,13 +269,14 @@ export type GateOptions = {
 
 // The budget above checks a projection before the run. This holds the run to it as it goes: every model call of this
 // process and the processes it starts adds its fresh tokens to one spend file, and a call past the cap is refused
-// (runtime/llm.ts). A child process keeps the cap its parent armed.
-function armLiveCap(budgetTokens?: number, maxCalls?: number) {
+// (runtime/llm.ts). A child process keeps the cap its parent armed. Returns the spend file where this process armed it.
+function armLiveCap(budgetTokens?: number, maxCalls?: number): string | undefined {
   if (process.env.D20_EVAL_SPEND || (budgetTokens === undefined && maxCalls === undefined)) return
   const dir = join(logs, "eval-spend")
   mkdirSync(dir, { recursive: true })
   process.env.D20_EVAL_SPEND = join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}.txt`)
   process.env.D20_EVAL_CAP = [budgetTokens !== undefined ? `tokens=${budgetTokens}` : "", maxCalls !== undefined ? `calls=${maxCalls}` : ""].filter(Boolean).join(",")
+  return process.env.D20_EVAL_SPEND
 }
 
 /** Prints what the run will spend, checks explicit budgets, and asks to go on. Returns only when the run may start. */
@@ -282,7 +299,7 @@ export async function usageGate(
   const expectations = options.expectations ?? optAll(argv, "--expect")
   const overBudget = options.overBudget ?? argv.includes("--over-budget")
 
-  const ledger = session ? readSessionLedger(session) : undefined
+  const ledger = session ? trueSpend(readSessionLedger(session)) : undefined
   const budget = checkBudget({ projected, budgetTokens, maxCalls, ledger })
 
   const write = (line: string) => process.stdout.write(`${line}\n`)
@@ -311,7 +328,7 @@ export async function usageGate(
     // A session's budget spans its runs, so this run may spend only what the session has left.
     const tokensLeft = budgetTokens ?? ledger?.budgetTokens
     const callsLeft = maxCalls ?? ledger?.maxCalls
-    armLiveCap(tokensLeft === undefined ? undefined : Math.max(0, tokensLeft - (ledger?.spentFresh ?? 0)), callsLeft === undefined ? undefined : Math.max(0, callsLeft - (ledger?.spentCalls ?? 0)))
+    const spend = armLiveCap(tokensLeft === undefined ? undefined : Math.max(0, tokensLeft - (ledger?.spentFresh ?? 0)), callsLeft === undefined ? undefined : Math.max(0, callsLeft - (ledger?.spentCalls ?? 0)))
     if (session) {
       recordSessionSpend(session, {
         what,
@@ -321,6 +338,7 @@ export async function usageGate(
         budgetTokens,
         maxCalls,
         hypothesis,
+        spend,
       })
     }
   }

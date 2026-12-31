@@ -369,6 +369,11 @@ export function spellCalled(name: string | undefined): { id: string; name: strin
   const spell = name ? spellsByName.get(plainName(name)) : undefined
   return spell ? { id: spell.id, name: spell.name } : undefined
 }
+// What a model writes for no spell at all, where it should have left the name out.
+const NO_NAME = new Set(["", "none", "null", "n/a", "no", "unknown"])
+/** A spell named that is not in the SRD, which no hero knows. */
+const spellUnheardOf = (name: string | undefined): { id: string; name: string } | undefined =>
+  name === undefined || NO_NAME.has(plainName(name)) ? undefined : { id: `unknown:${plainName(name)}`, name: name.trim() }
 // A spell with no one here to take it, as it is told. Charm Person on a pot-seller in the crowd has no one to save
 // against it, and the player's cast would go unanswered.
 const noTarget = (spell: { name: string }) => ({ name: "No Target", text: `${spell.name} must be cast on someone with a part in this scene. It is not cast, and nothing is spent.` })
@@ -1411,7 +1416,9 @@ Action: "${action}"
       if (pick.loud === true && isHidden(character)) also.loud = true
       // A caster may drop Concentration on their held spell freely at any time (SRD 5.2.1).
       if (pick.dropConcentration === true && character.concentration?.spell) also.dropConcentration = true
-      const called = spellCalled(pick.spellNamed)
+      // A name no spell answers to is still a spell the words cast: "Ball of Fire" is refused by that name, where it
+      // was once told as thrown with nothing coming of it. With a roll or an action read, the words did something else.
+      const called = spellCalled(pick.spellNamed) ?? ("type" in character && character.type === "pc" && pick.check === "none" ? spellUnheardOf(pick.spellNamed) : undefined)
       if (called) also.named = { ...called, ...(options?.encounterMode === "combat" || pick.fight === true ? { inFight: true as const } : {}) }
       // In combat, a fight is always on so Dash/Dodge rounds keep combat Speed and Opportunity Attacks.
       // In exploration, no fight is on unless this move attacks or the GM read a fight starting.

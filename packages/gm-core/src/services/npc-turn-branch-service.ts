@@ -383,6 +383,29 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       const rolls: StoryBeat[] = []
       const facts: string[] = [...leavingFacts, ...bonusFacts]
       let required: RequiredRoll | undefined = rollRequirement
+      const attackNames = storyNames(args.turn.characters)
+      let before = args.turn.characters
+      let struck = false
+      // A caster a blow hurts saves to keep Concentration against that blow alone, and one it drops loses it.
+      const settle = () => {
+        const kept = settleConcentration({
+          before,
+          after: updatedCharacters,
+          bonus: (caster) => checkBonus(caster, { kind: "save", ability: "con" }),
+          modes: classConcentrationModes,
+          d20: dice.d20,
+          by: args.npc.id,
+        })
+        updatedCharacters = kept.characters
+        before = updatedCharacters
+        rolls.push(
+          ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, attackNames)),
+          ...kept.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, attackNames))
+        )
+        facts.push(...kept.facts)
+      }
+      // What it walked through on the way first.
+      settle()
       while (required && isAttackRoll(required)) {
         const { weapon, target: targetId } = required.attack
         const target = updatedCharacters.find((character) => character.id === targetId)
@@ -406,20 +429,11 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         rolls.push(...made.reactions.map(told), attackBeat(npcStep(args.npc), args.npc, targetId, blow))
         facts.push(...made.reactions.map((taken) => taken.text), strikeFacts(args.npc.name, target.name, blow))
         rollInfo = { rollType: blow.attack.name, difficulty: blow.roll.armorClass, baseRoll: blow.roll.natural, modifier: blow.roll.bonus, result: blow.roll.total, success: blow.roll.hit }
+        struck ||= blow.roll.hit
+        settle()
         const attacker = updatedCharacters.find((character) => character.id === args.npc.id)
         required = attacker && followingRoll({ character: attacker as InScene, made: required, present: updatedCharacters as InScene[], floor, lighting })
       }
-      // A caster the blows hurt saves to keep Concentration, and one they dropped loses it.
-      const kept = settleConcentration({
-        before: args.turn.characters,
-        after: updatedCharacters,
-        bonus: (caster) => checkBonus(caster, { kind: "save", ability: "con" }),
-        modes: classConcentrationModes,
-        d20: dice.d20,
-        by: args.npc.id,
-      })
-      updatedCharacters = kept.characters
-      facts.push(...kept.facts)
       // What the attack used up: an ally's Help against the target, and the NPC's own hiding. Then what a Bonus Action
       // left to follow the attacks: a Hide, which hides it anew.
       updatedCharacters = afterRoll(updatedCharacters, args.npc.id, rollRequirement)
@@ -437,17 +451,14 @@ export function createNpcTurnBranchService(ports: GmPorts) {
           rollType: rollRequirement.rollType,
           result: rollInfo?.result ?? 0,
           difficulty: rollRequirement.difficulty,
-          success: rolls.some((beat) => beat.kind === "roll" && beat.success),
+          success: struck,
           scene: args.scene,
           attacks: facts,
         }),
         args.npc.id
       )
-      const attackNames = storyNames(args.turn.characters)
       beatsToAppend = [
         ...rolls,
-        ...kept.saves.map((save) => concentrationBeat(npcStep(args.npc), save, attackNames)),
-        ...kept.ended.map((loss) => concentrationEndedBeat(npcStep(args.npc), loss, attackNames)),
         ...then.beats,
         ...cleanStoryMetered(outcomeResult.beats, args.scene, npcStep(args.npc), ports.meter),
       ]
