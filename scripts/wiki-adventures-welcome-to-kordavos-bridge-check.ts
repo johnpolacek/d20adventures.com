@@ -312,7 +312,8 @@ function main() {
       existingPlayerCharacters: [savedCharacter],
     })
     assert.equal(modeOf({ characters: turnChars }), "exploration", `${encounterId} NPCs should not force combat mode on round 2`)
-    const active = activeHotspots(encounter.hotspots, encounter.transitions)
+    // As the game opens the scene: no way out whose condition is unmet.
+    const active = activeHotspots(encounter.hotspots, encounter.transitions.filter((t) => evaluateCondition({}, t.requires)), {})
     assert.deepEqual(
       active.map((h) => h.id),
       expectedIds,

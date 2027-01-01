@@ -32,6 +32,17 @@ hotspots:
     at: [1.3, -21.0]
     radius: 1.8
     height: 2.4
+  # The same door while it is locked: there to point at and try, and no way out yet.
+  - id: "thaddeusDoor"
+    kind: "prop"
+    label: "Thaddeus's Carved Door"
+    prompt: "Talk, bribe, or slip past the complacent guards to unlock Thaddeus Blackthorn's study door"
+    note: "Locked. Persuasion/Deception DC 10 or 5 gp each gets past the guards; Thieves' Tools or Strength DC 15 opens the Blackthorn-crested door."
+    at: [1.3, -21.0]
+    radius: 1.8
+    height: 2.4
+    requires:
+      notFlag: "mansion.studyDoorOpen"
   - id: "astridDoor"
     kind: "exit"
     label: "To the Family Rooms"

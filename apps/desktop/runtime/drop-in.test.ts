@@ -96,6 +96,9 @@ test("the way into Thaddeus's study is held until its door is unlocked, and pick
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   try {
     await game(store, packs, offline, { dropIn: true })(commandSchema.parse({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: [{ id: "thalbern", ai: false }], dropIn: { encounter: CORRIDOR } }))
+    // The locked door is still there to point at, and leads nowhere yet.
+    const door = () => store.current().hotspots?.filter((spot) => spot.id === "thaddeusDoor").map(({ kind, to }) => ({ kind, to }))
+    assert.deepEqual(door(), [{ kind: "prop", to: undefined }])
     // The guards have gone, and the round is over.
     for (const c of store.current().characters) Object.assign(c, { isComplete: true, hasReplied: true, ...(c.type === "npc" ? { fled: true } : {}) })
     store.save()
@@ -115,6 +118,12 @@ test("the way into Thaddeus's study is held until its door is unlocked, and pick
     assert.deepEqual(picked.worldEffects, { setFlags: { "mansion.studyDoorOpen": true } })
     const { adventure } = store.state!
     adventure.worldState = applyWorldEffects(adventure.worldState, picked.worldEffects)
+    store.save()
+    // A round more in the corridor, and the open door is the way in.
+    const stay: Llm = { generateText: unused, generateObject: async ({ schema }) => ({ object: schema.parse({ nextEncounterId: CORRIDOR, beats: [{ kind: "narration", text: "The lock gives." }] }) }) }
+    await game(store, packs, stay)({ kind: "continue", turnId: store.current()._id })
+    assert.deepEqual(door(), [{ kind: "exit", to: STUDY }])
+    for (const c of store.current().characters) Object.assign(c, { isComplete: true, hasReplied: true })
     store.save()
     await goIn()
     assert.equal(store.current().encounterId, STUDY)
