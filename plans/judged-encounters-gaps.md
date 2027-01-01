@@ -45,6 +45,11 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - Outcome: The Escape, with the `lyraFled` question three other scenes use.
    - **Built December 31.** John chose that Silas pays in a hurry and sails, since a witness is loose. With the case stolen the elves leave unpaid. No model has been asked yet.
 
+18. **The tug goes while Reinhard is ashore (Battle on the Boat).** He goes after Lyra on the pier since gap 4, and a hero may hold him there. The notes never said whether Silas waits.
+    - **Built December 31.** John chose that Silas leaves him, and the heroes finish the fight with him on the pier. He fights only to get clear: he leaps for the tug while it is close, runs for the trees, or yields if cornered. No way out to Overboard or The Escape opens while he fights on there, or while he is held or was attacked there with the tug still moored (`pinned`, `attacked`).
+    - Beaten alive, he is in the next scene in the telling only (`cargo.reinhardTaken`), with no figure on the screen. What becomes of a prisoner is gap 10.
+    - With the tug gone and Lyra not on it, The Escape now opens on the record, and the judge is not asked. Overboard no longer tells her plunge again if she has been out of the river for a round (`cargo.lyraOut`). No model has been asked yet.
+
 ## Choices With Nothing Behind Them
 
 9. **Sail the captured tug to Kordavos (The Crate).** The notes expect it, and say to warn them that it hands the stone back. If they go anyway, none of the three answers describes it, and the judge may pick a wrong one.
@@ -88,7 +93,7 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 7, 8 | Two questions reused, two new, four openings, no new scene |
+| Done | 3, 4, 5, 7, 8, 18 | Two questions reused, two new, four openings, no new scene |
 | Next | 6, 9, 10 | One new answer, two flags |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 

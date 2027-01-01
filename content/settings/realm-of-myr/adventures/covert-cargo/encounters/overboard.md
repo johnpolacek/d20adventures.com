@@ -63,16 +63,21 @@ onEnter:
     oathStone.reachedKordavos: true
     oathStone.custody: "blackthorn-tug"
 variants:
-  # Lyra went in rounds before the tug was searched, so her plunge is told already.
+  # Lyra went into the river in an earlier round, so her plunge is told already.
   - when:
-      flag: "cargo.stowaway"
+      flag: "cargo.lyraOut"
     opening: |
       {sound: rope} The cut mooring line trails from the pier. The boat is gone into the mist toward Kordavos, the crate aboard.
 
-      {actor: 1749159962941} Lyra stands by the empty gangway, out of the river, soaked and shivering.
+      {actor: 1749159962941} Lyra is out of the river, soaked and shivering.
 
       {place: pierEnd} The pier lantern swings over empty water.
-    gmNotes: "**Gone with the tug.** A hero who was hidden aboard as the tug left was searched for and not found, and is still on it. Whatever these notes say of everyone being on the bank, that hero is not there. Nobody ashore can see, hear or reach them, and the others know only that they are not here. What happens aboard is told to that hero alone, in the same rounds. Silas and Reinhard, whichever of them still stand, believe they are alone. They talk low at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* One who would rather be ashore may go over the side at any time and swim back to the others, with no check. A hero who attacks or makes a noise is found out. The men close in to heave them over the rail, and a Strength (Athletics) or Dexterity (Acrobatics) check, DC 14, keeps them aboard and out of reach until the quay. On a failure they go into the river and swim back to the others. Do not tell the tug coming in to Kordavos: the game tells it."
+  - when:
+      flag: "cargo.stowaway"
+    gmNotes: "**Gone with the tug.** A hero who was hidden aboard as the tug left was searched for and not found, and is still on it. Whatever these notes say of everyone being on the bank, that hero is not there. Nobody ashore can see, hear or reach them, and the others know only that they are not here. What happens aboard is told to that hero alone, in the same rounds. Silas and Reinhard, whichever of them is still aboard, believe nobody else is. There is low talk at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* One who would rather be ashore may go over the side at any time and swim back to the others, with no check. A hero who attacks or makes a noise is found out. The men close in to heave them over the rail, and a Strength (Athletics) or Dexterity (Acrobatics) check, DC 14, keeps them aboard and out of reach until the quay. On a failure they go into the river and swim back to the others. Do not tell the tug coming in to Kordavos: the game tells it."
+  - when:
+      flag: "cargo.reinhardTaken"
+    gmNotes: "**Reinhard was left behind.** The tug went without him, and he was beaten on the bank, alive. If he yielded he is still here, disarmed and sullen, and takes no part in any fight. He may be asked things, and has no turn of his own, so tell what he says and does in the narration. He is loyal to House Blackthorn and says little, and his part was to see that nobody who knew of the crate went home. Silas carried the Lady's orders and knows the rest. The crate is bound for Warehouse 14 on Kordavos Quay. He does not know what it is for. If he was knocked out, he lies where he fell. The heroes may leave him, bind him or let him go, and none of it takes a check."
 hotspots:
   - id: "pierEnd"
     kind: "prop"
@@ -123,7 +128,7 @@ hotspots:
 
 ## GM Notes
 
-The tug is gone downstream and out of sight in the mist with the crate and whoever of Silas and Reinhard still stands, bound for Kordavos and their Blackthorn masters. Once the boat departs, it does not come back and the party cannot catch it — not on foot along the bank, not by swimming, and not by racing downriver. If anyone tries to chase it along the river, make clear that the current has already carried the tug far out of reach.
+The tug is gone downstream and out of sight in the mist with the crate and whoever of Silas and Reinhard got away on it, bound for Kordavos and their Blackthorn masters. Once the boat departs, it does not come back and the party cannot catch it — not on foot along the bank, not by swimming, and not by racing downriver. If anyone tries to chase it along the river, make clear that the current has already carried the tug far out of reach.
 
 Lyra is out of the water and in no danger of drowning. She is soaked, cold and bruised. Her oilskin-wrapped spellbook and pack survive the plunge—water-logged and swollen along the page edges, yet still legible once dried. If her hands were bound she needs help or a sharp edge to free them.
 

@@ -65,6 +65,8 @@ export type SceneCondition =
   | { adriftFor: number }
   // In the water now, or at any time this round.
   | { inWater: string }
+  // Cannot go anywhere: Grappled, Restrained, or Incapacitated by whatever cause.
+  | { pinned: string }
   // Under a condition, such as Charmed.
   | { has: { id: string; condition: string } }
   | { not: SceneCondition }
@@ -103,6 +105,7 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
     z.object({ searched: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
     z.object({ adriftFor: z.number().int().min(1) }).strict(),
     z.object({ inWater: idSchema }).strict(),
+    z.object({ pinned: idSchema }).strict(),
     z.object({ has: z.object({ id: idSchema, condition: idSchema }).strict() }).strict(),
     z.object({ not: sceneConditionSchema }).strict(),
     z.object({ all: z.array(sceneConditionSchema).min(1) }).strict(),
@@ -199,6 +202,7 @@ export type SceneRecord = {
   /** The rounds the boat had been adrift as this one opened. */
   adriftFor: number
   inWater: (id: string) => boolean | undefined
+  pinned: (id: string) => boolean
   has: (id: string, condition: string) => boolean
 }
 
@@ -223,6 +227,7 @@ export function sceneHolds(condition: SceneCondition, record: SceneRecord, answe
   if ("searched" in condition) return record.searched([condition.searched].flat())
   if ("adriftFor" in condition) return record.adriftFor >= condition.adriftFor
   if ("inWater" in condition) return record.inWater(condition.inWater)
+  if ("pinned" in condition) return record.pinned(condition.pinned)
   if ("has" in condition) return record.has(condition.has.id, condition.has.condition)
   if ("not" in condition) {
     const inner = each(condition.not)
@@ -287,6 +292,7 @@ export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
   if ("hiddenAboard" in condition || "adriftFor" in condition) return { ...none, boat: true }
   if ("searched" in condition) return { ...none, characters: [condition.searched].flat() }
   if ("inWater" in condition) return { ...none, characters: [condition.inWater], boat: true }
+  if ("pinned" in condition) return { ...none, characters: [condition.pinned] }
   if ("has" in condition) return { ...none, characters: [condition.has.id], conditions: [condition.has.condition] }
   const inner: SceneCondition[] | undefined = "not" in condition ? [condition.not] : "all" in condition ? condition.all : "any" in condition ? condition.any : undefined
   if (!inner) return { ...none, world: [condition as WorldCondition] }

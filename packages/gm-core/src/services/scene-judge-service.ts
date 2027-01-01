@@ -30,7 +30,7 @@ import { nameOf, scriptLine, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneTurnsOf } from "../story/scene-state"
 import type { FlagValue, WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
-import { hasFled, isApart, isDead, isDown, isHumanPc } from "../utils/turn-actors"
+import { hasFled, isApart, isDead, isDown, isHumanPc, isIncapacitated } from "../utils/turn-actors"
 import type { RuntimeEncounter } from "../wiki-adventures/types"
 import { checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate, type ImprovisedResolutionVerdict, improvisedResolutionCandidateSchema } from "./improvised-exit"
 
@@ -161,6 +161,10 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
       // left out, since a boat adrift has moved the river's edges since.
       if (turn.story.some((beat) => beat.kind === "move" && beat.by.step !== "round" && beat.character === id && beat.path.some(wet))) return true
       return c.position ? false : undefined
+    },
+    pinned: (id) => {
+      const c = find(id)
+      return !!c && (isIncapacitated(c) || hasCondition(c, "grappled") || hasCondition(c, "restrained"))
     },
     has: (id, condition) => {
       const c = find(id)

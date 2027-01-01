@@ -8,6 +8,7 @@ import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { adrift, driftOn } from "@d20/gm-core/sheet/drift"
 import { SEARCH_ROLL } from "@d20/gm-core/sheet/hiding"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
+import { activeVariants } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, offersIn, type Packs, transitionsOf } from "./game"
@@ -105,7 +106,7 @@ test("Silas searches the drifting boat once, and the hero he does not find rides
     assert.ok(who(LYRA).position && who("thalbern").position)
     const opening = store.current().story.find((beat) => beat.kind === "action" && beat.actor === POPPEN)
     assert.ok(opening?.kind === "action" && opening.private && opening.text.startsWith("Poppen keeps still"))
-    assert.match(words(store.current().story), /Lyra stands by the empty gangway/)
+    assert.match(words(store.current().story), /Lyra is out of the river/)
     assert.doesNotMatch(words(store.current().story), /Lyra plunges/, "she went in rounds ago")
     // The one who tells the scene change is told he is aboard, and that nobody knows.
     assert.ok(prompts.some((prompt) => /Still hidden aboard as it goes: Poppen/.test(prompt)))
@@ -144,6 +145,31 @@ test("with Silas out of the fight, Reinhard makes the search", () =>
     assert.deepEqual(searches(await round()), [REINHARD])
     assert.equal(store.current().encounterId, "the-escape", "Lyra is dry on the bank")
   }))
+
+test("Silas leaves Reinhard on the bank, and once he yields there the story goes on, and knows he is taken", () =>
+  at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, prompts, round, who, flags }) => {
+    await round()
+    assert.equal(store.current().encounterId, FIGHT, "he is still on his feet")
+    assert.ok(prompts.some((prompt) => /\*\*Left behind\.\*\*/.test(prompt)))
+    assert.ok(!flags()["cargo.reinhardTaken"])
+    Object.assign(who(REINHARD), { yielded: true })
+    prompts.length = 0
+    await round()
+    assert.equal(store.current().encounterId, "the-escape")
+    assert.equal(flags()["cargo.reinhardTaken"], true)
+    const notes = activeVariants(store.state!.adventure.worldState, packs["covert-cargo"].artifacts.encounters["the-escape"].variants).gmNotes.join("\n")
+    assert.match(notes, /Reinhard was left behind/)
+  }))
+
+test("killed on the bank, or away into the trees, Reinhard is not told as taken", async () => {
+  for (const end of [{ hitPoints: 0, healthPercent: 0, dead: true }, { fled: true }])
+    await at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, round, who, flags }) => {
+      Object.assign(who(REINHARD), end)
+      await round()
+      assert.equal(store.current().encounterId, "the-escape")
+      assert.ok(!flags()["cargo.reinhardTaken"])
+    })
+})
 
 test("nobody is made to search with a hero in plain sight aboard, and a man may still choose to", () =>
   at({ ...ashore, [POPPEN]: { at: "foredeck" } }, async ({ store, round, prompts }) => {

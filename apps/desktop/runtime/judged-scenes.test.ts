@@ -38,19 +38,20 @@ const LYRA = "1749159962941"
 const REINHARD = "npcs-1749163978757"
 const SILAS = "npcs-1749181492795"
 /** The way a scene takes on what is told here: who is aboard and out of the fight, the flags set, and the judge's answers. */
-function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; adriftFor?: number; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
-  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], adriftFor = 0, flags = {}, answers = {} } = told
+function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; attacked?: string[]; pinned?: string[]; adriftFor?: number; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
+  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], attacked = [], pinned = [], adriftFor = 0, flags = {}, answers = {} } = told
   const record: SceneRecord = {
     worldState: { flags },
     round: 1,
     out: (who) => out.includes(who),
-    attacked: () => false,
+    attacked: (who) => who !== "anyone" && who.some((id) => attacked.includes(id)),
     aboard: (who) => aboard.includes(who),
     ashore: (who) => ashore.includes(who),
     hiddenAboard: () => aboard.includes("heroes") && hidden.includes("heroes"),
     searched: (who) => who.some((id) => searched.includes(id)),
     adriftFor,
     inWater: () => false,
+    pinned: (who) => pinned.includes(who),
     has: (who, condition) => (condition === "charmed" && charmed.includes(who)) || (condition === "invisible" && hidden.includes(who)),
   }
   const { judge, transitions } = judged.find((encounter) => encounter.id === id)!
@@ -65,7 +66,7 @@ test("on the drifting tug, a man left behind is as beaten as one who is down", (
   assert.equal(fight({ aboard: ["heroes", LYRA], flags: adrift }), "the-crate")
   assert.equal(fight({ aboard: ["heroes", LYRA, REINHARD], out: [SILAS], flags: adrift }), undefined, "he is still fighting")
   assert.equal(fight({ aboard: ["heroes", LYRA], out: [SILAS] }), undefined, "still moored, so he can come back aboard")
-  assert.equal(fight({ aboard: [], out: [SILAS], flags: adrift }), undefined, "nobody holds the boat")
+  assert.equal(fight({ aboard: [], ashore: [REINHARD], out: [SILAS], flags: adrift }), undefined, "nobody holds the boat, and he fights on ashore")
   assert.equal(fight({ aboard: ["heroes"], out: [SILAS, REINHARD] }), "the-crate")
 })
 
@@ -123,6 +124,27 @@ test("a hero hidden aboard the drifting tug rides on once it has been searched, 
   const nobodyAshore = { aboard: ["heroes", LYRA, SILAS, REINHARD], ashore: [], hidden: ["heroes", LYRA], flags: { "cargo.searched": true } }
   assert.equal(ride({ ...nobodyAshore, adriftFor: 3 }), undefined, "a quiet round yet")
   assert.equal(ride({ ...nobodyAshore, adriftFor: 4 }), "down-the-mordava")
+})
+
+test("the tug goes without Reinhard, and the fight with him ashore is finished first", () => {
+  const bank = (told: Parameters<typeof wayOf>[1]) => wayOf("battle-on-the-boat", { aboard: [SILAS], ashore: ["heroes", LYRA, REINHARD], ...told })
+  const [moored, adrift] = [{ "cargo.lyraAshore": true }, { "cargo.lyraAshore": true, "cargo.adrift": true }]
+  assert.equal(bank({ flags: adrift }), undefined, "he is left on the pier, still on his feet")
+  assert.equal(bank({ flags: { ...adrift, "cargo.lyraWet": true } }), undefined)
+  for (const { how, ...told } of [{ how: "down or yielded", out: [REINHARD] }, { how: "fled, or back aboard", ashore: ["heroes", LYRA] }]) {
+    assert.equal(bank({ ...told, flags: adrift }), "the-escape", how)
+    assert.equal(bank({ ...told, flags: { ...adrift, "cargo.lyraWet": true } }), "overboard", how)
+    assert.equal(bank({ ...told, flags: { "cargo.adrift": true } }), "the-escape", `${how}, and the judge need not say that the tug has gone without her`)
+  }
+  // Before the line is cut, one who is held or fought there is not aboard as the scene closes.
+  const wet = { ...moored, "cargo.lyraWet": true }
+  assert.equal(bank({ flags: wet }), "overboard", "he threw her in, and walks back aboard")
+  assert.equal(bank({ flags: wet, pinned: [REINHARD] }), undefined)
+  assert.equal(bank({ flags: wet, attacked: [REINHARD] }), undefined)
+  assert.equal(bank({ flags: moored, answers: { lyraFled: "yes" }, attacked: [REINHARD] }), undefined)
+  assert.equal(bank({ flags: moored, answers: { lyraFled: "yes" }, attacked: [REINHARD], aboard: [SILAS, REINHARD], ashore: ["heroes", LYRA] }), "the-escape", "shot at as he goes aboard")
+  // Lyra down in the cabin has not been left behind.
+  assert.equal(bank({ flags: { "cargo.adrift": true }, aboard: [LYRA, SILAS, REINHARD], ashore: ["heroes"], out: [LYRA] }), undefined)
 })
 
 const POPPEN = "1749307435667"
@@ -195,6 +217,7 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   ...["the-shipment", "the-disturbance", "the-fake", "the-transaction"].map((scene): (typeof DEAD_ENDS)[number] => [3, "Lyra gets away while another hero is aboard", scene, { aboard: ["heroes"], answers: { lyraFled: "yes" } }, "battle-on-the-boat"]),
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, "battle-on-the-boat"],
   [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], ashore: ["heroes"], hidden: ["heroes"], searched: [SILAS], adriftFor: 2, flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, "overboard"],
+  [18, "the tug leaves Reinhard ashore, and he is beaten there", "battle-on-the-boat", { aboard: [SILAS], ashore: ["heroes", LYRA, REINHARD], out: [REINHARD], flags: { "cargo.adrift": true } }, "the-escape"],
   [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],

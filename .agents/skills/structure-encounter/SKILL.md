@@ -31,6 +31,7 @@ Take each sentence under `## Transitions` and write down every clause, with the 
 | `hiddenAboard: "heroes"` | a hero able to act is aboard, and every one who is hides |
 | `searched: <id>` or a list | one of them took the Search action this round and found nobody |
 | `adriftFor: <n>` | the boat had been adrift for n rounds as this one opened |
+| `pinned: <id>` | Grappled, Restrained or Incapacitated, so they cannot go anywhere |
 | `inWater: <id>` | in the water now, or at any time this round |
 | `has: { id, condition }` | under a condition, such as `charmed` |
 | `roundAtLeast: <n>` | that many of the scene's rounds have been played out, so it comes true as round n ends |

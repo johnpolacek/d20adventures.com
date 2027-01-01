@@ -70,6 +70,10 @@ worldFlags:
     type: "boolean"
   cargo.allAboard:
     type: "boolean"
+  cargo.reinhardTaken:
+    type: "boolean"
+  cargo.lyraOut:
+    type: "boolean"
   cargo.tally:
     type: "boolean"
     carryToNext: true

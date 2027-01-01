@@ -21,6 +21,7 @@ const record = (over: Partial<SceneRecord> = {}): SceneRecord => ({
   searched: () => false,
   adriftFor: 0,
   inWater: () => undefined,
+  pinned: () => false,
   has: () => false,
   ...over,
 })
@@ -120,6 +121,8 @@ test("who is out, aboard and in the water is read from the record", () => {
   assert.equal(now.aboard("lyra"), false)
   assert.equal(now.aboard("reinhard"), true)
   assert.equal(now.aboard("heroes"), false, "the one hero aboard is down")
+  const held = (id: string) => sceneRecord({ turn: { encounterId: "e", story: [], characters: [person("reinhard", "npc", { conditions: [{ id }] })] as unknown as JudgeTurn["characters"] } }).pinned("reinhard")
+  assert.deepEqual(["grappled", "restrained", "unconscious", "incapacitated", "prone", "charmed"].map(held), [true, true, true, true, false, false])
   // Shoved over the side, one comes down beside the hull, within a rail's width of the deck.
   const beside = sceneRecord({ turn: { encounterId: "e", story: [], characters: [person("poppen", "pc", { position: { x: 9.6, y: 0 } })] as unknown as JudgeTurn["characters"] }, floor })
   assert.deepEqual([beside.inWater("poppen"), beside.aboard("poppen"), beside.aboard("heroes")], [true, false, false])
