@@ -47,10 +47,10 @@ transitionRules:
 judge:
   questions:
     - id: "lyraVerdict"
-      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? Her nod to Silas is enough by itself. What she senses, a question, a promise to answer and a whisper they miss are no verdict."
       from: "Silas only pays on Lyra's confirmation"
       choices:
-        magic: "She confirmed its magic, in words or with a nod to Silas."
+        magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
     - id: "paysAnyway"
       ask: "Has Lyra refused to answer after a direct ultimatum, and has Silas then said he will pay all the same?"

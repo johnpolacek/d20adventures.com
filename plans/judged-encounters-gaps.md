@@ -88,8 +88,10 @@ No scene goes over six questions. The Shipment comes closest, with five.
 
 ## How the Phase Runs, After the Verdict
 
-1. Turn the listing of dead ends into a free check, so each judged scene can be tried again after an edit.
-2. Add a step to `.agents/skills/structure-encounter/SKILL.md`: list dead ends, read as a stubborn player, propose, and stop for the author.
+John opened the phase on December 31. He is shown one gap at a time, 8 first.
+
+1. **Done:** the known dead ends are a free check, `DEAD_ENDS` in `apps/desktop/runtime/judged-scenes.test.ts`. Gap 7 is not in it, since no question asks it yet.
+2. **Done:** step 6 of `.agents/skills/structure-encounter/SKILL.md` looks for dead ends and stops for the author.
 3. For each gap John approves, take the cheapest outcome that is fair to the player: an existing scene, then a flag that changes the next opening, then a new scene.
 4. Label rounds for each new question before a model answers it, and hold them to the same bar.
 

@@ -78,7 +78,17 @@ Make a table for John: question, the sentence, and what you read into it. Then a
 
 Do not invent an answer the prose does not give. List what it leaves open and let the author settle it.
 
-## 6. Validate
+## 6. Look for dead ends
+
+Do this once the block holds. What a player can do that nothing follows from is the author's to answer, not yours.
+
+1. Read the scene as a stubborn player would: leave early, refuse to answer, stay behind, hide, charm or spare someone, split the party.
+2. Work out the way each of those takes with `wayOf` in `apps/desktop/runtime/judged-scenes.test.ts`. It needs no model.
+3. Where none is taken, say whether the scene should simply go on. If not, propose the cheapest outcome that is fair to the player: a scene that exists, then a flag that changes the next opening, then a new scene.
+4. Stop, and show the author one at a time. Write only what they approve.
+5. Keep each in `DEAD_ENDS` in that test, with the scene it leads to once it has one.
+
+## 7. Validate
 
 1. `d20_file_validate` on the file, or compile the adventure. Fix every `judge.*` finding.
 2. `pnpm --filter @d20/desktop prepare:runtime`, then the tests in `apps/desktop/runtime/judged-scenes.test.ts`.
