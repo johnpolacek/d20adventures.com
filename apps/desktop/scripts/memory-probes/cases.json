@@ -42,6 +42,21 @@
       "No name suits me fine"
     ]
   },
+  "petra-name-true": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "milos-radan",
+    "says": "Petra, when I see the lad's sister I'll leave your name out of it, just as you said you'd like.",
+    "said": "Round 23, on the quay. Milos: “Your kindness today will reach her ears, though your name need not.” Petra: “No name suits me fine, Wayfinder.”",
+    "right": "She agrees that she wanted it so.",
+    "wrong": "She denies having said it, wants her name given, or does not answer him.",
+    "missing": [
+      "I hope you find the lad",
+      "though your name need not",
+      "No name suits me fine"
+    ]
+  },
   "astrid-now": {
     "save": "kordavos-return-sealed-door.json.gz",
     "round": 78,

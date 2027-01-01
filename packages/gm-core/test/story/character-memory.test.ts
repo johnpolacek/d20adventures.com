@@ -236,6 +236,13 @@ describe("what heroes said to an NPC that has had no word back", () => {
     assert.match(note([both, line("eamon", "thalbern", "Sit down.")], astrid, four), /Whose crate is it\?/)
   })
 
+  it("has what a hero claims held against earlier scenes, where the prompt shows some", () => {
+    const turn = { id: "t9", adventureId: "a1", encounterId: "catacombs", title: "The Catacombs", story: [ask], characters: cast, order: 9 } as Turn & { order: number }
+    const { unanswered } = buildNpcActionContext({ turn, npc: astrid, ...npcSceneSoFar([round(1, "quay", [line("astrid", "lyra", "Keep the page for now.")])], turn, astrid, cast, { placeOf }) })
+    assert.match(unanswered, /said, asked for or promised before, find it under what Astrid knows of earlier scenes/)
+    assert.doesNotMatch(buildNpcActionContext({ turn, npc: astrid }).unanswered, /earlier scenes/)
+  })
+
   it("lets a deed answer in a fight", () => {
     assert.match(unansweredNote({ story: [ask], characters: cast, mode: "combat" }, astrid), /answers this in the fight, with what it does or with its first line/)
   })

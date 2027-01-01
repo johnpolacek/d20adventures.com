@@ -22,9 +22,9 @@ import { usageGate } from "./usage-gate"
 // the round the two meet again. One hero says one line about their last meeting, and the NPC takes one turn on the prompt
 // play uses. One model call a case. A person reads the answers against the case's `right` and `wrong`: no model grades.
 // pnpm --dir apps/desktop memory:probe [--only id,id] [--models claude:claude-sonnet-5-6,codex:gpt-6-luna] [--runs 1] [--dry-run] [--out file.json]
-// Three cases ask about that meeting, and three ask about the moment, where bringing the past up is wrong. Five more are
-// lies believed and doubted and an honest plea, where the NPC must not be told which is the lie. Petra's scene notes
-// give her something else to say, and Eamon's do not.
+// Four cases ask about that meeting, one of them with a claim that is true, and three ask about the moment, where
+// bringing the past up is wrong. Five more are lies believed and doubted and an honest plea, where the NPC must not be
+// told which is the lie. Petra's scene notes give her something else to say, and Eamon's do not.
 // --dry-run builds every prompt with no model call, and says whether what was said before is in it.
 
 type Case = {

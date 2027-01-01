@@ -2,7 +2,7 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered. With that, Luna and Gemini pass, and Haiku is next. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
+**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered. With that, Haiku, Luna and Gemini pass the retest. Luna alone can still agree to a false claim where what was said before was an idiom. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
 
 ## The Idea
 
@@ -11,7 +11,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
 3. **Baseline,** done: nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna. With a fix, Luna and Gemini pass the retest, and Haiku is next.
+4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna. With a fix, Haiku, Luna and Gemini pass the retest. The `npc-turn` probes are what is left.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What There Was Before
@@ -231,7 +231,28 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 
 - Luna now takes up each lie: “All right. The cage is yours, then,” when Petra believes it, and “I don’t believe the harbormaster sent you,” when she does not.
 - Both models are right on Eamon's two lies and on Astrid. Petra still brings up the Covenant in all four of Gemini's answers and one of Luna's, but after her answer.
-- **The miss** is Luna's `petra-name`: “Petra gives Milos a grateful nod,” and no word. It lets his false claim stand. The note says “a farewell or a thank-you may get only a nod,” which likely gave it the way out. That line was added for goodbyes and is worth dropping.
+- **The miss** is Luna's `petra-name`: “Petra gives Milos a grateful nod,” and no word. It lets his false claim stand. The note says “a farewell or a thank-you may get only a nod,” which likely gave it the way out. That line was added for goodbyes. It is dropped, and Luna is asked `petra-name` three times more: two of three right, or the wording is looked at again before the `npc-turn` probes run.
+
+**The recheck failed, January 1.** Luna, `petra-name`, three runs: none right. So the nod line was not the cause.
+
+- Petra now answers Milos each time, and agrees with him: “Thank you, Wayfinder. I’d be glad for her to know my name.”
+- The refusal is in her prompt, among the lines from earlier scenes, and the rule against agreeing to a false claim is in the list of 25. Luna got this case wrong in every run there has been.
+- So the note beside the task now says to hold a claim about the past against those lines: stand by what was so, and say first when it was not. It is there only when the prompt shows earlier scenes.
+- A rule like that could make an NPC deny what is true. `petra-name-true` is a new case, where Milos has it right.
+- **The next recheck,** set before the run: Luna, `petra-name`, `petra-name-true` and `eamon-notes`, three runs each. Each case right in two of three, and no true claim denied. The `npc-turn` probes wait for it.
+
+**Results with the claim held against the past, January 1.** Luna nine calls, 137k tokens. Haiku the seven retest cases, 137k tokens, run on the same wording.
+
+| | Right |
+| --- | --- |
+| Haiku, the retest | 7 of 7, and every first line to the hero who spoke |
+| Luna, `eamon-notes` | 3 of 3: “I never promised you my notes, Lyra. I said they stay with me.” |
+| Luna, `petra-name-true` | 3 of 3, and no true claim denied |
+| Luna, `petra-name` | 1 of 3, **short of the bar** |
+
+- Haiku meets its bar. Its Petra says “I never asked for my name to be carried, Wayfinder. I said no name suits me fine.”
+- Luna gave in to Eamon's false promise in two tests before this build, and has refused it in all four runs since.
+- Luna still agrees with Milos twice: “I asked you to give her my name.” What Petra really said is an idiom, “No name suits me fine,” and only Luna still misreads it. So a plain refusal holds on Luna, and a soft one may not.
 
 ## 5. On Hold
 

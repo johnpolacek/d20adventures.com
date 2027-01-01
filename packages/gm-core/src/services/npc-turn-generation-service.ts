@@ -194,10 +194,11 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
  * What heroes have said to this NPC this round with no word back, quoted beside its task. The rule on answering was one
  * of 25, and Haiku and Luna passed it over: told a lie by Poppen, Petra turned to Milos with what her notes gave her to
  * say. `answering` keeps it to the one hero this turn answers. Words said to two are answered once either has spoken, so
- * Beric does not say again what Eamon just did. In a fight a deed is answer enough. Nothing for an NPC that never speaks
- * here.
+ * Beric does not say again what Eamon just did. In a fight a deed is answer enough. `met` is
+ * whether the prompt shows earlier scenes with these heroes, which what they claim is held against: told she had asked
+ * for her name to be passed on, Petra thanked Milos for it. Nothing for an NPC that never speaks here.
  */
-export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">, npc: TurnCharacter, answering?: string): string {
+export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">, npc: TurnCharacter, answering?: string, met = false): string {
   if (npc.type === "npc" && npc.silent) return ""
   const names = storyNames(turn.characters)
   const raw = characterStory(turn.story, npc.id)
@@ -221,9 +222,12 @@ export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">
     turn.mode === "combat"
       ? `${npc.name} answers this in the fight, with what it does or with its first line.`
       : `${npc.name}'s first line this turn goes to whoever said this, and answers what they said.`
+  const claims = met
+    ? ` If they speak of something ${npc.name} said, asked for or promised before, find it under what ${npc.name} knows of earlier scenes. Where it was so, it stands by it. Where it was not, its first line says so, and it does not agree, thank them or go along.`
+    : ""
   return `SAID TO ${npc.name.toUpperCase()} THIS ROUND, AND NOT ANSWERED YET:
 ${said}
-${how} It may refuse, doubt, lie, or say it does not know, but it does not pass over them. Anything else it has to say or show comes after. A farewell or a thank-you may get only a nod. An NPC its Behavior keeps silent, and a creature with no speech, answer in what they do.`
+${how} It may refuse, doubt, lie, or say it does not know, but it does not pass over them.${claims} Anything else it has to say or show comes after. An NPC its Behavior keeps silent, and a creature with no speech, answer in what they do.`
 }
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
@@ -323,7 +327,7 @@ ${blockLines.length ? `- Stat Block, what it can do this turn:\n${blockLines.map
     contextString,
     npcDetails,
     noteRules: npcLimitsNote(npc),
-    unanswered: unansweredNote(turn, npc, answering),
+    unanswered: unansweredNote(turn, npc, answering, !!replay),
     npcEquipmentList,
     playerCharacters,
     alivePlayerCharacters,
