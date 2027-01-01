@@ -1,4 +1,4 @@
-import { isDead } from "../utils/turn-actors"
+import { isDead, isDown } from "../utils/turn-actors"
 import { damageTaken, defensesOf } from "./attack"
 import { type Check, checkBonus, type CheckResult, resolveCheck, type Roller } from "./check"
 import { type Afflicted, withCondition } from "./conditions"
@@ -12,6 +12,12 @@ import { type Ask, canReact, featherFallReactions, type ReactionTaken, withReact
 import type { Lighting } from "./sight"
 import { dropAt, type Floor, inWater, type Point, swimsFree } from "./space"
 import type { SpellEffect, TurnEffect } from "./turn-effect"
+
+// What one who goes into the water can do next. One who is down can do nothing.
+const inRiver = (who: Parameters<typeof isDown>[0] & { name: string }) =>
+  isDown(who)
+    ? `${who.name} is in the river, down, and cannot swim. Whether they reach the bank or the boat is up to the others.`
+    : `${who.name} is in the river and must spend their next turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`
 
 /**
  * SRD 5.2.1 Falling [Hazard] (p. 182) and Shove edge/water consequences:
@@ -351,9 +357,7 @@ export function shoveConsequences<T extends Faller>(args: {
     if (fell.extinguishedBurning) extinguishedBurning = true
     if (fell.fact) facts.push(fell.fact)
     if (enteredWater && args.floor?.waterRecovery) {
-      facts.push(
-        `${target.name} is in the river and must spend their next turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`
-      )
+      facts.push(inRiver(target))
     }
     return { characters, fell, enteredWater, extinguishedBurning, harm, conditions, reactions, facts }
   }
@@ -373,9 +377,7 @@ export function shoveConsequences<T extends Faller>(args: {
       `${current.name} plunges into the water${swims ? "" : " (must swim at extra movement cost)"}${extinguishedBurning ? ", extinguishing the flames" : ""}.`
     )
     if (args.floor?.waterRecovery) {
-      facts.push(
-        `${current.name} is in the river and must spend their next turn swimming to the bank or climbing back aboard — they cannot cast spells or attack while in the water.`
-      )
+      facts.push(inRiver(current))
     }
   }
 

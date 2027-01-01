@@ -129,6 +129,13 @@ test("whom an NPC means to put overboard is someone here, and it waits on no jud
   only(throwing("silas", "{ flag: stollen }"), /npc\(silas\)\.throwsOverboard checks undeclared world flag "stollen"/)
 })
 
+test("an NPC who cuts the boat loose needs a judged scene and a boat that drifts, and waits on no judge", () => {
+  const cutting = (when: string, over = {}) => compile({ extra: `    castsOff: { at: bow, when: ${when}, stands: "He crouches.", cuts: "He cuts it." }\n`, ...over }).found
+  only(cutting("{ aboard: silas }"), /npc\(silas\)\.castsOff needs a judge block, and a drift rule/)
+  assert.ok(cutting("{ flag: stollen }").some((each) => /npc\(silas\)\.castsOff checks undeclared world flag "stollen"/.test(each)))
+  assert.ok(cutting("{ judged: { id: verdict, equals: fake } }").some((each) => /waits on the judge, who is not asked before an NPC's turn/.test(each)))
+})
+
 test("a way offered to a player has words for every choice, on a question a hero's word settles", () => {
   const offered = (offer: string, marks = "      eachHero: true\n      byWord: true\n") =>
     compile({ judge: `judge:\n  questions:\n${QUESTION.replace(/      ask: "[^"]*"/, `${marks}      ask: "What has {hero} said?"`)}      offer: ${offer}\n` }).found

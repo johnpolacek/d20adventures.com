@@ -6,8 +6,10 @@ import { type Check, checkBonus, combineModes } from "./check"
 import { checkModesFrom, hasCondition, isCharmedBy, isHidden, saveFailedBy } from "./conditions"
 import { hitOdds, saveOdds } from "./hit-odds"
 import { hitPointsOf } from "./hit-points"
+import { aboard } from "./drift"
+import { shovedTo } from "./floor-areas"
 import { strengthAndProficiency } from "./hit-riders"
-import { bestSave, canHold, type HoldId, holdBarred, shovedOut, waysOut } from "./holds"
+import { bestSave, canHold, type HoldId, holdBarred, PUSH_FEET, shovedOut, waysOut } from "./holds"
 import { type Moved, moveBudget, takeMove } from "./moves"
 import type { EncounterFloor } from "./placement"
 import { saveBonusFor, saveModesFor } from "./spell-effects"
@@ -20,8 +22,8 @@ import { standable } from "./stand-spot"
  * `throwsOverboard`). A model left to choose shoved from the wrong side: in a played game Reinhard stood between Lyra
  * and the window, pushed her 5 feet inboard, and the story told her out of it. So the engine settles the turn:
  *
- * 1. Shove, where there is a spot in reach of his movement to shove them over from. With hold of them, he hauls them
- *    round to it. One who is down is heaved over, since they fail the save outright.
+ * 1. Shove, where there is a spot in reach of his movement to shove them over from. Ashore, that is one the 5 feet of
+ *    a push puts them in the water from, off a pier or a bank. With hold of them aboard, he hauls them round to it. One who is down is heaved over, since they fail the save outright.
  * 2. Otherwise, within reach of them, whichever should take fewer turns: to seize them, haul them round and shove, or
  *    to strike them down and heave them over.
  *
@@ -62,10 +64,12 @@ function shoveFrom(scene: Scene): { move?: Moved } | undefined {
   const { npc, target, floor } = scene
   const from = npc.position!
   const at = target.position!
-  const puts = (spot: Point) => touches(scene, spot) && !!shovedOut(floor, { position: at }, spot)
+  const ashore = !!floor.vessel && !aboard(floor.vessel, at)
+  const over = (spot: Point) => (ashore ? inWater(floor.water, shovedTo(floor, scene.present, at, spot, PUSH_FEET)) : !!shovedOut(floor, { position: at }, spot))
+  const puts = (spot: Point) => touches(scene, spot) && over(spot)
   if (puts(from)) return {}
-  if (holds(npc, target)) return haul(scene)
-  if (!waysOut(floor, { position: at }).length) return undefined
+  if (holds(npc, target)) return ashore ? undefined : haul(scene)
+  if (!ashore && !waysOut(floor, { position: at }).length) return undefined
   const spots = nearest(from, ringOf(at).filter((spot) => puts(spot) && standable(floor, spot))).slice(0, TRIES)
   for (const spot of spots) {
     const move = walk(scene, { at: spot })

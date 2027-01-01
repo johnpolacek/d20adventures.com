@@ -10,7 +10,7 @@ import type { Lands, Stowaways } from "../sheet/stowaways"
 import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
-import type { RuntimeJudge, SearchRule, ThrowRule } from "../story/judged"
+import type { CastOffRule, RuntimeJudge, SearchRule, ThrowRule } from "../story/judged"
 import type { RelationshipDecl } from "../story/relationships"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -207,8 +207,8 @@ export type RuntimeEncounter = {
   // What the party is about here, one player-facing sentence for the journal. Never a secret (../story/journal-book).
   objective?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
-  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `neverYields`: never surrenders here, so a fight with them ends with them dead or gone (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts. `searches`: when the NPC's turn goes to the Search action, and when it does not choose one. `throwsOverboard`: whom it means to put over the side, and while what holds, so the engine plans its turn (../sheet/throw-overboard).
-  npcRefs: Array<{ id: string; behavior?: string; silent?: true; neverYields?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; searches?: SearchRule; throwsOverboard?: ThrowRule; initialInitiative?: number; side?: Side }>
+  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `neverYields`: never surrenders here, so a fight with them ends with them dead or gone (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts. `searches`: when the NPC's turn goes to the Search action, and when it does not choose one. `throwsOverboard`: whom it means to put over the side, and while what holds, so the engine plans its turn (../sheet/throw-overboard). `castsOff`: where it cuts the boat loose, and when it goes there, so the engine plans those turns (../sheet/cast-off).
+  npcRefs: Array<{ id: string; behavior?: string; silent?: true; neverYields?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; searches?: SearchRule; throwsOverboard?: ThrowRule; castsOff?: CastOffRule; initialInitiative?: number; side?: Side }>
   sections: Record<string, string>
   summary?: string
   typedLinks: RuntimeLink[]

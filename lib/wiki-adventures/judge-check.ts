@@ -39,9 +39,10 @@ export function compileJudge(
 const squeezed = (text: string) => text.replace(/\s+/g, " ").trim()
 
 /** Each condition an NPC's own turns wait on in an encounter, with what to call it in a finding. */
-export const npcConditions = ({ id, searches, throwsOverboard }: RuntimeEncounter["npcRefs"][number]): [label: string, condition: SceneCondition][] => [
+export const npcConditions = ({ id, searches, throwsOverboard, castsOff }: RuntimeEncounter["npcRefs"][number]): [label: string, condition: SceneCondition][] => [
   ...Object.values(searches ?? {}).map((condition): [string, SceneCondition] => [`npc(${id}).searches`, condition]),
   ...(throwsOverboard ? [[`npc(${id}).throwsOverboard`, throwsOverboard.when] as [string, SceneCondition]] : []),
+  ...(castsOff ? [[`npc(${id}).castsOff`, castsOff.when] as [string, SceneCondition]] : []),
 ]
 
 /** Every slip in a judged encounter that would leave it asking for nothing, waiting for ever, or reading a wrong name. */
@@ -51,6 +52,8 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
   if (encounter.stowaways && !judge?.questions.some((question) => question.eachRider)) wrong("Nothing tells when a stowaway has left the boat. Ask the judge a question marked eachRider.")
   for (const { id, throwsOverboard } of encounter.npcRefs)
     if (throwsOverboard && !known.characters.has(throwsOverboard.who)) wrong(`npc(${id}).throwsOverboard names "${throwsOverboard.who}", who is neither in this encounter nor one of the adventure's heroes.`)
+  // The judged round's end is what sets the flag the boat's drift waits on.
+  for (const { id, castsOff } of encounter.npcRefs) if (castsOff && !(judge && encounter.drift)) wrong(`npc(${id}).castsOff needs a judge block, and a drift rule whose flag it sets.`)
   if (!judge) return
   if (encounter.jail) wrong("A watchhouse is not judged yet: the game adds a way out of its own to one.")
   for (const to of known.gmCall) wrong(`The way to "${to}" is the GM's call, which a judged encounter does not have. Give it a takenWhen.`)

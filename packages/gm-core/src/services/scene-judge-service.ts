@@ -1,6 +1,7 @@
 import type { ConditionId } from "@d20/srd"
 import { z } from "zod"
 import type { GmPorts } from "../ports"
+import { CAST_OFF } from "../sheet/cast-off"
 import { hasCondition, isHidden } from "../sheet/conditions"
 import { aboard, adrift, type Drift } from "../sheet/drift"
 import { SEARCH_ROLL } from "../sheet/hiding"
@@ -379,6 +380,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     // again after a failed call counts the same.
     const { answers, told } = final ? mostDecided(judge.questions, heroes, now.answers) : { answers: now.answers, told: [] }
     const setFlags: Record<string, FlagValue> = {}
+    // The line was cut this round, by one the encounter has cut it (../sheet/cast-off).
+    if (final && encounter.drift && turn.story.some((beat) => beat.kind === "feature" && beat.name === CAST_OFF)) setFlags[encounter.drift.flag] = true
     const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, answers, true)) : []
     for (const effect of holding) Object.assign(setFlags, effect.setFlags)
     const slain = final ? slainOf(judge, heroes, before, now.answers) : []

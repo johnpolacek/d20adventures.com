@@ -157,3 +157,14 @@ test("he has no such plan where it is not his to make, and chooses for himself",
   // Too far off to lay a hand on this turn.
   assert.equal(planned([reinhard({ x: 17, y: 5 }), lyra({ x: 17, y: -27 })]), undefined)
 })
+
+test("off the boat, he shoves or heaves her from the gangway into the river, where 5 feet takes her there", () => {
+  // As it stood in a played game: she was down on the gangway, and he left her for someone he could not know of.
+  const turn = played([reinhard({ x: 6.68, y: 20.34 }), lyra({ x: 3.81, y: 24.7 }, { hitPoints: 0, conditions: [{ id: "unconscious" }] })], 20)
+  assert.equal(turn.plan.how, "shove")
+  assert.ok(wet(turn.lyra), "she is in the river")
+  assert.ok(!wet(turn.reinhard), "and he is not")
+  assert.ok(wet(played([reinhard({ x: 6.68, y: 20.34 }), lyra({ x: 3.81, y: 24.7 })]).lyra), "on her feet, she saves or goes in")
+  // Too far up the bank for that, he takes hold of her or strikes at her.
+  assert.notEqual(planned([reinhard({ x: -12, y: 62 }), lyra({ x: -15.1, y: 65.6 })])?.how, "shove")
+})

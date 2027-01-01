@@ -103,7 +103,8 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - **Built January 1.** John: he means to shove her overboard. If he is not placed for that, he grabs her and moves her, or kills her if that is faster. The game now plans his turns against her (`throwsOverboard`, `packages/gm-core/src/sheet/throw-overboard.ts`), and the model is asked only to tell them, once in place of three times.
     - **Two causes, both fixed.** He shoved from the window's side of her, which pushes her inboard, so he now steps round her first. And nothing put anyone over the rail out on deck, so a shove there now does (`shoveOver`). Heroes can shove the men over it too.
     - From where the fight opens he can shove her out at once in 97 of 106 places she could stand aboard. In the rest he mostly strikes: with 6 hit points she is down and over the side in about 3.1 turns, against 3.6 by grabbing her.
-    - He chooses for himself when he is Bloodied, charmed by her, cannot see her or reach her, or Silas is out of the fight. No model has played it yet.
+    - He chooses for himself when he is Bloodied, charmed by her, cannot see her or reach her, or Silas is out of the fight.
+    - **Ashore too, since January 1.** In Luna's first game of it Lyra fell on the gangway, and he left her there and clubbed Poppen, whom he could not know of. He now shoves or heaves her off a pier or a bank where 5 feet takes her into the water, and his notes say whom he knows of.
 
 19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
     - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.

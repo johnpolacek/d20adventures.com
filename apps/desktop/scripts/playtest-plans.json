@@ -552,14 +552,14 @@
     }
   },
   "cargo-stowaway": {
-    "startAt": "battle-on-the-boat",
+    "startAt": "the-transaction",
     "dropIn": {
       "strangers": true,
       "flags": { "cargo.paid": true },
-      "story": "Lyra told Silas the crate holds real magic. He paid Aelar with the sealed scrollcase, and both elves went up the bank trail into the woods. Poppen and Thalbern each watched from hiding, and nobody knows that either is there."
+      "story": "Lyra told Silas the crate holds real magic, and he agreed to pay. Poppen and Thalbern each watch from hiding, and nobody knows that either is there."
     },
     "expectWorld": {
-      "visited": ["overboard", "down-the-mordava"],
+      "visited": ["battle-on-the-boat", "overboard", "down-the-mordava"],
       "flags": { "cargo.stowaway": true, "cargo.tally": true, "cargo.outcome": "overboard", "oathStone.custody": "blackthorn-tug" }
     },
     "adventure": "covert-cargo",
@@ -569,13 +569,24 @@
     "rolls": [17, 18, 16, 19, 15, 18],
     "inWater": { "1749159962941": "Lyra swims for the bank." },
     "lines": {
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra asks Silas when she will be paid."
+        ],
+        "1749307435667": [
+          "Poppen creeps over the gangway onto the boat and hides behind the aft cabin, quiet as he can.",
+          "Poppen keeps still and stays hidden."
+        ],
+        "thalbern": [
+          "Thalbern stays low in the thicket and watches."
+        ]
+      },
       "battle-on-the-boat": {
         "1749159962941": [
           "Lyra dives out through the open window into the river.",
           "Lyra crouches on the bank, shivering, and watches the boat."
         ],
         "1749307435667": [
-          "Poppen creeps over the gangway onto the boat and hides behind the aft cabin, quiet as he can.",
           "Poppen keeps still and stays hidden."
         ],
         "thalbern": [

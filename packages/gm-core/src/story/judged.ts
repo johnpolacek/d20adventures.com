@@ -153,6 +153,14 @@ export type SearchRule = z.infer<typeof searchRuleSchema>
 export const throwRuleSchema = z.object({ who: idSchema, when: sceneConditionSchema }).strict()
 export type ThrowRule = z.infer<typeof throwRuleSchema>
 
+/**
+ * How an NPC cuts the scene's boat loose: the place the line is tied `at`, and `when` it makes for it. The engine plans
+ * those turns (../sheet/cast-off), tells them in the authored words, and sets the flag the encounter's `drift` waits on
+ * as the round of the cut ends. Once over the line it cuts it, whether `when` or its own choice brought it there.
+ */
+export const castOffRuleSchema = z.object({ at: idSchema, when: sceneConditionSchema, stands: z.string().min(1), cuts: z.string().min(1) }).strict()
+export type CastOffRule = z.infer<typeof castOffRuleSchema>
+
 export const judgeBlockSchema = z
   .object({
     questions: z.array(

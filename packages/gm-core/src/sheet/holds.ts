@@ -34,7 +34,7 @@ export const isHold = (id: string | undefined): id is HoldId => HOLD_IDS.some((h
 
 // A creature grapples with a hand each, and holds one creature with it.
 const HANDS = 2
-const PUSH_FEET = 5
+export const PUSH_FEET = 5
 const SIZES: readonly Size[] = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"]
 
 type Holding = Castee & { position?: { x: number; y: number }; isComplete?: boolean }

@@ -295,6 +295,8 @@ npcs:
   - id: "npcs-1749163978757"
     behavior: "Means to be rid of Lyra without leaving a body aboard. Goes straight at her to Shove her into the river, out of the nearest open window or over the rail. Where he cannot get her over from there, he seizes her to haul her to the side, or strikes her down if that is quicker and heaves her over. Turns on another hero only if that hero physically stops him. Leaves her be while she is ashore and Silas is charmed by her. Left ashore once the tug has gone, he is done with Lyra, and fights only to get clear and run for the trees. With no way out he fights to the death."
     neverYields: true
+    limits:
+      - "Knows of no hero but Lyra until that hero has attacked, called out or come aboard, in this scene or before it. Until then never goes after them, strikes at them, looks for them or speaks of them, though they are listed here."
     initialInitiative: 0
     # Silas makes the one search of the boat. Reinhard makes it if Silas cannot.
     searches:
@@ -314,15 +316,42 @@ npcs:
       who: "1749159962941"
       when:
         all:
-          - aboard: "npcs-1749163978757"
-          - aboard: "1749159962941"
           - not: { out: "npcs-1749181492795" }
+          - any:
+              - all:
+                  - aboard: "npcs-1749163978757"
+                  - aboard: "1749159962941"
+              # Off the boat with the tug still tied up: off the pier or the bank. He leaves her be once she is away, once
+              # she was ashore before the fight and Silas is charmed, or with another hero at him.
+              - all:
+                  - ashore: "1749159962941"
+                  - notFlag: "cargo.adrift"
+                  - notFlag: "cargo.lyraAway"
+                  - not: { attacked: "npcs-1749163978757" }
+                  - not:
+                      all:
+                        - flag: "cargo.lyraAshore"
+                        - has: { id: "npcs-1749181492795", condition: "charmed" }
   - id: "npcs-1749181492795"
     behavior: "Bars the door while Reinhard deals with Lyra, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard (or if the fight began from an early ambush), he leaves the door at once, makes for the mooring line, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts it on his next turn, whoever is still aboard and whoever is left ashore, Reinhard too. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door. While he is charmed by Lyra he does none of that to her: he never touches her or bars the door to her, and goes straight to the mooring line. Badly wounded, or alone with the tug as good as lost, he goes over the side or runs for the trees. With no way out he fights to the death."
     neverYields: true
     limits:
-      - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, taking the Dodge action while he waits, and cutting it takes his action on a later turn."
+      - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, with the Dodge action. On his next turn the game has him cut it."
+      - "Knows of no hero but Lyra until that hero has attacked, called out or come aboard, in this scene or before it. Until then never goes after them, strikes at them, looks for them or speaks of them, though they are listed here."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
+    # The game walks him to the line and has him cut it, a turn apart. Otherwise he chooses when to leave the door.
+    castsOff:
+      at: "bow"
+      when:
+        all:
+          - aboard: "npcs-1749181492795"
+          - any:
+              - has: { id: "npcs-1749181492795", condition: "charmed" }
+              - flag: "cargo.lyraAway"
+              - flag: "cargo.lyraWet"
+              - flag: "cargo.earlyAmbush"
+      stands: "{actor: Silas, ready: blade} Silas makes for the bow and crouches low behind the rail, his blade on the mooring line. Once the line goes, so does the tug."
+      cuts: "{actor: Silas, sound: rope} Silas cuts the mooring line. It drops into the water, and the tug swings off the pier. Dawn mist lies thick on the river just downstream."
     # Once the mist has closed, and with no fight left on the bank.
     searches:
       when:
@@ -407,7 +436,7 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Away at all costs.** The tug is held by one mooring line, tied off at the bow. If nobody but Lyra resists, Silas holds the door while Reinhard deals with her, then cuts the line once she is in the river. The moment Poppen or Thalbern attacks, or is found aboard, both men stop caring about a quiet job:
 - **Reinhard** keeps at Lyra, in the cabin or out on deck. The game plans his turn and tells you what he does. He steps round her and uses the Shove option of his Unarmed Strike, as his whole action, to send her out of an open window or over the rail. She makes a Strength or Dexterity saving throw, her choice, against his Shove DC. On a failure she goes into the river at once, with no grapple needed. On a success she keeps her feet, and he tries again on his next turn. Where he cannot get round her, he seizes her to haul her to the side, or strikes her down if that is quicker. Tell her going over only when the game says she has.
-- **Silas** leaves the door, which now stands open to anyone, and goes to the mooring line. His first turn there only brings him to it, blade on the rope — he uses his action that turn to **Dodge**, crouching low behind the bow rail so attacks against him have Disadvantage. Show this plainly to everyone on deck or on the bank and make clear that the tug goes when the line does. On a later turn he cuts it with his action, whether or not Lyra is over the side yet and whoever is aboard.
+- **Silas** leaves the door, which now stands open to anyone, and goes to the mooring line. His first turn there only brings him to it, blade on the rope — he uses his action that turn to **Dodge**, crouching low behind the bow rail so attacks against him have Disadvantage. Show this plainly to everyone on deck or on the bank and make clear that the tug goes when the line does. On his next turn he cuts it with his action, whether or not Lyra is over the side yet and whoever is aboard. The game walks him there and tells you when he stands over the line and when he cuts it. Never say either before it has.
 - **Stopping him:** a hero can bring him down, shove or grapple him away from the line, or stand in his way. Give the heroes at least one turn between his reaching the line and cutting it.
 
 **In the river.** Anyone thrown or fallen into the cold Mordava — Lyra, Poppen, or any other hero — must spend their next turn swimming to the bank or climbing back aboard the tug, and cannot cast spells or attack while in the water. Tell the player plainly that they are in the river and that their choices this turn are to swim to the bank or climb back aboard. After that turn they act normally from wherever they got to.

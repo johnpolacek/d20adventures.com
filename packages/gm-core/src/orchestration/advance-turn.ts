@@ -810,7 +810,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       // A scene left on an NPC's question goes straight to the player's answer, but for what a hero's own look found.
       const roundEnd = transition.kind === "continue" && waitsOnAnswer(turn.story) ? told.filter((b) => quietly && b.kind === "action" && b.private) : told
       const story = [
-        ...roundEnd,
+        // In a judged scene the next one's opening is the game's to tell, so a line of it the game master told early goes.
+        ...(verdict ? withoutSaidAgain(roundEnd, passage) : roundEnd),
         ...paid.beats,
         ...(moved?.beats ?? []),
         ...slainBeats(verdict?.slain ?? [], turn.characters, !heroes.every(isDead)),

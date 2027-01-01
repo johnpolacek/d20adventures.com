@@ -9,7 +9,7 @@ import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { landsSchema, stowawaysSchema } from "@d20/gm-core/sheet/stowaways"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
-import { sceneConditionRefs, searchRuleSchema, throwRuleSchema } from "@d20/gm-core/story/judged"
+import { castOffRuleSchema, sceneConditionRefs, searchRuleSchema, throwRuleSchema } from "@d20/gm-core/story/judged"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
@@ -110,6 +110,8 @@ const commonFrontmatterSchema = z.object({
           searches: searchRuleSchema.optional(),
           // Whom this NPC means to put overboard, and while what holds. The engine then plans its turns.
           throwsOverboard: throwRuleSchema.optional(),
+          // Where this NPC cuts the scene's boat loose, when it makes for it, and how the game tells both turns.
+          castsOff: castOffRuleSchema.optional(),
           initialInitiative: z.number().optional(),
           // "party" for one who fights beside the heroes here, "none" for a bystander. Unmarked is a foe.
           side: z.enum(SIDES).optional(),
