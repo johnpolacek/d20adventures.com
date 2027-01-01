@@ -9,8 +9,8 @@
 // Claude Code (~/.claude/projects) and Codex (~/.codex/sessions) hold pictures inside the chat file. A picture from a D20
 // chat goes to the private bucket under archive/chat-media/, named by its hash, before it leaves. A picture from any other
 // project is deleted. Each is replaced by a small picture of the same format that says so, and that ends with the name to
-// fetch it by. Gemini (~/.gemini/antigravity-cli/brain) keeps media as files, which do not say which project they are
-// from, so all of it goes to the bucket under its path and `pnpm media:fetch` brings it back.
+// fetch it by. Gemini, Codex's generated images and T3 Code keep media as files (FOLDERS below), which do not say which
+// project they are from, so all of it goes to the bucket under its path and `pnpm media:fetch` brings it back.
 
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -28,7 +28,18 @@ import sharp from "sharp"
 const HOME = homedir()
 const CLAUDE = join(HOME, ".claude/projects")
 const CODEX = join(HOME, ".codex/sessions")
-const GEMINI = join(HOME, ".gemini/antigravity-cli/brain")
+const T3 = join(HOME, ".t3/userdata")
+// Folders where chats keep media as files. T3 Code runs Gemini in a folder of its own for each account.
+const FOLDERS = [
+  join(HOME, ".gemini/antigravity-cli/brain"),
+  join(HOME, ".codex/generated_images"),
+  join(HOME, ".codex/visualizations"),
+  join(HOME, ".claude/uploads"),
+  join(T3, "attachments"),
+  join(T3, "browser-artifacts"),
+]
+const T3_GEMINI = join(T3, "providers/antigravity")
+const MEDIA = /\.(mp4|mov|webm|wav|mp3|png|jpe?g|webp|gif)$/i
 const PREFIX = "archive/chat-media/"
 const TAG = "\nchat-media:"
 const DAY = 24 * 60 * 60 * 1000
@@ -313,26 +324,33 @@ async function main() {
 
   let media = 0
   if (!named.length) {
-    const files = await oldFiles(GEMINI, /\.(mp4|mov|wav|png|jpe?g|webp)$/i)
-    if (!dry) await readBucket(`archive/${relative(HOME, GEMINI)}/`)
-    for (const { file, size } of files) {
-      if (open.has(file)) continue
-      try {
-        if (!dry) {
-          const parts: Buffer[] = []
-          for await (const part of createReadStream(file)) parts.push(part as Buffer)
-          await keep(`archive/${relative(HOME, file)}`, Buffer.concat(parts))
-          await rm(file)
+    const accounts = existsSync(T3_GEMINI) ? await readdir(T3_GEMINI) : []
+    for (const folder of [...FOLDERS, ...accounts.map((id) => join(T3_GEMINI, id, "antigravity-acp/brain"))]) {
+      const files = await oldFiles(folder, MEDIA)
+      if (!files.length) continue
+      if (!dry) await readBucket(`archive/${relative(HOME, folder)}/`)
+      let left = 0
+      for (const { file, size } of files) {
+        if (open.has(file)) continue
+        try {
+          if (!dry) {
+            const parts: Buffer[] = []
+            for await (const part of createReadStream(file)) parts.push(part as Buffer)
+            await keep(`archive/${relative(HOME, file)}`, Buffer.concat(parts))
+            await rm(file)
+          }
+          left += size
+        } catch (e) {
+          total.failed++
+          console.error(`left as it was: ${file}: ${e instanceof Error ? e.message : e}`)
         }
-        media += size
-      } catch (e) {
-        total.failed++
-        console.error(`left as it was: ${file}: ${e instanceof Error ? e.message : e}`)
       }
+      console.log(`${mb(left)} of media ${dry ? "to archive" : "archived"} from ~/${relative(HOME, folder)}`)
+      media += left
     }
   }
   console.log(`${chats.length} chats: ${total.d20} D20 pictures ${dry ? "to archive" : "archived"}, ${total.other} others ${dry ? "to delete" : "deleted"}, ${mb(total.bytes)} of text form.`)
-  console.log(`Gemini media: ${mb(media)}.${dry ? "" : ` ${mb(sent)} uploaded, ${mb(total.freed + media)} freed.`}`)
+  console.log(`Media files: ${mb(media)}.${dry ? "" : ` ${mb(sent)} uploaded, ${mb(total.freed + media)} freed.`}`)
   if (total.failed) process.exitCode = 1
 }
 
