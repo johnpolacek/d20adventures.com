@@ -84,8 +84,9 @@ export type SceneCondition =
 /**
  * Flags the game sets by itself once their condition holds, whether or not the scene ends. `reopens` names an answer
  * that stands no longer once they are set, for a warning that lands after someone has chosen: they must choose again.
+ * `tells` is what the players read as the flags are set, after the round's own story, for what must not wait on a model.
  */
-export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string } }
+export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string }; tells?: string }
 
 /**
  * A death a hero is warned of and walks into: `warned` and `goesOn` are yes or no questions asked of each hero as a
@@ -187,6 +188,7 @@ export const judgeBlockSchema = z
             when: sceneConditionSchema,
             setFlags: z.record(z.string(), flagValueSchema),
             reopens: z.object({ id: idSchema, equals: idSchema }).strict().optional(),
+            tells: z.string().min(1).optional(),
           })
           .strict()
       )

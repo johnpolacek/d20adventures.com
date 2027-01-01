@@ -620,4 +620,12 @@ test("a flag that reopens an answer puts that one back to be given again, once, 
   assert.equal((await court(all).judged(at([line("The river all the same.")], both?.judged, flags)))?.way, "fake")
   const kept = await court({ ...all, wayOn_thalbern: none }).judged(at([line("The river.")], both?.judged, flags))
   assert.deepEqual([kept?.judged.wayOn_lyra, kept?.judged.wayOn_thalbern], ["river", undefined], "it reopens nothing once the flag stands")
+  // With a warning of the game's own, nobody waits to be told.
+  const sets = [...(rapids as { judge: { sets: object[] } }).judge.sets, { when: { all: [says("wayOn", "river"), { notFlag: "warned" }, { not: { judged: "warned" } }] }, setFlags: { warned: true }, reopens: { id: "wayOn", equals: "river" }, tells: "There are rapids." }]
+  const warns = (story: StoryBeat[], flags = {}, final = true) => ({ ...at(story, {}, flags, final), encounter: { ...(rapids as object), judge: { ...(rapids as { judge: object }).judge, sets } } as never })
+  const given = await court({ ...all, warned: none }).judged(warns([line("The river.")]))
+  assert.deepEqual([given?.way, given?.judged, given?.setFlags, given?.told], [undefined, {}, { warned: true }, ["There are rapids."]])
+  assert.equal((await court({ ...all, warned: yes }).judged(warns([line("The river. There are rapids.")])))?.told, undefined, "they have heard it already")
+  const on = await court(all).judged(warns([line("The river all the same.")], flags))
+  assert.deepEqual([on?.way, on?.told], ["fake", undefined])
 })

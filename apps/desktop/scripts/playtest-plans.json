@@ -614,6 +614,50 @@
       "thalbern": "Thalbern stays low in the thicket and watches."
     }
   },
+  "cargo-bowmen": {
+    "startAt": "the-escape",
+    "dropIn": {
+      "strangers": true,
+      "flags": { "cargo.lyraAway": true },
+      "story": "Lyra got off the boat under a Fog Cloud and ran up the bank into the trees before anyone was paid. The elves went north into the woods empty-handed, and the tug cast off with the crate. Poppen and Thalbern had each watched from hiding."
+    },
+    "expectWorld": {
+      "visited": ["return-to-the-city"],
+      "flags": { "cargo.elvesTracked": true, "cargo.path": "kordavos-road" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "until": "return-to-the-city",
+    "max": 50,
+    "rolls": [18, 17, 16, 15, 19, 14],
+    "lines": {
+      "the-escape": {
+        "1749159962941": [
+          "Lyra leans on a pine and gets her breath back.",
+          "“We should wait a little, in case he comes back.”",
+          "Lyra listens to the woods.",
+          { "click": "trail", "say": "“I'm going to Kordavos. I'll take the road.”" }
+        ],
+        "1749307435667": [
+          "Poppen steps out from behind a pine. “Poppen. I was watching the boat. You?”",
+          "Poppen sits down on a root. “No hurry.”",
+          "Poppen listens to the woods.",
+          "“Kordavos it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "Thalbern looks for the elves' tracks on the trail north.",
+          "Thalbern crosses the stream and goes on north after the elves.",
+          "Thalbern goes on north all the same, between the trees."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra goes on up the trail toward the road.",
+      "1749307435667": "Poppen goes on up the trail toward the road.",
+      "thalbern": "Thalbern goes on north all the same, between the trees."
+    }
+  },
   "cargo-into-the-woods": {
     "expectWorld": {
       "visited": ["the-escape", "return-to-the-city"],
@@ -692,6 +736,20 @@
         ],
         "thalbern": [
           "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "overboard": {
+        "1749159962941": [
+          "“You were watching too? I'm Lyra.”",
+          { "click": "reeds", "say": "“I'm going to Kordavos by the river, where nobody will see me.”" }
+        ],
+        "1749307435667": [
+          "Poppen steps out. “Poppen. Are you hurt?”",
+          "“A barge it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "“Thalbern. I came for what is in that crate.”",
+          "“The river, then. I'm with you.”"
         ]
       },
       "the-escape": {

@@ -229,7 +229,7 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - Luna's wait like for like, on `cargo-disturb`: 6.7 s new, against 3.9 and 4.1 s in the two old games. How busy the Mac was is not compared.
    - Sonnet was not played. The nine games took about 14.6 of the 16 million tokens John approved.
 
-7. **The new outcomes, paid, waiting for John's yes.** Closing the gaps added eight questions and reworded others, and no model has answered them in a game. Prepared January 1, free:
+7. **The new outcomes, paid, begun January 1 on GPT-6 Luna.** Closing the gaps added eight questions and reworded others, and no model had answered them in a game. Prepared first, free:
    - **57 rounds written by hand** in `apps/desktop/scripts/exit-labels-made.json`, since no saved game has a hero shot at for following the elves, or Silas told ashore. Written and labeled before any model answered. Each asks every question the game would ask as that round ends, hero by hero, and most have a near miss beside the real thing. They show whether a question reads as it should. They never score the judge.
    - **The judge test reads them** with `exit:test --split made`. The older tuning rounds are asked again beside them, since `wayOn` and others were reworded.
    - **Nine short games** in `playtest-plans.json`, each of them from the scene it is about:
@@ -238,6 +238,7 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
      |---|---|---|
      | `cargo-stowaway` | Poppen rides off hidden and finds the slip | 5 |
      | `cargo-into-the-woods` | Lyra runs, and Thalbern goes after the elves past the warning | 8, 13 |
+     | `cargo-bowmen` | The second half of that by itself, added later to cost less | 13 |
      | `cargo-charmed` | A charmed Silas refuses to pay and sends Lyra ashore | 6 |
      | `cargo-sail` | The captured tug sails in after the warning | 9 |
      | `cargo-parting` | The stone is sunk, and Thalbern goes his own way | 11, 14 |
@@ -248,6 +249,22 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
 
    - Run them with `--seed cargo-491`, under which Silas's first dice in The Fake are low, so the charm is likely to take.
    - Not in any script: the whole party riding off hidden, which needs Lyra invisible or absent. The runtime tests play it.
+
+   **What came of it, January 1.** 7.2 of the 7.5 million tokens John approved, cached ones counted, which are about half. A call costs about 20,000.
+
+   - **The judge on the made rounds:** it caught 24 of 33 and passed 23 of 24. Most misses were the wording: a nod to Silas, a promise to pay, a hand that finds no case. Reworded and asked again where the words had changed, it caught 14 of 16 and passed 9 of 9. Two subtle ones are left: a tug scuttled round the bend, right 2 times in 3, and Lyra sent ashore in a roundabout way.
+   - **The judge on the older tuning rounds** whose questions had changed: caught 16 of 18, passed 28 of 28. The two misses are heroes who do not all agree, which the game no longer needs.
+   - **Three of the nine games, one of them twice.** Every round was read against the written rules:
+
+     | Game | What happened | Found, and fixed |
+     |---|---|---|
+     | `cargo-stowaway` | Most decided, and the story ended by the right way. Poppen was too far off to get aboard, so the ride was not played | A hero out cold was told to swim. The script now starts a scene earlier |
+     | `cargo-charmed` | The charm, the refusal and the warning to Lyra all came as written. The fight could not end: Silas stood over the line for four rounds | `castsOff`: the game walks him there and has him cut it. Reinhard heaves her in from the shore too, and knows nobody he has not seen |
+     | `cargo-charmed` again | Silas cut the line on his second turn. Reinhard heaved Lyra off the gangway, and the story went on in Overboard, as it should | Stopped there. The script had no lines for that scene, and has now |
+     | `cargo-sail` | All three chose the tug. Luna gave the warning a round late, and told the tug leaving while it was tied up. Stopped by its cap before they could choose again | `tells`: the game gives the warning itself |
+
+   - No way out was taken that was not met, and no judge's answer in these games was wrong. **Each fault was a model left to do what the game could do.** That is the lesson for the next adventure: where the notes give a man or the story one set thing to do, have the game do it.
+   - **Not played by any model yet:** the bowmen, the line cut early, Reinhard left ashore, Lyra never answering, the missing case, the sunk stone and the parting, the ride of a stowaway, and the sailing after the warning. The tests play each with a stand-in game master.
 
 ### The Pass Bar
 

@@ -90,7 +90,7 @@ export type SceneVerdict = {
   setFlags: Record<string, FlagValue>
   /** Heroes who walked into a death they had been warned of. The scene goes on for another round, so the others hear of it. */
   slain?: Slain[]
-  /** What the game tells of where the heroes stand, once most have chosen a way or the party is split (../story/judged `mostDecided`). */
+  /** What the game tells of where the heroes stand, once most have chosen a way or the party is split (../story/judged `mostDecided`), and with a flag it has just set (`tells`). */
   told?: string[]
   /** Heroes who chose another way than most, and do not go with them. */
   parted?: Parted[]
@@ -394,6 +394,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       if (improvised.accepted) return { way: improvised.destinationId, improvised, judged: now.answers, setFlags }
       console.warn(`[judge] Unbacked improvised way out of ${encounter.id}: ${improvised.reason}`)
     }
-    return { judged: reopened(holding.filter((effect) => unset.includes(effect)), answers), setFlags, ...(told.length ? { told } : {}) }
+    const fired = holding.filter((effect) => unset.includes(effect))
+    const tells = [...told, ...fired.flatMap((effect) => effect.tells ?? [])]
+    return { judged: reopened(fired, answers), setFlags, ...(tells.length ? { told: tells } : {}) }
   }
 }

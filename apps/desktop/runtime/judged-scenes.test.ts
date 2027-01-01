@@ -474,12 +474,12 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
         store.state!.adventure.worldState = { ...store.state!.adventure.worldState, deadNpcs: { [SILAS]: { atEncounterId: "battle-on-the-boat", round: 9 } } } as never
         store.save()
       }
-      assert.equal(await round(), "the-crate", "nobody has told them who waits there")
+      // With Silas dead, someone has told them by then. Otherwise the game does, as they settle on sailing.
+      if (dead) answers.dockWarned = "yes"
+      assert.equal(await round(), "the-crate", "they hear who waits there as this round ends, so the next is theirs")
+      assert.equal(/armed men wait on their quay in Kordavos for this very boat/.test(JSON.stringify(store.current().story)), !dead)
       const notes = (words: string) => prompts.some((prompt) => prompt.includes(words))
       assert.deepEqual([notes("Silas got away"), notes("He took the unpaid Blackthorn scrollcase"), notes("Unpaid Scrollcase Recovered")], [!dead, !dead, dead])
-      assert.ok(!flags()["cargo.dockWarned"])
-      answers.dockWarned = "yes"
-      assert.equal(await round(), "the-crate", "told as this round ends, so the next is theirs")
       assert.equal(flags()["cargo.dockWarned"], true)
       assert.ok(!warnedNote())
       assert.deepEqual(Object.keys(store.current().judged ?? {}).filter((id) => id.startsWith("wayOn")), [], "and they choose afresh")

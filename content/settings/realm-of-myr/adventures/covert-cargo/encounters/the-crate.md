@@ -86,6 +86,16 @@ judge:
       setFlags:
         cargo.dockWarned: true
       reopens: { id: "wayOn", equals: "sail" }
+    # Nobody has told them yet, so the game does.
+    - when:
+        all:
+          - judged: { id: "wayOn", equals: "sail" }
+          - notFlag: "cargo.dockWarned"
+          - not: { judged: "dockWarned" }
+      setFlags:
+        cargo.dockWarned: true
+      reopens: { id: "wayOn", equals: "sail" }
+      tells: "The tug is still tied to the pier, and House Blackthorn’s black-tree pennant hangs at its mast. Blackthorn’s armed men wait on their quay in Kordavos for this very boat, and for Silas and Reinhard aboard it. To sail it in is to hand back the tug and whatever it carries."
     - when:
         all:
           - judged: { id: "wayOn", equals: "sail" }
@@ -234,7 +244,7 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 - **Bringing the Stone to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the elves who sold the Stone would see a tug coming up to Faelendar. If Thalbern means to go to her, or take it to her, remind him of that before they cast off, in words only he reads if the others have not heard of her. They can still hide it, here or upriver. If he goes looking for her all the same, he does not find her.
 - **Hide or sink the Stone (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound stone overboard into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
 - **Leave the Stone at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.
-- **Sail the tug into Kordavos (`oathStone.custody: "blackthorn-tug"`):** Kordavos's river docks lie three miles downstream, and the current does the work, with no check. But this tug flies House Blackthorn's black-tree pennant and hull marks, and Blackthorn's armed men wait on their own quay for this very boat, and look for Silas and Reinhard on it. The first time a hero means to sail it there, tell them so, and that sailing in hands back the boat and whatever is on it. The tug stays tied up that round, and each of them chooses afresh. Warn them once. If they still mean to sail, they cast off, and the scene ends as the pier falls behind. Do not tell the tug coming in to Kordavos: the game tells it.
+- **Sail the tug into Kordavos (`oathStone.custody: "blackthorn-tug"`):** Kordavos's river docks lie three miles downstream, and the current does the work, with no check. But this tug flies House Blackthorn's black-tree pennant and hull marks, and Blackthorn's armed men wait on their own quay for this very boat, and look for Silas and Reinhard on it. The first time the party settles on sailing it there, the game tells them so, and that sailing in hands back the boat and whatever is on it. The tug stays tied up that round, and each of them chooses afresh. Tell no casting off before then, and leave the warning to the game, unless a hero asks what waits downriver. If they still mean to sail, they cast off, and the scene ends as the pier falls behind. Do not tell the tug coming in to Kordavos: the game tells it.
 - **Hiding the tug on the way down:** This quiet fork is the last hiding place above Kordavos. Below it the Mordava runs wide between open banks, with barges in sight all the way to the harbor, and a boat under Blackthorn's pennant is seen wherever it ties up. If a hero means to stop short and hide it, tell them so before they cast off, as anyone can see it looking downstream. The tug stays tied up, and they can still hide it here or upriver.
 - **Heading for Kordavos without the tug:** Once they secure, hide, or leave the Stone here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
 
