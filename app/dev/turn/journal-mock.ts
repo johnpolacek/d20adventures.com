@@ -22,7 +22,7 @@ const HISTORY: KnownLore[] = [
     body: [
       p("Long before the **Asterian Empire** set foot on the coast of the Jade Sea, the southern reaches of Thylún belonged to the Valkaran clans. Their first kings raised the capital of **Verodyn** in a northern valley."),
       p("There six great clans swore a solemn compact on the **Oath Stone**, witnessed by the elves of **Faelendar**:"),
-      list("**Valtor**, keepers of the old ways.", "**Drakovan**, whose line became House Blackthorn.", "**Antonov** and **Blackcairn**, both long since scattered.", "**Raskov**, traders even then.", "The royal line of **Verodyn**."),
+      list("**Valtor**, keepers of the old ways.", "**Drakovan**, whose line became House Blackthorn.", "**Antonov** and **Darkcairn**, both long since scattered.", "**Raskov**, traders even then.", "The royal line of **Verodyn**."),
     ],
   },
   {

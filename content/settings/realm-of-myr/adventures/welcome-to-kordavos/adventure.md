@@ -276,4 +276,4 @@ The heroes take the Key for themselves. Both houses pursue them. The governor si
 
 ## Sequel Hooks
 
-Keep each ending's custody intact. The Key opens or seals a door, lock or ward on contact and intent, for any bearer. It needs no attunement or charges. It is unique. Witnesses can spread word of its use. Mikhail's journal points beneath the treasury. Leave the royal archives shut this chapter. The later revelations belong to the Saga of the Oath in `plans/terror-on-blackcairn-tor.md`.
+Keep each ending's custody intact. The Key opens or seals a door, lock or ward on contact and intent, for any bearer. It needs no attunement or charges. It is unique. Witnesses can spread word of its use. Mikhail's journal points beneath the treasury. Leave the royal archives shut this chapter. The later revelations belong to the Saga of the Oath in `plans/saga-of-the-oath.md`.

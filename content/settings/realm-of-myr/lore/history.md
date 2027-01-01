@@ -7,7 +7,7 @@ settingId: "realm-of-myr"
 
 ## Old Valkara and the First Clans
 
-Long before the Asterian Empire set foot on the coast of the Jade Sea, the southern reaches of the continent of Thylún belonged to the Valkaran clans. Their first kings raised the capital of Verodyn in a northern valley, where six great clans, among them Valtor, Drakovan, Antonov, Raskov, Blackcairn, and the royal line of Verodyn, swore a solemn compact on the **Oath Stone** witnessed by the elves of Faelendar.
+Long before the Asterian Empire set foot on the coast of the Jade Sea, the southern reaches of the continent of Thylún belonged to the Valkaran clans. Their first kings raised the capital of Verodyn in a northern valley, where six great clans, among them Valtor, Drakovan, Antonov, Raskov, Darkcairn, and the royal line of Verodyn, swore a solemn compact on the **Oath Stone** witnessed by the elves of Faelendar.
 
 Old songs remember a bitter northern war against an orc horde, remembered for the rise of **Thalor the Warrior King** and the sealing of terrible magic that the clans vowed never to wake again. Over the centuries that followed, internal rivalries and northern raids fractured the old kingdom. Verodyn fell to ruin, its road lost in mist and legend, and the remaining clans gathered along the coast and river valleys where trade survived.
 

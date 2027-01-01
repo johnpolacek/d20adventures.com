@@ -1,6 +1,6 @@
 # The Saga of the Oath
 
-Campaign bible for the Realm of Myr. GM spoilers through level 17. Revised 20 December 2026.
+Campaign bible for the Realm of Myr. GM spoilers through level 17. Revised 1 January 2027.
 
 At a river pier three strangers can steal the payment for a crate. Inside the case is an iron signet. If they keep it safe, the most powerful necromancer in the north may never find the weapon she needs.
 
@@ -86,13 +86,13 @@ The clans, signets and their role in the binding are settled. **Proposed item de
 | Clan and mark | Promise spoken at the seat | Gift and limit | Where to look |
 | --- | --- | --- | --- |
 | Drakovan, two clasped hands | We shall keep our word. | Stamp an agreement in wax. When touched to it again, the signet turns later alterations red. A lie in the original passes untouched. | House Blackthorn, formerly Drakovan, offers it to Aelar in Silas's payment case. Follow the case until someone removes the signet. |
-| Blackcairn, a closed eye under a cairn | We shall keep the dead in peace. | Cold to the touch within 30 feet of undead. Gives neither count nor direction. | The old war cost the clan its future. Its founder lies under the tor, now a wight. |
+| Darkcairn, a closed eye under a cairn | We shall keep the dead in peace. | Cold to the touch within 30 feet of undead. Gives neither count nor direction. | The old war cost the clan its future. Its founder lies under the tor, now a wight. |
 | Antonov, a cut quill | We shall keep the record, that what we did here may be remembered. | Once a day, reveal erased ink on one surviving page for ten minutes. Missing paper stays missing. | Mikhail hid it when he learned of the Drakovan crimes. Compare his sketches with the royal registers. Joran knows about the deeds alone. |
 | Raskov, a boat between two reeds | We shall keep the ways open, that aid may reach any clan. | Afloat in a cup, it points to the nearest navigable water. Once a day it warns of storms on that water before the next dawn. It cannot chart a safe course. | A smuggler heir sold it generations ago. The buyer is unknown. One possible trail runs through a Corvanne ship's register to a northern hoard. |
 | Valtor, a fire under a lintel | We shall shelter those who ask it of us. | Once a day, mark a campsite of 20-foot radius for eight hours. The first uninvited creature entering wakes the sleepers. It can still enter. | A sacred relic in the Valtor chapel. Follow the oldest line of transmission stones in Kordavos. |
 | Verodyn, six joined spearheads | We shall stand together and kneel to no foreign crown. | Once a day, raise it and call a companion by name. End Frightened on that ally if they hear you within 30 feet. | Thalor's royal line buried it with the kings at Kingsgrave. |
 
-**Proposed reconciliation.** The old account calls Blackcairn extinct in the war. Let the last survivor press the seal, then have it buried with the founder when the survivor dies without an heir. The later orc cult took its name from the hill.
+**Proposed reconciliation.** The old account calls Darkcairn extinct in the war. Let the last survivor press the seal, then have it buried with the founder when the survivor dies without an heir. The later orc cult took its name from the hill.
 
 **Proposed discovery.** Let ordinary use hint at the gift. A clerk notices red figures on an amended invoice. A cup on a pitching deck keeps pointing the same way. Detect Magic finds the enchantment. Identify gives the usable property and its limits. A crest, an account of the ceremony and an actual witness answer different historical questions. Reward an early connection if the players make one.
 
@@ -123,7 +123,7 @@ These are local disturbances while Dmitriev's working holds. The first dracolich
 
 - **For Kostrava**, he needs the keys to the oath. The wards of Faelendar kept him out. His bewitched Circle can carry the Stone and Key out in separate shipments. House Blackthorn can be robbed where a warded vault could not. Trading for the Drakovan signet gives his mistress a chance to acquire one of six.
 - **For the dracolich**, he is learning how a displaced soul can act through another body. Aelar Moonglimmer leads the Circle openly. Each elf wears a smooth black stone holding a sliver of their own soul. They grow cold, pale and quiet. Every choice feels like their own. The elders see no treachery. Wollandora suspects some of her kin and does not know whom. She may be watched, so she asks Thalbern to send her no word.
-- **Settled payoff.** Every fragment came from one heart stone on Blackcairn Tor. Break it and the whole Circle is free at once, including Aelar if he lives. Saving the elves must remain a victory.
+- **Settled payoff.** Every fragment came from one heart stone on Darkcairn Tor. Break it and the whole Circle is free at once, including Aelar if he lives. Saving the elves must remain a victory.
 - **Proposed connection.** The whisperer taught Ithrandel how to put a thread of will through a sliver of stone. His first success was making an elf lift a hand. His last experiment asks how many such threads it would take to move a skeleton the size of a ship. The heart stone is his prototype. The actual prison lies elsewhere. Breaking the prototype cuts off the remote experiments and leaves the enemy dependent on work already done at the Sepulchre.
 
 ### The north
@@ -142,19 +142,19 @@ An individual dragon may offer a rider a place beside it after an earned act of 
 
 Kordavos stands at the mouth of the Mordava on the Jade Sea in southern Thylún. The Asterian Empire lies east. The Free Cities of Corvanne trade to the west, with the Sarkhan Waste beyond. The Smallfolk of Willowdale answer to a Council of Elders. Faelendar is in the Valkarr Forest, far from Evervale.
 
-North of the March the old watchtowers lead into the Northern Wilds, then the Kaldrun Hills and the Ironclad Mountains. Hammerdeep guards the Great Forge beneath the Ironclads. Beyond lies the Mrak, a grey country of ghost villages and walking dead. A traveler might have heard one story about it. Keep the locations of the Kalev steading, Kingsgrave, Blackcairn Tor and the two prisons off the public map. Verodyn survives in local history as a lost capital.
+North of the March the old watchtowers lead into the Northern Wilds, then the Kaldrun Hills and the Ironclad Mountains. Hammerdeep guards the Great Forge beneath the Ironclads. Beyond lies the Mrak, a grey country of ghost villages and walking dead. A traveler might have heard one story about it. Keep the locations of the Kalev steading, Kingsgrave, Darkcairn Tor and the two prisons off the public map. Verodyn survives in local history as a lost capital.
 
 ## The ten adventures
 
-The [milestone rules](../packages/gm-core/src/sheet/milestone.ts) use level 1 when the adventure supplies none. An encounter raises what a hero is owed. A returning hero keeps earned levels. The first two journeys lead into the city at level 2. Levels from Kingsgrave onward are targets.
+The [milestone rules](../packages/gm-core/src/sheet/milestone.ts) use level 1 when the adventure supplies none. An encounter raises what a hero is owed. A returning hero keeps earned levels. The first two journeys lead into the city at level 2. Levels from Faelendar onward are targets.
 
 | # | Adventure | Levels | The decision that travels with the party |
 | --- | --- | --- | --- |
 | 1 | [The Midnight Summons](../content/settings/realm-of-myr/adventures/the-midnight-summons/adventure.md) | 1 | Did Thalbern pledge his word to Wollandora? |
 | 2 | [Covert Cargo](../content/settings/realm-of-myr/adventures/covert-cargo/adventure.md) | 1 to 2 | Where is the Stone, who got the payment, and do they approach Kordavos by road or river? |
 | 3 | [Welcome to Kordavos](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/adventure.md) | 2 to 5 | Who holds the Key and pays the watch? |
-| 4 | The Kingsgrave Siege | 5 to 7 | Who got out of the valley with the royal seal? |
-| 5 | Terror on Blackcairn Tor | 7 to 9 | Did the army turn back, the Circle go free and the seal survive? |
+| 4 | The Vaults of Faelendar | 5 to 7 | Who came out of the vaults alive, and who still listens to the voice? |
+| 5 | Terror on Darkcairn Tor | 7 to 9 | Did the army turn back, the Circle go free and the seal survive? |
 | 6 | Return to Kordavos | 9 to 10 | Who sees the true record, and who will guard two more seals? |
 | 7 | The Sepulchre | 10 to 12 | Did the prisoner recover a body? |
 | 8 | The Return of the Dragons | 12 to 13 | Who may cross the passes, and on whose terms? |
@@ -174,7 +174,7 @@ Thalbern may take Wollandora's charge or follow the rumor on his own. At the pie
 | --- | --- |
 | Take the tug or arrange a cart | Establish crew, means, destination and witnesses. Someone steering upriver can keep steering. A boat entering the city under new ownership changes the dock scene. |
 | Hide or sink the Stone | Record the actual site, who can find it and what recovery requires. A salvage party needs a lead. |
-| Return it to Wollandora | It cannot be done. Her kin may be watching her, and there is no way to reach her until the Circle is free (adventure 5). They can hide it upriver. |
+| Return it to Wollandora | It cannot be done. Her kin may be watching her, and there is no way to reach her until she sends for them (adventure 4). They can hide it upriver. |
 | Sell it, ransom it or bargain with a prisoner | Honor the buyer's payment, the prisoner's knowledge and the terms. Give any rival a reason and a route to intervene. |
 | Break the crate or attack the seat | Resolve the wood and iron normally. Establish what the heroes can learn about the Stone before an irreversible attempt. Its destruction rules remain open. |
 | Walk away | Close on the people saved or lost and the fate of the tug. The tally, a buyer, a prisoner or an unpaid fee can offer a later reason to go to town. |
@@ -193,9 +193,32 @@ The Harvest Festival brings strangers to the gates. For the heroes, the Key's ob
 - Seraphina gave Joran the truth about his father's death, a household schedule, an escape and a nudge. She wanted Thaddeus dead without giving the order. Joran chose when to use the knife. On recognizing him at the ball she left with Imperial witnesses. Save proof of her intent for the return.
 - Astrid recognized Mikhail's son and lied on the quay. Her white thorn carries Death Ward at the docks, and she fights cautiously from cover once bloodied, but she has no plot-armor withdrawal — if she falls in any fight, her death stands and later scenes adapt. She admits killing Mikhail on Thaddeus's orders. His journal establishes motive alone. Elara wanted her brother rescued. She learns what he did in every ending.
 
-### 4. The Kingsgrave Siege
+### 4. The Vaults of Faelendar
 
-The journey to Aeron's border fort passes the Kalev horse steading between the Valkarr Forest and the Wilds. Use the [adventure authoring plan](adventure-plans-v2.md) for the two sieges and wilderness travel. The prior ending supplies both a mission and a political cost.
+**Settled.** John, January 1, 2027: this takes the place of The Kingsgrave Siege, which is [set aside](#set-aside-the-kingsgrave-siege). The heroes go to Faelendar, confront the Circle and learn what became of Wollandora's kin. It leads to Darkcairn Tor. Her charge in adventures 1 and 2 ran from the pier into the city, and she could not be reached after it, so her story is answered here.
+
+The shape is that of an old D&D module, *Rahasia*. Elves beg for help, their guards are bewitched friends, an enemy wears the body of someone to save, and riddles fill the halls below. Borrow the shape only, and none of its names, text or maps. Its reviewers fault it for one right way through and nobody to bargain with. Do better on both.
+
+**Proposed.** Everything from here to adventure 5 is open.
+
+- **The way in.** All four Kordavos endings send the party north to Aeron, and that road passes the Valkarr Forest. A red squirrel brings Thalbern one word in Wollandora's hand: “Come.” A party without him can hear it from Aelindor, the bard of Faelendar who sang at the ball, if he lives. Thalbern's closing lines in The New Dawn already send him to her, and need to change.
+- **The trouble.** Each day another elf puts on a smooth black stone and turns cold, pale and quiet. The elders see calm and call it grace. A friend bars the gate with a drawn bow, weeping, and his hands will not stop.
+- **Nobody here has to die.** Take off the stone, talk someone down, slip past, or knock them out. The game does not have the SRD's Knocking Out a Creature yet, and needs it first.
+- **Sides to deal with.** Elders who would seal the vaults with everyone inside, sellers who believe in the trade, and the few who stand with Wollandora.
+- **The vaults.** Wards built as riddles by the keepers of the relics. The Key of Ilmarin opens any of them, so a party that carries it may skip a whole way down.
+- **The voice.** At the bottom it speaks through one of the elders. Which one is undecided. It never says whose voice it is.
+- **A rescue in two steps.** Taking off a stone frees the elf's body, and the vaults are safe. A sliver of the soul is still gone. The freed do not dream, and grow paler. Every stone was cut from one heart stone, and they remember a black hill. Breaking it at the tor makes them whole, which keeps the settled payoff above.
+- **Wollandora.** She can hear at last who sold the relics, who bought them and where the Stone is. Play it whether Thalbern pledged, refused or never met her in play (`summons.pledgedToWollandora`), and for a party without him.
+
+### 5. Terror on Darkcairn Tor
+
+Aeron sends scouts ahead of a small force to Coldwater Post, at the end of a merchant route below the tor. They have days to chart the hill, count the orcs and test the rumors. After a revolution they may be saving the very soldiers mustering to retake their city.
+
+The Darkcairn orc cult took the buried clan's name. Its members serve their own ancestors, skeletal warriors of the invading horde, and hope to join them. Ithrandel raises Valkaran dead to dig under his temple for the founder's tomb. He has no Key. His raids are bait. He wants the Margrave's army in the graveyard.
+
+Run three races independently. Can the heroes warn the army, reach the wight and its signet before the diggers, and break the heart stone to free the Circle? A party with the Key can get ahead of the diggers. A surviving Aelar can testify to the trade and his experience of the spell. He cannot name its author unless he learned it himself. A dead Ithrandel stays dead. His records and the work already dispatched north determine what remains of the second operation.
+
+The freed elves of Faelendar point the way here. **With Kingsgrave set aside, the party first meets Aeron at Coldwater Post,** and how Kordavos ended decides what he makes of them. Read “at the steading” below as “at the post”.
 
 | Kordavos ending | Key at departure | Why ride north | Aeron's first response |
 | --- | --- | --- | --- |
@@ -203,24 +226,6 @@ The journey to Aeron's border fort passes the Kalev horse steading between the V
 | `vengeance-of-the-blackthorn` | Astrid, or her captains if she fell | The governor keeps the watch. The house raids Valtor chapels and seeks support in the succession. | He distrusts Blackthorn's hired hands. |
 | `the-dust-settles` | Sister Danica, after an actual handover. Nicolai has no deciding vote. | Bring the witnessed truce north for Aeron's seal. The Church has promised a hearing for Mikhail. | Wary but willing to hear terms. |
 | `the-fugitives` | The surviving bearer with `key-of-ilmarin` | Both houses hunt them. A Raskov barge passes the patrols. Show a warrant at the steading. Allies owe Silverhand a favor, others owe Yvanna. | He distrusts the governor enough to listen. Sanctuary for service. He has no claim on the Key. |
-
-Fresh parties guard a supply wagon bound for the fort and start without the Key. For returning parties, later transfers take precedence over the table.
-
-1. **Night siege.** Orcs come in waves to take people alive. Their targets are the Kalevs' eldest daughter, unknowingly of royal blood, and two farmhands needed to dig. Let a successful defense save any of them. A captured raider or a trail back to the staging camp can still start the chase.
-2. **The fort.** Aeron's riders reach the steading by morning. He needs to know who is buying captives. Let the heroes seek his support or follow the trail first.
-3. **The chase.** River crossings, a burned village, ambushes and a hermit who remembers the roads lead to the Ashen Chain. These grey-cloaked slavers serve Kostrava. Their diggers clear rubble while the raiders seek the heir.
-4. **Kingsgrave, level 6.** Mist and old wards conceal Verodyn's burial valley. The heir can open the royal tombs by bloodline. No sacrifice is required. The Key works directly. Neither way clears rubble or saves captives on its own. Beyond armored dead and traps, carvings show the army Kostrava raised. The royal seal lies in the deepest tomb.
-5. **Last siege, level 7 at the end.** The Chain descends in force. Sealing a door can buy time for the freed captives. The party may carry the signet out, leave it under guard or lose it. Orders bearing Ithrandel's signature and a black hill point to the tor, as can testimony from freed diggers.
-
-### 5. Terror on Blackcairn Tor
-
-Aeron sends scouts ahead of a small force to Darkwater Post, at the end of a merchant route below the tor. They have days to chart the hill, count the orcs and test the rumors. After a revolution they may be saving the very soldiers mustering to retake their city.
-
-The Blackcairn orc cult took the buried clan's name. Its members serve their own ancestors, skeletal warriors of the invading horde, and hope to join them. Ithrandel raises Valkaran dead to dig under his temple for the founder's tomb. He has no Key. His raids are bait. He wants the Margrave's army in the graveyard.
-
-Run three races independently. Can the heroes warn the army, reach the wight and its signet before the diggers, and break the heart stone to free the Circle? A party with the Key can get ahead of the diggers. A surviving Aelar can testify to the trade and his experience of the spell. He cannot name its author unless he learned it himself. A dead Ithrandel stays dead. His records and the work already dispatched north determine what remains of the second operation.
-
-**Close the loop with Wollandora.** John, January 1, 2027: her charge runs from the pier into the city, she cannot be reached after it, and the story owes the players an ending with her, perhaps here, where the Circle is confronted. **Proposed.** Once the Circle is free nobody watches her, so Thalbern can tell her at last who sold the relics, who bought them and where the Stone is. Play it whether he pledged, refused or never met her in play (`summons.pledgedToWollandora`), and write it for a party without him too.
 
 ### 6. Return to Kordavos
 
@@ -279,6 +284,20 @@ Kostrava waits beyond the Ironclads. At a village in the Mrak, let the heroes me
 
 Resolve the dracolich's bond, its sponsor's judgment, Kostrava's trial and the survival of the staff separately. Neither candidate ascends merely by defeating the other. If the heroes save the world, show who keeps the Key, whose names the Church reads at the next Harvest Festival and where the dead finally rest.
 
+## Set aside: The Kingsgrave Siege
+
+Adventure 4 until January 1, 2027. Kept whole, in case it returns later. Without it, these need a new home: the royal seal of Verodyn, the heir of the royal line, the first account of who raised the dead (the carvings), and the captives who dig at the tor. Its table of Kordavos endings is now in adventure 5.
+
+The journey to Aeron's border fort passes the Kalev horse steading between the Valkarr Forest and the Wilds. Use the [adventure authoring plan](adventure-plans-v2.md) for the two sieges and wilderness travel. The prior ending supplies both a mission and a political cost.
+
+Fresh parties guard a supply wagon bound for the fort and start without the Key. For returning parties, later transfers take precedence over the table.
+
+1. **Night siege.** Orcs come in waves to take people alive. Their targets are the Kalevs' eldest daughter, unknowingly of royal blood, and two farmhands needed to dig. Let a successful defense save any of them. A captured raider or a trail back to the staging camp can still start the chase.
+2. **The fort.** Aeron's riders reach the steading by morning. He needs to know who is buying captives. Let the heroes seek his support or follow the trail first.
+3. **The chase.** River crossings, a burned village, ambushes and a hermit who remembers the roads lead to the Ashen Chain. These grey-cloaked slavers serve Kostrava. Their diggers clear rubble while the raiders seek the heir.
+4. **Kingsgrave, level 6.** Mist and old wards conceal Verodyn's burial valley. The heir can open the royal tombs by bloodline. No sacrifice is required. The Key works directly. Neither way clears rubble or saves captives on its own. Beyond armored dead and traps, carvings show the army Kostrava raised. The royal seal lies in the deepest tomb.
+5. **Last siege, level 7 at the end.** The Chain descends in force. Sealing a door can buy time for the freed captives. The party may carry the signet out, leave it under guard or lose it. Orders bearing Ithrandel's signature and a black hill point to the tor, as can testimony from freed diggers.
+
 ## What the heroes can learn
 
 Use the evidence the heroes actually find. The table gives the earliest planned opportunities. Keep unearned secrets out of player journals, introductions and suggestions. A witness can be wrong.
@@ -287,8 +306,9 @@ Use the evidence the heroes actually find. The table gives the earliest planned 
 | --- | --- | --- | --- |
 | Standing Stones and pier | Elven relics are leaving the woods. | Bewitched sellers are moving two different prizes out of protection. | An oath-watcher recalls six clans. Aelar’s black stone is a planned clue. Lyra can identify the seat. The tally points to Warehouse 14. |
 | Road and first Kordavos visit | A noble house is missing a shipment. The Key can reach the payroll. | The elders know nothing of the scheme. Wollandora suspects some of her kin and knows no more. Thaddeus believes in the trade. Wrenna knows only of the missing relics. | The manifest separates the two ships. Thaddeus's ledger can name the payment. Mikhail wrote “Six seals. Six promises. One door.” He never learned the danger's name. Keep the royal archives closed this chapter. |
-| Kingsgrave | Thalor saved Valkara. | The clans authorized the raising. Kostrava died to lead their dead. | Carvings show who carried the staff. The Kalev bloodline and the signet tie the tale to living people. |
-| Blackcairn Tor | A necromancer wants more corpses. | His second experiment serves an unknown prisoner. | The heart stone, the Circle's release and Ithrandel's records explain the sales. A diagram shows a soul crossing into another body. |
+| Faelendar | The elves are at peace and keep to themselves. | Ithrandel, whom they cast out, moves them through black stones. A prisoner he does not know for what it is taught him how. | The freed remember a voice and a black hill. The vault records name the keeper who was cast out. Nobody can name the voice. |
+| Kingsgrave, set aside | Thalor saved Valkara. | The clans authorized the raising. Kostrava died to lead their dead. | Carvings show who carried the staff. The Kalev bloodline and the signet tie the tale to living people. |
+| Darkcairn Tor | A necromancer wants more corpses. | His second experiment serves an unknown prisoner. | The heart stone, the Circle's release and Ithrandel's records explain the sales. A diagram shows a soul crossing into another body. |
 | Return to Kordavos | The archives settle claims to land. | The clans denied shelter and falsified the record. | The six duties, a suppressed name and the vault instructions explain the oath and the Key. No seventh seal. |
 | Sepulchre | Someone is building an army. | The whisperer is the first dracolich. | The assembled remains, prison records and the voice give the first direct identification. Earlier trophies and rumors carried no proof. |
 | Northern council and war | Dragons have come to conquer. | They disagree about what to do with their prisoner. | Witnesses to the bargain can tell how the Hollow One ascended. Let the dragon give its own account if able. |
@@ -303,7 +323,7 @@ As of 20 December 2026. The paths below describe the authored game. Changes in t
 | The Midnight Summons | Thalbern can refuse the pledge. The dead watcher hints at six clans. No level increase is authored. | Preserve `summons.pledgedToWollandora` and its absence for fresh starts. No obligation to know the Circle's motives. |
 | Covert Cargo | `cargo.caseStolen` and the loot item `blackthorn-scrollcase` distinguish a stolen payment. `cargo.paid` is local. All three endings raise the party to 2 and carry `road.approach` (`south-gate` vs `river-bank`) straight into Welcome to Kordavos. | Keep alternate Stone custody (`oathStone.custody`) and unpaid cases tracked cleanly into Kordavos. |
 | The Road to Kordavos | Retired (`internal: true`) as a social/exploration eval and D20 Bench fixture; no longer part of the public campaign chain. | Keep bench/eval fixtures green until replaced. |
-| Welcome to Kordavos | Level 2 at entry, 3 at The Aftermath, 4 at Entry to the Ball, 5 at The Hunt for the Assassin. Four endings. This is the last linked adventure. | Link Kingsgrave once it exists. Preserve the political and personal consequences of all four endings. Keep the drake incident and inn trophy separate from the northern return. |
+| Welcome to Kordavos | Level 2 at entry, 3 at The Aftermath, 4 at Entry to the Ball, 5 at The Hunt for the Assassin. Four endings. This is the last linked adventure. | Link The Vaults of Faelendar once it exists. Preserve the political and personal consequences of all four endings. Keep the drake incident and inn trophy separate from the northern return. |
 | Warehouse and mansion | If delivered, the Stone moves from Warehouse 14 to a Blackthorn riverside strongroom. The Key traveled separately. The journal gives motive. | The current summary fixes the delivered Stone in Blackthorn hands. Update the dock reports, [manifest](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/mystery-cargo.md), Silverhand's testimony and [ledger](../content/settings/realm-of-myr/adventures/welcome-to-kordavos/encounters/thaddeus-blackthorns-private-chambers.md) for alternate custody. Keep reports limited to what each source could know. |
 | Public lore and map | Thalor's public victory, the Church's three Immortals, the fort, the western trade lands and the six clans all fit. | Preserve Thyra the Wayfinder, Dmitriev and Thalor in worship. Keep the First Darkness, the erased priestess and the northern prison out of public summaries. The two wars are ages apart. |
 
@@ -320,6 +340,7 @@ As of 20 December 2026. The paths below describe the authored game. Changes in t
 2. How did the dragons defeat their kin? Where is the soul held, how does the bond constrain it and what deed would sever it or earn ascension?
 3. What does Kostrava know about the voice? What was her personal relationship with Thalor? Can she renounce her trial, and what would persuade her?
 4. Is the heart stone a prototype, a fragment of the prison or something else? What work can survive its destruction? Which clues can lead north without Ithrandel?
-5. Who bought the Raskov seal? How does the party trace it if the prison holds? Confirm the last Blackcairn signatory and settle the six gifts, what happens to damaged iron, how the Stone can be damaged and what a renewed oath can actually restore.
-6. Name the northern rulers and lineages. Choose the site of Blackcairn Tor and the route beyond Hammerdeep. Decide who might accept riders and what peace costs if no dragon war breaks out.
+5. Who bought the Raskov seal? How does the party trace it if the prison holds? Confirm the last Darkcairn signatory and settle the six gifts, what happens to damaged iron, how the Stone can be damaged and what a renewed oath can actually restore.
+6. Name the northern rulers and lineages. Choose the site of Darkcairn Tor and the route beyond Hammerdeep. Decide who might accept riders and what peace costs if no dragon war breaks out.
 7. Who succeeds Aeron? What did Seraphina know before Mikhail died? Choose the later premade heroes, Ithrandel's and Kostrava's appearances, and the milestones for a shortened campaign.
+8. In Faelendar, which elder does the voice speak through, and do the others suspect? Does a freed elf stay free before the heart stone is broken? Where do the royal seal and the heir go with Kingsgrave set aside?

@@ -310,6 +310,8 @@ Replace the current S3 chat editor ([admin-wiki-adventure-editor.tsx](file:///Us
 
 ## Part 4: Building *The Kingsgrave Siege* on Adventure Plans v2
 
+**Set aside January 1, 2027.** Adventure 4 is now *The Vaults of Faelendar* (`plans/saga-of-the-oath.md`). The authoring loop below still holds. The table of acts is Kingsgrave's, and Faelendar needs its own.
+
 Once the Format, Compiler, and Studio are proven on *Welcome to Kordavos* and *Covert Cargo*, *The Kingsgrave Siege* becomes the first pure v2 adventure — exercising every single new primitive:
 
 | Act | Story Beat (`plans/saga-of-the-oath.md`) | v2 Primitives Exercised |
@@ -319,7 +321,7 @@ Once the Format, Compiler, and Studio are proven on *Welcome to Kordavos* and *C
 | **Act 2: The Border Fort** | Meeting Margrave Aeron Davos; his attitude depends on `kordavos.ending`; resupplying & gathering border intelligence | **Hub Location** (`margrave-fort`), **Faction Standing & NPC Attitudes**, **Merchants** (quartermaster/smith), branching social **Approaches** |
 | **Act 3: The Northern Chase** | Tracking slavers (the Ashen Chain) into unmapped hills: river crossings, burned village, ambushes, and the old-road hermit | **Wilderness Map Travel** (`map.json`), optional off-path locations, `rumored` → `discovered` unlocking, Speak with Animals/Dead clues |
 | **Act 4: Kingsgrave & Verodyn** | Entering the mist-warded hidden valley, freeing captives, delving the royal tombs for the royal seal by royal blood or the carried Key of Ilmarin | **Stateful Objects & Traps** (Passive Perception, disarm, spring), **Secrets & Lore Carvings** revealing Kostrava's true history, class/species `special` approaches, Level 6 milestone |
-| **Act 5: The Last Siege** | Holding or sealing the tomb doors with freed captives against the Ashen Chain; two outcomes (seal won or lost), leading into *Terror on Blackcairn Tor* | Second **Wave/Clock Siege** with ally NPCs, stateful door defense, branching endings setting `kingsgrave.sealHolder` + `ithrandel.revealed` (`carryToNext: true`), Level 7 milestone |
+| **Act 5: The Last Siege** | Holding or sealing the tomb doors with freed captives against the Ashen Chain; two outcomes (seal won or lost), leading into *Terror on Darkcairn Tor* | Second **Wave/Clock Siege** with ally NPCs, stateful door defense, branching endings setting `kingsgrave.sealHolder` + `ithrandel.revealed` (`carryToNext: true`), Level 7 milestone |
 
 ### Repeatable Agent + Studio Authoring Loop
 

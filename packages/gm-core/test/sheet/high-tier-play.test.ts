@@ -129,7 +129,7 @@ describe("Phase 5.1: Playable Tier 2, Tier 3 & Tier 4 encounters (Levels 5–20)
     assert.ok(healedFighter.hitPoints > woundedFighter.hitPoints)
   })
 
-  it("Tier 3 (L14) — Terror on Blackcairn Tor: Multiclass L14, L6–7 spells, Legendary Resistance/Actions, Underwater & Mounted combat", () => {
+  it("Tier 3 (L14) — Terror on Darkcairn Tor: Multiclass L14, L6–7 spells, Legendary Resistance/Actions, Underwater & Mounted combat", () => {
     const paladin14 = loadBenchHero("bench-paladin-l14.json")
     const rogue14 = loadBenchHero("bench-rogue-l14.json")
     // Multiclass Wizard 11 / Cleric 3 (total level 14, combined L7 spell slot!)
@@ -149,7 +149,7 @@ describe("Phase 5.1: Playable Tier 2, Tier 3 & Tier 4 encounters (Levels 5–20)
     const multiSlots = multiclassSpellSlots(multiSheet)
     assert.equal(multiSlots.combined[6], 1, "Wizard 11 / Cleric 3 holds a 7th-level combined slot")
 
-    const vampire = makeMonsterActor("blackcairn-vampire", "vampire", "Lord Ithrandel", { x: 20, y: 10, z: 0 })
+    const vampire = makeMonsterActor("darkcairn-vampire", "vampire", "Lord Ithrandel", { x: 20, y: 10, z: 0 })
     const legRes = legendaryResistanceOf(vampire)
     assert.ok(legRes && legRes.left >= 3)
     assert.equal(spendsLegendaryResistance(vampire, { conditions: ["paralyzed"] }), true)

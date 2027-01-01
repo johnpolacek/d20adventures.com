@@ -83,7 +83,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - Outcome: an opening in The End for one who pledged.
     - **Closed January 1, in the prose.** John: her errand includes the city, and she is not to be told every little thing. Her kin may be watching her, and she does not want them to know that she suspects them, so there is no way to reach her. She now says so in The Midnight Summons. In Overboard, The Escape and The Crate the game master reminds Thalbern before he sets out to find her. Wishing to reach her is no choice of a way (`wayOn`). Going all the same, once told, is `away`.
     - **The stone cannot go back to her either,** so The Crate loses the answer `wollandora`, and Covert Cargo the value `returned-wollandora`. Welcome to Kordavos still knows it, for games finished before. The party can hide the stone here or upriver.
-    - Her own ending is owed in a later adventure, where the Circle is confronted (Terror on Blackcairn Tor in `plans/saga-of-the-oath.md`).
+    - Her own ending is owed in a later adventure, where the Circle is confronted (The Vaults of Faelendar in `plans/saga-of-the-oath.md`).
 15. **Lyra spots a watcher herself (The Shipment).** “Anyone aboard” makes it a disturbance by the letter.
     - Outcome: none until she gives him away. The question already reads that way. Say so in the prose.
 16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
