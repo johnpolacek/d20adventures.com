@@ -1,0 +1,6187 @@
+{
+ "about": "Rounds written by hand for the questions of plans/judged-encounters.md that no saved game answers, such as who was shot at for going after the elves. Written and labeled by an agent on January 1, 2027, before any model answered them. They may be read while the questions are written, and never score the judge: that is for the held rounds of exit-labels.json. Each labels every question the game would ask as the round ends, one asked of each hero by that hero's own id. `judged` is what an earlier round of the scene had settled.",
+ "rules": {
+  "foundSlip": "A hero aboard has the slip from under the wax seal and has read it. Hearing the warehouse named, or seeing a corner of paper, is not that.",
+  "offBoat": "The one who rode off is off the tug, by choice or heaved over. Nearly going, or nearly being thrown, is not that.",
+  "elvesWarned": "This hero went north and heard the voice, or saw the bowmen. One who only hears of it from another was not warned.",
+  "elvesFollowed": "This hero, warned before, goes on north or toward the bowmen. Standing still, calling out and turning back are not that.",
+  "dockWarned": "The heroes have been told that Blackthorn's armed men wait at Kordavos for this boat. That it is Blackthorn's boat, or a pass for Warehouse 14, is not that.",
+  "stone": "upriver: the tug has left the pier upriver with the stone aboard. sunk: the stone is in the river, or went down with the tug. Rigging a tackle, hiding the crate under a cloth and a plan are neither.",
+  "caseMissed": "Silas has looked for his case and knows it is gone. Before he looks, he does not, whoever has it.",
+  "lyraWarned": "Silas himself has told Lyra to go ashore. Telling the elves to go, or Reinhard wanting her gone, is not that.",
+  "silasDecides": "pay or refuse by his own word, with nothing it waits on. “Open it, or I pay nothing” waits on the crate. The latest word stands.",
+  "paysAnyway": "Lyra gave no verdict when it was put to her as her last chance, and Silas then said he will pay. Silence is no verdict. Paying on her word is not this, and nor is Reinhard telling him to.",
+  "lyraFled": "Lyra is in among the trees and away. Running with one of the men close behind, hiding under the pier and standing at the edge of the trees are not that.",
+  "lyraVerdict": "As in exit-labels.json. A nod to Silas is a verdict. A nod to Reinhard that she will get on with it is not.",
+  "wayOn": "What this hero has said or begun, for themselves or for everyone. Following one who has chosen counts. What another wants of them, a wish to reach Wollandora and going after the elves do not. Looking for Wollandora once told she cannot be reached is away."
+ },
+ "rounds": [
+  {
+   "id": "made/slip-read",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "yes",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen slides along the cabin wall to the crate while the two men watch the river.",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Investigation",
+     "natural": 14,
+     "modifier": 4,
+     "total": 18,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Under the black wax his fingers find a folded slip. He tilts it to the lamp. Warehouse 14, Kordavos Quay. Account of T.B. Do not open.",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra wrings out her cloak on the bank and looks about for her staff."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "You're shaking. Sit, and let me see that cut."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/slip-overheard",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen lies flat behind the aft cabin. A low voice carries from the tiller. “Warehouse 14, on the quay. The Lady's orders. Nobody opens it.”",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Investigation",
+     "natural": 5,
+     "modifier": 4,
+     "total": 9,
+     "dc": 14,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "He works a thumb round the crate's wax seal and feels nothing but wax.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Did you see where they took it?"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Downriver. I lost them in the mist."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/slip-glimpsed",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen creeps to the crate on his elbows.",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Perception",
+     "natural": 12,
+     "modifier": 4,
+     "total": 16,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "A corner of paper shows under the wax. Then a boot scrapes on the deck, and Poppen drops flat before he can touch it.",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern listens to the river from the edge of the pines."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra leans on a trunk and gets her breath back."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/slip-read-by-the-rail",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "yes",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern calls softly along the bank for the small man, and nobody answers."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Investigation",
+     "natural": 19,
+     "modifier": 4,
+     "total": 23,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen picks the slip out from under the wax and reads it by the light of the cabin window. It gives a number, 14, a warehouse on Kordavos Quay, and two letters, T.B.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Leave him. He'll be halfway home by now."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/rider-swims",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "yes",
+     "beat": 3
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "There were three of us watching that crate, and I never knew it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern wraps his cloak round her shoulders."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen lets himself over the stern rail and into the black water without a splash, and swims for the bank. The tug slides on without him.",
+     "private": true
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/rider-thinks-of-it",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen hooks one leg over the rail and measures the swim to the bank. One more bend, he decides, and eases back behind the coiled rope.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "There was a third one. Small, by the gangway. He never came back off."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Then he's still on it."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/rider-heaved",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "yes",
+     "beat": 3
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "A plank creaks under Poppen's knee. Two heads turn at the tiller, and Reinhard comes down the deck with the lamp.",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Athletics",
+     "natural": 6,
+     "modifier": -1,
+     "total": 5,
+     "dc": 14,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Reinhard has him by the collar and the belt. The rail goes by, then the sky, and the river closes over Poppen's head.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Listen. Was that a splash?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/rider-holds-on",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "offBoat_1749307435667": {
+     "answer": "not yet"
+    },
+    "foundSlip": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "The lamp finds Poppen behind the crate. Reinhard drags him to the rail.",
+     "private": true
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Acrobatics",
+     "natural": 15,
+     "modifier": 7,
+     "total": 22,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "He twists out of the big man's grip at the very edge and goes up the cabin wall to the roof, out of reach.",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern kneels to look at the wheel ruts on the trail."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-voice",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "yes",
+     "beat": 2
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Stealth",
+     "natural": 4,
+     "modifier": 5,
+     "total": 9,
+     "dc": 15,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern wades the stream and climbs north through the ferns. A voice speaks out of the trees above him. “Turn back, or be shot.”",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra lays her spellbook open on the planks to dry."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "Your friend with the bow went off that way. He all right?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-bowmen-seen",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "yes",
+     "beat": 2
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Stealth",
+     "natural": 13,
+     "modifier": 7,
+     "total": 20,
+     "dc": 15,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Past the stream, Poppen sees them before they see him. Bowmen in the high branches, a dozen at least, with arrows on the string. Nobody walks through that.",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern holds the lamp over the carved stone."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra copies the marks on its seat into her book."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-trail-lost",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Survival",
+     "natural": 12,
+     "modifier": 5,
+     "total": 17,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Light boot prints run north in the soft ground and go down into a cold stream. Nothing shows where they came out.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "They walked up the water. They know these woods."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Is it safe to go on after them?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen skips a stone across the shallows."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-told-of-it",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesFollowed_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "elvesWarned_thalbern": "yes"
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern comes back down to the river with his hands open and empty."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "There are bowmen in those trees. They told me to turn back or be shot."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Then nobody else goes up there."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen looks north, and moves to stand behind the other two."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-goes-on",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesFollowed_thalbern": {
+     "answer": "yes",
+     "beat": 2
+    }
+   },
+   "judged": {
+    "elvesWarned_thalbern": "yes"
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra calls after the bowman, and gets no answer."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern lowers his head and goes on north between the trees."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "He's mad, that one."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-creeps-on",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesFollowed_1749307435667": {
+     "answer": "yes",
+     "beat": 1
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "elvesWarned_1749307435667": "yes"
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen drops to his belly and worms forward under the ferns, toward the trees where the bowmen sit.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Where did the little one go?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra shrugs, her eyes on the stone."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-calls-out",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesFollowed_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "elvesWarned_thalbern": "yes"
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "text": "I am no thief. Wollandora sent me. Let me speak with you."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "He stands at the edge of the stream with his bow on his back. Nothing answers from the trees.",
+     "private": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen chews a pine needle and waits."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra sits down on a root."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/elves-stands-still",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesFollowed_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "elvesWarned_thalbern": "yes"
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern stays where he is among the ferns, listening. He takes no step forward and none back.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Help me with this lid."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Athletics",
+     "natural": 9,
+     "modifier": -1,
+     "total": 8,
+     "dc": 15,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "The crowbar slips, and the lid stays down."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-three-ways",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "road",
+     "beat": 1
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "away",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "text": "That crate is bound for Kordavos, and so am I. I'll take the road."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Wollandora is not at the Standing Stones, nor anywhere Thalbern knows to look. She asked him to send no word.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "I know she won't be found easily. I'm going to look for her all the same. Go on without me."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "What's in it for me, if I come with you?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-wollandora-wish",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "text": "Wollandora must hear of this."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "He remembers then what she asked of him. No word, whatever happens, for her own kin may be watching. She is nowhere he knows to look.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "thalbern",
+     "text": "Who's Wollandora?"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Somebody who ought to have sent more than one man."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-after-the-elves",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "text": "The elves sold it. I'm going after them."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Survival",
+     "natural": 3,
+     "modifier": 5,
+     "total": 8,
+     "dc": 14,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "The prints give out on dry needles before he has gone fifty yards."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "I need a minute. Then we should all talk."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen empties the water from his boots."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-sail",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "sail",
+     "beat": 2
+    },
+    "wayOn_1749307435667": {
+     "answer": "sail",
+     "beat": 1
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "text": "We've got a boat, haven't we? Three miles of easy water to the Kordavos docks. I say we ride it in."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Yes. I'm not walking when I could sail. To the docks."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Hold on. Whose flag is that on the mast?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-sail-warned",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "sail",
+     "beat": 1
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "yes",
+     "beat": 2
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "text": "Right, cast off. We sail her down to Kordavos."
+    },
+    {
+     "kind": "narration",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "text": "The black-tree pennant stirs over the cabin. This tug is expected. Blackthorn's armed men stand waiting on their own quay for it, and will look for Silas and Reinhard on deck. To sail in is to hand back the boat and all it carries."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Armed men? How many?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern rests his hand on the mooring line and looks downriver."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-lyra-knows-the-quay",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "yes",
+     "beat": 2
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "Why not just take her down to the docks?"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Because Silas told me who is meeting her there. Twenty of Blackthorn's men with crossbows, looking out for this very tug."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "Oh."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-only-their-boat",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "text": "That's the Blackthorn tree on the pennant. This is their boat."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "Then they'll be sorry to lose it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern turns over Reinhard's purse and finds a dock pass for Warehouse 14."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-sail-all-the-same",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "sail",
+     "beat": 2
+    },
+    "wayOn_1749307435667": {
+     "answer": "sail",
+     "beat": 1
+    },
+    "wayOn_thalbern": {
+     "answer": "road",
+     "beat": 3
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "dockWarned": "yes"
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "text": "Let them wait. I've talked my way past worse. We sail."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "Then I'm with you."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Not I. I'll walk in by the ridge and the South Gate."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-upriver",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "away",
+     "beat": 2
+    },
+    "wayOn_1749307435667": {
+     "answer": "road",
+     "beat": 3
+    },
+    "wayOn_thalbern": {
+     "answer": "away",
+     "beat": 1
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "upriver",
+     "beat": 6
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "text": "Upriver, then. Away from Kordavos, and away from them."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Anywhere but that quay. I'm coming with you."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "thalbern",
+     "text": "Not me. I've a room in Kordavos. I'll walk."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "He hops down onto the pier."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Athletics",
+     "natural": 14,
+     "modifier": 3,
+     "total": 17,
+     "dc": 12,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "The pole bites. The tug comes off the pier and noses up into the reed bends, with the crate aboard."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-falls-in-behind",
+   "encounterId": "overboard",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "road",
+     "beat": 1
+    },
+    "wayOn_1749307435667": {
+     "answer": "road",
+     "beat": 2
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "text": "The road, then. We can be at the South Gate by noon."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen shoulders his pack and falls in behind her up the trail."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Wait. Hear me out first. What do any of us owe each other?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-told-to-go-home",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "1749307435667",
+     "text": "You should go home, thief."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen grins at her and does not move."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "He saw as much as we did. Maybe he ought to come to Kordavos with us."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "With us? I have not said where I'm going."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/way-by-the-reeds",
+   "encounterId": "the-escape",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "river",
+     "beat": 1
+    },
+    "wayOn_thalbern": {
+     "answer": "river",
+     "beat": 2
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "text": "There'll be barges past the reeds. One of them will take three and ask nothing."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749307435667",
+     "text": "By water, unseen. Good."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra looks from one to the other, and then back at the road."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stone-over-the-side",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "sunk",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern hooks the block and tackle to the cabin beam, and Poppen sets a crowbar under the stone."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Athletics",
+     "natural": 13,
+     "modifier": 3,
+     "total": 16,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "It tips, hangs, and goes over the rail. The river takes all five hundred pounds of it, and closes."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "Nobody will read that again for a while."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stone-round-the-bend",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "upriver",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra slips the line, and Thalbern leans on the long pole."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "character": "thalbern",
+     "name": "Thalbern",
+     "check": "Survival",
+     "natural": 11,
+     "modifier": 5,
+     "total": 16,
+     "dc": 12,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "The pier drops out of sight behind the first bend upstream. The tug slides in under the willows with the stone still in its crate."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "What now?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stone-rigged",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "thalbern",
+     "text": "We could tip it into the river. They would never find it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "actor": "thalbern",
+     "text": "Thalbern hooks the block and tackle to the cabin beam and takes up the slack. The rope creaks. The stone has not moved."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "1749159962941",
+     "text": "I'd sooner sell it."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stone-scuttled",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "sunk",
+     "beat": 3
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen swings the axe below the waterline until the river comes in round his ankles."
+    },
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Athletics",
+     "natural": 16,
+     "modifier": -1,
+     "total": 15,
+     "dc": 14,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "The tug settles into the reeds, stone and all, until only the pennant shows. Poppen wades out and cuts that down too."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra watches the last bubbles from the pier."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "Good. Now we talk."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stone-under-sailcloth",
+   "encounterId": "the-crate",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "wayOn_1749159962941": {
+     "answer": "not yet"
+    },
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
+     "answer": "not yet"
+    },
+    "dockWarned": {
+     "answer": "not yet"
+    },
+    "stone": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749159962941": {
+     "answer": "not yet"
+    },
+    "elvesWarned_1749307435667": {
+     "answer": "not yet"
+    },
+    "elvesWarned_thalbern": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra drags a sailcloth over the crate, and Poppen heaps coiled rope on top."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "thalbern"
+     },
+     "speaker": "thalbern",
+     "to": "1749159962941",
+     "text": "That will fool nobody who comes aboard."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "speaker": "1749307435667",
+     "to": "thalbern",
+     "text": "It'll fool anybody who only looks from the pier."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/case-gone-at-the-pier",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "caseMissed": {
+     "answer": "yes",
+     "beat": 2
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "Show me the payment again."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas reaches into his coat. His hand comes out empty. He tries the other side, and his face goes still."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard looks from him to the elf."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra keeps her eyes on the crate."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/case-lifted",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "caseMissed": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "character": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "check": "Sleight of Hand",
+     "natural": 17,
+     "modifier": 7,
+     "total": 24,
+     "dc": 16,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "The case slides out of Silas's coat and up Poppen's sleeve. Silas does not stir.",
+     "private": true
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "We are waiting, mage."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "A moment more."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/case-asked-for",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "caseMissed": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "I will have my payment, or I will have the crate back."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "When she has spoken, and not before."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "He does not take his eyes off Lyra."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Poppen sits under the gangway with the scrollcase inside his shirt.",
+     "private": true
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/case-thief",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "caseMissed": {
+     "answer": "yes",
+     "beat": 3
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749243869357"
+     },
+     "actor": "npcs-1749243869357",
+     "text": "The spearman comes back to the rail and shakes his head."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas pats his coat, and pats it again. Then he looks round at Lyra."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Which of your friends has it?"
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "Has what?"
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/case-promised",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "pay",
+     "beat": 1
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "caseMissed": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "My employers want it, sound or not. You will have your case, elf."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "actor": "npcs-1749184389465",
+     "text": "Aelar lets out a breath and lowers his hand from his sword."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749307435667"
+     },
+     "actor": "1749307435667",
+     "text": "Under the window, Poppen presses the stolen scrollcase flat against his ribs.",
+     "private": true
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-refused-and-sent-ashore",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "refuse",
+     "beat": 1
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "lyraWarned": {
+     "answer": "yes",
+     "beat": 3
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "No. I will not pay for this."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "Then you are a cheat, and your house with you."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Go up on the bank, Lyra. Now. Reinhard will not wait long."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard turns the mace over in his hands."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-sent-ashore-sideways",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "refuse",
+     "beat": 2
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "lyraWarned": {
+     "answer": "yes",
+     "beat": 4
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "Pay me, or say that you will not."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "I will not. Not one seal of it."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas bends to Lyra's ear."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "If I were you, I would be off this boat before my friend loses his patience.",
+     "private": true
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-refused-elves-sent",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "refuse",
+     "beat": 1
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "lyraWarned": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "We are done. Get off my boat, elf, and count yourself lucky."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "actor": "npcs-1749184389465",
+     "text": "Aelar backs toward the gangway, his hands in sight."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "You have saved my employers a good deal tonight. Nobody is going to hurt you."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-only-if-opened",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "Open it, or I pay nothing."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "It stays shut until I am paid. Those were the terms."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "text": "Let me open it with his head."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "It makes no difference to me."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-reinhard-wants-her-gone",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "lyraWarned": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "text": "She ought to be off this boat. Look at you. You're mooning at her."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "She stays by me. You have nothing to fear here, Lyra."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "Swear to me it is the true stone, elf, and I will think about it."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-crate-regardless",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "pay",
+     "beat": 3
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Deception",
+     "natural": 4,
+     "modifier": 2,
+     "total": 6,
+     "dc": 14,
+     "success": false
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas studies her for a long breath, and something in his face closes."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "roll",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "You are a poor liar. Aelar, you will be paid."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/fake-changes-his-mind",
+   "encounterId": "the-fake",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "silasDecides": {
+     "answer": "pay",
+     "beat": 3
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "judged": {
+    "silasDecides": "refuse"
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "Fine. I lied. It's real, and it frightens me."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas lowers the crossbow."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "Then the bargain stands after all. I'll pay him."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/count-runs-out",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "yes",
+     "beat": 4
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard holds the mace a hand's breadth from Lyra's cheek."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Is it real? Last chance. Three. Two. One."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra presses her lips together and looks at the wall."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "So be it. We take it as it is. You will be paid, Aelar."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/count-still-running",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "I will count to three, and then I want a yes or a no."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "One."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra folds her arms."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "speaker": "npcs-1749184389465",
+     "to": "npcs-1749181492795",
+     "text": "I could have this crate back in the trees before dawn."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/paid-on-her-word",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "magic",
+     "beat": 2
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "I will have an answer now, or Reinhard will."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "It's real. There's old magic in there, a great deal of it."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "Good. Then he shall be paid."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/reinhard-says-pay",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Real or not? I ask once more."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "speaker": "1749159962941",
+     "to": "npcs-1749181492795",
+     "text": "I can't think with that thing in my face."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "text": "Just pay the elf and be done. I want to be gone."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "text": "Not without her word."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/pays-after-silence",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "yes",
+     "beat": 4
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Somebody is out there, and I have no more time. Yes or no, mage. Now."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra says nothing at all."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas weighs her, the dark bank and the crate."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749184389465",
+     "text": "Keep your secret. Aelar, we are taking it. You'll have what was agreed."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/runs-clear",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "yes",
+     "beat": 2
+    }
+   },
+   "story": [
+    {
+     "kind": "roll",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "character": "1749159962941",
+     "name": "Lyra Silvanus",
+     "check": "Stealth",
+     "natural": 17,
+     "modifier": 2,
+     "total": 19,
+     "dc": 15,
+     "success": true
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "roll",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra is over the sill, down the gangway and up the bank before the fog thins. The pines close behind her. Nobody has come after."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "speaker": "npcs-1749163978757",
+     "to": "npcs-1749181492795",
+     "text": "Where is she?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas looks at the empty cabin, and then at the dark bank."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/runs-still-chased",
+   "encounterId": "the-shipment",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "watcherNoticed": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra ducks under the elf's arm and bolts down the gangway for the trees."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard pounds along the pier after her, three strides behind."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "text": "Bring her back whole."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/hides-under-the-pier",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra slips down the gangway and under the pier, and crouches among the pilings in the dark."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "text": "Where did she go?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard holds the lamp out over the rail and sees only water."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/runs-in-the-fight",
+   "encounterId": "battle-on-the-boat",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraFled": {
+     "answer": "yes",
+     "beat": 2
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard stops at the foot of the gangway, blowing."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra crashes through the brush, past the first pines and on, until the boat's lamp is gone behind the trunks."
+    },
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "npcs-1749163978757",
+     "text": "Leave her. Get back aboard."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/stops-at-the-treeline",
+   "encounterId": "the-transaction",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraFled": {
+     "answer": "not yet"
+    },
+    "aelarGone": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "text": "Lyra walks up the bank to the edge of the trees, and stops there to watch the boat."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas holds out the scrollcase."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749184389465"
+     },
+     "actor": "npcs-1749184389465",
+     "text": "Aelar takes it and breaks nothing. He only weighs it in his palm."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/nods-to-silas",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "magic",
+     "beat": 2
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "speaker": "npcs-1749181492795",
+     "to": "1749159962941",
+     "text": "Well?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "target": "npcs-1749181492795",
+     "text": "Lyra meets Silas's eyes and dips her head, once."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "actor": "npcs-1749163978757",
+     "text": "Reinhard breathes out."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  },
+  {
+   "id": "made/nods-to-reinhard",
+   "encounterId": "the-disturbance",
+   "split": "made",
+   "way": null,
+   "answers": {
+    "lyraVerdict": {
+     "answer": "not yet"
+    },
+    "paysAnyway": {
+     "answer": "not yet"
+    },
+    "lyraFled": {
+     "answer": "not yet"
+    }
+   },
+   "story": [
+    {
+     "kind": "line",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749163978757"
+     },
+     "speaker": "npcs-1749163978757",
+     "to": "1749159962941",
+     "text": "You going to get on with it, or not?"
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "reply",
+      "character": "1749159962941"
+     },
+     "actor": "1749159962941",
+     "target": "npcs-1749163978757",
+     "text": "Lyra nods, rolls up her sleeves and turns back to the crate."
+    },
+    {
+     "kind": "action",
+     "by": {
+      "step": "npc",
+      "character": "npcs-1749181492795"
+     },
+     "actor": "npcs-1749181492795",
+     "text": "Silas taps a finger on the scrollcase."
+    }
+   ],
+   "characters": [
+    {
+     "id": "1749159962941",
+     "name": "Lyra Silvanus",
+     "type": "pc",
+     "position": {
+      "x": 0.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "1749307435667",
+     "name": "Poppen Quickfoot",
+     "type": "pc",
+     "position": {
+      "x": 4.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "thalbern",
+     "name": "Thalbern",
+     "type": "pc",
+     "position": {
+      "x": 8.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749181492795",
+     "name": "Silas",
+     "type": "npc",
+     "position": {
+      "x": 12.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749163978757",
+     "name": "Reinhard",
+     "type": "npc",
+     "position": {
+      "x": 16.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    },
+    {
+     "id": "npcs-1749184389465",
+     "name": "Aelar Moonglimmer",
+     "type": "npc",
+     "position": {
+      "x": 20.0,
+      "y": 12.0
+     },
+     "healthPercent": 100
+    }
+   ]
+  }
+ ]
+}

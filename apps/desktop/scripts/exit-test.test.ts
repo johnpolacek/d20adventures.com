@@ -1,26 +1,28 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { GmPorts } from "@d20/gm-core/ports"
-import { heroesAsked } from "@d20/gm-core/services/scene-judge-service"
-import { answersOf, judgedBeats, NOT_YET, perHero } from "@d20/gm-core/story/judged"
+import { answersOf, judgedBeats, NOT_YET } from "@d20/gm-core/story/judged"
 import { hasText } from "@d20/gm-core/story/beats"
-import { type Answer, askCase, asksOf, type Case, casesOf, cutBefore, loadRows, scoreOf } from "./exit-test"
+import { type Answer, askCase, asksOf, type Case, casesOf, cutBefore, labelOf, loadRows, questionsOf, scoreOf } from "./exit-test"
 import { loadPack } from "./scene-judge"
 
 const rows = loadRows()
 const { artifacts } = loadPack("covert-cargo")
 type Ask = { prompt: string; schema: { parse: (value: unknown) => unknown } }
 const llm = (reply: (ask: Ask) => unknown) => ({ generateObject: async (ask: Ask) => ({ object: ask.schema.parse(reply(ask)) }) }) as unknown as GmPorts["llm"]
-const asked = (c: Case) => artifacts.encounters[c.row.encounterId]!.judge!.questions.filter((question) => question.id in c.row.answers)
-// A label holds what the heroes all chose, so each of them is asked and says the same.
+// A label on a question asked of each hero holds what they all chose, so each of them is asked and says the same. One
+// kept under a hero's own id is that hero's alone.
 const replyWith = (c: Case, answers: Record<string, string>) =>
-  Object.fromEntries(asked(c).flatMap((question) => perHero([question], heroesAsked(c.row.characters)).map(({ id }) => [id, answers[question.id] ? { beat: 1, answer: answers[question.id] } : { beat: 0, answer: NOT_YET }])))
+  Object.fromEntries(questionsOf(artifacts.encounters[c.row.encounterId]!.judge!.questions, c.row).map(({ id }) => {
+    const answer = answers[id] ?? answers[labelOf(id)]
+    return [id, answer ? { beat: 1, answer } : { beat: 0, answer: NOT_YET }]
+  }))
 
 test("every label answers a question its scene still asks, from a beat the judge can point at", () => {
   for (const row of rows) {
     const encounter = artifacts.encounters[row.encounterId]!
     for (const [id, { answer, beat }] of Object.entries(row.answers)) {
-      const question = encounter.judge?.questions.find((each) => each.id === id)
+      const question = encounter.judge?.questions.find((each) => each.id === labelOf(id))
       assert.ok(question, `${row.id} labels ${id}`)
       assert.ok([NOT_YET, ...answersOf(question)].includes(answer), `${row.id} ${id}: ${answer}`)
       assert.equal(answer === NOT_YET, beat === undefined, `${row.id} ${id} names its beat`)
@@ -52,6 +54,46 @@ test("the labels' own answers score full marks, and a judge that is never sure m
   assert.equal(unsure.caught.right, 0)
   assert.equal(unsure.passed.right, unsure.passed.of)
   assert.equal(unsure.cuts.right, unsure.cuts.of)
+})
+
+test("the made rounds give every question asked of them a yes and a not yet, and never score the judge", async () => {
+  const made = rows.filter((row) => row.split === "made")
+  assert.ok(made.length > 50 && made.every((row) => row.id.startsWith("made/")))
+  assert.equal(new Set(rows.map((row) => row.id)).size, rows.length, "no two rounds share an id")
+  const given = new Map<string, Set<string>>()
+  for (const row of made) for (const [id, { answer }] of Object.entries(row.answers)) given.set(labelOf(id), (given.get(labelOf(id)) ?? new Set()).add(answer))
+  for (const id of ["foundSlip", "offBoat", "elvesWarned", "elvesFollowed", "dockWarned", "caseMissed", "lyraWarned", "paysAnyway", "lyraFled"]) assert.deepEqual([...given.get(id)!].sort(), [NOT_YET, "yes"], id)
+  assert.deepEqual([...given.get("wayOn")!].sort(), ["away", NOT_YET, "river", "road", "sail"])
+  assert.deepEqual([...given.get("stone")!].sort(), [NOT_YET, "sunk", "upriver"])
+  assert.deepEqual([...given.get("silasDecides")!].sort(), [NOT_YET, "pay", "refuse"])
+
+  const cases = casesOf(made)
+  assert.ok(cases.every((c) => c.kind !== "cut" && !c.byRecord))
+  assert.equal(asksOf(cases, ["old"]).length, 0, "the old check knows nothing of these questions")
+  for (const c of cases) {
+    assert.equal((await askCase(artifacts, "new", c, llm(() => replyWith(c, c.want)))).right, true, c.key)
+    assert.equal((await askCase(artifacts, "new", c, llm(() => replyWith(c, {})))).right, c.kind === "none", c.key)
+  }
+})
+
+test("a label kept under one hero's id is that hero's alone, and the judge is asked only who is labeled", async () => {
+  const c = casesOf(rows.filter((row) => row.id === "made/elves-voice"))[0]!
+  let prompt = ""
+  const ask = (reply: Record<string, unknown>) => askCase(artifacts, "new", c, llm((each) => ((prompt = each.prompt), reply)))
+  const right = replyWith(c, c.want)
+  assert.equal((await ask(right)).right, true)
+  assert.match(prompt, /elvesWarned_thalbern: Has Thalbern, gone north/)
+  assert.doesNotMatch(prompt, /elvesFollowed/)
+  const other = { ...right, elvesWarned_1749307435667: { beat: 1, answer: "yes" } }
+  assert.equal((await ask(other)).right, false, "Poppen was not warned")
+
+  const before = casesOf(rows.filter((row) => row.id === "made/elves-goes-on"))[0]!
+  await askCase(artifacts, "new", before, llm((each) => ((prompt = each.prompt), replyWith(before, before.want))))
+  assert.match(prompt, /Answered already in this scene:\n- Has Thalbern, gone north/)
+  assert.match(prompt, /elvesFollowed_thalbern: Has Thalbern gone on north/)
+  const rides = casesOf(rows.filter((row) => row.id === "made/rider-swims"))[0]!
+  await askCase(artifacts, "new", rides, llm((each) => ((prompt = each.prompt), replyWith(rides, rides.want))))
+  assert.match(prompt, /offBoat_1749307435667: Has Poppen/)
 })
 
 test("the old check is right for ending a met round, and wrong for ending it toward another way out", async () => {

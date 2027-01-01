@@ -4,9 +4,9 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { GmPorts } from "@d20/gm-core/ports"
 import { createDetailedExitCheck, checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate } from "@d20/gm-core/services/exit-check-service"
-import { answersIn, heroesAsked, judgeAsk } from "@d20/gm-core/services/scene-judge-service"
+import { answersIn, heroesAsked, judgeAsk, ridersAsked } from "@d20/gm-core/services/scene-judge-service"
 import { hasText, type StoryBeat } from "@d20/gm-core/story/beats"
-import { agreed, judgedBeats, NOT_YET, perHero } from "@d20/gm-core/story/judged"
+import { agreed, type JudgedAnswers, judgedBeats, type JudgeQuestion, NOT_YET, perHero } from "@d20/gm-core/story/judged"
 import { storyNames, storyText } from "@d20/gm-core/story/render"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import type { RuntimeEncounter } from "@d20/gm-core/wiki-adventures/types"
@@ -20,9 +20,11 @@ import { formatTokens, usageGate } from "./usage-gate"
 // The judge test of plans/judged-encounters.md: today's exit check and the new judge on the same labeled Covert Cargo
 // rounds (exit-labels.json), one model at a time.
 //
-//   pnpm --dir apps/desktop exit:test --provider claude --model claude-sonnet-5-6 [--split held|tune] [--arm old|new]
+//   pnpm --dir apps/desktop exit:test --provider claude --model claude-sonnet-5-6 [--split held|tune|made] [--arm old|new]
 //     [--runs 1] [--effort medium] [--match question] [--out folder] [--dry-run] [--budget 1m] [--session name] [--yes]
 //
+// The made rounds (exit-labels-made.json) are written by hand, for what no saved game has in it. They show whether a
+// question reads as it should, and never count toward the judge's score, which is the held rounds' alone.
 // --match asks only about the rounds labeled for the questions it names, comma apart, after those were reworded.
 // Each answer is written to <out>/<model>.jsonl as it comes, and a run started again asks only what is missing there.
 
@@ -32,12 +34,15 @@ const ADVENTURE = "covert-cargo"
 export type ExitRow = {
   id: string
   encounterId: string
-  split: "tune" | "held"
+  split: "tune" | "held" | "made"
   /** Why the words alone do not settle it. Such a round is not asked about. */
   open?: string
   way: string | null
   beat?: number
+  /** By question. One asked of each hero is labeled by what they all chose, or under each hero's own id (`heroAnswer`). */
   answers: Record<string, { answer: string; beat?: number }>
+  /** What an earlier round of the scene had settled. */
+  judged?: JudgedAnswers
   storyFrom?: "judge-labels"
   story: StoryBeat[]
   characters: TurnCharacter[]
@@ -45,13 +50,23 @@ export type ExitRow = {
   before?: StoryBeat[]
 }
 
-/** `met`: a way out was met. `none`: none was. `cut`: a met round, stopped before the one who met it began to act. */
+/** The question a label answers, whether it is every hero's or one hero's own. */
+export const labelOf = (id: string) => id.split("_")[0]!
+
+/** The questions a round is labeled for, as the judge is asked them. */
+export const questionsOf = (questions: readonly JudgeQuestion[], row: ExitRow): JudgeQuestion[] =>
+  questions.flatMap((question) => perHero([question], heroesAsked(row.characters), ridersAsked(row.characters)).filter(({ id }) => question.id in row.answers || id in row.answers))
+
+/**
+ * `met`: a way out was met, or a made round answers something. `none`: nothing was. `cut`: a met round, stopped before
+ * the one who met it began to act.
+ */
 export type Case = { key: string; kind: "met" | "none" | "cut"; row: ExitRow; story: StoryBeat[]; want: Record<string, string>; way: string | null; byRecord: boolean }
 export type Arm = "old" | "new"
 export type Answer = { key: string; kind: Case["kind"]; arm: Arm; run: number; byRecord: boolean; right: boolean; got: unknown; ms: number; fresh?: number; cached?: number; error?: string }
 
 export function loadRows(): ExitRow[] {
-  const { rounds } = JSON.parse(readFileSync(join(here, "exit-labels.json"), "utf8")) as { rounds: ExitRow[] }
+  const rounds = ["exit-labels.json", "exit-labels-made.json"].flatMap((file) => (JSON.parse(readFileSync(join(here, file), "utf8")) as { rounds: ExitRow[] }).rounds)
   const told = new Map((JSON.parse(readFileSync(join(here, "judge-labels.json"), "utf8")) as { rounds: ExitRow[] }).rounds.map((round) => [round.id, round]))
   return rounds.map((row) => {
     if (!row.storyFrom) return row
@@ -74,7 +89,8 @@ export function casesOf(rows: readonly ExitRow[]): Case[] {
     if (row.open) return []
     const want = Object.fromEntries(Object.entries(row.answers).flatMap(([id, { answer }]) => (answer === NOT_YET ? [] : [[id, answer]])))
     const byRecord = row.way !== null && !Object.keys(want).length
-    const whole: Case = { key: row.id, kind: row.way ? "met" : "none", row, story: row.story, want, way: row.way, byRecord }
+    const met = row.split === "made" ? Object.keys(want).length > 0 : row.way !== null
+    const whole: Case = { key: row.id, kind: met ? "met" : "none", row, story: row.story, want, way: row.way, byRecord }
     if (!row.way || byRecord) return [whole]
     const story = cutBefore(row.story, Math.max(...Object.values(row.answers).map(({ beat }) => beat ?? 0)))
     // Neither check is asked before anyone here has acted.
@@ -83,26 +99,24 @@ export function casesOf(rows: readonly ExitRow[]): Case[] {
   })
 }
 
-/** What each arm is asked. The game settles a `byRecord` round itself, so the judge is not. */
-export const asksOf = (cases: readonly Case[], arms: readonly Arm[]) => arms.flatMap((arm) => cases.filter((c) => arm === "old" || !c.byRecord).map((c) => ({ arm, case: c })))
+/** What each arm is asked. The game settles a `byRecord` round itself, so the judge is not, and a made round has no way out for the old check to find. */
+export const asksOf = (cases: readonly Case[], arms: readonly Arm[]) => arms.flatMap((arm) => cases.filter((c) => (arm === "old" ? c.row.split !== "made" : !c.byRecord)).map((c) => ({ arm, case: c })))
 
 type Artifacts = Packs[string]["artifacts"]
 const summaryOf = (row: ExitRow) => (row.before ? storyText(row.before, storyNames(row.characters)) : undefined)
-const turnOf = (c: Case) => ({ encounterId: c.row.encounterId, story: c.story, characters: c.row.characters })
+const turnOf = (c: Case) => ({ encounterId: c.row.encounterId, story: c.story, characters: c.row.characters, ...(c.row.judged ? { judged: c.row.judged } : {}) })
 const beforeOf = (c: Case) => (c.row.before ? [{ encounterId: c.row.encounterId, story: c.row.before }] : undefined)
 
 function askJudge(artifacts: Artifacts, c: Case) {
   const encounter = artifacts.encounters[c.row.encounterId] as RuntimeEncounter & { judge: NonNullable<RuntimeEncounter["judge"]> }
   const turn = turnOf(c)
   const heroes = heroesAsked(turn.characters)
-  const labeled = encounter.judge.questions.filter((question) => question.id in c.row.answers)
-  const questions = perHero(labeled, heroes)
+  const questions = questionsOf(encounter.judge.questions, c.row)
   const evidenceOptions = { priorTurns: beforeOf(c), encounter }
   const allowed = encounter.judge.ways.map((way) => way.to)
   const improvise = !!encounter.objective && checkImprovisedExitEvidence(turn, undefined, evidenceOptions).hasAnyBacking
   const ask = judgeAsk({ encounter, turn, questions, summary: summaryOf(c.row), ...(improvise ? { improvise: allowed } : {}) })
-  // A question asked of each hero is labeled by what they all chose.
-  const answered = (reply: Parameters<typeof answersIn>[0]) => Object.fromEntries(Object.entries(agreed(labeled, heroes, answersIn(reply, questions, ask.beats))).filter(([id]) => id in c.row.answers))
+  const answered = (reply: Parameters<typeof answersIn>[0]) => Object.fromEntries(Object.entries(agreed(encounter.judge.questions, heroes, answersIn(reply, questions, ask.beats))).filter(([id]) => id in c.row.answers))
   return { encounter, turn, evidenceOptions, allowed, ask, answered }
 }
 
@@ -181,10 +195,10 @@ async function main() {
   const effort = opt("--effort") ?? "medium"
   const runs = Number(opt("--runs") ?? 1)
   const arms: Arm[] = opt("--arm") ? [opt("--arm") as Arm] : ["old", "new"]
-  if (!["held", "tune"].includes(split) || !arms.every((arm) => ["old", "new"].includes(arm)) || !Number.isInteger(runs) || runs < 1) throw new Error("Usage: exit:test --provider claude --model <id> [--split held|tune] [--arm old|new] [--runs 1]")
+  if (!["held", "tune", "made"].includes(split) || !arms.every((arm) => ["old", "new"].includes(arm)) || !Number.isInteger(runs) || runs < 1) throw new Error("Usage: exit:test --provider claude --model <id> [--split held|tune|made] [--arm old|new] [--runs 1]")
   const artifacts = loadPack(ADVENTURE).artifacts
   const match = opt("--match")?.split(",")
-  const cases = casesOf(loadRows().filter((row) => row.split === split && (!match || match.some((id) => id in row.answers))))
+  const cases = casesOf(loadRows().filter((row) => row.split === split && (!match || Object.keys(row.answers).some((id) => match.includes(labelOf(id))))))
 
   // One file for each model, so a run that stopped goes on where it was.
   const out = join(resolve(opt("--out") ?? join(here, "../.logs/exit-test", split)), `${model ?? provider}.jsonl`)

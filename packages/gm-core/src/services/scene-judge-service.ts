@@ -201,7 +201,7 @@ export const heroesAsked = (characters: readonly TurnCharacter[]) => {
 }
 
 /** Whom a question asked of each rider is asked of. */
-const ridersAsked = (characters: readonly TurnCharacter[]) => {
+export const ridersAsked = (characters: readonly TurnCharacter[]) => {
   const names = storyNames(characters)
   return characters.filter((c) => isApart(c, characters)).map(({ id }) => ({ id, name: nameOf(names, id) }))
 }

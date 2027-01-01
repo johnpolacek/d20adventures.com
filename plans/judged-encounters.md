@@ -228,6 +228,26 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
    - Luna's wait like for like, on `cargo-disturb`: 6.7 s new, against 3.9 and 4.1 s in the two old games. How busy the Mac was is not compared.
    - Sonnet was not played. The nine games took about 14.6 of the 16 million tokens John approved.
 
+7. **The new outcomes, paid, waiting for John's yes.** Closing the gaps added eight questions and reworded others, and no model has answered them in a game. Prepared January 1, free:
+   - **57 rounds written by hand** in `apps/desktop/scripts/exit-labels-made.json`, since no saved game has a hero shot at for following the elves, or Silas told ashore. Written and labeled before any model answered. Each asks every question the game would ask as that round ends, hero by hero, and most have a near miss beside the real thing. They show whether a question reads as it should. They never score the judge.
+   - **The judge test reads them** with `exit:test --split made`. The older tuning rounds are asked again beside them, since `wayOn` and others were reworded.
+   - **Nine short games** in `playtest-plans.json`, each of them from the scene it is about:
+
+     | Script | What it plays | Gaps |
+     |---|---|---|
+     | `cargo-stowaway` | Poppen rides off hidden and finds the slip | 5 |
+     | `cargo-into-the-woods` | Lyra runs, and Thalbern goes after the elves past the warning | 8, 13 |
+     | `cargo-charmed` | A charmed Silas refuses to pay and sends Lyra ashore | 6 |
+     | `cargo-sail` | The captured tug sails in after the warning | 9 |
+     | `cargo-parting` | The stone is sunk, and Thalbern goes his own way | 11, 14 |
+     | `cargo-last-count` | Lyra never answers, and Silas pays | 7 |
+     | `cargo-cut-loose` | Poppen cuts the line early, then Reinhard shoves | 12, 17 |
+     | `cargo-missing-case` | Silas reaches for a case that is gone | none, a new question |
+     | `cargo-left-ashore` | Reinhard is held ashore, and the tug goes without him | 4, 18 |
+
+   - Run them with `--seed cargo-491`, under which Silas's first dice in The Fake are low, so the charm is likely to take.
+   - Not in any script: the whole party riding off hidden, which needs Lyra invisible or absent. The runtime tests play it.
+
 ### The Pass Bar
 
 Set December 31, before any model answered, and not moved after. All of it must hold.

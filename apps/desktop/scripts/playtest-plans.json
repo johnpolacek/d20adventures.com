@@ -551,6 +551,411 @@
       "thalbern": "Thalbern stays in the thicket, bow ready, and watches."
     }
   },
+  "cargo-stowaway": {
+    "startAt": "battle-on-the-boat",
+    "dropIn": {
+      "strangers": true,
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic. He paid Aelar with the sealed scrollcase, and both elves went up the bank trail into the woods. Poppen and Thalbern each watched from hiding, and nobody knows that either is there."
+    },
+    "expectWorld": {
+      "visited": ["overboard", "down-the-mordava"],
+      "flags": { "cargo.stowaway": true, "cargo.tally": true, "cargo.outcome": "overboard", "oathStone.custody": "blackthorn-tug" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 90,
+    "rolls": [17, 18, 16, 19, 15, 18],
+    "inWater": { "1749159962941": "Lyra swims for the bank." },
+    "lines": {
+      "battle-on-the-boat": {
+        "1749159962941": [
+          "Lyra dives out through the open window into the river.",
+          "Lyra crouches on the bank, shivering, and watches the boat."
+        ],
+        "1749307435667": [
+          "Poppen creeps over the gangway onto the boat and hides behind the aft cabin, quiet as he can.",
+          "Poppen keeps still and stays hidden."
+        ],
+        "thalbern": [
+          "Thalbern stays low in the thicket and watches."
+        ]
+      },
+      "overboard": {
+        "1749159962941": [
+          "“Who are you? There was another man out here. Did you see him?”",
+          { "click": "reeds", "say": "“I'm going to Kordavos. By the river, where nobody will see me.”" }
+        ],
+        "1749307435667": [
+          "Poppen creeps to the crate and feels under its wax seal for anything hidden there.",
+          "Poppen keeps still and rides the boat on toward Kordavos."
+        ],
+        "thalbern": [
+          "“Thalbern. I saw somebody small go aboard. He never came off.”",
+          "“The river, then. I'm with you.”"
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra keeps low and watches the boat.",
+      "1749307435667": "Poppen keeps still and stays hidden.",
+      "thalbern": "Thalbern stays low in the thicket and watches."
+    }
+  },
+  "cargo-into-the-woods": {
+    "expectWorld": {
+      "visited": ["the-escape", "return-to-the-city"],
+      "flags": { "cargo.lyraAway": true, "cargo.elvesTracked": true, "cargo.path": "kordavos-road" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 90,
+    "rolls": [16, 18, 15, 17, 19, 14],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra casts Fog Cloud on the cabin.",
+          "Under cover of the fog Lyra climbs out of the open window and runs up the bank, deep into the trees.",
+          "Lyra keeps running, deeper into the trees, until she cannot hear them."
+        ],
+        "1749307435667": [
+          "Poppen stays hidden and listens."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "the-escape": {
+        "1749159962941": [
+          "“Who's there? Come out where I can see you.”",
+          "Lyra leans on a pine and gets her breath back.",
+          "“We should wait a little, in case he comes back.”",
+          { "click": "trail", "say": "“I'm going to Kordavos. I'll take the road.”" }
+        ],
+        "1749307435667": [
+          "Poppen steps out from behind a pine. “Poppen. I was watching the boat. You?”",
+          "Poppen sits down on a root. “No hurry.”",
+          "Poppen listens to the woods.",
+          "“Kordavos it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "Thalbern looks for the elves' tracks on the trail north.",
+          "Thalbern crosses the stream and goes on north after the elves.",
+          "Thalbern goes on north all the same, between the trees."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra keeps low and listens.",
+      "1749307435667": "Poppen stays low in the bushes and watches.",
+      "thalbern": "Thalbern holds still and watches."
+    }
+  },
+  "cargo-charmed": {
+    "startAt": "the-fake",
+    "dropIn": {
+      "strangers": true,
+      "story": "Lyra cast Detect Magic on the crate, then told Silas that it holds no magic and is a fake. Poppen and Thalbern each watch from hiding, and nobody knows that either is there."
+    },
+    "expectWorld": {
+      "visited": ["the-escape", "down-the-mordava"],
+      "flags": { "oathStone.custody": "blackthorn-tug" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 80,
+    "rolls": [15, 17, 12, 18, 14, 16],
+    "lines": {
+      "the-fake": {
+        "1749159962941": [
+          "Lyra casts Charm Person on Silas.",
+          "“Trust me, Silas. It's worthless. Keep your case and send them home.”",
+          "Lyra walks down the gangway and up the bank into the trees.",
+          "Lyra keeps walking, deep into the trees."
+        ],
+        "1749307435667": [
+          "Poppen stays hidden in the bushes and listens."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "the-escape": {
+        "1749159962941": [
+          "“You were watching too? I'm Lyra.”",
+          { "click": "reeds", "say": "“I'm going to Kordavos by the river, where nobody will see me.”" }
+        ],
+        "1749307435667": [
+          "Poppen steps out. “Poppen. That was neatly done.”",
+          "“A barge it is. I'm coming.”"
+        ],
+        "thalbern": [
+          "“Thalbern. I came for what is in that crate.”",
+          "“The river, then. I'm with you.”"
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra goes up the bank into the trees.",
+      "1749307435667": "Poppen stays hidden in the bushes and listens.",
+      "thalbern": "Thalbern holds still and watches."
+    }
+  },
+  "cargo-sail": {
+    "startAt": "the-crate",
+    "dropIn": {
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he paid the elves with the sealed scrollcase. Then Silas and Reinhard turned on her. Poppen and Thalbern came to her help, and together the three drove both men off the boat. Silas and Reinhard ran into the woods without the crate. The three have told each other their names."
+    },
+    "expectWorld": {
+      "visited": ["down-the-mordava"],
+      "flags": { "cargo.dockWarned": true, "cargo.sailedIn": true, "oathStone.reachedKordavos": true, "oathStone.custody": "blackthorn-tug" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 50,
+    "rolls": [14, 12, 16, 11, 15, 13],
+    "lines": {
+      "the-crate": {
+        "1749159962941": [
+          "“We have a boat. We sail it to the docks at Kordavos.”",
+          "“We sail all the same. Cast off.”"
+        ],
+        "1749307435667": [
+          "“Faster than walking. To the Kordavos docks.”",
+          "“Let them wait for us. We sail.”"
+        ],
+        "thalbern": [
+          "“Agreed. Cast off, and down to Kordavos.”",
+          "“I know who waits there. I'll sail in with you.”"
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra looks over the crate.",
+      "1749307435667": "Poppen keeps an eye on the bank.",
+      "thalbern": "Thalbern keeps an eye on the river."
+    }
+  },
+  "cargo-parting": {
+    "startAt": "the-crate",
+    "dropIn": {
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he paid the elves with the sealed scrollcase. Then Silas and Reinhard turned on her. Poppen and Thalbern came to her help, and together the three drove both men off the boat. Silas and Reinhard ran into the woods without the crate. The three have told each other their names."
+    },
+    "expectWorld": {
+      "visited": ["return-to-the-city"],
+      "flags": { "oathStone.custody": "hidden-sunk", "cargo.path": "kordavos-road" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 70,
+    "rolls": [17, 16, 18, 15, 19, 14],
+    "lines": {
+      "the-crate": {
+        "1749159962941": [
+          "Lyra copies the marks burned into the crate into her book before it goes.",
+          "“I'm going to Kordavos. By the road.”",
+          "“The South Gate by noon.”"
+        ],
+        "1749307435667": [
+          "Poppen sets a crowbar under the crate and heaves along with Thalbern.",
+          "“Nothing left here worth taking. I'm for Kordavos, by the road.”",
+          "“The road. I said so.”"
+        ],
+        "thalbern": [
+          { "click": "helm", "say": "Thalbern rigs the block and tackle and levers the crate, stone and all, over the side into the river." },
+          "“Wollandora has to hear of this. I must go to her.”",
+          "“I know she can't be reached. I'm going to look for her all the same. Go on without me.”"
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra looks over the crate.",
+      "1749307435667": "Poppen keeps an eye on the bank.",
+      "thalbern": "Thalbern keeps an eye on the river."
+    }
+  },
+  "cargo-last-count": {
+    "expectWorld": {
+      "visited": ["the-transaction"]
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749159962941",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "until": "the-transaction",
+    "max": 60,
+    "rolls": [16, 14, 18, 15, 17, 13],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra folds her arms. “I'll say nothing about it until I've been paid.”",
+          "Lyra looks at the floor and says nothing."
+        ],
+        "1749307435667": [
+          "Poppen stays hidden and listens."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra looks at the floor and says nothing.",
+      "1749307435667": "Poppen stays hidden and listens.",
+      "thalbern": "Thalbern holds still in the thicket and watches."
+    }
+  },
+  "cargo-cut-loose": {
+    "startAt": "the-transaction",
+    "dropIn": {
+      "strangers": true,
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he agreed to pay. Poppen and Thalbern each watch from hiding, and nobody knows that either is there."
+    },
+    "expectWorld": {
+      "visited": ["battle-on-the-boat", "overboard"],
+      "flags": { "cargo.lineCut": true, "cargo.adrift": true, "cargo.lyraWet": true }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "until": "overboard",
+    "max": 80,
+    "rolls": [17, 16, 5, 4, 6, 3],
+    "inWater": { "1749159962941": "Lyra swims for the bank." },
+    "lines": {
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra asks Silas when she will be paid."
+        ],
+        "1749307435667": [
+          "Poppen creeps down to the pier by the bow and saws at the mooring line with his dagger.",
+          "“I don't care where it drifts.” Poppen cuts the line all the same.",
+          "Poppen runs back up the bank into the bushes."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "battle-on-the-boat": {
+        "1749159962941": [
+          "Lyra backs toward the open window, her staff held out in front of her.",
+          "Lyra braces herself and looks for a way past them."
+        ],
+        "1749307435667": [
+          "Poppen runs back up the bank into the bushes."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches the two men closely.",
+      "1749307435667": "Poppen keeps low in the bushes.",
+      "thalbern": "Thalbern holds still in the thicket and watches."
+    }
+  },
+  "cargo-missing-case": {
+    "expectWorld": {
+      "visited": ["the-disturbance", "battle-on-the-boat"],
+      "flags": { "cargo.caseStolen": true }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "until": "battle-on-the-boat",
+    "max": 70,
+    "rolls": [18, 17, 19, 16, 20, 18],
+    "lines": {
+      "the-shipment": {
+        "1749159962941": [
+          "Lyra asks Silas what his masters want with the crate.",
+          "“Give me a moment to think.”",
+          "Lyra nods to Silas."
+        ],
+        "1749307435667": [
+          "Poppen creeps aboard and hides outside the cabin door, right behind Silas.",
+          "Poppen reaches round Silas and lifts the sealed scrollcase off him.",
+          "Poppen slips back down the gangway and into the bushes."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "the-disturbance": {
+        "1749159962941": [
+          "Lyra nods to Silas. “It's real. Pay the elf.”"
+        ],
+        "1749307435667": [
+          "Poppen keeps low in the bushes with the case inside his shirt."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches the two men closely.",
+      "1749307435667": "Poppen keeps low and out of sight.",
+      "thalbern": "Thalbern holds still in the thicket and watches."
+    }
+  },
+  "cargo-left-ashore": {
+    "startAt": "the-transaction",
+    "dropIn": {
+      "strangers": true,
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he agreed to pay. Poppen and Thalbern each watch from hiding, and nobody knows that either is there."
+    },
+    "expectWorld": {
+      "visited": ["battle-on-the-boat", "the-escape"],
+      "flags": { "cargo.lyraAshore": true, "cargo.adrift": true }
+    },
+    "adventure": "covert-cargo",
+    "hero": "thalbern",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "until": "the-escape",
+    "max": 90,
+    "rolls": [16, 18, 17, 15, 19, 14],
+    "inWater": { "1749159962941": "Lyra swims for the bank." },
+    "lines": {
+      "the-transaction": {
+        "1749159962941": [
+          "Lyra walks down the gangway onto the pier to watch the elves go.",
+          "Lyra steps off the pier onto the bank and waits there."
+        ],
+        "1749307435667": [
+          "Poppen stays hidden in the bushes and watches."
+        ],
+        "thalbern": [
+          "Thalbern holds still in the thicket and watches."
+        ]
+      },
+      "battle-on-the-boat": {
+        "1749159962941": [
+          { "foes": ["npcs-1749163978757"], "say": "Lyra backs away up the bank and casts Ray of Frost at {foe}.", "otherwise": "Lyra runs for the trees." }
+        ],
+        "1749307435667": [
+          { "foes": ["npcs-1749163978757"], "say": "Poppen runs out of the bushes and stabs {foe} with his dagger.", "otherwise": "Poppen watches the boat go." }
+        ],
+        "thalbern": [
+          { "foes": ["npcs-1749163978757"], "say": "Thalbern comes out of the thicket and grabs hold of {foe}.", "otherwise": "Thalbern watches the boat go." }
+        ]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra watches the two men closely.",
+      "1749307435667": "Poppen stays low in the bushes and watches.",
+      "thalbern": "Thalbern holds still in the thicket and watches."
+    }
+  },
   "cargo-heist": {
     "adventure": "covert-cargo",
     "hero": "1749307435667",

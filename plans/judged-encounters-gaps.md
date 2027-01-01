@@ -128,7 +128,8 @@ Players will try these, and the notes already say no. Leave them.
 | Done | 11 | One rule from John |
 | Done | 15, 16 | Wording |
 | Done | 17 | The game plans Reinhard's turns against Lyra |
-| Next | The new outcomes | Label rounds for the new questions, then play them with a model once John agrees to the cost |
+| Done | The new outcomes, prepared | 57 rounds labeled by hand and nine short games, listed in step 7 of `plans/judged-encounters.md` |
+| Next | The new outcomes, played | Ask the judge, then play the games with a model, once John agrees to the cost |
 
 No scene goes over six questions. Four come closest, with five: The Shipment, The Crate, Overboard and The Escape.
 
