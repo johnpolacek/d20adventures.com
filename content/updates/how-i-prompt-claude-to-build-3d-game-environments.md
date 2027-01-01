@@ -6,17 +6,24 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-29-2026/k
 draft: true
 ---
 
-[Harvest Square](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-harvest-square?view=stage) got a full page of instructions, and Claude’s first pass still came out rough. The judges gave its three views 5.2, 4.8 and 6.5 out of 10.
+[D20 Adventures](https://d20adventures.com) is my free, open source platform for playing D&D with an AI game master. The scenes play out in 3D places, like a [forest trail](https://d20adventures.com/settings/realm-of-myr/assets/places/valkarr-forest-trail?view=stage), a [tavern](https://d20adventures.com/settings/realm-of-myr/assets/places/dragonbone-inn?view=stage) or a [city waterfront](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-waterfront?view=stage). There are 42 of them so far, and AI builds them in code. Most of that is Claude.
 
-So I prompt Claude with one line now, and a loop does the rest. It paints a picture of how good the place could look, builds toward it in code, and has somebody else score every round.
+The first version usually comes out pretty rough, and a longer prompt doesn’t fix it. I gave Claude a full page of instructions for a [harvest market](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-harvest-square?view=stage), and its first pass averaged 5.5 out of 10.
 
-Here’s the [Kordavos Waterfront](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-waterfront?view=stage) before and after four more rounds of that. Both are Claude Opus 5.6.
+So I changed how I prompt Claude. Now I ask for a place in one line, and a skill in my repo handles the rest:
+
+- Claude builds a rough version of the place.
+- An image model paints over a screenshot of it, to show how good it could look.
+- Claude keeps improving the build to match the painting.
+- A separate Claude judges every round, and the ones that look worse get undone.
+
+Here’s the waterfront before and after four rounds of that:
 
 <img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/how-i-prompt-claude-to-build-3d-game-environments/waterfront-before-after.webp" alt="The same waterfront street twice, pale and foggy on the left, darker on the right with lamplight in the wet stones" width="1808" height="600" />
 
 ### The Prompt Is One Line
 
-By the river pier, the prompt was down to this:
+It took a few tries to get down to one line. Here’s the prompt I used for a [river pier](https://d20adventures.com/settings/realm-of-myr/assets/places/mordava-river-pier?view=stage):
 
 ```prompt The River Pier
 Build a fresh version of Covert Cargo's river pier. Follow .agents/skills/stage-dream-loop/SKILL.md.
