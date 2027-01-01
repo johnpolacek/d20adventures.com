@@ -61,8 +61,11 @@ export interface CastMember {
   seated?: boolean | "idle"
   // Holding a crouched/low posture while actively moving (crawling or squeezing).
   lowMove?: boolean
-  // Going over a sill or a rail (crossings.ts): the clip, the seconds into it, and where the figure is held.
-  crossing?: { clip: Crossing; t: number; x: number; y: number; z: number }
+  // Going over a sill or a rail (crossings.ts), onto a ledge or through the air (travel.ts): the clip, the seconds into
+  // it, and where the figure is held.
+  crossing?: { clip: Crossing | "Jump"; t: number; x: number; y: number; z: number }
+  // In water too deep to stand in, with `y` so far under it as someone treading water is (travel.ts).
+  afloat?: boolean
 }
 
 const LEAN = THREE.MathUtils.degToRad(60)

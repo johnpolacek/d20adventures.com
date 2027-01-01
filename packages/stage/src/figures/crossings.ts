@@ -4,13 +4,15 @@
 // asset-library/pipeline/crossings.ts. In each, what is crossed is at nought on the way ahead and the hips carry the body
 // over, so the figure is held to the middle of the way while it plays and its hands stay where they are put down.
 
-export type Crossing = "Vault" | "Climb Over"
+export type Crossing = "Vault" | "Climb Over" | "Climb Up"
 
 // When each clip has the body's weight on what it crosses and when it has let go, as shares of the clip: the figure is
 // raised or lowered to the real height between the two. `by` is the bone that rests on it, `at` that share.
 export const CLIPS: Record<Crossing, { on: [number, number]; off: [number, number]; by: "hand" | "foot"; at: number }> = {
   Vault: { on: [0, 0.16], off: [0.72, 1], by: "hand", at: 0.4 },
   "Climb Over": { on: [0, 0.3], off: [0.53, 0.75], by: "foot", at: 0.49 },
+  // Ends standing on top, so it is never let down again (travel.ts, `ascent`).
+  "Climb Up": { on: [0, 0.3], off: [1, 1], by: "foot", at: 0.99 },
 }
 export const CROSSINGS = Object.keys(CLIPS) as Crossing[]
 
@@ -20,7 +22,7 @@ const FAR = 1.5
 // How far the clips start and end from what they cross on someone as tall as Thalbern (REACH in the pipeline).
 const REACH = 0.36
 const LOW = 0.3
-const HIGH: Record<Crossing, number> = { Vault: 0.85, "Climb Over": 1 }
+const HIGH = { Vault: 0.85, "Climb Over": 1 }
 
 export type CrossedLeg = {
   /** The ground at each end, and the top of what is crossed, in metres. */

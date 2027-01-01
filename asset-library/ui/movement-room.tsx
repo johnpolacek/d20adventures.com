@@ -16,12 +16,10 @@ const SLOW = 0.3
 const still = { instant: true, planted: true }
 
 // A hero and something in their way, on the game's own stage, so they cross it as they do in play.
-export function MovementRoom({ params, write, files, clipsOf }: {
+export function MovementRoom({ params, write, files }: {
   params: Fields
   write: (fields: Fields) => void
   files: string
-  /** The clips each figure carries, by its id. */
-  clipsOf: (figure: string) => readonly string[]
 }) {
   const host = useRef<HTMLDivElement>(null)
   const queue = useRef(Promise.resolve())
@@ -34,7 +32,7 @@ export function MovementRoom({ params, write, files, clipsOf }: {
   const [retry, setRetry] = useState(0)
   const [status, setStatus] = useState("Loading figure…")
   const [stage, setStage] = useState<Stage | null>(null)
-  const own = ownClip(obstacle, clipsOf(hero.id))
+  const own = ownClip(obstacle, hero)
 
   useEffect(() => {
     write({ tab: "movement", hero: hero === heroes[0] ? undefined : hero.id, over: obstacle === OBSTACLES[0] ? undefined : obstacle.id, slow: slow ? "1" : undefined })
@@ -67,7 +65,7 @@ export function MovementRoom({ params, write, files, clipsOf }: {
         opened = made
         if (!made.models.active(id)) throw new Error("The figure did not load")
         made.shot(first().id, still)
-        await made.firstFrame
+        await Promise.all([made.firstFrame, made.models.learning.get(id)])
         if (signal.aborted) return
         setStage(made)
         setStatus("")
@@ -94,8 +92,8 @@ export function MovementRoom({ params, write, files, clipsOf }: {
     let stopped = false
     let timer: number | undefined
     const cross = async (side: 1 | -1) => {
-      const { start, legs } = crossingOver(obstacle, side)
-      stage.placeCast(hero.id, start, legs[0].to, 0)
+      const { start, y = 0, legs } = crossingOver(obstacle, side)
+      stage.placeCast(hero.id, start, legs[0].to, y)
       for (const [i, { to, ...leg }] of legs.entries()) {
         await stage.moveCast(hero.id, to, { ...leg, next: legs[i + 1] })
         if (stopped) return
@@ -123,7 +121,7 @@ export function MovementRoom({ params, write, files, clipsOf }: {
     setObstacle(next)
     setPaused(false)
   }
-  const has = heroes.filter((h) => ownClip(obstacle, clipsOf(h.id)))
+  const has = heroes.filter((h) => ownClip(obstacle, h))
   const option = (h: Hero) => <option key={h.id} value={h.id}>{h.name} · {h.role}</option>
   return (
     <section className="up-armory up-desk" aria-label="Movement preview">
@@ -133,7 +131,7 @@ export function MovementRoom({ params, write, files, clipsOf }: {
           setPaused(false)
         }}>
           <optgroup label="Own Move">{has.map(option)}</optgroup>
-          <optgroup label="No Move Yet">{heroes.filter((h) => !has.includes(h)).map(option)}</optgroup>
+          {has.length < heroes.length && <optgroup label="No Move Yet">{heroes.filter((h) => !has.includes(h)).map(option)}</optgroup>}
         </select>
         <div>
           <div className="hidden md:block"><h3 className="up-meta">Obstacles</h3></div>

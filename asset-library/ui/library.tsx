@@ -1824,10 +1824,6 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   const sounds = library.sounds ?? []
   const soundKinds = [...new Set(sounds.map((s) => s.kind))]
   const kinds = library.kinds ?? []
-  const clipsOf = useMemo(() => {
-    const clips = new Map(characters.flatMap((c) => (c.standIn ? [] : versionsOf(c).map((f) => [f.id, f.clips] as const))))
-    return (figure: string) => clips.get(figure) ?? []
-  }, [characters])
   const [open, setOpen] = useState<Asset | null>(() => findAsset(library, opening))
   const tabAt = (fields: Fields, asset: Asset | null): Tab => (asset ? tabOf(asset) : (TABS.find((t) => t === fields.tab) ?? TABS[0]))
   const [tab, setTab] = useState<Tab>(() => tabAt(opening, open))
@@ -2321,7 +2317,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
           )}
         </div>
 
-        {tab === "movement" ? <MovementRoom key={visit} write={write} files={files} params={asked} clipsOf={clipsOf} /> : tab === "weapons" || tab === "equipment" ? <WeaponRoom key={`${tab}/${visit}`} equipment={tab === "equipment"} write={write} link={(fields) => libraryAddress(library, fields)} files={files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
+        {tab === "movement" ? <MovementRoom key={visit} write={write} files={files} params={asked} /> : tab === "weapons" || tab === "equipment" ? <WeaponRoom key={`${tab}/${visit}`} equipment={tab === "equipment"} write={write} link={(fields) => libraryAddress(library, fields)} files={files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
           {whole && tab === TABS[0] && (
             <header className="up-desk-head !mb-0">
               <div>

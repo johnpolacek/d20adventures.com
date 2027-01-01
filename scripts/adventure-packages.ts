@@ -30,6 +30,7 @@ import { dirname, join, resolve, sep } from "node:path"
 import { makePack } from "@d20/gm-core/packs"
 import type { CrowdFigures } from "@d20/stage/figures/crowd-figures"
 import { figureFolder, HOUSE as HOUSE_OWNER, refOf } from "@d20/stage/figures/ref"
+import { TRAVELS } from "@d20/stage/figures/travel"
 import { emptyJoran, modelsForScene } from "@/asset-library/kordavos-props"
 import { BAKED_WEAPONS } from "@d20/stage/figures/armory"
 import { HERO_PROPS } from "@/asset-library/hero-props"
@@ -153,6 +154,8 @@ async function gather(id: string, settingId: string) {
     credits[refOf(f)] = { owner: figure.owner ?? HOUSE.owner, license: figure.license ?? HOUSE.license, generator: figure.source?.generator ?? "" }
     const lods = figure.lods ?? []
     figureFiles[`${figureFolder(f).slice(1)}/figure.json`] = { bytes: body.length }
+    // How it climbs, jumps, swims and crawls (asset-library/pipeline/travel.ts), all of about one size.
+    if (TRAVELS.has(f)) figureFiles[`${figureFolder(f).slice(1)}/moves.glb`] = { bytes: 210_000 }
     if (extras.has(f)) {
       for (const file of ["lod1.glb", "lod2.glb"]) if (!lods.some(l => l.file === file)) missing.push(`crowd figure ${f}/${file}`)
     }
@@ -274,7 +277,7 @@ async function gather(id: string, settingId: string) {
     const near = ["figure.json", "lod1.glb", ...(!live && standing.length <= 3 ? ["lod0.glb"] : [])]
     // Outdoors, a cast of more than three also asks for its distant models (asset-library/play.ts).
     const far = castIds.length + premades.length > 3 && !(sets[scene.set] as { rooms?: unknown[] } | undefined)?.rooms?.length ? ["lod2.glb"] : []
-    for (const f of standing) for (const file of [...near, ...far]) want.add(`${figureFolder(f).slice(1)}/${file}`)
+    for (const f of standing) for (const file of [...near, ...far, ...(TRAVELS.has(f) ? ["moves.glb"] : [])]) want.add(`${figureFolder(f).slice(1)}/${file}`)
     for (const { id } of looks[scene.set]?.crowdFigures ?? []) {
       for (const level of [1, 2]) want.add(`${figureFolder(id).slice(1)}/lod${level}.glb`)
     }

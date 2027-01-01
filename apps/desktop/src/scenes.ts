@@ -1,4 +1,5 @@
 import { type HeroFigureRef, resolveHeroFigureRef } from "@d20/gm-core/host/figures"
+import { travelFile } from "@d20/stage/figures/travel"
 import { served } from "@d20/stage/served"
 import type { MusicCue } from "@d20/ui/sound/music"
 import { type FigureArt, type FigureOwner, heroFigure, PREMADE_FIGURES } from "./figures"
@@ -179,6 +180,8 @@ function figureSpecFor(raw: HeroFigureRef): CastMember["figure"] {
   return {
     ...(ref.motion ?? {}),
     model: `${ref.folder}/lod0.glb`,
+    // A hero made from a stock figure moves with its skeleton, so has its moves.
+    ...(ref.kind === "variant" && ref.baseId ? { travel: travelFile(`/asset-library/characters/${ref.baseId}/lod0.glb`) } : {}),
   }
 }
 function heroCast(pc: Who, chosen: Record<string, string>, painted: Record<string, FigureArt>, heroFigures: Record<string, HeroFigureRef>) {

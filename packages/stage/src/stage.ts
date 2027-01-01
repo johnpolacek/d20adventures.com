@@ -26,6 +26,7 @@ import { FINISH_HOLD, HIT_STOP, isFinish } from "./figures/contact"
 import { Crowd } from "./figures/crowd"
 import { crowdLimits } from "./figures/crowd-figures"
 import type { Pace } from "./figures/gaits"
+import { ascent, crawl, leap, type Moment, type Passage, SUNK, swim } from "./figures/travel"
 import type { BodyCue } from "./figures/body-language"
 import { rescuePose } from "./figures/rescue"
 import { Models } from "./figures/models"
@@ -92,6 +93,7 @@ import { createCapsuleShadows, createShadowCache, createSteadyShadows, nextPoseT
 import { clearView, type ViewCost } from "./spec/view"
 import { BODY, doorways, footprintGap, onFootprint, reachOver, routeOver, standingRoom } from "./spec/walk"
 import { Floor } from "./surface"
+import { Water } from "./water"
 import { RoomLightingController, type RoomLightingSample } from "./room-lighting"
 import { RoomSpots } from "./room-spots"
 import { RoofCutaway, roomPortals, RoomVisibility } from "./room-visibility"
@@ -478,6 +480,7 @@ export class Stage {
 
   private materials: MaterialLibrary
   private statics: THREE.Mesh[] = []
+  private water?: Water
   // What the set's builders marked as solid (walls, stalls, tables), for walking the cast.
   private footprints: Footprint[] = []
   // What the free camera may not pass into: walls, towers, houses and stalls, not crates or ropes.
@@ -557,6 +560,7 @@ export class Stage {
       creeps: boolean
       traversal?: StageTraversalLeg
       // The clip that takes them over a sill or a rail, and the middle of the way, where it is played.
+      passage?: Passage
       crossing?: { clip: Crossing; own: CrossingShape; sy: number; ey: number; top: number; x: number; z: number; ux: number; uz: number }
       // Where the walk goes after this leg, and how far short of the corner it bends that way.
       next?: { x: number; z: number }
@@ -886,6 +890,7 @@ export class Stage {
       }
     }
     this.floor = new Floor(this.statics, set.materials)
+    this.water = new Water(this.statics, set.materials)
     if (built.bank) {
       this.bank = new Bank(built.bank, built.sight, this.floor, set.materials, this.shared.bank)
       this.world.add(this.bank.group)
@@ -2317,9 +2322,13 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   }
   private stepTo(c: CastMember, x: number, z: number, y?: number) {
     if (y !== undefined) c.y = y
-    else if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.y ?? 0, x, z)
+    else if (c.figure && this.floor) c.y = this.floor.follow(c.x, c.z, c.afloat ? 0 : (c.y ?? 0), x, z)
     c.x = x
     c.z = z
+    // The rules have whoever is in the water at the level of the ground beside it. They are seen in the water.
+    const level = c.figure && (c.y ?? 0) < 0.05 ? this.deepAt(x, z, c.y ?? 0, c.afloat ? 0 : 0.3) : undefined
+    c.afloat = level !== undefined
+    if (level !== undefined) c.y = level - SUNK * c.height
   }
 
   // ── A boat adrift (bank.ts) ──
@@ -2501,7 +2510,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const leave = leaps ? effSpeed : next && out !== null ? Math.min(effSpeed, speedOf(onward?.traversal)) * veer(into, out) : 0
     // Over a sill or a rail the figure's own clip sets the time, where it has one (figures/crossings.ts).
     const crossing = this.crossing(c, { x: sx, z: sz }, p, { sy, ey: y ?? sy, top: traversal?.peakY, far: way.length, method: traversal?.animation ?? traversal?.method })
-    const plan = crossing ? evenPlan(totalDist, crossing.own.seconds, leave) : stridePlan(totalDist, effSpeed, enter, leave)
+    const passage = crossing ? undefined : this.passage(c, { x: sx, y: sy, z: sz }, { ...p, y: y ?? (leaps && c.figure ? this.landingHeight(p, sy) : undefined) }, traversal, !!on && on.speed > 0.5)
+    const plan = passage ? evenPlan(totalDist, passage.seconds) : crossing ? evenPlan(totalDist, crossing.own.seconds, leave) : stridePlan(totalDist, effSpeed, enter, leave)
     // Someone standing turns before their first step.
     const hold = on || into === null ? 0 : turnHold(wrapAngle(into - (this.models.yaw(id) ?? c.ry)))
     const move = {
@@ -2514,6 +2524,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       tz: p.z,
       way,
       plan,
+      passage,
       crossing: crossing && { ...crossing, x: (sx + p.x) / 2, z: (sz + p.z) / 2, ux: (p.x - sx) / way.length, uz: (p.z - sz) / way.length },
       t: goesOn?.over ?? 0,
       wait: delay + hold,
@@ -2573,6 +2584,56 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const own = clip && this.models.crossingShape(c.id, clip)
     return clip && own ? { clip, own, sy: leg.sy, ey: leg.ey, top } : undefined
   }
+  private deepAt(x: number, z: number, y = 0, clear = 0) {
+    return this.floor && this.water?.deep(x, z, y, this.floor, clear)
+  }
+  // The way past what is there by a figure's own moves: a leap, a swim, a crawl, a climb up or down (figures/travel.ts).
+  // Nothing for one without them, or for a way they have no part in.
+  private passage(c: CastMember, a: { x: number; y: number; z: number }, to: { x: number; y?: number; z: number }, traversal: StageTraversalLeg | undefined, running: boolean): Passage | undefined {
+    const mode = traversal?.animation ?? traversal?.method
+    const floor = this.floor
+    if (!c.figure || !floor || !mode || this.standees.down.has(c.id)) return undefined
+    const own = this.models.crossingShape(c.id, "Climb Up")
+    if (!own) return undefined
+    const size = c.height / 1.8
+    const wet = (x: number, z: number) => this.deepAt(x, z)
+    const b = { x: to.x, y: to.y ?? floor.follow(a.x, a.z, a.y, to.x, to.z), z: to.z }
+    if (mode === "jump" || mode === "drop") {
+      const level = b.y < 0.05 ? wet(b.x, b.z) : undefined
+      const end = level === undefined ? b : { ...b, y: level - SUNK * c.height }
+      return leap(a, end, { peak: traversal?.peakY, running, falls: mode === "drop", splash: level !== undefined })
+    }
+    if (mode === "swim") {
+      const ground = (x: number, z: number, from: number) => floor.sample(x, z, from, 0.5, 3)?.y ?? from
+      return swim({ ...a, y: c.afloat ? 0 : a.y }, b, { wet, ground }, { height: c.height, own }) ?? undefined
+    }
+    const steep = Math.abs(b.y - a.y) > Math.max(0.6, 0.35 * c.height)
+    if ((mode === "crawl" || mode === "squeeze") && !steep) {
+      const far = Math.hypot(b.x - a.x, b.z - a.z)
+      const heights = Array.from({ length: Math.ceil(far / 0.15) + 1 }, (_, i, all = Math.ceil(far / 0.15) || 1) => floor.follow(a.x, a.z, a.y, a.x + ((b.x - a.x) * i) / all, a.z + ((b.z - a.z) * i) / all))
+      return crawl(a, b, size, (share) => {
+        const at = share * (heights.length - 1)
+        return THREE.MathUtils.lerp(heights[Math.floor(at)], heights[Math.ceil(at)], at % 1)
+      })
+    }
+    if (!steep || (mode !== "climb" && mode !== "crawl" && mode !== "squeeze")) return undefined
+    // The top begins where there is floor at its level, on the way from the foot of it.
+    const [low, high] = b.y > a.y ? [a, b] : [b, a]
+    const far = Math.hypot(high.x - low.x, high.z - low.z)
+    const at = (share: number) => ({ x: low.x + (high.x - low.x) * share, z: low.z + (high.z - low.z) * share })
+    const steps = Math.max(1, Math.ceil(far / 0.05))
+    let edge = at(Math.min(0.5, 0.4 / Math.max(far, 0.01)))
+    for (let i = 0; i <= steps; i++) {
+      const p = at(i / steps)
+      if (!floor.sample(p.x, p.z, high.y, 0.15, 0.3)) continue
+      edge = p
+      break
+    }
+    // A rope is climbed as one. Everything else has something for the feet.
+    const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z) < 0.7
+    const rope = this.set.traversal?.links?.some((l) => l.kind === "rope" && ((near(l.from, low) && near(l.to, high)) || (near(l.from, high) && near(l.to, low))))
+    return ascent(a, b, { edge, own, pace: rope ? "rope" : "ladder", size })
+  }
   // Every walk in progress arrives at once (skipping a beat sequence), and so does a bank going by.
   finishMoves() {
     this.finishDrift()
@@ -2595,6 +2656,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     c.walking = false
     c.lowMove = false
     c.crossing = undefined
+    if (c.pace !== "sneak") c.pace = undefined
     c.going = undefined
     c.tread = undefined
   }
@@ -2876,6 +2938,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         if (this.sinking.delete(id) && this.standees.low.has(id)) this.body(id, "crouch")
         continue
       }
+      if (m.passage) {
+        this.stepPassage(c, m.passage.at(THREE.MathUtils.clamp(m.t - m.wait, 0, m.passage.seconds)), dt, m.t < m.wait)
+        if (over >= 0 && m.next) {
+          this.moves.delete(id)
+          const from = { x: m.tx, y: m.ty ?? c.y ?? 0, z: m.tz }
+          this.stepTo(c, m.tx, m.tz, m.ty)
+          this.between.set(id, { from, speed: 0, over, next: m.next, face: m.face })
+          m.resolve()
+        }
+        continue
+      }
       const { dist, speed } = m.plan.at(m.t - m.wait)
       const going = m.t < m.wait ? 0 : speed
       const t = over >= 0 || m.plan.dist < 1e-4 ? 1 : dist / m.plan.dist
@@ -2920,6 +2993,22 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
         m.resolve()
       }
     }
+  }
+  // One moment of a way past something by a figure's own moves. Its height is the passage's own, in the air or the water.
+  private stepPassage(c: CastMember, at: Moment, dt: number, waits: boolean) {
+    Object.assign(c, { x: at.x, y: at.y, z: at.z, afloat: at.pace === "swim", walking: true, lowMove: false, pace: at.pace })
+    if (at.heading !== null) c.ry = turnToward(c.ry, at.heading, dt)
+    const going = waits ? 0 : Math.abs(at.going)
+    c.gait = going || 1
+    c.going = waits ? 0 : at.going
+    // A crawl or a climb is the pose itself, held while they are still. On foot they stand.
+    c.tread = at.pace ? 1 : this.models.tread(c.id, c.gait, going)
+    c.crossing = waits ? undefined : at.clip
+    if (at.aloft || at.clip || at.pace || going <= 0.05) return
+    const every = this.models.stepSeconds(c.id, c.gait, undefined, going) ?? 0.5
+    const trod = (this.trod.get(c.id) ?? 0.5) + dt / every
+    this.trod.set(c.id, trod % 1)
+    if (trod >= 1 && this.isOnStage(c.id)) this.body(c.id, "step", going)
   }
   // A hit flash can also be a heal or a ward. Only the rules know who lost health.
   react(id: string, act: "struck" | "retreat") {

@@ -6,6 +6,7 @@ import { createHash } from "node:crypto"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { HERO_FIGURE_FILES, isSafeFigureFolder } from "@d20/gm-core/host/figures"
+import { TRAVELS } from "@d20/stage/figures/travel"
 import { creatorRoot } from "./creator"
 import { stageRoot } from "./scenes-node"
 
@@ -105,7 +106,8 @@ export async function syncFigureFiles(data: string, folders: string[], get: type
   const paths: string[] = []
   for (const folder of unique) {
     const rel = folder.replace(/^\/+/, "")
-    for (const file of HERO_FIGURE_FILES) {
+    const travels = TRAVELS.has(rel.slice("asset-library/characters/".length))
+    for (const file of [...HERO_FIGURE_FILES, ...(travels ? ["moves.glb"] : [])]) {
       const path = `${rel}/${file}`
       if (bundled().has(path) || existsSync(join(data, "files", path))) continue
       paths.push(path)

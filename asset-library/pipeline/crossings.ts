@@ -1,21 +1,24 @@
-// The two ways over a sill or a rail, as files for asset-library/moves on the bone names retarget.ts reads.
+// The ways over a sill or a rail, up onto a ledge and through the air, as files for asset-library/moves on the bone
+// names retarget.ts reads. travel.ts puts them on the figures.
 //
 //   pnpm exec tsx asset-library/pipeline/crossings.ts
-//   pnpm exec tsx asset-library/pipeline/reclip.ts Vault cross/vault thalbern-hand-sculpt
-//   pnpm exec tsx asset-library/pipeline/reclip.ts "Climb Over" cross/climb-over thalbern-hand-sculpt poppen-hi3d-bright
-//   pnpm exec tsx asset-library/pipeline/reclip.ts "Climb Over" cross/climb-over-robe lyra-scholar
 //
 // `vault` is Ajian Motion's `flight/RailBrace` (github.com/Ajian-Motion/ajian-motion, MIT, motion data only), from its
 // push off the ground to its landing. `climb-over` is Mesh2Motion's `climbup-1m-rm` as far as the crouch on top, then a
 // drop into the library's `Jump_Land`. In `climb-over-robe` the legs bend less, or a long skirt is carried up over the
 // chest.
 //
-// In both, what is crossed stands at nought on the way ahead, and the hips carry the body over it. The stage holds the
+// `climb-up` is the whole of that same climb, and ends standing on top: a ledge, or the head of a ladder. `jump` is a
+// crouch and a push, the library's `Jump_Start` in the air and its `Jump_Land`. The stage stretches what is in the air to
+// the length of the leap, and the three parts are as long as packages/stage/src/figures/travel.ts says.
+//
+// In the crossings, what is crossed stands at nought on the way ahead, and the hips carry the body over it. The stage holds the
 // figure to the middle of the sill while one plays (packages/stage/src/figures/crossings.ts), so a hand that is put down
 // stays where it is. The hips start and end close to the sill, since the tug's windows leave 40 cm on either side.
 import { mkdir } from "node:fs/promises"
 import { type Animation, Document, type Node } from "@gltf-transform/core"
 import { prune } from "@gltf-transform/functions"
+import { JUMP } from "../../packages/stage/src/figures/travel"
 import { gltfIO } from "./gltf"
 import { type Quat, qinv, qmix, qmul, qturn, type Vec } from "./quat"
 import { reader } from "./retarget"
@@ -204,6 +207,40 @@ async function main() {
   const robe = (t: number) => eased(over(t), 0.5 * smooth(0, 0.2, t) * (1 - smooth(up + still, up + still + drop, t)))
   await save(climb.doc, "climb-over", long, over)
   await save(climbAgain.doc, "climb-over-robe", long, robe)
+
+  // All the way up: slowly to the crouch, then up out of it, and a last settling into an easy stand.
+  const [rising, settle] = [0.85, 0.3]
+  const tall = climb.at(climb.seconds)
+  const upright = (t: number): Pose => {
+    const since = t - up
+    if (since <= 0) return over(t)
+    const reach = near(top.hips[2] - 0.55, 0.25, REACH)
+    const share = smooth(0, rising, since)
+    const own = climb.at(crouched + (climb.seconds - crouched) * share)
+    const end: Pose = { hips: [0, 1 + stood.hips[1], 0], turns: stood.turns }
+    const pose = mix(own, end, smooth(rising * 0.45, rising + settle, since))
+    return { ...pose, hips: [pose.hips[0], pose.hips[1], reach + (REACH - reach) * smooth(0, rising, since)] }
+  }
+  const upLong = up + rising + settle
+  const upRobe = (t: number) => eased(upright(t), 0.5 * smooth(0, 0.2, t) * (1 - smooth(up, up + rising, t)))
+  await save(clipOf(await io.read(`${MOVES}/m2m/climbup-1m-rm.glb`)).doc, "climb-up", upLong, upright)
+  await save(clipOf(await io.read(`${MOVES}/m2m/climbup-1m-rm.glb`)).doc, "climb-up-robe", upLong, upRobe)
+
+  // A crouch and a push, the air, and a landing that gives at the knees and comes up again.
+  const leap = clipOf(await io.read(`${MOVES}/ual1.glb`), "Jump_Start")
+  const { push, air, land: landing } = JUMP
+  const [dip, kick] = [push - 0.13, 0.13]
+  const low = mix(stood, leap.at(0), 0.75)
+  const jump = (t: number): Pose => {
+    if (t <= dip) return mix(stood, low, smooth(0, dip, t))
+    if (t <= push) return mix(low, leap.at(kick), (t - dip) / kick)
+    const up = t - push
+    if (up <= air) return mix(leap.at(kick + up * 0.8), land.at(0), smooth(air * 0.55, air, up))
+    const since = up - air
+    const pose = land.at((since / landing) * 0.95)
+    return mix(pose, stood, Math.max(0.3 * smooth(0, 0.15, since), smooth(landing * 0.6, landing, since)))
+  }
+  await save(leap.doc, "jump", push + air + landing, jump)
 }
 main().catch((error) => {
   console.error(error)

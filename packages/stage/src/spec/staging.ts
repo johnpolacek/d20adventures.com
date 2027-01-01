@@ -43,6 +43,8 @@ const castMember = z
       .object({
         model: assetUrl,
         farModel: assetUrl.optional(),
+        // Its moves past what is in its way (figures/travel.ts), where its model does not say which figure it is.
+        travel: assetUrl.optional(),
         swingWeapon: z.enum(["warhammer", "quarterstaff"]).optional(),
         face: z.object({
           mouth: z.tuple([num(-200, 200), num(-200, 300), num(1, 100)]),

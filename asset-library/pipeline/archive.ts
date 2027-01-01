@@ -28,7 +28,7 @@ const ROOT = "asset-library/characters"
 const SKIP = new Set([".DS_Store"])
 
 // The files the public page shows, as sync.ts sends them.
-const SHOWN = new Set(["lod0.glb", "lod1.glb", "lod2.glb", "front.webp", "thumb.webp", "figure.json"])
+const SHOWN = new Set(["lod0.glb", "lod1.glb", "lod2.glb", "moves.glb", "front.webp", "thumb.webp", "figure.json"])
 
 const { AWS_BUCKET_PUBLIC, AWS_BUCKET_DATA, AWS_REGION, AWS_KEY, AWS_SECRET } = process.env
 if (!AWS_BUCKET_PUBLIC || !AWS_BUCKET_DATA || !AWS_REGION || !AWS_KEY || !AWS_SECRET) throw new Error("AWS_* env vars are missing")

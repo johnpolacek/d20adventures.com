@@ -16,6 +16,7 @@ import { measureBody, setBack } from "../spec/body"
 import { figureClips, isRigged, MOVE_NAMES, postureClip, STRIKE } from "./clips"
 import { type FigureCondition, FigureConditions } from "./conditions"
 import { type Armed, type HandGear, arm } from "./fight"
+import { AFLOAT, isTravel, SWIMS_HIGHER, TRAVEL_GAITS, type Travel, travelFile } from "./travel"
 import { type FigureGaits, type Gait, gaitShares, gaitsTogether, type Pace, sameStep, STRIDE, strideStart } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
 import { type Modelled, modelled } from "./modelled"
@@ -62,6 +63,8 @@ export interface FigureSpec {
   shot?: Partial<ShotTargets>
   model: string
   farModel?: string
+  // Where its moves past things are (travel.ts). One of the library's own says it by its model.
+  travel?: string
   idle?: string
   hit?: string
   fall?: string
@@ -248,6 +251,9 @@ interface Model {
   // Its gaits, the walk among them, each with the speed its clip was made for, where its stride starts in that clip and
   // its share now, how low it takes the ball of each foot, and what its hips want to lead a walk.
   gaits: { gait: Gait; action: THREE.AnimationAction; speed: number; start: number; share: number; low?: Lows; lead?: number }[]
+  // Keeping afloat where it is, and how far it is into that, 0 standing to 1.
+  afloat?: THREE.AnimationAction
+  floatT: number
   seat: THREE.AnimationAction | null
   seatAdditive: boolean
   // Authored Crouch clip when present, else procedural postureClip fallback.
@@ -478,6 +484,9 @@ export class Models {
             this.disposeScene(gltf.scene)
             return
           }
+          const travel = spec.travel ?? travelFile(spec.model)
+          // The scene opens without waiting for them. Until they come, or without them, it moves as it did before.
+          const moves = travel && loadModel(travel).then((m) => m.animations, () => [])
           const far = renderer && spec.farModel ? await loadModel(spec.farModel, renderer).catch(() => null) : null
           if (this.disposed || signal?.aborted) {
             this.disposeScene(gltf.scene)
@@ -485,6 +494,7 @@ export class Models {
             return
           }
           this.make(c, spec, gltf, room, { index, count: wanted.length, sceneSeed }, far?.scene)
+          if (moves) this.learning.set(c.id, moves.then((clips) => this.learn(c.id, clips)))
         } catch (error) {
           if (!this.disposed && !signal?.aborted) {
             console.warn(`[stage] figure for ${c.id} failed, showing the standee`, error)
@@ -794,6 +804,7 @@ export class Models {
       feet: this.floor ? fitFeet(rigFor(root), this.floor) : undefined,
       seat,
       seatAdditive,
+      floatT: cast.afloat ? 1 : 0,
       skins,
       shadows,
       strands,
@@ -833,6 +844,30 @@ export class Models {
     conditions.set(this.pendingConditions.get(cast.id) ?? [])
     this.pendingConditions.delete(cast.id)
     if (this.readied.has(cast.id)) this.ready(cast.id, this.readied.get(cast.id)!)
+  }
+  /** When each figure with moves of its own has them. */
+  readonly learning = new Map<string, Promise<void>>()
+  // The moves of a figure's own past what is in its way (travel.ts), which come after it does.
+  private learn(id: string, clips: THREE.AnimationClip[]) {
+    const m = this.items.get(id)
+    if (!m || this.disposed || !clips.length) return
+    const action = (name: string) => {
+      const clip = THREE.AnimationClip.findByName(clips, name)
+      return clip && m.mixer.clipAction(clip).play().setEffectiveWeight(0)
+    }
+    for (const name of [...CROSSINGS, "Jump"]) {
+      const a = m.move?.clip === name ? null : action(name)
+      if (!a) continue
+      m.actions.get(name)?.stop()
+      a.paused = true
+      m.actions.set(name, a)
+    }
+    for (const [name, own] of crossed(m.root, clips)) m.crossed.set(name, own)
+    for (const [gait, g] of Object.entries(TRAVEL_GAITS) as [Travel, { clip: string; speed: number }][]) {
+      const a = action(g.clip)
+      if (a) m.gaits.push({ gait, action: a, speed: (g.speed * m.cast.height) / 1.8, start: 0, share: 0 })
+    }
+    m.afloat = action(AFLOAT) ?? undefined
   }
   // Seconds between a figure's footfalls as it moves at `gait` metres a second: half a stride of the gaits it moves in,
   // slower while it is only `going` at part of that. Null for one with no walk of its own.
@@ -1223,6 +1258,10 @@ export class Models {
         if (m.move?.action !== overBy) this.act(c.id, over.clip)
         if (m.move) m.move.t = over.t - step
       } else if (m.move && (CROSSINGS as string[]).includes(m.move.clip)) this.stopAction(c.id)
+      // What their arms are busy with leaves nothing in their hands.
+      const travels = motion && !down && ((c.walking && isTravel(c.pace) && m.gaits.some((g) => g.gait === c.pace)) || !!over)
+      const readyId = travels ? undefined : m.readyId
+      const ready = travels ? null : m.ready
       const mv = m.move
       if (mv) {
         const d = mv.action.getClip().duration
@@ -1243,17 +1282,17 @@ export class Models {
       // A readied bow replaces only the standing share. A shot plays once
       // over it, then returns to the same stance until the story puts it away.
       const standing = (1 - f) * (1 - h) * (1 - v) * (1 - w)
-      const readyBow = !m.tool && m.bowIdle && m.ready === "Bow Idle" && !down ? 1 : 0
+      const readyBow = !m.tool && m.bowIdle && ready === "Bow Idle" && !down ? 1 : 0
       m.bowT = motion ? THREE.MathUtils.clamp(readyBow, m.bowT - dt * 4, m.bowT + dt * 4) : readyBow
       const bowWeight = standing * THREE.MathUtils.smoothstep(m.bowT, 0, 1)
       m.bowIdle?.setEffectiveWeight(bowWeight)
-      const draw = m.readyId && !down ? 1 : 0
+      const draw = readyId && !down ? 1 : 0
       m.readyWeight = motion ? THREE.MathUtils.clamp(draw, m.readyWeight - dt * 4, m.readyWeight + dt * 4) : draw
       if (!m.readyWeight || down) m.stowing = undefined
-      const blade = m.readyId ?? m.stowing
+      const blade = readyId ?? m.stowing
       // What is kept in hand is carried through a stride, where the walk would swing it (hold.ts, stride). A blow, a hit
       // and a fall each take the arms back as they come in.
-      const readied = m.readyId ?? m.ready
+      const readied = readyId ?? ready
       if (readied) m.carrying = readied
       const carries = readied && !m.tool && !down ? 1 : 0
       m.carryT = motion ? THREE.MathUtils.clamp(carries, m.carryT - dt * 4, m.carryT + dt * 4) : carries
@@ -1302,6 +1341,13 @@ export class Models {
       if (m.guardIdle !== m.swordIdle) m.guardIdle?.setEffectiveWeight(under)
       m.swordIdle?.setEffectiveWeight(swordWeight + (m.guardIdle === m.swordIdle ? under : 0))
       m.idle?.setEffectiveWeight(Math.max(0, standing - native - bowWeight - swordWeight - fullPosture) - guardWeight + (m.guardIdle ? posedMove * (1 - m.guardT) : posedMove))
+      // In deep water they keep afloat in place of any way of standing.
+      m.floatT = m.afloat ? (motion ? THREE.MathUtils.clamp(c.afloat ? 1 : 0, m.floatT - dt * 3, m.floatT + dt * 3) : c.afloat ? 1 : 0) : 0
+      if (m.afloat) {
+        const floats = THREE.MathUtils.smoothstep(m.floatT, 0, 1)
+        m.afloat.setEffectiveWeight(standing * floats)
+        for (const a of new Set([m.idle, m.guardIdle, m.swordIdle, m.bowIdle])) a?.setEffectiveWeight(a.getEffectiveWeight() * (1 - floats))
+      }
       const speed = c.gait ?? STRIDE
       const shares = gaitShares(
         m.gaits.map((g) => g.gait),
@@ -1311,9 +1357,23 @@ export class Models {
       // Gaits blended together keep one step, and one coming in takes up the stride where the one going out has it, so
       // the feet neither jump nor pull against each other.
       const { cadence } = gaitsTogether(m.gaits.map((g) => ({ gait: g.gait, speed: g.speed, share: shares[g.gait] ?? 0, seconds: seconds(g.action) })), speed, c.going)
-      const lead = m.gaits.find((g) => g.share > 0)
+      // A crawl, a swim or a climb comes in and goes out over a third of a second, since the body changes its whole shape.
+      const shifts = m.gaits.some((g) => isTravel(g.gait) && (g.share > 0 || (shares[g.gait] ?? 0) > 0)) && m.gaits.some((g) => g.share > 0) && motion
+      if (shifts) {
+        let sum = 0
+        for (const g of m.gaits) sum += shares[g.gait] = THREE.MathUtils.clamp(shares[g.gait] ?? 0, g.share - dt * 3, g.share + dt * 3)
+        for (const g of m.gaits) shares[g.gait] = shares[g.gait]! / sum
+      }
+      const lead = m.gaits.find((g) => g.share > 0 && !isTravel(g.gait))
       for (const g of m.gaits) {
         const share = shares[g.gait] ?? 0
+        if (isTravel(g.gait)) {
+          g.share = share
+          g.action.setEffectiveWeight((1 - f) * (1 - h) * (1 - v) * w * share)
+          // Hands and feet go just as far as the body does, and back down a ladder the other way.
+          g.action.setEffectiveTimeScale(c.pace === g.gait && c.walking ? (c.going ?? 0) / g.speed : 0)
+          continue
+        }
         if (share > 0 && lead && lead !== g) g.action.time = sameStep(lead.action.time / seconds(lead.action), lead.start, g.start) * g.action.getClip().duration
         g.share = share
         g.action.setEffectiveWeight((1 - f) * (1 - h) * (1 - v) * w * share)
@@ -1329,7 +1389,7 @@ export class Models {
       }
       // The weapon the move needs shows while it plays, and one kept ready stays in hand after, standing, walking or
       // low, until the figure falls.
-      const kept = !m.tool && !m.move && !down ? m.ready : null
+      const kept = !m.tool && !m.move && !down ? ready : null
       const hand = m.tool ? undefined : m.move ? m.move.weapon : !down ? blade : undefined
       const showing = hand ? weaponGripClip(hand, !!m.move) : m.move?.clip ?? kept
       if (showing !== m.shown) {
@@ -1358,7 +1418,8 @@ export class Models {
       const walking = m.gaits.find((g) => g.gait === "walk")
       if (walking?.lead && !m.skins?.distant) m.hips?.update(walking.lead * walking.share * (1 - f) * (1 - h) * (1 - v) * w)
       // Staves planted beside a caster must release the wrist during a weapon move.
-      const carry = !m.carried?.prop || (!m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.fromBlock || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
+      const travelled = w * m.gaits.reduce((n, g) => n + (isTravel(g.gait) ? g.share : 0), 0)
+      const carry = !m.carried?.prop || (!travels && travelled < 0.5 && m.floatT < 0.5 && !m.tool && !hand && !m.stowed && (!this.gear.has(c.id) || !!this.gear.get(c.id)?.fromBlock || !!this.gear.get(c.id)?.weapons?.includes("quarterstaff")))
       if (m.carried?.prop) m.carried.prop.visible = carry
       if (carry) m.carried?.update(1 - f, striding)
       if (hand && m.armed?.present) {
@@ -1381,7 +1442,10 @@ export class Models {
       } else if (kept === "Bow Idle" && m.bowIdle && bowWeight > 0) m.armed?.after(kept, m.bowIdle.time, bowWeight)
       else if (kept) m.armed?.rest(kept)
       if (striding > 0) m.armed?.stride?.({ held: m.carrying, weight: striding * m.carryT, shield: striding })
-      m.root.position.set(c.x, (c.y ?? 0) + m.lift, c.z)
+      // Lying out to swim they are higher in the water than upright in it.
+      const swims = w * (m.gaits.find((g) => g.gait === "swim")?.share ?? 0)
+      const risen = swims * SWIMS_HIGHER * c.height
+      m.root.position.set(c.x, (c.y ?? 0) + m.lift + risen, c.z)
       // A model with no fall clip is tipped onto its back, as a card is.
       // Which face shows is settled as a card's is: the back past 100 degrees off its facing, the front again under 80.
       let want = c.ry
@@ -1413,7 +1477,7 @@ export class Models {
       // Someone on the move leans ahead and into their turns, about the ground they stand on. A long beast only banks,
       // since tipping it ahead would put its head in the ground.
       if (!down && m.fallT === 0 && motion) {
-        m.lean = locomotionLean(m.lean, { going: c.walking && !held ? (c.going ?? 0) : 0, spin: m.spin }, dt)
+        m.lean = locomotionLean(m.lean, { going: c.walking && !held && !travels ? (c.going ?? 0) : 0, spin: m.spin }, dt)
         const pitch = c.body ? 0 : m.lean.pitch
         if (pitch || m.lean.roll) {
           m.root.rotation.x = pitch
@@ -1455,7 +1519,7 @@ export class Models {
       const shown = !this.standees.offstage.has(c.id)
       // Their feet keep to the treads as they crouch and as they sneak, which is a crouch of the clip's own.
       const crouching = Math.max(THREE.MathUtils.smootherstep(m.lowT, 0, 1), sneaks ? w : 0)
-      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion, crouching, w > 0 ? treadOf(m.gaits) : undefined)
+      m.feet?.update(c.y ?? 0, step, shown && !m.seat && !kneeling && !down && !m.fallT && !m.move && !h && !skins?.distant && motion && travelled < 0.02 && !c.afloat && !travels, crouching, w > 0 ? treadOf(m.gaits) : undefined)
       if (m.tool) {
         m.armed?.hideShield?.()
         if (!m.tool.update(step)) this.tool(c.id, null)
