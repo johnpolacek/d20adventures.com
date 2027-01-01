@@ -11,7 +11,7 @@ export interface FaceFit {
 
 export interface SpeechPose { open: number; round: number }
 // Closest available shader controls for a fixed A/B pose (open, round, blink, brow).
-// The shader has no smile control. Its comparison is the neutral face.
+// A smile is a shape of its own, made in `smileShape`.
 export const EXPRESSIONS = {
   blink: [0, 0, 1, 0],
   smile: [0, 0, 0, 0],
@@ -32,8 +32,16 @@ export function blinkAt(seconds: number, seed: number) {
   return THREE.MathUtils.smoothstep(elapsed, 0, 0.085) * (1 - THREE.MathUtils.smoothstep(elapsed, 0.11, 0.26))
 }
 
+// 0 on a rim, easing to 1 at `fadeMM` from it.
+function awayFrom(rim: THREE.Vector3[], point: THREE.Vector3, fadeMM: number) {
+  let distanceSq = fadeMM * fadeMM
+  for (const at of rim) distanceSq = Math.min(distanceSq, point.distanceToSquared(at))
+  return THREE.MathUtils.smoothstep(Math.sqrt(distanceSq), 0.1, fadeMM)
+}
+
 export class Face {
   readonly pose = new THREE.Vector4() // open, round, blink, brow
+  readonly smile = { value: 0 }
   readonly gaze = new THREE.Vector2()
   private card?: THREE.SkinnedMesh
   private morphMM = new THREE.Matrix3()
@@ -92,6 +100,7 @@ export class Face {
 
   private applyPose(idle: boolean, preview?: Expression | null) {
     const blink = this.pose.z
+    this.smile.value = Number(preview === "smile")
     if (this.card) {
       const slots = this.card.morphTargetDictionary!
       const weights = this.card.morphTargetInfluences!
@@ -155,6 +164,7 @@ export class Face {
       if (mesh.material.name === "face-card" && mesh !== this.card) {
         cards.push(mm)
         rim.push(...this.browCut(mesh.geometry.index, mm))
+        mesh.geometry.setAttribute("faceSmile", this.smileShape(mesh.geometry.index, mm))
       }
       mesh.geometry.setAttribute("facePoint", mm)
       mesh.geometry.userData.faceBasis = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert().multiplyScalar(0.001)
@@ -176,35 +186,62 @@ export class Face {
     for (const mm of cards) {
       for (let i = 0; i < mm.count; i++) {
         point.fromBufferAttribute(mm, i)
-        if (!bounds.containsPoint(point)) continue
-        let distanceSq = fadeMM * fadeMM
-        for (const at of rim) distanceSq = Math.min(distanceSq, point.distanceToSquared(at))
-        mm.setW(i, THREE.MathUtils.smoothstep(Math.sqrt(distanceSq), 0.1, fadeMM))
+        if (bounds.containsPoint(point)) mm.setW(i, awayFrom(rim, point, fadeMM))
       }
     }
   }
 
-  // Points on the edge of the face's part where the brow lifts it. Two points stand at one place where the paint is cut,
-  // so an edge is known by its places: one that only one triangle has is where the body goes on.
+  // How far a full smile moves each point, in millimetres. The corners of the mouth go up, out and back, and the cheeks
+  // over them fill. It ends under the eyes, and at any edge where the body goes on, as round the nostrils.
+  private smileShape(index: THREE.BufferAttribute | null, mm: THREE.BufferAttribute) {
+    const { smoothstep } = THREE.MathUtils
+    const [mx, my, w] = this.fit.mouth
+    const [, ey, , , eh] = this.fit.eyes
+    const top = 0.85 * (ey - eh - my) / w
+    const shape = new THREE.BufferAttribute(new Float32Array(mm.count * 3), 3)
+    for (let i = 0; i < mm.count; i++) {
+      if (mm.getZ(i) <= 0) continue
+      const x = (mm.getX(i) - mx) / w, y = (mm.getY(i) - my) / w
+      const a = Math.abs(x)
+      const lift = Math.min(a, 1) ** 2 * (1 - smoothstep(a, 1, 1.9)) * (1 - smoothstep(Math.abs(y), 0.3, Math.min(1.5, top)))
+      const cheek = 1 - smoothstep(Math.hypot((a - 1.35) / 0.8, (y - top / 2) / (top / 2)), 0, 1)
+      shape.setXYZ(i, Math.sign(x) * 0.13 * lift * w, (0.26 * lift + 0.1 * cheek) * w, (0.1 * cheek - 0.1 * lift) * w)
+    }
+    const moved = (i: number) => shape.getY(i) !== 0
+    const rim = this.cut(index, mm, moved)
+    const point = new THREE.Vector3()
+    for (let i = 0; i < mm.count; i++) {
+      if (!moved(i)) continue
+      const k = awayFrom(rim, point.fromBufferAttribute(mm, i), 8)
+      shape.setXYZ(i, shape.getX(i) * k, shape.getY(i) * k, shape.getZ(i) * k)
+    }
+    return shape
+  }
+
   private browCut(index: THREE.BufferAttribute | null, mm: THREE.BufferAttribute) {
-    if (!index) return []
     const [cx, y, sep, w] = this.fit.eyes
-    const lifted = (i: number) => {
+    return this.cut(index, mm, i => {
       const x = Math.abs(mm.getX(i) - cx) - sep / 2
       return mm.getZ(i) > 0 && Math.hypot(x * 0.65, mm.getY(i) - y - w) < 1.25 * w
-    }
+    })
+  }
+
+  // Points on the edge of the face's part where it is moved. Two points stand at one place where the paint is cut,
+  // so an edge is known by its places: one that only one triangle has is where the body goes on.
+  private cut(index: THREE.BufferAttribute | null, mm: THREE.BufferAttribute, moved: (i: number) => boolean) {
+    if (!index) return []
     const place = (i: number) => `${mm.getX(i).toFixed(2)},${mm.getY(i).toFixed(2)},${mm.getZ(i).toFixed(2)}`
     const edges = new Map<string, [number, number] | null>()
     for (let f = 0; f < index.count; f += 3) {
       const corners = [0, 1, 2].map(k => index.getX(f + k))
-      if (!corners.some(lifted)) continue
+      if (!corners.some(moved)) continue
       for (let k = 0; k < 3; k++) {
         const [a, b] = [corners[k], corners[(k + 1) % 3]]
         const key = [place(a), place(b)].sort().join("|")
         edges.set(key, edges.has(key) ? null : [a, b])
       }
     }
-    const cut = new Set([...edges.values()].flatMap(edge => edge ?? []).filter(lifted))
+    const cut = new Set([...edges.values()].flatMap(edge => edge ?? []).filter(moved))
     return [...cut].map(i => new THREE.Vector3().fromBufferAttribute(mm, i))
   }
 
@@ -222,7 +259,7 @@ export class Face {
       old(s, renderer)
       const [cx, y, sep, w, h] = this.fit.eyes
       Object.assign(s.uniforms, {
-        facePose: { value: this.pose }, eyeTurn: { value: this.gaze }, faceBasis: { value: basis },
+        facePose: { value: this.pose }, smile: this.smile, eyeTurn: { value: this.gaze }, faceBasis: { value: basis },
         lip: { value: new THREE.Vector3(...this.fit.mouth) },
         eyes: { value: new THREE.Vector4(cx, y, sep / 2, w) }, eyeHeight: { value: h }, lidSkin: { value: this.lid },
       })
@@ -239,7 +276,7 @@ export class Face {
           return v;
         }
       `
-      s.vertexShader = common + "attribute vec4 facePoint; uniform mat3 faceBasis;\n" + s.vertexShader.replace("#include <begin_vertex>", `
+      s.vertexShader = common + "attribute vec4 facePoint; attribute vec3 faceSmile; uniform mat3 faceBasis; uniform float smile;\n" + s.vertexShader.replace("#include <begin_vertex>", `
         #include <begin_vertex>
         vec2 p = facePoint.xy;
         vec2 d = (p - lip.xy) / lip.z;
@@ -250,7 +287,8 @@ export class Face {
         vec3 delta = vec3(-d.x * 0.22 * facePose.y, -0.36 * lower * facePose.x, 0.11 * facePose.y - 0.06 * lower * facePose.x) * lip.z * jaw;
         delta.y += 2.4 * brow * facePoint.w * facePose.w;
         ${eye || morphed ? "delta = vec3(0.0);" : ""}
-        transformed += faceBasis * delta;
+        // The painted mouth rides on the smile, so its place on the face leaves the smile out.
+        transformed += faceBasis * (delta${eye || morphed ? "" : " + faceSmile * smile"});
         vFace = p + delta.xy;
       `)
       if (morphed) {

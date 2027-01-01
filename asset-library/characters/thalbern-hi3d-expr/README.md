@@ -6,7 +6,7 @@ The viewer and [local side-by-side video](proof/Thalbern-talking.mp4) use Thalbe
 
 [Neutral, blink, smile, anger and surprise](expressions.webp) · [Wince, jaw, funnel and brow](speech.webp)
 
-Each row compares the shader and trial from the front and at 38 degrees. Both use the same light, portrait and LOD0. The shader has no smile, so its reference is neutral. Anger lowers the shader brow, wince also closes the lids partway, and surprise combines raised brows with an open jaw.
+Each row compares the shader and trial from the front and at 38 degrees. Both use the same light, portrait and LOD0. The shader had no smile when these were taken, so its reference is neutral. It has one now. Anger lowers the shader brow, wince also closes the lids partway, and surprise combines raised brows with an open jaw.
 
 **Keep this local.** Smile lifts the cheeks and corners convincingly. Jaw opening moves the chin and gives a clearer profile. Funnel puckers the lips but stays sealed without an opening signal. The shader still paints the teeth and mouth cavity. The stern painted brows limit surprise, and the existing lid rig does most of the work in a blink. Test a second hero before adding a step to `pilot.ts`. The fit depends on Thalbern's portrait UVs and a measured lid limit.
 

@@ -904,9 +904,6 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
                 {voiceError ? "Could not play the voice. Try again." : !hasFace ? "Audio only at this detail." : comparing ? "Pause and press B to compare the same syllable." : "The line repeats until paused."}
               </span>
             )}
-            {expression === "smile" && !room.current?.face?.hasExpressions && (
-              <span className="text-3xs opacity-80">The shader uses neutral for Smile.</span>
-            )}
           </div>
         )}
         {comparing && (
