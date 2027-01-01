@@ -34,7 +34,8 @@
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
     "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit",
-    "Area": "ual1:Spell_Simple_Enter > m2m/two-hand-blast > ual1:Spell_Simple_Exit"
+    "Area": "ual1:Spell_Simple_Enter > m2m/two-hand-blast > ual1:Spell_Simple_Exit",
+    "Climb Over": "cross/climb-over-robe"
   },
   "bob": {
     "Run": 0.3

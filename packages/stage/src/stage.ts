@@ -32,7 +32,7 @@ import { Models } from "./figures/models"
 import { movesFor, UNARMED_MOVES, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
 import { contrasted, lampPools } from "./contrast"
-import { type CrossedLeg, type Crossing, crossingHeight, crossingOf, openBeside, topBetween } from "./figures/crossings"
+import { type CrossedLeg, type Crossing, type CrossingShape, crossingAt, crossingOf, openBeside, topBetween } from "./figures/crossings"
 import { groundEdges } from "./ground-edges"
 import { type GroundScatter, scatterGround } from "./ground-scatter"
 import { CAMERA_NEAREST } from "./kit/camera"
@@ -557,7 +557,7 @@ export class Stage {
       creeps: boolean
       traversal?: StageTraversalLeg
       // The clip that takes them over a sill or a rail, and the middle of the way, where it is played.
-      crossing?: { clip: Crossing; seconds: number; sy: number; ey: number; top: number; x: number; z: number }
+      crossing?: { clip: Crossing; own: CrossingShape; sy: number; ey: number; top: number; x: number; z: number; ux: number; uz: number }
       // Where the walk goes after this leg, and how far short of the corner it bends that way.
       next?: { x: number; z: number }
       bend: number
@@ -2501,7 +2501,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const leave = leaps ? effSpeed : next && out !== null ? Math.min(effSpeed, speedOf(onward?.traversal)) * veer(into, out) : 0
     // Over a sill or a rail the figure's own clip sets the time, where it has one (figures/crossings.ts).
     const crossing = this.crossing(c, { x: sx, z: sz }, p, { sy, ey: y ?? sy, top: traversal?.peakY, far: way.length, method: traversal?.animation ?? traversal?.method })
-    const plan = crossing ? evenPlan(totalDist, crossing.seconds, leave) : stridePlan(totalDist, effSpeed, enter, leave)
+    const plan = crossing ? evenPlan(totalDist, crossing.own.seconds, leave) : stridePlan(totalDist, effSpeed, enter, leave)
     // Someone standing turns before their first step.
     const hold = on || into === null ? 0 : turnHold(wrapAngle(into - (this.models.yaw(id) ?? c.ry)))
     const move = {
@@ -2514,7 +2514,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       tz: p.z,
       way,
       plan,
-      crossing: crossing && { ...crossing, x: (sx + p.x) / 2, z: (sz + p.z) / 2 },
+      crossing: crossing && { ...crossing, x: (sx + p.x) / 2, z: (sz + p.z) / 2, ux: (p.x - sx) / way.length, uz: (p.z - sz) / way.length },
       t: goesOn?.over ?? 0,
       wait: delay + hold,
       delay,
@@ -2563,9 +2563,11 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const floor = Math.max(leg.sy, leg.ey)
     const top = leg.top ?? topBetween((x, z) => this.floor?.sample(x, z, floor + c.height, 0, c.height)?.y, from, to, floor)
     if (top === undefined) return undefined
-    const clip = crossingOf({ ...leg, top, open: openBeside(solid, from, to, top) }, c.height, this.models.guards(c.id))
-    const seconds = clip && this.models.crossingSeconds(c.id, clip)
-    return clip && seconds ? { clip, seconds, sy: leg.sy, ey: leg.ey, top } : undefined
+    const best = crossingOf({ ...leg, top, open: openBeside(solid, from, to, top) }, c.height, this.models.guards(c.id))
+    // One with no vault of their own climbs.
+    const clip = best === "Vault" && !this.models.crossingShape(c.id, best) ? "Climb Over" : best
+    const own = clip && this.models.crossingShape(c.id, clip)
+    return clip && own ? { clip, own, sy: leg.sy, ey: leg.ey, top } : undefined
   }
   // Every walk in progress arrives at once (skipping a beat sequence), and so does a bank going by.
   finishMoves() {
@@ -2889,7 +2891,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       c.lowMove = isLowTraversal(m.traversal)
       const sill = m.t >= m.wait ? m.crossing : undefined
       const since = Math.min(m.t - m.wait, m.plan.seconds)
-      c.crossing = sill && { clip: sill.clip, t: since, x: sill.x, y: crossingHeight(sill.clip, since / sill.seconds, sill, c.height), z: sill.z }
+      const held = sill && crossingAt(sill.clip, since / sill.own.seconds, sill, sill.own)
+      c.crossing = sill && held && { clip: sill.clip, t: since, x: sill.x + sill.ux * held.ahead, y: held.y, z: sill.z + sill.uz * held.ahead }
       c.gait = m.speed
       c.going = going
       c.pace = m.pace ?? (m.creeps && this.isLow(id) ? "sneak" : undefined)

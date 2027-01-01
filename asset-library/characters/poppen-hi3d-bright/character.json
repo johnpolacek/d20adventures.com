@@ -32,7 +32,8 @@
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
     "Stab": "m2m/dagger-stab",
-    "Throw": "m2m/knife-throw"
+    "Throw": "m2m/knife-throw",
+    "Climb Over": "cross/climb-over"
   },
   "bob": {
     "Run": 0.3

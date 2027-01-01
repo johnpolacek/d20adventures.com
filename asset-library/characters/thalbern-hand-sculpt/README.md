@@ -61,6 +61,6 @@ Verify writes the matched meshes for the Blender check. Check writes work/check.
 
 Then put his sword cut and sidestep back and cut his left elbow free of the scabbard it was modelled against, from the repo root: `pnpm exec tsx asset-library/pipeline/reclip.ts Swing cut thalbern-hand-sculpt`, `pnpm exec tsx asset-library/pipeline/reclip.ts Sidestep dodge thalbern-hand-sculpt` and `pnpm exec tsx asset-library/pipeline/unfuse.ts thalbern-hand-sculpt`.
 
-Last, give him the vault and the climb over a sill again with the three commands at the top of [crossings.ts](../../pipeline/crossings.ts).
+Last, give him the vault and the climb over a sill again with the commands at the top of [crossings.ts](../../pipeline/crossings.ts).
 
 See [the shared hand process](../../pipeline/hero-hands.md) for four-view references and detail preservation before rigging new figures.

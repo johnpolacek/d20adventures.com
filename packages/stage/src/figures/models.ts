@@ -36,7 +36,7 @@ import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { type Lean, locomotionLean, swingToward, UPRIGHT } from "../traversal-motion"
 import { ContactHolds } from "./contact"
-import { type Crossing, CROSSINGS } from "./crossings"
+import { CLIPS as CROSSING_CLIPS, type Crossing, CROSSINGS, type CrossingShape } from "./crossings"
 import type { MoveKind } from "./uses"
 
 // A cast member as a rigged, animated glTF figure in place of their standee (the `figures` flag, one figure so far: an
@@ -148,6 +148,31 @@ function strides(root: THREE.Object3D, clips: THREE.AnimationClip[]): { start: n
     return { start: strideStart(samples), low, lead: hips ? hipLead(swings) : 0 }
   })
   mixer.uncacheRoot(root)
+  return found
+}
+
+// How high each clip over a sill or a rail has what it crosses, and how far from that its hips start, in the figure's
+// own units. The foot or the hand on it says, whatever the length of the legs.
+function crossed(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  const found = new Map<string, { top: number; reach: number; by: "hand" | "foot" }>()
+  const { bones } = rigFor(root)
+  const at = new THREE.Vector3()
+  for (const name of CROSSINGS) {
+    const clip = THREE.AnimationClip.findByName(clips, name)
+    const { by, at: share } = CROSSING_CLIPS[name]
+    const on = (by === "foot" ? ["LeftToeBase", "RightToeBase"] : ["LeftHand", "RightHand"]).flatMap((b) => bones.get(b) ?? [])
+    const hips = bones.get("Hips")
+    if (!clip || !hips || on.length < 2) continue
+    const mixer = new THREE.AnimationMixer(root)
+    const a = mixer.clipAction(clip).play()
+    mixer.update(0)
+    const reach = Math.abs(root.worldToLocal(hips.getWorldPosition(at)).z)
+    a.time = share * clip.duration
+    mixer.update(0)
+    found.set(name, { top: Math.min(...on.map((b) => root.worldToLocal(b.getWorldPosition(at)).y)), reach, by })
+    a.stop()
+    mixer.uncacheRoot(root)
+  }
   return found
 }
 
@@ -267,6 +292,7 @@ interface Model {
   fallT: number
   scale: number
   lift: number
+  crossed: ReturnType<typeof crossed>
   // The way it is turned, which is the cast member's facing unless `turn` is cheating it; and the face it shows.
   yaw: number | null
   // How fast it turns, in radians a second.
@@ -596,6 +622,7 @@ export class Models {
       a.setEffectiveWeight(held ? 0 : 1)
       return a
     }
+    const crossings = crossed(root, animations)
     const body = humanoid ? new BodyLanguage(authoredBodyClips(animations, mixer, given.model.split("/").at(-2))) : undefined
     body?.set(this.cues.get(cast.id) ?? null)
     const idle = action(spec.idle, false)
@@ -792,6 +819,7 @@ export class Models {
       side: null,
       scale,
       lift: -box.min.y * scale,
+      crossed: crossings,
       meshes,
       materials: mats,
       base: mats.map((m) => m.color.clone()),
@@ -1074,11 +1102,16 @@ export class Models {
   guards(id: string) {
     return this.guarding.has(id)
   }
-  // How long a figure's own clip over a sill or a rail is, in seconds, or null for one with none, or down, or unseen.
-  crossingSeconds(id: string, clip: Crossing) {
+  // A figure's own clip over a sill or a rail, or null for one with none, or down, or unseen.
+  crossingShape(id: string, clip: Crossing): CrossingShape | null {
     const m = this.on ? this.items.get(id) : undefined
     const action = m?.actions.get(clip)
-    return action && !this.standees.down.has(id) && !this.standees.offstage.has(id) ? seconds(action) : null
+    const own = m?.crossed.get(clip)
+    if (!m || !action || !own || this.standees.down.has(id) || this.standees.offstage.has(id)) return null
+    const scale = m.root.scale.y
+    // A wrist is this far over what its palm is on.
+    const palm = own.by === "hand" ? 0.027 * m.cast.height : 0
+    return { seconds: seconds(action), top: own.top * scale + m.lift - palm, reach: own.reach * scale }
   }
   // A flash, and the hit clip unless a move it makes instead answers the blow.
   hit(id: string, color: string, strength = 1, flinch = true) {

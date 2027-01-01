@@ -34,7 +34,8 @@
     "Fall",
     "Stab",
     "Throw",
-    "Combat Idle"
+    "Combat Idle",
+    "Climb Over"
   ],
   "motion": {
     "face": {
@@ -91,19 +92,19 @@
     {
       "file": "lod0.glb",
       "triangles": 199296,
-      "megabytes": 4.27,
+      "megabytes": 4.31,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19994,
-      "megabytes": 0.96,
+      "megabytes": 1,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 5986,
-      "megabytes": 0.61,
+      "megabytes": 0.65,
       "texture": 512
     }
   ]

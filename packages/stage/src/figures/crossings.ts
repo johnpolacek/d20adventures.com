@@ -6,18 +6,21 @@
 
 export type Crossing = "Vault" | "Climb Over"
 
-// How high what each clip crosses stands, as a share of the figure's height, and when, as shares of the clip, the body
-// has its weight on it and when it has let go: the figure is raised or lowered to the real height between the two.
-const CLIPS: Record<Crossing, { top: number; on: [number, number]; off: [number, number] }> = {
-  Vault: { top: 0.627, on: [0, 0.16], off: [0.72, 1] },
-  "Climb Over": { top: 0.577, on: [0, 0.3], off: [0.53, 0.75] },
+// When each clip has the body's weight on what it crosses and when it has let go, as shares of the clip: the figure is
+// raised or lowered to the real height between the two. `by` is the bone that rests on it, `at` that share.
+export const CLIPS: Record<Crossing, { on: [number, number]; off: [number, number]; by: "hand" | "foot"; at: number }> = {
+  Vault: { on: [0, 0.16], off: [0.72, 1], by: "hand", at: 0.4 },
+  "Climb Over": { on: [0, 0.3], off: [0.53, 0.75], by: "foot", at: 0.49 },
 }
 export const CROSSINGS = Object.keys(CLIPS) as Crossing[]
 
-// The longest way the clips cover, in metres, and how high a thing may stand, as shares of the figure's height.
+// The longest way the clips cover, in metres, and how high a thing may stand, as shares of the figure's height. Someone
+// short hops up to a sill as high as they are and climbs from there.
 const FAR = 1.5
+// How far the clips start and end from what they cross on someone as tall as Thalbern (REACH in the pipeline).
+const REACH = 0.36
 const LOW = 0.3
-const HIGH = 0.85
+const HIGH: Record<Crossing, number> = { Vault: 0.85, "Climb Over": 1 }
 
 export type CrossedLeg = {
   /** The ground at each end, and the top of what is crossed, in metres. */
@@ -35,8 +38,8 @@ export type CrossedLeg = {
 export function crossingOf({ sy, ey, top, far, method, open }: CrossedLeg, height: number, fighting: boolean): Crossing | null {
   if ((method !== "climb" && method !== "vault") || top === undefined || far > FAR || far < 0.3) return null
   const over = top - sy
-  if (over < height * LOW || over > height * HIGH || Math.abs(ey - sy) > height * 0.35) return null
-  return open && (fighting || method === "vault") ? "Vault" : "Climb Over"
+  const clip = open && (fighting || method === "vault") && over <= height * HIGH.Vault ? "Vault" : "Climb Over"
+  return over < height * LOW || over > height * HIGH[clip] || Math.abs(ey - sy) > height * 0.35 ? null : clip
 }
 
 const smooth = ([from, to]: [number, number], v: number) => {
@@ -44,11 +47,19 @@ const smooth = ([from, to]: [number, number], v: number) => {
   return t * t * (3 - 2 * t)
 }
 
-/** How high the figure's own ground is held, in metres, a share of the way through its clip. */
-export function crossingHeight(clip: Crossing, share: number, { sy, ey, top }: { sy: number; ey: number; top: number }, height: number) {
-  const { top: own, on, off } = CLIPS[clip]
-  const held = sy + (top - own * height - sy) * smooth(on, share)
-  return held + (ey - held) * smooth(off, share)
+/** A figure's own clip, measured on it: how high it has what it crosses, and how far from that its hips start, in metres. */
+export type CrossingShape = { seconds: number; top: number; reach: number }
+
+/**
+ * Where the figure's own ground is held a share of the way through its clip, in metres: how high, and how far ahead of
+ * the middle of the way. Someone small takes smaller steps than the clip was made for, so they start further back, clear
+ * of the wall, and come down further on.
+ */
+export function crossingAt(clip: Crossing, share: number, { sy, ey, top }: { sy: number; ey: number; top: number }, own: { top: number; reach: number }) {
+  const { on, off } = CLIPS[clip]
+  const [up, down] = [smooth(on, share), smooth(off, share)]
+  const held = sy + (top - own.top - sy) * up
+  return { y: held + (ey - held) * down, ahead: Math.max(0, REACH - own.reach) * (up + down - 1) }
 }
 
 type Solid = (x: number, y: number, z: number) => boolean

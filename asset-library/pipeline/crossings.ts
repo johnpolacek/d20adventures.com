@@ -2,11 +2,13 @@
 //
 //   pnpm exec tsx asset-library/pipeline/crossings.ts
 //   pnpm exec tsx asset-library/pipeline/reclip.ts Vault cross/vault thalbern-hand-sculpt
-//   pnpm exec tsx asset-library/pipeline/reclip.ts "Climb Over" cross/climb-over thalbern-hand-sculpt
+//   pnpm exec tsx asset-library/pipeline/reclip.ts "Climb Over" cross/climb-over thalbern-hand-sculpt poppen-hi3d-bright
+//   pnpm exec tsx asset-library/pipeline/reclip.ts "Climb Over" cross/climb-over-robe lyra-scholar
 //
 // `vault` is Ajian Motion's `flight/RailBrace` (github.com/Ajian-Motion/ajian-motion, MIT, motion data only), from its
 // push off the ground to its landing. `climb-over` is Mesh2Motion's `climbup-1m-rm` as far as the crouch on top, then a
-// drop into the library's `Jump_Land`.
+// drop into the library's `Jump_Land`. In `climb-over-robe` the legs bend less, or a long skirt is carried up over the
+// chest.
 //
 // In both, what is crossed stands at nought on the way ahead, and the hips carry the body over it. The stage holds the
 // figure to the middle of the sill while one plays (packages/stage/src/figures/crossings.ts), so a hand that is put down
@@ -175,11 +177,18 @@ async function main() {
   })
 
   const climb = clipOf(await io.read(`${MOVES}/m2m/climbup-1m-rm.glb`))
+  const climbAgain = clipOf(await io.read(`${MOVES}/m2m/climbup-1m-rm.glb`))
   const land = clipOf(await io.read(`${MOVES}/ual1.glb`), "Jump_Land")
   // Up onto it in 0.72 s, slower than the clip's own, a beat on top, and off it.
   const [crouched, up, still, drop, rise] = [0.35, 0.72, 0.1, 0.34, 0.4]
   const top = climb.at(crouched)
-  await save(climb.doc, "climb-over", up + still + drop + rise, (t) => {
+  const stood = land.at(land.seconds)
+  const LEG = /^(thigh|calf)_/
+  const eased = (pose: Pose, share: number): Pose => ({
+    hips: pose.hips,
+    turns: new Map([...pose.turns].map(([bone, turn]) => [bone, LEG.test(bone) ? (qmix(turn, stood.turns.get(bone) ?? turn, share) as Quat) : turn])),
+  })
+  const over = (t: number): Pose => {
     if (t <= up + still) {
       const pose = climb.at(Math.min(1, t / up) * crouched)
       return { ...pose, hips: [pose.hips[0], pose.hips[1], near(pose.hips[2] - 0.55, 0.25, REACH)] }
@@ -190,7 +199,11 @@ async function main() {
     const fall = Math.min(1, since / drop)
     const from = near(top.hips[2] - 0.55, 0.25, REACH)
     return { ...pose, hips: [top.hips[0] * (1 - fall), top.hips[1] + (end.hips[1] - top.hips[1]) * fall * fall, from + (REACH - from) * smooth(0, drop, since)] }
-  })
+  }
+  const long = up + still + drop + rise
+  const robe = (t: number) => eased(over(t), 0.5 * smooth(0, 0.2, t) * (1 - smooth(up + still, up + still + drop, t)))
+  await save(climb.doc, "climb-over", long, over)
+  await save(climbAgain.doc, "climb-over-robe", long, robe)
 }
 main().catch((error) => {
   console.error(error)
