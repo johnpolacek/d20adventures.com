@@ -3,7 +3,6 @@ title: "How I Prompt Claude to Build 3D Game Environments"
 date: 2027-01-01
 description: "One-line prompts, a painted target and fresh judges that score every round of a 3D set built by Claude Opus 5.6."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-29-2026/kordavos-waterfront-refined.webp"
-draft: true
 ---
 
 We’re at the point where you can ask Claude for a 3D place and get one you can walk around in, right in the browser. It just won’t look very good on the first try.
@@ -52,7 +51,7 @@ The loop started as [Dream Loop](https://github.com/achimala/dream-loop) by Ansh
 
 ### What Can’t Move
 
-The skill is strict about the game and loose about the art. These stay put:
+The skill is strict about the game and flexible for the art. These stay put:
 
 - Where everyone stands, and every camera.
 - The walls and anything else you can’t walk through.

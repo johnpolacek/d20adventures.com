@@ -810,6 +810,9 @@ export function VersionTwo() {
             <a href={`${REPO}/blob/main/.agents/skills/stage-dream-loop/SKILL.md`}>The dream loop</a> has the judges’ prompts word for word.
           </li>
           <li>
+            <a href="/updates/how-i-prompt-claude-to-build-3d-game-environments">How I Prompt Claude to Build 3D Game Environments</a> walks through the prompts behind the loop.
+          </li>
+          <li>
             All of the code is in the <a href={REPO}>repo on GitHub</a>.
           </li>
         </ul>
