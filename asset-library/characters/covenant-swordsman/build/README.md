@@ -6,9 +6,9 @@ Made from `covenant-torchbearer`: the same pictures and measures. `build/sash.py
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 79,999 | 3.04 MB | 4096 | `b881108f6a5c72214ec966ea69e792159c87de604d9fb6301813741adfa91cfe` |
-| `lod1.glb` | 43,497 | 1.50 MB | 2048 | `ca50193faed41b294a787a4a045bed8fa523c58a791fc700263325d23f48a96e` |
-| `lod2.glb` | 8,139 | 0.57 MB | 512 | `da3869f6b18226a8840bdbaff74078e9e9dd9404118ff106cad68e656e732534` |
+| `lod0.glb` | 79,999 | 3.05 MB | 4096 | `f6cbf74087e5d5082bbc1eacae67ce14947d5c4f79eb4179573b72ce1df9afe3` |
+| `lod1.glb` | 43,497 | 1.51 MB | 2048 | `faad35867ad307d87def73501e2305c49c07505b3468e347b9271958f6cd52f3` |
+| `lod2.glb` | 8,139 | 0.57 MB | 512 | `e64bad3471d752ca81c65effcb0e8c1e1dd057b916ddb092cda94f1c04254a87` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep. Walks at 0.94 m/s and runs at 5.76.
 
@@ -34,7 +34,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/covenant-sw
 | Weapons | Passes, Sword Idle, Swing, Block |
 | Review | Passes, `--check-only` |
 | Arms | 41 over a limit, most at the shoulders under the wrap. `covenant-assassin` has 45 |
-| Legs | 6 over a limit: knees that fold in Walk and Run, a 19.1° kink where Run repeats, and the hips 40.2 cm below the ground in Fall |
+| Legs | 7 over a limit: knees that fold in Walk, Run and Swing, a 19.1° kink where Run repeats, and the hips 40.2 cm below the ground in Fall |
 | Outlines against the pictures, the worst twentieth | Over the limit from the left, 12.4 mm of 9, and for the head: front 6.5 of 6, left 33.2 of 6, back 15.1 of 9. The head is set back 31 mm behind the mask, so the side picture and the shape differ there. The face itself is fitted within 1.7 mm |
 
 The middle level has 30,000 triangles in the person and 4,000 in the mask, since the game shows it close.

@@ -56,7 +56,7 @@ async function main() {
   const [prefix, folder] = process.argv.slice(2)
   const io = await gltfIO()
   await MeshoptSimplifier.ready
-  const { clips = {}, pose, hangs = [] } = (process.env.PERSON ? JSON.parse(await readFile(process.env.PERSON, "utf8")) : {}) as { clips?: Record<string, string>; pose?: Pose; hangs?: { sit?: number }[] }
+  const { clips = {}, pose, hangs = [], about } = (process.env.PERSON ? JSON.parse(await readFile(process.env.PERSON, "utf8")) : {}) as { clips?: Record<string, string>; pose?: Pose; hangs?: { sit?: number }[]; about?: { motion?: { flame?: { at: number[] } } } }
   if (pose?.seat) pose.seat.tail = hangs.find((h) => h.sit !== undefined)?.sit
   const own = pose?.seat ? { ...clips, Seated: pose.seat.from } : clips
   const libraries = new Map<string, Awaited<ReturnType<typeof io.read>>>()
@@ -71,7 +71,7 @@ async function main() {
       if (spec === "cut") {
         const library = libraries.get("ual1") ?? (await io.read("asset-library/moves/ual1.glb"))
         libraries.set("ual1", library)
-        if (cut(doc, library, name) === null) throw new Error(`${name}: this skeleton takes no cut`)
+        if (cut(doc, library, name, about?.motion?.flame?.at) === null) throw new Error(`${name}: this skeleton takes no cut`)
         continue
       }
       const parts: Part[] = []

@@ -7,7 +7,7 @@
 // The hips carry the step, so the figure moves forward inside its own frame and the stage has nothing to add.
 import type { Document, Node } from "@gltf-transform/core"
 import { MathUtils, Object3D, Quaternion, type Vector3 } from "three"
-import { basis, curve, line, plane, RAD, V } from "./posing"
+import { basis, curve, line, plane, RAD, trailing, V } from "./posing"
 import { reader, retarget } from "./retarget"
 
 const FPS = 60
@@ -56,6 +56,15 @@ const OFF: Aim[] = [
   { t: 1.06 },
   { t: LONG },
 ]
+// Whoever has a torch in that hand holds it out from their head instead, and upright.
+const TORCH: Aim[] = [
+  { t: 0 },
+  { t: 0.28, up: [0.72, -0.6, 0.34], fore: [0.3, 0.2, 0.93] },
+  { t: 0.45, up: [0.85, -0.5, 0.1], fore: [0.42, 0.25, 0.87] },
+  { t: 0.66, up: [0.85, -0.52, 0.1], fore: [0.42, 0.22, 0.88] },
+  { t: 1.06 },
+  { t: LONG },
+]
 // How far ahead the hips go, and how far they sink, in the height of the hips.
 const AHEAD: [number, number][] = [[0, 0], [0.15, -0.02], [0.43, 0.38], [0.52, 0.42], [0.66, 0.41], [1.02, 0], [LONG, 0]]
 const SINK: [number, number][] = [[0, 0], [0.22, 0.02], [0.45, 0.1], [0.55, 0.11], [0.66, 0.1], [0.85, 0.045], [1.05, 0], [LONG, 0]]
@@ -70,6 +79,8 @@ const INWARD = 0.07
 const LOOK: [number, number][] = [[0, 0], [0.28, 0.8], [0.45, 0.9], [0.66, 0.9], [1.06, 0], [LONG, 0]]
 // A forearm rolled further than this wrings its bracer.
 const ROLLED = 132 * RAD
+// The furthest a wrist bends to hold a torch upright.
+const WRIST = 35 * RAD
 const SPINE = ["Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder"]
 
 const turns = (keys: { t: number; q: Quaternion }[]) => {
@@ -79,8 +90,10 @@ const turns = (keys: { t: number; q: Quaternion }[]) => {
   return (t: number) => new Quaternion().fromArray(c(t)).normalize()
 }
 
-/** Puts the cut on the figure as its clip `name`, which must not be there already. Null when it has no such skeleton. */
-export function cut(doc: Document, library: Document, name: string): number | null {
+/** Puts the cut on the figure as its clip `name`, which must not be there already. `torch`: where the
+ * flame of one in its left hand is, in the hand's own frame.
+ * Null when it has no such skeleton. */
+export function cut(doc: Document, library: Document, name: string, torch?: readonly number[]): number | null {
   const skin = doc.getRoot().listSkins()[0]
   if (!skin) return null
   if (retarget(doc, [{ library, clip: "Sword_Attack", from: 0, to: 0.6 }], name) === null) return null
@@ -163,6 +176,7 @@ export function cut(doc: Document, library: Document, name: string): number | nu
   bone("Hips").position.copy(hipsUp.worldToLocal(at("Hips").add(V([0, ground - lowest(), 0]))))
   root.updateMatrixWorld(true)
   const ready = new Map([...bones].map(([n, b]) => [n, { q: b.quaternion.clone(), p: b.position.clone() }]))
+  const trail = trailing(bones, root)
   const stood = at("Hips")
   const high = stood.y - ground
   const way = (a: string, b: string) => at(b).sub(at(a)).normalize()
@@ -232,15 +246,16 @@ export function cut(doc: Document, library: Document, name: string): number | nu
     return { t: key.t, arm: own("RightArm"), bend, roll: MathUtils.clamp(rolled, -ROLLED, ROLLED), bent: rolling(-rolled).multiply(own("RightHand")) }
   })
   const sword = { arm: turns(held.map((k) => ({ t: k.t, q: k.arm }))), bend: line(held.map((k) => [k.t, k.bend])), roll: line(held.map((k) => [k.t, k.roll])), bent: turns(held.map((k) => ({ t: k.t, q: k.bent }))) }
-  const flung = OFF.map((key) => {
+  const flung = (torch ? TORCH : OFF).map((key) => {
     trunkAt(key.t)
     if (key.up) {
       spin("LeftArm", between(way("LeftArm", "LeftForeArm"), aim(key.up, V())))
       spin("LeftForeArm", between(way("LeftForeArm", "LeftHand"), aim(key.fore, V())))
+      if (torch) upright(torch)
     }
-    return { t: key.t, arm: own("LeftArm"), fore: own("LeftForeArm") }
+    return { t: key.t, arm: own("LeftArm"), fore: own("LeftForeArm"), hand: own("LeftHand") }
   })
-  const off = { arm: turns(flung.map((k) => ({ t: k.t, q: k.arm }))), fore: turns(flung.map((k) => ({ t: k.t, q: k.fore }))) }
+  const off = { hand: turns(flung.map((k) => ({ t: k.t, q: k.hand }))), arm: turns(flung.map((k) => ({ t: k.t, q: k.arm }))), fore: turns(flung.map((k) => ({ t: k.t, q: k.fore }))) }
 
   const count = Math.round(LONG * FPS) + 1
   const times = new Float32Array(count)
@@ -259,6 +274,7 @@ export function cut(doc: Document, library: Document, name: string): number | nu
     bone("RightHand").quaternion.copy(rolling(sword.roll(t)).multiply(sword.bent(t)))
     bone("LeftArm").quaternion.copy(off.arm(t))
     bone("LeftForeArm").quaternion.copy(off.fore(t))
+    if (torch) bone("LeftHand").quaternion.copy(off.hand(t))
     root.updateMatrixWorld(true)
 
     // The left foot stays, and its heel comes up as the hips go over it. The right is carried past it and back.
@@ -268,6 +284,7 @@ export function cut(doc: Document, library: Document, name: string): number | nu
     const toeOff = (air(t, OUT) * (t < 0.3 ? 1 : 0.4)) * 25 * RAD
     leg("Left", V(), heel)
     leg("Right", V([gone * INWARD, up * LIFT, gone * step]), toeOff, gone * AIMED * RAD)
+    trail()
     for (const side of ["Left", "Right"]) helpers(side)
 
     for (const [n, out] of tracks) {
@@ -280,6 +297,17 @@ export function cut(doc: Document, library: Document, name: string): number | nu
     bone("Hips").position.toArray(places, i * 3)
   }
 
+  // The hand rolled about the forearm till its torch is as near upright as that takes it, then bent the rest of the way.
+  function upright(torch: readonly number[]) {
+    const points = () => V(torch).normalize().applyQuaternion(world("LeftHand"))
+    const arm = way("LeftForeArm", "LeftHand")
+    const flat = (v: Vector3) => v.addScaledVector(arm, -v.dot(arm)).normalize()
+    const [now, up] = [flat(points()), flat(V([0, 1, 0]))]
+    spin("LeftHand", new Quaternion().setFromAxisAngle(arm, Math.atan2(now.clone().cross(up).dot(arm), now.dot(up))))
+    const rest = between(points(), V([0.1, 1, 0.1]))
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(rest.w)))
+    spin("LeftHand", new Quaternion().slerp(rest, Math.min(1, WRIST / Math.max(angle, 1e-6))))
+  }
   function twist(side: string) {
     const delta = bone(`${side}Hand`).quaternion.clone().multiply((rest.get(`${side}Hand`) as Quaternion).clone().invert())
     const axis = bone(`${side}Hand`).position.clone().normalize()

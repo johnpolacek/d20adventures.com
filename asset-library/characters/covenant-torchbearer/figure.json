@@ -52,7 +52,7 @@
       "dodge": "Sidestep"
     },
     "lands": {
-      "Swing": 0.4
+      "Swing": 0.45
     },
     "flame": {
       "bone": "LeftHand",

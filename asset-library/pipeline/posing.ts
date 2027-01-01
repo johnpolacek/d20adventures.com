@@ -39,6 +39,72 @@ export const basis = (y: Vector3, z: Vector3) => new Quaternion().setFromRotatio
 // How a bone along `dir` lies when its joint bends toward `pole`.
 export const plane = (dir: Vector3, pole: Vector3) => basis(dir, pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize())
 
+/** Keeps a long cloak's own bones (cloak.ts) out of the ground and behind the legs, whatever the body does. Asked for while
+ * the figure stands ready, and called once the hips and legs are posed: each half hangs as it did then, turned with the
+ * hips, and trails out behind only as far as it must. */
+export function trailing(bones: Map<string, Object3D>, root: Object3D) {
+  const bone = (n: string) => bones.get(n) as Object3D
+  const at = (n: string) => bone(n).getWorldPosition(V())
+  const world = (n: string) => bone(n).getWorldQuaternion(new Quaternion())
+  const setWorld = (n: string, q: Quaternion) => {
+    const b = bone(n)
+    b.quaternion.copy((b.parent as Object3D).getWorldQuaternion(new Quaternion()).invert().multiply(q)).normalize()
+    b.updateMatrixWorld(true)
+  }
+  const stood = world("Hips").invert()
+  // How far the hips have turned to a side since, and no more of what they have done.
+  const yaw = () => {
+    const by = world("Hips").multiply(stood)
+    return new Quaternion(0, by.y, 0, by.w).normalize()
+  }
+  const chains = ["Left", "Right"]
+    .map((side) => ({ links: [1, 2, 3].map((k) => `Cloak${side}${k}`), leg: [`${side}Leg`, `${side}Foot`] }))
+    .filter(({ links }) => links.every((n) => bones.has(n)))
+  // The hem hangs about a link's length below the last of them.
+  const line = (links: string[]) => {
+    const [a, b, c] = links.map(at)
+    return [a, b, c, c.clone().multiplyScalar(2).sub(b)]
+  }
+  // How far behind each joint of the leg the cloth is, at the joint's own height.
+  const behind = (cloth: Vector3[], leg: string[], back: Vector3) =>
+    leg.map((n) => {
+      const p = at(n)
+      const i = Math.max(0, cloth.findIndex((q, k) => k > 0 && q.y <= p.y) - 1)
+      const [a, b] = cloth[cloth.length - 1].y > p.y ? cloth.slice(-2) : [cloth[i], cloth[i + 1]]
+      const share = MathUtils.clamp((a.y - p.y) / Math.max(1e-6, a.y - b.y), 0, 1)
+      return a.clone().lerp(b, share).sub(p).dot(back)
+    })
+  const tall = at("Hips").y - Math.min(at("LeftToeBase").y, at("RightToeBase").y)
+  const hung = chains.map(({ links, leg }) => {
+    const cloth = line(links)
+    const room = behind(cloth, leg, V([0, 0, -1])).map((r) => Math.min(r, 0.07 * tall))
+    return { links, leg, turn: world(links[0]), own: links.map((n) => bone(n).quaternion.clone()), hem: cloth[3].y, room }
+  })
+  return () => {
+    const turned = yaw()
+    const [aside, back] = [V([1, 0, 0]).applyQuaternion(turned), V([0, 0, -1]).applyQuaternion(turned)]
+    for (const { links, leg, turn, own, hem, room } of hung) {
+      const clear = (each: number) => {
+        for (const [i, n] of links.entries()) bone(n).quaternion.copy(own[i])
+        setWorld(links[0], turned.clone().multiply(turn))
+        root.updateMatrixWorld(true)
+        const by = new Quaternion().setFromAxisAngle(aside, each * RAD)
+        for (const n of links) setWorld(n, world(n).premultiply(by))
+        const cloth = line(links)
+        return cloth[3].y >= hem && behind(cloth, leg, back).every((r, i) => r >= room[i])
+      }
+      if (clear(0)) continue
+      let [a, b] = [0, 40]
+      for (let i = 0; i < 14; i++) {
+        const mid = (a + b) / 2
+        if (clear(mid)) b = mid
+        else a = mid
+      }
+      clear(b)
+    }
+  }
+}
+
 /** The figure standing as `stance` has it at its first frame, its toes on the ground. Null for a skeleton that is no person's. */
 export function rig(doc: Document, stance: Animation) {
   const skin = doc.getRoot().listSkins()[0]
@@ -131,12 +197,7 @@ export function rig(doc: Document, stance: Animation) {
   }
   const feet = { Left: foot("Left"), Right: foot("Right") }
 
-  // A long cloak's own bones (cloak.ts), two chains from the hips, each link turning on the one before.
-  const chains = ["Left", "Right"].map((side) => [1, 2, 3].map((k) => `Cloak${side}${k}`)).filter((c) => c.every((n) => bones.has(n)))
-  // The hem hangs about a link's length below the last of them.
-  const tip = ([, b, c]: string[]) => at(c).multiplyScalar(2).sub(at(b)).y
-  const hung = chains.map((c) => ({ c, turn: world(c[0]), tip: tip(c) }))
-
+  const trail = trailing(bones, root)
   const heights = lowestOf(cloth)
   const long = stood.y - ground
   const near = cloth.filter((_, i) => heights[i] < ground + long * 0.4)
@@ -184,26 +245,7 @@ export function rig(doc: Document, stance: Animation) {
     sunk() {
       return Math.max(0, hem - least(near))
     },
-    // The cloak left to hang as it does in the stance, and trailed out behind as far as its hem would go into the ground.
-    trail() {
-      for (const { c, turn: stoodTurn, tip: wanted } of hung) {
-        const swung = (each: number) => {
-          setWorld(c[0], stoodTurn)
-          for (const n of c.slice(1)) bone(n).quaternion.copy((ready.get(n) as { q: Quaternion }).q)
-          root.updateMatrixWorld(true)
-          for (const n of c) turn(n, [1, 0, 0], each)
-          return tip(c)
-        }
-        if (swung(0) >= wanted) continue
-        let [a, b] = [0, 40]
-        for (let i = 0; i < 14; i++) {
-          const mid = (a + b) / 2
-          if (swung(mid) < wanted) a = mid
-          else b = mid
-        }
-        swung(b)
-      }
-    },
+    trail,
     // The bones that share the shoulder's turn and the forearm's (pilot.ts).
     share() {
       for (const side of ["Left", "Right"]) {

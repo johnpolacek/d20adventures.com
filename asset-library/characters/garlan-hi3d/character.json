@@ -24,7 +24,7 @@
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
     "Shoot": "m2m/bow-pull@0-1.5 > m2m/bow-release@0-0.6",
-    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Swing": "cut",
     "Dodge": "ual1:Roll",
     "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
@@ -38,9 +38,6 @@
     "Stab": "m2m/dagger-stab",
     "Throw": "m2m/knife-throw",
     "Cast": "ual1:Spell_Simple_Enter > ual1:Spell_Simple_Shoot > ual1:Spell_Simple_Exit"
-  },
-  "eased": {
-    "Swing": 85
   },
   "bob": {
     "Run": 0.3

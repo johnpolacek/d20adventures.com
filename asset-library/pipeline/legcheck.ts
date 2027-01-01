@@ -9,6 +9,8 @@
 // For each clip:
 //   slide   how far a planted foot slides along the ground, in a clip the figure stands in
 //   floor   how far the lowest point of the skin goes below the ground the figure stands on at rest
+//           In play it is less by what Idle has, since the game stands a figure on the lowest point of its Idle. Filmed
+//           2026-12-31 on the worst three, 2 to 7 cm could not be seen there, and lifting the figure left its feet in the air.
 //   seam    how far any joint is from where it started, at the last frame of a clip that loops
 //   hitch   angular velocity kink or speed dip across the loop seam (ported from patch-gg/cloud-blender-skills loop_check.py)
 //   knee    the most a knee bends the wrong way: behind the line from hip to ankle, while bent

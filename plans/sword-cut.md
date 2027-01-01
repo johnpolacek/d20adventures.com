@@ -84,11 +84,12 @@ Rolled out 2026-12-31 with `reclip.ts`, each filmed and looked at, and each pass
 - Have it: both caravan guards, Milos, Silas, the elf fighter, the elf archer, the dwarf warden, Poppen, the hooded and sailor patrons, Vera Azimov and the warehouse thug.
 - Their armpits still fail the arm check, as most did with the old cut. Poppen passed it before and is now a little over, 2.4 times where the limit is 2.
 - The half-orc ranger was put back to the old cut. The new one pinched his elbows to 0.25 and 0.38 of their size.
-- Silas's cloak swells over his stepping leg. It was worse in the old cut, which lunged deeper.
+- Aelar, Garlan, the Covenant swordsman and torchbearer, the halfling wayfarer, Branka, the half-orc brawler and Reinhard in his jerkin got it later the same day, once the owner had seen it on Aelar in a fight and on all eight in stills.
+- A cloak with bones of its own trails out behind (`trailing` in `posing.ts`), on Aelar and Silas. Aelar's old cut took his 26.6 cm under the ground. The new one takes it 7.7 cm, about as far as his stance does.
+- The torchbearer holds his torch out and upright. Tucked in like an empty hand, it burned at his hood.
+- Kept though over a limit: a knee pinched to 0.30 to 0.39 of its size on the two Covenant men and the halfling, mostly under their clothes, and Garlan's right foot 2.5 cm under the ground at 0.43 s. A foot that far under cannot be seen in play.
+- Branka, the half-orc brawler and Reinhard fail the check of how the hilt sits in the palm with either cut.
 
 Still to do:
 
-- Aelar's cloak goes 7.8 cm under the ground at 0.55 s, and Garlan's right foot 2.5 cm at 0.43 s.
-- The Covenant swordsman, the Covenant torchbearer and the halfling wayfarer pinch thin at a knee, to 0.30 to 0.39 of its size.
-- Branka, the half-orc brawler and Reinhard in his jerkin fail the check of how the hilt sits in the palm, which no clip changes. Their legs pass.
 - 15 in the adventures have no copy on this Mac and are not tried: the ancient undead, the three Baroks, Beric, Bram, the Covenant assassin and rogue, the guard, the three Laryas, Scarface Alaric and thugs B and C.

@@ -73,7 +73,7 @@ async function main() {
         const doc = await io.read(path)
         const before = inspectDetail(doc)
         drop(doc)
-        const long = !library ? dodge(doc, name) : from === "cut" ? cut(doc, library, name) : retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
+        const long = !library ? dodge(doc, name) : from === "cut" ? cut(doc, library, name, figure.motion.flame?.at) : retarget(doc, [{ library }], name, brief.robed ? { robed: true } : {})
         if (long === null) throw new Error(`${path}: ${from} cannot be played`)
         const bytes = await io.writeBinary(doc)
         const checked = await io.readBinary(bytes)

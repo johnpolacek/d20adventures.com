@@ -22,16 +22,13 @@
     "Sneak": "kimodo/low-creep",
     "Run": "ual1:Jog_Fwd_Loop",
     "Sprint": "m2m/sprint",
-    "Swing": "ual1:Sword_Attack",
+    "Swing": "cut",
     "Dodge": "ual1:Roll",
     "Sidestep": "dodge",
     "Hit": "ual1:Hit_Chest",
     "Fall": "ual1:Death01",
     "Sword Idle": "ual1:Sword_Idle",
     "Block": "ual2:Sword_Block"
-  },
-  "eased": {
-    "Swing": 85
   },
   "bob": {
     "Run": 0.3

@@ -74,7 +74,7 @@
       "stumble": "Stumble"
     },
     "lands": {
-      "Swing": 0.4,
+      "Swing": 0.45,
       "Shoot": 1.5,
       "Cast": 0.65,
       "Stab": 0.6,
@@ -85,19 +85,19 @@
     {
       "file": "lod0.glb",
       "triangles": 200000,
-      "megabytes": 4.01,
+      "megabytes": 4.02,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19982,
-      "megabytes": 1.06,
+      "megabytes": 1.07,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 5994,
-      "megabytes": 0.77,
+      "megabytes": 0.78,
       "texture": 512
     }
   ]

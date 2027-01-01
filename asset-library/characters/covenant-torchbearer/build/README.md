@@ -6,9 +6,9 @@ The front was painted from the chosen candidate, and the other views from that.
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 82,997 | 3.12 MB | 4096 | `9407e332b4564453fb1e310faf972102d10c9fa389c66ce2d9b633a9b143e7ac` |
-| `lod1.glb` | 44,399 | 1.59 MB | 2048 | `2700a9a8c39b2cf880154a4d63f4a299ad2d356da9f3bd748c25d9ae9d770f18` |
-| `lod2.glb` | 8,390 | 0.61 MB | 512 | `1606a961bcd4c97807bbfdd3bc636486432270e7dda4219d20c43cbb62c046a3` |
+| `lod0.glb` | 82,997 | 3.12 MB | 4096 | `16e1bf4046c624a347d38534d3940ede94cffaffc00aa94e8d55b3676f1a59c4` |
+| `lod1.glb` | 44,399 | 1.59 MB | 2048 | `d00e3cb11ce4e9233460d60e85f7a4d8d5846a9666e6cfdbf84051d8fc700f3e` |
+| `lod2.glb` | 8,390 | 0.61 MB | 512 | `b3620b83d9a602311b8a461c79a1be0bd4d94c9323354d7259276ebb9723d1b3` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep. Walks at 0.95 m/s and runs at 5.86.
 

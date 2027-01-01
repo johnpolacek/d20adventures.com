@@ -74,7 +74,7 @@
       "stumble": "Stumble"
     },
     "lands": {
-      "Swing": 0.4
+      "Swing": 0.45
     },
     "swingWeapon": "warhammer"
   },
@@ -82,19 +82,19 @@
     {
       "file": "lod0.glb",
       "triangles": 199999,
-      "megabytes": 4.15,
+      "megabytes": 4.16,
       "texture": 4096
     },
     {
       "file": "lod1.glb",
       "triangles": 19975,
-      "megabytes": 1.14,
+      "megabytes": 1.15,
       "texture": 1024
     },
     {
       "file": "lod2.glb",
       "triangles": 5994,
-      "megabytes": 0.82,
+      "megabytes": 0.83,
       "texture": 512
     }
   ]
