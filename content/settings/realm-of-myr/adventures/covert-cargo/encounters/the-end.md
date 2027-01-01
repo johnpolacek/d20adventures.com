@@ -19,9 +19,6 @@ variants:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
     intro: "The ripples fade over the deep channel where the Oath Stone lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."
   - when:
-      flag: { id: "oathStone.custody", equals: "returned-wollandora" }
-    intro: "Following the quiet upper fork toward the Standing Stones, they bear word — and the Oath Stone itself — back into Wollandora's keeping."
-  - when:
       flag: { id: "oathStone.custody", equals: "left-at-pier" }
     intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
   - when:

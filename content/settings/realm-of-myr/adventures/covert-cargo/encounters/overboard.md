@@ -27,14 +27,14 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "Continue this encounter until the heroes settle on their own plan and set out."
       choices:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
-        away: "Anywhere but Kordavos: into hiding in the woods, home, or their own way apart from the others."
+        away: "Anywhere but Kordavos: into hiding in the woods, home, their own way apart from the others, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
@@ -156,6 +156,8 @@ Thalbern carries herbs and clean linen. Dressing a wound restores no hit points,
 Lyra knows what she learned from her own inspection, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that Wollandora told him about them. Poppen knows only what he saw and overheard.
 
 Kordavos lies three miles west along the river, where Blackthorn's river watch already holds the private quays — and with the tug gone downstream into the mist, there is no boat left at this pier. The wooded ridge trail west climbs up to join the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail downstream lets them hail an unmarked river barge to slip onto Kordavos's Eastern Quay without passing the Watch gate (`down-the-mordava`), and the deeper Valkarr woods offer cover if the heroes decide not to pursue (`the-end`). Continue this encounter until the heroes settle on their own plan and set out.
+
+**No word to Wollandora.** Wollandora cannot be reached. She asked Thalbern to follow the relics, into Kordavos if they go there, and to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look. If Thalbern means to go and tell her, remind him of that before he sets out, in words only he reads if the others have not heard of her. If he goes looking for her all the same, he does not find her.
 
 **Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
 

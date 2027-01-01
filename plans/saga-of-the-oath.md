@@ -122,7 +122,7 @@ These are local disturbances while Dmitriev's working holds. The first dracolich
 **Ithrandel** is an elven necromancer halfway to undeath. His devotion to Kostrava is sincere. He believes his quiet instructor can help him restore what was taken from her. The dracolich exploits that devotion. Keep the identity of the voice out of his early orders and the Circle's accounts.
 
 - **For Kostrava**, he needs the keys to the oath. The wards of Faelendar kept him out. His bewitched Circle can carry the Stone and Key out in separate shipments. House Blackthorn can be robbed where a warded vault could not. Trading for the Drakovan signet gives his mistress a chance to acquire one of six.
-- **For the dracolich**, he is learning how a displaced soul can act through another body. Aelar Moonglimmer leads the Circle openly. Each elf wears a smooth black stone holding a sliver of their own soul. They grow cold, pale and quiet. Every choice feels like their own. Wollandora and the elders see no treachery.
+- **For the dracolich**, he is learning how a displaced soul can act through another body. Aelar Moonglimmer leads the Circle openly. Each elf wears a smooth black stone holding a sliver of their own soul. They grow cold, pale and quiet. Every choice feels like their own. The elders see no treachery. Wollandora suspects some of her kin and does not know whom. She may be watched, so she asks Thalbern to send her no word.
 - **Settled payoff.** Every fragment came from one heart stone on Blackcairn Tor. Break it and the whole Circle is free at once, including Aelar if he lives. Saving the elves must remain a victory.
 - **Proposed connection.** The whisperer taught Ithrandel how to put a thread of will through a sliver of stone. His first success was making an elf lift a hand. His last experiment asks how many such threads it would take to move a skeleton the size of a ship. The heart stone is his prototype. The actual prison lies elsewhere. Breaking the prototype cuts off the remote experiments and leaves the enemy dependent on work already done at the Sepulchre.
 
@@ -174,7 +174,7 @@ Thalbern may take Wollandora's charge or follow the rumor on his own. At the pie
 | --- | --- |
 | Take the tug or arrange a cart | Establish crew, means, destination and witnesses. Someone steering upriver can keep steering. A boat entering the city under new ownership changes the dock scene. |
 | Hide or sink the Stone | Record the actual site, who can find it and what recovery requires. A salvage party needs a lead. |
-| Return it to Wollandora | Let her receive it or arrange protection. An honest keeper can still unknowingly employ a bewitched elf. |
+| Return it to Wollandora | It cannot be done. Her kin may be watching her, and there is no way to reach her until the Circle is free (adventure 5). They can hide it upriver. |
 | Sell it, ransom it or bargain with a prisoner | Honor the buyer's payment, the prisoner's knowledge and the terms. Give any rival a reason and a route to intervene. |
 | Break the crate or attack the seat | Resolve the wood and iron normally. Establish what the heroes can learn about the Stone before an irreversible attempt. Its destruction rules remain open. |
 | Walk away | Close on the people saved or lost and the fate of the tug. The tally, a buyer, a prisoner or an unpaid fee can offer a later reason to go to town. |
@@ -219,6 +219,8 @@ Aeron sends scouts ahead of a small force to Darkwater Post, at the end of a mer
 The Blackcairn orc cult took the buried clan's name. Its members serve their own ancestors, skeletal warriors of the invading horde, and hope to join them. Ithrandel raises Valkaran dead to dig under his temple for the founder's tomb. He has no Key. His raids are bait. He wants the Margrave's army in the graveyard.
 
 Run three races independently. Can the heroes warn the army, reach the wight and its signet before the diggers, and break the heart stone to free the Circle? A party with the Key can get ahead of the diggers. A surviving Aelar can testify to the trade and his experience of the spell. He cannot name its author unless he learned it himself. A dead Ithrandel stays dead. His records and the work already dispatched north determine what remains of the second operation.
+
+**Close the loop with Wollandora.** John, January 1, 2027: her charge runs from the pier into the city, she cannot be reached after it, and the story owes the players an ending with her, perhaps here, where the Circle is confronted. **Proposed.** Once the Circle is free nobody watches her, so Thalbern can tell her at last who sold the relics, who bought them and where the Stone is. Play it whether he pledged, refused or never met her in play (`summons.pledgedToWollandora`), and write it for a party without him too.
 
 ### 6. Return to Kordavos
 
@@ -284,7 +286,7 @@ Use the evidence the heroes actually find. The table gives the earliest planned 
 | When | Public belief | What the GM knows | Evidence available in play |
 | --- | --- | --- | --- |
 | Standing Stones and pier | Elven relics are leaving the woods. | Bewitched sellers are moving two different prizes out of protection. | An oath-watcher recalls six clans. Aelar’s black stone is a planned clue. Lyra can identify the seat. The tally points to Warehouse 14. |
-| Road and first Kordavos visit | A noble house is missing a shipment. The Key can reach the payroll. | Wollandora and the elders know nothing of the scheme. Thaddeus believes in the trade. Wrenna knows only of the missing relics. | The manifest separates the two ships. Thaddeus's ledger can name the payment. Mikhail wrote “Six seals. Six promises. One door.” He never learned the danger's name. Keep the royal archives closed this chapter. |
+| Road and first Kordavos visit | A noble house is missing a shipment. The Key can reach the payroll. | The elders know nothing of the scheme. Wollandora suspects some of her kin and knows no more. Thaddeus believes in the trade. Wrenna knows only of the missing relics. | The manifest separates the two ships. Thaddeus's ledger can name the payment. Mikhail wrote “Six seals. Six promises. One door.” He never learned the danger's name. Keep the royal archives closed this chapter. |
 | Kingsgrave | Thalor saved Valkara. | The clans authorized the raising. Kostrava died to lead their dead. | Carvings show who carried the staff. The Kalev bloodline and the signet tie the tale to living people. |
 | Blackcairn Tor | A necromancer wants more corpses. | His second experiment serves an unknown prisoner. | The heart stone, the Circle's release and Ithrandel's records explain the sales. A diagram shows a soul crossing into another body. |
 | Return to Kordavos | The archives settle claims to land. | The clans denied shelter and falsified the record. | The six duties, a suppressed name and the vault instructions explain the oath and the Key. No seventh seal. |

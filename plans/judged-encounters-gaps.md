@@ -81,6 +81,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - Left open: the party screen of Welcome to Kordavos still offers a hero who died here. No model has played it yet.
 14. **Go back to Wollandora with the stone lost (Overboard, The Escape).** This leads to The End, which reads as giving up. Thalbern may have pledged to report to her.
     - Outcome: an opening in The End for one who pledged.
+    - **Closed January 1, in the prose.** John: her errand includes the city, and she is not to be told every little thing. Her kin may be watching her, and she does not want them to know that she suspects them, so there is no way to reach her. She now says so in The Midnight Summons. In Overboard, The Escape and The Crate the game master reminds Thalbern before he sets out to find her. Wishing to reach her is no choice of a way (`wayOn`). Going all the same, once told, is `away`.
+    - **The stone cannot go back to her either,** so The Crate loses the answer `wollandora`, and Covert Cargo the value `returned-wollandora`. Welcome to Kordavos still knows it, for games finished before. The party can hide the stone here or upriver.
+    - Her own ending is owed in a later adventure, where the Circle is confronted (Terror on Blackcairn Tor in `plans/saga-of-the-oath.md`).
 15. **Lyra spots a watcher herself (The Shipment).** “Anyone aboard” makes it a disturbance by the letter.
     - Outcome: none until she gives him away. The question already reads that way. Say so in the prose.
 16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
@@ -113,8 +116,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 18, 19 | Two questions reused, six new, one new answer, nine openings, no new scene |
-| Next | 14, 15, 16 | One opening, wording |
+| Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 18, 19 | Two questions reused, six new, one new answer, one answer dropped, nine openings, no new scene |
+| Next | 15, 16 | Wording |
 
 No scene goes over six questions. Four come closest, with five: The Shipment, The Crate, Overboard and The Escape.
 

@@ -19,9 +19,6 @@ variants:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
     intro: "Beneath the dark current of the Mordava, the Oath Stone rests hidden in the silt where no Blackthorn crew will find it easily."
   - when:
-      flag: { id: "oathStone.custody", equals: "returned-wollandora" }
-    intro: "With the Oath Stone turned back toward Wollandora's keeping, House Blackthorn will wait in vain at Warehouse 14."
-  - when:
       flag: { id: "oathStone.custody", equals: "left-at-pier" }
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:

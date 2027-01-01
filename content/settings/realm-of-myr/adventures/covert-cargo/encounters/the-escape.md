@@ -26,14 +26,14 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "Let the party decide cleanly without forcing their route."
       choices:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
-        away: "Anywhere but Kordavos: into hiding in the woods, home, or their own way apart from the others."
+        away: "Anywhere but Kordavos: into hiding in the woods, home, their own way apart from the others, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
@@ -137,6 +137,8 @@ hotspots:
 Describe the circumstances of the escape. This encounter happens if the PCs have successfully fled the scene of the river boat. The tug casts off downstream for Kordavos with the crate, does not come back, and cannot be caught on foot or along the riverbank once it departs. Running alone does not erase an earlier meeting. If the watchers arranged a meeting place or a signal, let each decide whether to keep it. A hero who finds a stranger here knows only what they saw or heard, with no name until they hear it.
 
 Kordavos lies three miles west where Blackthorn's dock watch controls the private quays, and with the tug gone downstream there is no boat left at this pier. The ridge trail west joins the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail lets them slip downstream to hail an unmarked river barge onto Kordavos's Eastern Quay unseen (`down-the-mordava`, bypassing the gate toll and Watch ledger), and the deeper Valkarr pines let the heroes walk away from the whole business on their own terms (`the-end`). Let the party decide cleanly without forcing their route.
+
+**No word to Wollandora.** Wollandora cannot be reached. She asked Thalbern to follow the relics, into Kordavos if they go there, and to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look. If Thalbern means to go and tell her, remind him of that before he sets out, in words only he reads if the others have not heard of her. If he goes looking for her all the same, he does not find her.
 
 **Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
 

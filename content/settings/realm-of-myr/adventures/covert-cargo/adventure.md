@@ -97,7 +97,7 @@ worldFlags:
     type: "boolean"
     carryToNext: true
     journal:
-      "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics."
+      "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics, into Kordavos if they go there, and to send her no word."
       "false": "You refused Wollandora at the Standing Stones, choosing to investigate the river pier on your own terms."
   oathStone.reachedKordavos:
     type: "boolean"
@@ -107,14 +107,13 @@ worldFlags:
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
   oathStone.custody:
     type: "enum"
-    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "returned-wollandora"]
+    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk"]
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
       left-at-pier: "You secured the riverboat and left the Oath Stone crate moored at the hidden pier."
       taken-upriver: "You untied the riverboat and took the Oath Stone upriver out of Blackthorn reach."
       hidden-sunk: "You hid or sank the Oath Stone in the Mordava so House Blackthorn could not claim it."
-      returned-wollandora: "You turned upriver to bring the Oath Stone back into Wollandora's keeping."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]

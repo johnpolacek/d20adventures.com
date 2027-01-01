@@ -31,7 +31,7 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "they have two clear ways into Kordavos"
@@ -39,7 +39,7 @@ judge:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         sail: "To Kordavos aboard the captured tug, down the river to the town's docks."
-        away: "Anywhere but Kordavos: upriver on the tug or toward Wollandora, into the woods, or home."
+        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
@@ -53,8 +53,7 @@ judge:
       from: "honor whatever plausible custody plan the party executes"
       canChange: true
       choices:
-        upriver: "They took it upriver on the tug, to hide it or for themselves."
-        wollandora: "They are taking it back to Wollandora, or have arranged with her to fetch it."
+        upriver: "They took it upriver on the tug, whatever they mean to do with it there."
         sunk: "They sank it in the river, or hid it by scuttling the tug."
     - id: "elvesWarned"
       ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
@@ -77,10 +76,6 @@ judge:
       setFlags:
         oathStone.custody: "taken-upriver"
     - when:
-        judged: { id: "stone", equals: "wollandora" }
-      setFlags:
-        oathStone.custody: "returned-wollandora"
-    - when:
         judged: { id: "stone", equals: "sunk" }
       setFlags:
         oathStone.custody: "hidden-sunk"
@@ -102,9 +97,7 @@ judge:
           - judged: { id: "wayOn", equals: "sail" }
           - flag: "cargo.dockWarned"
           - not:
-              any:
-                - judged: { id: "stone", equals: "sunk" }
-                - judged: { id: "stone", equals: "wollandora" }
+              judged: { id: "stone", equals: "sunk" }
       setFlags:
         oathStone.reachedKordavos: true
         oathStone.custody: "blackthorn-tug"
@@ -215,7 +208,7 @@ hotspots:
   - id: "woods"
     kind: "exit"
     label: "Take the River Upriver or Slip Into the Woods"
-    prompt: "Cast off upriver with the tug, return the stone toward Wollandora, or slip away into the Valkarr woods"
+    prompt: "Cast off upriver with the tug, or slip away into the Valkarr woods"
     to: "the-end"
     at: [5.95, 3.35]
     radius: 0.72
@@ -237,7 +230,7 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 **Real situation, real choices, and `oathStone.custody`.** The riverboat is intact, afloat, and moored to the pier. Put rising daylight, witnesses, and available tackle in plain view and honor whatever plausible custody plan the party executes — never claim the stone cannot leave the boat, and never force an exit on a timer:
 - **Rising daylight & witnesses (external pressure, not auto-eviction):** Morning light is brightening over the Mordava. If the party lingers past the fourth round, a passing river barge or fisherboat drifts into view across the fork, giving them a real witness to deal with or avoid without ending the scene for them.
 - **Take the tug upriver (`oathStone.custody: "taken-upriver"`):** Heroes can untie or cut the mooring line and pole/steer the tug upriver into hidden Valkarr reed bends (Athletics, Survival, or Water Vehicles DC 12 against the mild morning current). Resolve the attempt fairly and record `oathStone.custody: "taken-upriver"`.
-- **Return the Stone to Wollandora (`oathStone.custody: "returned-wollandora"`):** Steering the tug upriver toward Faelendar's edge or arranging to bring the Stone back to Wollandora is a valid choice; record `oathStone.custody: "returned-wollandora"` and end cleanly via `the-end` without forcing them toward Kordavos.
+- **Bringing the Stone to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the elves who sold the Stone would see a tug coming up to Faelendar. If Thalbern means to go to her, or take it to her, remind him of that before they cast off, in words only he reads if the others have not heard of her. They can still hide it, here or upriver. If he goes looking for her all the same, he does not find her.
 - **Hide or sink the Stone (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound stone overboard into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
 - **Leave the Stone at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.
 - **Sail the tug into Kordavos (`oathStone.custody: "blackthorn-tug"`):** Kordavos's river docks lie three miles downstream, and the current does the work, with no check. But this tug flies House Blackthorn's black-tree pennant and hull marks, and Blackthorn's armed men wait on their own quay for this very boat, and look for Silas and Reinhard on it. The first time a hero means to sail it there, tell them so, and that sailing in hands back the boat and whatever is on it. The tug stays tied up that round, and each of them chooses afresh. Warn them once. If they still mean to sail, they cast off, and the scene ends as the pier falls behind. Do not tell the tug coming in to Kordavos: the game tells it.
@@ -254,10 +247,10 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 
 **Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to pole the tug upriver, return the Stone to Wollandora, sink/hide it, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues or pole the tug into the upriver reeds (Stealth DC 12) before river traffic spots them. **Fight:** Silas and Reinhard are already dealt with; wrecking the heavy iron-bound crate breaks the wood and iron normally, while the thick carved Valkaran seat resists ordinary blades and only risks alerting river traffic.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to pole the tug upriver, sink/hide the Stone, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues or pole the tug into the upriver reeds (Stealth DC 12) before river traffic spots them. **Fight:** Silas and Reinhard are already dealt with; wrecking the heavy iron-bound crate breaks the wood and iron normally, while the thick carved Valkaran seat resists ordinary blades and only risks alerting river traffic.
 
 ## Transitions
 
 - To [[encounter:return-to-the-city]] when the party has resolved what to do with the Stone (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate.
 - To [[encounter:down-the-mordava]] when the party has resolved what to do with the Stone and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay, or when they sail the captured tug down to Kordavos after hearing that Blackthorn's armed men wait there for it.
-- To [[encounter:the-end]] when the party takes the tug upriver with the Stone, heads upriver toward Wollandora, hides/sinks the Stone and departs into the Valkarr woods, or chooses to walk away from Kordavos altogether.
+- To [[encounter:the-end]] when the party takes the tug upriver with the Stone, hides/sinks the Stone and departs into the Valkarr woods, or chooses to walk away from Kordavos altogether.

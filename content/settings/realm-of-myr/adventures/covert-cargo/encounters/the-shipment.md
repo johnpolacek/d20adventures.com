@@ -185,7 +185,7 @@ variants:
         id: "summons.pledgedToWollandora"
         equals: true
     intro: "{hero: thalbern, private: true} Wollandora's wooden ward-token sits warm inside Thalbern's cloak — the pledge he swore at the Standing Stones before tracking this river boat down the Mordava."
-    gmNotes: "Thalbern swore his word to Wollandora at the Standing Stones to track the stolen Valkaran relics. He carries her trust and a clear druid's charge here, not mere curiosity."
+    gmNotes: "Thalbern swore his word to Wollandora at the Standing Stones to track the stolen Valkaran relics, into Kordavos if they go there, and to send her no word. He carries her trust and a clear druid's charge here, not mere curiosity."
   - when:
       flag:
         id: "summons.pledgedToWollandora"
