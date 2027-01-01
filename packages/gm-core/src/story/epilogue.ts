@@ -1,4 +1,5 @@
 import type { StoryBeat } from "./beats"
+import { partedFlag } from "./judged"
 import type { WorldState } from "./world-state"
 
 /**
@@ -57,6 +58,8 @@ type EndingContext = {
   companionsCount: number
   nat20s: number
   rollsPassed: number
+  /** The hero went their own way, and the others to another ending. */
+  parted: boolean
 }
 
 function isHeroFallen(hero: EpilogueHero): boolean {
@@ -284,8 +287,8 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   },
 }
 
-/** Whether the party came into Kordavos on Blackthorn's tug, hidden aboard or at its tiller, and not along the bank. */
-const rodeTheTug = ({ worldState }: EndingContext) => worldState?.flags?.["cargo.allAboard"] === true || worldState?.flags?.["cargo.sailedIn"] === true
+/** Whether the hero came into Kordavos on Blackthorn's tug with the party, hidden aboard or at its tiller, and not along the bank. */
+const rodeTheTug = ({ worldState, parted }: EndingContext) => !parted && (worldState?.flags?.["cargo.allAboard"] === true || worldState?.flags?.["cargo.sailedIn"] === true)
 
 function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: string; text: string } {
   const first = firstNameOf(hero.name)
@@ -367,7 +370,7 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && flags["cargo.sailedIn"] !== true) return " He wonders how long it took Silas to miss that case."
     if (hero.id === THALBERN) {
       const custody = flags["oathStone.custody"]
-      if (custody === "taken-upriver") return " He keeps a steady hand on the river pole as the captured tug glides upstream."
+      if (custody === "taken-upriver" && !ctx.parted) return " He keeps a steady hand on the river pole as the captured tug glides upstream."
       if (custody === "hidden-sunk") return " He marks the quiet bend where the Oath Stone lies hidden beneath the silt."
       if (custody === "returned-wollandora") return " He heads upriver with the Oath Stone bound back for Wollandora's keeping."
       if (custody === "left-at-pier" || (!custody && flags["oathStone.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
@@ -414,18 +417,20 @@ export function heroEpiloguesOf(input: {
 
   return pcs.map((hero) => {
     const stats = heroStats(hero.id, turns)
+    const own = input.worldState?.flags?.[partedFlag(hero.id)]
     const ctx: EndingContext = {
       planId: input.planId,
       adventureTitle: input.adventureTitle,
-      endingEncounterId: input.endingEncounterId,
+      endingEncounterId: typeof own === "string" ? own : input.endingEncounterId,
       endingTitle: input.endingTitle,
       worldState: input.worldState,
       companionsCount,
       nat20s: stats.nat20s,
       rollsPassed: stats.rollsPassed,
+      parted: typeof own === "string",
     }
     if (isHeroFallen(hero)) return fallenEpilogue(hero, ctx)
-    const premade = PREMADE_EPILOGUES[input.endingEncounterId]?.[hero.id]
+    const premade = PREMADE_EPILOGUES[ctx.endingEncounterId]?.[hero.id]
     const base = premade ?? customHeroEnding(hero, ctx)
     const extra = deedTag(hero, ctx)
     return {

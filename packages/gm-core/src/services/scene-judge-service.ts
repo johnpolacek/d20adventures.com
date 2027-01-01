@@ -15,8 +15,11 @@ import {
   type JudgedAnswers,
   judgedBeats,
   type JudgeQuestion,
+  mostDecided,
   NOT_YET,
   needsBoat,
+  type Parted,
+  partedOn,
   perHero,
   picksOf,
   reopened,
@@ -25,6 +28,7 @@ import {
   type SceneRecord,
   type Slain,
   slainOf,
+  standingsTold,
   waitsOn,
   wayTaken,
   YES,
@@ -85,6 +89,10 @@ export type SceneVerdict = {
   setFlags: Record<string, FlagValue>
   /** Heroes who walked into a death they had been warned of. The scene goes on for another round, so the others hear of it. */
   slain?: Slain[]
+  /** What the game tells of where the heroes stand, once most have chosen a way or the party is split (../story/judged `mostDecided`). */
+  told?: string[]
+  /** Heroes who chose another way than most, and do not go with them. */
+  parted?: Parted[]
 }
 
 /** Whether a scene is judged where it is played. One that asks who is aboard is not where there is no boat to ask of. */
@@ -204,7 +212,9 @@ const readsAs = (question: JudgeQuestion, answer: string) => (answer === YES && 
 export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJudge }; turn: JudgeTurn; questions: readonly JudgeQuestion[]; summary?: string; improvise?: readonly string[] }) {
   const { encounter, turn, questions } = args
   const names = storyNames(turn.characters)
-  const { opening, round } = judgedBeats(turn.story)
+  const { opening, round: played } = judgedBeats(turn.story)
+  const standings = standingsTold(encounter.judge.questions)
+  const round = played.filter((beat) => !(beat.kind === "narration" && standings.has(beat.text)))
   const settled = perHero(encounter.judge.questions, heroesAsked(turn.characters), ridersAsked(turn.characters)).flatMap((question) => {
     const answer = turn.judged?.[question.id]
     return answer ? [`- ${question.ask} ${readsAs(question, answer)}`] : []
@@ -365,18 +375,22 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       for (const old of [...heard.keys()].slice(0, Math.max(0, heard.size - KEPT))) heard.delete(old)
     }
 
+    // Heads are counted once, as the round ends. What is kept of the round itself is left as it was, so a round ended
+    // again after a failed call counts the same.
+    const { answers, told } = final ? mostDecided(judge.questions, heroes, now.answers) : { answers: now.answers, told: [] }
     const setFlags: Record<string, FlagValue> = {}
-    const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, now.answers, true)) : []
+    const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, answers, true)) : []
     for (const effect of holding) Object.assign(setFlags, effect.setFlags)
     const slain = final ? slainOf(judge, heroes, before, now.answers) : []
     if (slain.length) return { judged: now.answers, setFlags, slain }
-    const { way } = wayTaken(ways, record, now.answers, true)
-    if (way) return { way, judged: now.answers, setFlags }
+    const { way } = wayTaken(ways, record, answers, true)
+    const parted = way ? partedOn(judge, way, heroes, answers) : []
+    if (way) return { way, judged: answers, setFlags, ...(parted.length ? { parted } : {}) }
     if (now.improvised) {
       const improvised = evaluateImprovisedResolution({ objective: encounter.objective, allowedDestinationIds: allowed, candidate: now.improvised, turn, worldState, evidenceOptions })
       if (improvised.accepted) return { way: improvised.destinationId, improvised, judged: now.answers, setFlags }
       console.warn(`[judge] Unbacked improvised way out of ${encounter.id}: ${improvised.reason}`)
     }
-    return { judged: reopened(holding.filter((effect) => unset.includes(effect)), now.answers), setFlags }
+    return { judged: reopened(holding.filter((effect) => unset.includes(effect)), answers), setFlags, ...(told.length ? { told } : {}) }
   }
 }

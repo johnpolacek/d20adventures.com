@@ -34,12 +34,13 @@ judge:
       ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
+      mostDecide: true
       from: "they have two clear ways into Kordavos"
       choices:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         sail: "To Kordavos aboard the captured tug, down the river to the town's docks."
-        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, or off to find Wollandora once told that she cannot be reached."
+        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, their own way apart from the others, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"

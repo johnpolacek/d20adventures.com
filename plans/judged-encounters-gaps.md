@@ -69,6 +69,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not. **Seen in play on December 31:** one who never says held The Crate for 13 rounds.
     - **Partly closed:** a player who has not said can now click the way the others chose. Heroes who truly disagree still wait.
     - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
+    - **Built January 1.** John: most heroes decide, and nobody is dragged along. Once half the heroes or more choose one way, and more than choose any other, the game says the party is ready. The others have a round to come along or say where they go instead.
+    - A hero who chose otherwise parts from the others and reads the closing line of their own way. They may still be picked for Welcome to Kordavos. One who never says goes with the rest.
+    - On a tie the game says the party is split, and nobody sets out. The rule is `mostDecide` in the judge block. No model has played it yet.
 12. **Cut the mooring line before the fight (The Fake).** The scene suggests it to players. The tug can drift only in Battle on the Boat.
     - Outcome: go there with the line already cut. It needs a question, since the game keeps no record of it.
     - **Built January 1.** John: a hero ashore has no reason to do it. The men would carry on, get rid of Lyra, and put the elves ashore farther down, which is bad for the heroes. So The Fake no longer suggests it, and the game master says what it means before a hero does it.

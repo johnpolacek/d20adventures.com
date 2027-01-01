@@ -32,6 +32,11 @@ export type JudgeQuestion = {
    */
   offer?: Record<string, string>
   /**
+   * Beside `offer`, where every way the answers take ends the story: most of the heroes settle it, a round after the
+   * others are told so, and nobody is dragged along (`mostDecided`, `partedOn`). Without it, they must all agree.
+   */
+  mostDecide?: true
+  /**
    * Asked as a round ends of each hero who rides apart from the others (../utils/turn-actors `isApart`), whom `ask` names
    * as {hero}. A yes puts that hero back with them (../sheet/stowaways).
    */
@@ -157,6 +162,7 @@ export const judgeBlockSchema = z
           byWord: z.literal(true).optional(),
           eachHero: z.literal(true).optional(),
           offer: z.record(z.string().min(1), z.string().min(1)).optional(),
+          mostDecide: z.literal(true).optional(),
           eachRider: z.literal(true).optional(),
         })
         .strict()
@@ -198,6 +204,69 @@ export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { i
   const kept = Object.entries(answers).filter(([id]) => !each.has(id))
   return Object.fromEntries([...kept, ...[...each].flatMap(([id, given]) => ([...given].length === 1 && [...given][0] ? [[id, [...given][0]!]] : []))])
 }
+
+// How a question most decide stood as the last round ended, kept beside the heroes' own answers: what most had chosen, or
+// `NOT_YET` for a party split down the middle. No hero's id is this.
+const mostKey = (question: string) => heroAnswer(question, "_most")
+const SPLIT = "The party is split over where to go. Nobody sets out until most of them agree."
+const readyTo = (way: string) => `The party is ready to ${way}. Anyone with other plans may still say so, and go their own way.`
+
+/** All the game may tell of where the heroes stand on a question. It is no hero's word, so the judge is not shown it. */
+export const standingsTold = (questions: readonly JudgeQuestion[]): Set<string> =>
+  new Set(questions.flatMap((question) => (question.mostDecide && question.offer ? [SPLIT, ...Object.values(question.offer).map(readyTo)] : [])))
+
+/**
+ * Heads counted as a round ends, for the questions most decide, over answers `agreed` has been through. An answer leads
+ * once half the heroes or more have given it, and more than have given any other. The first round it leads, the others
+ * are told. If it still leads a round later, it is the party's answer.
+ */
+export function mostDecided(questions: readonly JudgeQuestion[], heroes: readonly { id: string }[], answers: JudgedAnswers): { answers: JudgedAnswers; told: string[] } {
+  const next = { ...answers }
+  const told: string[] = []
+  for (const question of questions) {
+    if (!question.mostDecide || !question.offer) continue
+    const key = mostKey(question.id)
+    const stood = answers[key]
+    delete next[key]
+    if (answers[question.id]) continue
+    const given = heroes.flatMap(({ id }) => answers[heroAnswer(question.id, id)] ?? [])
+    const lead = answersOf(question).find((answer) => {
+      const chose = 2 * given.filter((each) => each === answer).length
+      return chose >= heroes.length && chose > given.length
+    })
+    if (lead) next[key] = lead
+    else if (given.length && given.length === heroes.length) next[key] = NOT_YET
+    if (lead && lead === stood) next[question.id] = lead
+    else if (next[key] && next[key] !== stood) told.push(lead ? readyTo(question.offer[lead]) : SPLIT)
+  }
+  return { answers: next, told }
+}
+
+/** A hero who did not go with the others, and the ending their own choice leads to. */
+export type Parted = { id: string; to: string }
+
+/** The world flag that keeps where a hero's own story ended. Its epilogue reads it (./epilogue), and it goes no further. */
+export const partedFlag = (hero: string) => `parted.${hero}`
+
+/** Who chose otherwise than the party that now leaves by `way`. One who never chose goes along. */
+export function partedOn(judge: RuntimeJudge, way: string, heroes: readonly { id: string }[], answers: JudgedAnswers): Parted[] {
+  const ways = judge.ways.map(({ to, when }) => ({ to, reads: sceneConditionRefs(when).judged }))
+  return judge.questions
+    .filter(({ id, mostDecide }) => mostDecide && answers[id] && ways.some(({ to, reads }) => to === way && reads.some((ref) => ref.id === id)))
+    .flatMap((question) =>
+      heroes.flatMap(({ id }) => {
+        const own = answers[heroAnswer(question.id, id)]
+        if (!own || own === answers[question.id]) return []
+        return [{ id, to: ways.find(({ reads }) => reads.some((ref) => ref.id === question.id && ref.equals === own))?.to ?? way }]
+      })
+    )
+}
+
+export const partedBeats = (parted: readonly Parted[], characters: readonly { id: string; name: string }[]): StoryBeat[] =>
+  parted.flatMap(({ id }) => {
+    const hero = characters.find((c) => c.id === id)
+    return hero ? [{ kind: "narration" as const, by: { step: "round" as const }, text: `${hero.name.split(" ")[0]} parts ways with the others here.` }] : []
+  })
 
 /** The answers without those an effect reopens, whoever gave them. */
 export function reopened(effects: readonly JudgedEffect[], answers: JudgedAnswers): JudgedAnswers {

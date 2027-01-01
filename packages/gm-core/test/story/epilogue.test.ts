@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { heroEpiloguesOf, type EpilogueHero } from "../../src/story/epilogue"
+import { partedFlag } from "../../src/story/judged"
 
 const THALBERN: EpilogueHero = { id: "thalbern", name: "Thalbern", type: "pc", race: "Human", archetype: "Ranger" }
 const LYRA: EpilogueHero = { id: "1749159962941", name: "Lyra Silvanus", type: "pc", race: "Elf", archetype: "Wizard" }
@@ -125,6 +126,15 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(rode[1], /make their tug fast/)
     assert.match(rode[3], /into a passing barge, .* steps ashore/)
   }
+
+  // One who parted from the others closes where their own choice led, and not aboard with them.
+  const flags = { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }
+  const parted = heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [POPPEN, CUSTOM, THALBERN], worldState: { flags } })
+  assert.match(parted[0].text, /Festival crowd/)
+  assert.match(parted[1].text, /follows the Mordava bank trail/)
+  assert.equal(parted[2].epithet, "Watcher of the Valkarr Woods")
+  assert.doesNotMatch(parted[2].text, /captured tug/)
+  assert.equal(heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [{ ...THALBERN, dead: true }], worldState: { flags } })[0].fallen, true)
 
   // MS-2 & RK-3: back-home honors refusal without reversing it; river approach does not assume silver paid over rowing
   const homeThalbern = heroEpiloguesOf({ planId: "the-midnight-summons", endingEncounterId: "back-home", characters: [THALBERN] })[0]

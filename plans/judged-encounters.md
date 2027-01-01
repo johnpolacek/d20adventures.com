@@ -77,6 +77,13 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
   - `offer` on the question gives the words for each answer. The click is a reply like any other, with its answer beside it, so the judge is not asked about that hero.
   - Only ways a hero in the scene has chosen are shown, so it gives nothing away. Nothing is shown in a fight. `services/way-offer.ts` finds them.
   - It is in games on one computer. Guests of a hosted game type for now, and need the new saved `pick` in Convex first.
+- **Added for a party that cannot agree: `mostDecide`,** beside `eachHero` and `offer`. John’s call. Without it every hero must give one answer.
+  - Heads are counted only as a round ends. An answer leads once half the heroes or more give it, and more than give any other. Two of three lead, and so does one of two while the other says nothing.
+  - The first round it leads, the game says so and the others have a round to come along or choose. If it still leads a round later, the party goes. A hero who never said goes with them.
+  - A hero who chose otherwise parts from them. The flag `parted.<hero>` keeps the ending their own choice leads to, and their closing line is read from it (`story/epilogue.ts`).
+  - With everyone’s choice in and none leading, the game says once that the party is split, and waits.
+  - Every way such a question takes must end the story, since one who parts has no scenes of their own. The compiler checks it.
+  - What the game tells of the count is left out of what the judge reads, or it would take it for a hero’s word.
 - **Added for the stowaway: a hero can ride apart from the others.** An encounter with a `stowaways` block opens as a boat leaves, and a hero hidden aboard goes with it. They have no place on the floor, which is how the game knows (`isApart` in `utils/turn-actors.ts`), so no saved field is new. `sheet/stowaways.ts` has who rides, who comes back and what they read.
   - A question marked `eachRider` asks of each, as the round ends, whether they have left the boat. A yes puts them back with the others.
   - An NPC's `searches` gives its turn to the Search action on a condition, so no model chooses when a boat is searched, or searches it twice.

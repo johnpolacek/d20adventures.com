@@ -39,7 +39,7 @@ export function compileJudge(
 const squeezed = (text: string) => text.replace(/\s+/g, " ").trim()
 
 /** Every slip in a judged encounter that would leave it asking for nothing, waiting for ever, or reading a wrong name. */
-export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile, known: { characters: ReadonlySet<string>; gmCall: readonly string[] }, findings: ValidationFinding[]) {
+export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile, known: { characters: ReadonlySet<string>; gmCall: readonly string[]; goesOn: ReadonlySet<string> }, findings: ValidationFinding[]) {
   const wrong = (message: string, more?: Partial<ValidationFinding>) => report(findings, file, encounter.id, message, more)
   const { judge } = encounter
   if (encounter.stowaways && !judge?.questions.some((question) => question.eachRider)) wrong("Nothing tells when a stowaway has left the boat. Ask the judge a question marked eachRider.")
@@ -99,6 +99,12 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
       const [offered, answers] = [Object.keys(question.offer), answersOf(question)]
       for (const answer of answers) if (!offered.includes(answer)) wrong(`The question "${question.id}" offers no words for "${answer}".`)
       for (const answer of offered) if (!answers.includes(answer)) wrong(`The question "${question.id}" offers "${answer}", which is no answer to it. Its answers: ${answers.join(", ")}.`)
+    }
+    if (question.mostDecide) {
+      if (!question.offer) wrong(`The question "${question.id}" has mostDecide, so it needs offer: the game tells the others the way most have chosen in those words.`)
+      for (const { to, when } of judge.ways)
+        if (known.goesOn.has(to) && sceneConditionRefs(when).judged.some(({ id }) => id === question.id))
+          wrong(`The question "${question.id}" has mostDecide and leads to "${to}", where the story goes on. One who parts from the others has no part in it.`)
     }
     if (!asked.has(question.id) && !question.eachRider) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
     for (const answer of asked.has(question.id) ? answersOf(question) : [])

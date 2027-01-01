@@ -50,7 +50,7 @@ import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } fro
 import { createSceneJudge, isJudged } from "../services/scene-judge-service"
 import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
-import { gmFlagsOf, slainBeats } from "../story/judged"
+import { gmFlagsOf, partedBeats, partedFlag, slainBeats } from "../story/judged"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
@@ -202,7 +202,7 @@ export async function roundEndAsk<T>(
   const held = new Set(heldTransitions.map((way) => way.toEncounterId))
   // The coins the heroes have to pay with. At the crossing the game takes the reading's price and the fare itself.
   const purses = turn.encounterId === CROSSING ? undefined : purseWords(turn.characters as TurnCharacter[], adventure.partyPack)
-  const askedOn = async (decided: DecidedWay | undefined, slain: readonly TurnCharacter[] = []): Promise<RoundEndAsked> => {
+  const askedOn = async (decided: DecidedWay | undefined, slain: readonly TurnCharacter[] = [], parted: readonly TurnCharacter[] = []): Promise<RoundEndAsked> => {
     const leaving = decided?.way && !decided.held ? decided.way : undefined
     // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
     const openings: Opening[] = []
@@ -215,13 +215,13 @@ export async function roundEndAsk<T>(
     }
     // One who goes with the boat is not among those the next scene opens on (../sheet/stowaways).
     const stowed = leaving && artifacts.encounters[leaving]?.stowaways ? stowedOn(floorNow, turn.characters as TurnCharacter[]) : []
-    const whereabouts = roundMoves({ characters: (turn.characters as TurnCharacter[]).filter((c) => !stowed.includes(c)), mode: modeOf(turn), floor: floorNow, berth, openings })
+    const whereabouts = roundMoves({ characters: (turn.characters as TurnCharacter[]).filter((c) => !stowed.includes(c) && !parted.includes(c)), mode: modeOf(turn), floor: floorNow, berth, openings })
     return {
       quietly: waitsOnAnswer(turn.story) && !rescue && !leaving ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses, decided }) : undefined,
       ask: {
         prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}${
           stowed.length ? `\nStill hidden aboard as it goes: ${stowed.map((c) => c.name).join(" and ")}. Nobody knows. Say nothing of where they are or of what becomes of them: the game tells them alone.\n` : ""
-        }${slain.length ? `\nKilled as this round ends, by what the GM notes warned them of: ${slain.map((c) => c.name).join(" and ")}. Say nothing of them or of their death, and give them no move: the game tells it.\n` : ""}`,
+        }${slain.length ? `\nKilled as this round ends, by what the GM notes warned them of: ${slain.map((c) => c.name).join(" and ")}. Say nothing of them or of their death, and give them no move: the game tells it.\n` : ""}${parted.length ? `\nNot going with the others: ${parted.map((c) => c.name).join(" and ")}, who chose another way. Tell the rest setting out, and say nothing of them or of where they go: the game tells it.\n` : ""}`,
         schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
       },
     }
@@ -264,7 +264,8 @@ export async function roundEndAsk<T>(
   const opens = opening && opening !== openingOf(artifacts.encounters[taken.toEncounterId], adventure.worldState) ? authoredText(opening, storyNames(turn.characters)).trim() : undefined
   const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason, opens }
   await guessing
-  const slain = (turn.characters as TurnCharacter[]).filter((c) => verdict?.slain?.some(({ id }) => id === c.id))
+  const among = (found: readonly { id: string }[] = []) => (turn.characters as TurnCharacter[]).filter((c) => found.some(({ id }) => id === c.id))
+  const slain = among(verdict?.slain)
   const goesOn = decided && !decided.way && !decided.improvised && !slain.length ? guess : undefined
   return {
     packet,
@@ -274,7 +275,7 @@ export async function roundEndAsk<T>(
     verdict,
     // Where a judged scene's game master is to say the story goes: on, or here for another round.
     tellsOf: decided && (decided.held ? turn.encounterId : (decided.way ?? turn.encounterId)),
-    ...(goesOn?.asked ?? (await askedOn(decided, slain))),
+    ...(goesOn?.asked ?? (await askedOn(decided, slain, decided?.held ? [] : among(verdict?.parted)))),
     // The answer asked for ahead, where the scene does go on.
     answered: goesOn?.answer,
   }
@@ -504,6 +505,10 @@ export function createAdvanceTurn(ports: GmPorts) {
           nextWorldState = applyWorldEffects(nextWorldState, nextEncounter.onEnter)
         }
       }
+      // Who leaves for another ending than the others, which is theirs to read as the story closes (../story/epilogue).
+      const parted = isTransition && nextEncounter.id === verdict?.way ? (verdict.parted ?? []) : []
+      if (parted.length) nextWorldState = applyWorldEffects(nextWorldState, { setFlags: Object.fromEntries(parted.map(({ id, to }) => [partedFlag(id), to])) })
+      const elsewhere = new Set([...riding, ...parted.map(({ id }) => id)])
       // A boat whose flag is set goes on down the river as the round ends, and the bank with whoever stands on it falls
       // behind (../sheet/drift). The next encounter finds everyone where the set draws them.
       const cast = currentEncounter?.drift
@@ -570,7 +575,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
       const unplaced = ({ position: _, ...rest }: TurnCharacter) => rest as TurnCharacter
       const standingOn = (on: NonNullable<typeof floor>) => {
-        const spots = new Map(placeCharacters(nextCharacters.filter((c) => !riding.has(c.id)), on, stayed).map((c) => [c.id, c]))
+        const spots = new Map(placeCharacters(nextCharacters.filter((c) => !elsewhere.has(c.id)), on, stayed).map((c) => [c.id, c]))
         return nextCharacters.map((c) => spots.get(c.id) ?? unplaced(c))
       }
       const placed = floor ? standingOn(floor) : isTransition ? nextCharacters.map(unplaced) : cameBack(moved?.characters ?? nextCharacters, back, currentEncounter?.stowaways?.ashore, floorNext)
@@ -809,6 +814,8 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...paid.beats,
         ...(moved?.beats ?? []),
         ...slainBeats(verdict?.slain ?? [], turn.characters, !heroes.every(isDead)),
+        ...(verdict?.told ?? []).map((text): StoryBeat => ({ kind: "narration", by: { step: "round" }, text })),
+        ...partedBeats(parted, turn.characters),
         ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
         ...lootBeats("round", leaving),

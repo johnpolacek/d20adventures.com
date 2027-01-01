@@ -32,12 +32,12 @@ the crate is magical or a fake.
 - To [[encounter:leave]] when she says it is a fake.
 - To [[encounter:fight]] when a fight starts.
 `
-function compile({ judge = `judge:\n  questions:\n${QUESTION}`, rules = RULES, extra = "", body = BODY } = {}) {
+function compile({ judge = `judge:\n  questions:\n${QUESTION}`, rules = RULES, extra = "", body = BODY, goesOn = "" } = {}) {
   const artifacts = compileAdventureSourceTree(
     [
       file("adventure.md", `---\nid: test-judge\ntype: adventure\ntitle: Test\nsettingId: realm-of-myr\nstartEncounter: pier\nworldFlags:\n  stolen: { type: boolean }\n---\n`),
       encounter("pier", `npcs:\n  - id: silas\n${extra}transitionRules:\n${rules}${judge}`, body),
-      ...["deal", "leave", "fight"].map((id) => encounter(id, "", "## Intro\nOn.\n")),
+      ...["deal", "leave", "fight"].map((id) => encounter(id, "", id === goesOn ? "## Intro\nOn.\n\n## Transitions\n- To [[encounter:fight]] when a fight starts.\n" : "## Intro\nOn.\n")),
       sheet("silas", "Silas"),
     ],
     { mode: "publish", contentVersion: "1" }
@@ -128,6 +128,15 @@ test("a way offered to a player has words for every choice, on a question a hero
   only(offered(`{ magic: "call it magical" }`), /offers no words for "fake"/)
   only(offered(`{ magic: "call it magical", fake: "call it a fake", sold: "sell it" }`), /offers "sold", which is no answer/)
   only(offered(`{ magic: "call it magical", fake: "call it a fake" }`, "      eachHero: true\n"), /byWord/)
+})
+
+test("most heroes may settle only where the story ends, by a way offered to them", () => {
+  const settled = (marks: string, over = {}) =>
+    compile({ judge: `judge:\n  questions:\n${QUESTION.replace(/      ask: "[^"]*"/, `      mostDecide: true\n${marks}`)}`, ...over }).found
+  const asked = `      eachHero: true\n      byWord: true\n      offer: { magic: "call it magical", fake: "call it a fake" }\n      ask: "What has {hero} said?"`
+  assert.deepEqual(settled(asked), [])
+  only(settled(`      eachHero: true\n      byWord: true\n      ask: "What has {hero} said?"`), /mostDecide/)
+  only(settled(asked, { goesOn: "leave" }), /"leave", where the story goes on/)
 })
 
 test("a flag the scene sets for itself is checked as any other", () => {

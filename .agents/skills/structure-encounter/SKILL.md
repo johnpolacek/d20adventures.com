@@ -60,6 +60,7 @@ Never ask the judge what the first two can answer. All of those about a boat or 
 - Add `byWord: true` when someone's word settles it, such as an agreement or a choice of road. Without it the judge holds that a promise is not the deed.
 - **Never ask whether the party has agreed.** Add `eachHero: true` and ask about `{hero}`, as in “Where has {hero} chosen to go?” The game asks it of each hero able to act and counts whether they agree. It is asked again each round, so it needs no `canChange`.
 - Give a question with `eachHero` and `byWord` an `offer`: each choice in words that follow “Let’s”, such as `road: take the road to Kordavos`. Once one hero has chosen, a player who has not is shown it as a button. Say only what a player already knows, since they read it.
+- Add `mostDecide: true` beside `offer` where every way the answers take ends the story, so that one hero cannot hold up the rest. Most of them then decide, and one who chose otherwise parts with an ending of their own. The party’s choice of road in The Crate has it.
 - Add `canChange: true` only for someone who can go back on it.
 - Add `eachRider: true` and ask about `{hero}` only in a scene with `stowaways`, to learn whether a hero who rode off on the boat has left it. Overboard has one.
 - `from` is a sentence or a clause copied from the encounter's body or a variant's `gmNotes`, the one that makes the question matter.

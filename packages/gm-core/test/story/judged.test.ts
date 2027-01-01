@@ -6,7 +6,7 @@ import { answersIn, createSceneJudge, heroesAsked, judgeAsk, type JudgeTurn, sce
 import { wayOffers } from "../../src/services/way-offer"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { StoryBeat } from "../../src/story/beats"
-import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, slainBeats, waitsOn, wayTaken } from "../../src/story/judged"
+import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, mostDecided, needsBoat, reopened, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, slainBeats, waitsOn, wayTaken } from "../../src/story/judged"
 
 // A judged encounter (plans/judged-encounters.md): a judge says what has happened, and the game picks the way out.
 
@@ -375,6 +375,101 @@ test("a click is an exact answer, so the judge is not asked about it", async () 
   const odd = court({ wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none })
   assert.equal((await odd.judged(at([clicks("poppen", "sky"), line("Up.")])))?.judged.wayOn_poppen, undefined)
   assert.match(odd.asked[0], /- wayOn_poppen:/)
+})
+
+// --- Most decide ---
+
+const most = { ...wayOn, mostDecide: true as const }
+const parting = { ...(scene as object), judge: { questions: [most], ways: [{ to: "deal", when: says("wayOn", "road") }, { to: "fake", when: says("wayOn", "river") }] } } as never
+const party = (...ids: string[]) => ids.map((id) => person(id, "pc")) as never
+/** A round of that scene played out, each hero's choice in it as the judge hears it. */
+const roundOf = async (heroes: string[], chosen: Record<string, string>, before: Record<string, string> = {}, final = true) => {
+  const replies = Object.fromEntries(heroes.map((id) => [`wayOn_${id}`, chosen[id] ? { beat: 1, answer: chosen[id] } : none]))
+  const { judged, asked } = court(replies)
+  const verdict = (await judged({ encounter: parting, turn: turnOf([line("Well?")], { characters: party(...heroes), judged: before }), open, final }))!
+  return { ...verdict, asked }
+}
+const THREE = ["lyra", "poppen", "thalbern"]
+
+test("most of the heroes decide, a round after they are told so, and one who chose otherwise parts from them", async () => {
+  const first = await roundOf(THREE, { lyra: "road", poppen: "river", thalbern: "road" })
+  assert.equal(first.way, undefined, "the third has a round to come along")
+  assert.deepEqual(first.told, ["The party is ready to take the road. Anyone with other plans may still say so, and go their own way."])
+  const second = await roundOf(THREE, {}, first.judged)
+  assert.deepEqual([second.way, second.told, second.parted], ["deal", undefined, [{ id: "poppen", to: "fake" }]])
+  // Coming along after all, nobody parts.
+  const along = await roundOf(THREE, { poppen: "road" }, first.judged)
+  assert.deepEqual([along.way, along.parted], ["deal", undefined])
+  // With everyone of one mind there is nothing to wait for.
+  const one = await roundOf(THREE, { lyra: "road", poppen: "road", thalbern: "road" })
+  assert.deepEqual([one.way, one.told, one.parted], ["deal", undefined, undefined])
+})
+
+test("one who never says goes along with the rest", async () => {
+  for (const heroes of [THREE, ["lyra", "thalbern"]]) {
+    const chosen = heroes.length === 3 ? { lyra: "road", thalbern: "road" } : { lyra: "road" }
+    const first = await roundOf(heroes, chosen)
+    assert.deepEqual([first.way, first.told?.length], [undefined, 1])
+    const second = await roundOf(heroes, {}, first.judged)
+    assert.deepEqual([second.way, second.parted], ["deal", undefined], `${heroes.length} heroes`)
+  }
+  // One of three has not spoken for the others.
+  const alone = await roundOf(THREE, { lyra: "road" })
+  assert.deepEqual([alone.told, alone.judged], [undefined, { wayOn_lyra: "road" }])
+  assert.equal((await roundOf(THREE, {}, alone.judged)).way, undefined)
+})
+
+test("a party split down the middle is told so once, and waits", async () => {
+  const two = ["lyra", "thalbern"]
+  const first = await roundOf(two, { lyra: "road", thalbern: "river" })
+  assert.deepEqual([first.way, first.told], [undefined, ["The party is split over where to go. Nobody sets out until most of them agree."]])
+  const second = await roundOf(two, {}, first.judged)
+  assert.deepEqual([second.way, second.told], [undefined, undefined])
+  assert.equal((await roundOf(two, { thalbern: "road" }, second.judged)).way, "deal")
+  // Two and two, one each of three, and two against one and one: none of them is most.
+  for (const chosen of [["road", "road", "river", "river"], ["road", "road", "river", "away"]]) {
+    const four = ["a", "b", "c", "d"]
+    const wide = { ...most, choices: { ...most.choices, away: "Away." }, offer: { ...most.offer, away: "walk away" } }
+    const answers = Object.fromEntries(four.map((id, i) => [`wayOn_${id}`, chosen[i]]))
+    assert.match(mostDecided([wide], four.map((id) => ({ id })), answers).told.join(), /split/)
+  }
+})
+
+test("a new majority gives the others a round of its own, and one that breaks up is forgotten", async () => {
+  const first = await roundOf(THREE, { lyra: "road", thalbern: "road" })
+  const turned = await roundOf(THREE, { lyra: "river", poppen: "river" }, first.judged)
+  assert.deepEqual([turned.way, turned.told?.[0].includes("go down the river")], [undefined, true])
+  assert.deepEqual((await roundOf(THREE, {}, turned.judged)).parted, [{ id: "thalbern", to: "deal" }])
+  const broken = await roundOf(THREE, { lyra: "river" }, first.judged)
+  assert.deepEqual([broken.way, broken.told], [undefined, undefined])
+  assert.deepEqual(broken.judged, { wayOn_lyra: "river", wayOn_thalbern: "road" })
+})
+
+test("only a round's end counts heads, and a round's end asked for twice counts them once", async () => {
+  const before = (await roundOf(THREE, { lyra: "road", thalbern: "road" })).judged
+  assert.equal((await roundOf(THREE, {}, before, false)).way, undefined, "the others are still to have their turn")
+  const { judged } = court({ wayOn_lyra: { beat: 1, answer: "road" }, wayOn_poppen: none, wayOn_thalbern: { beat: 1, answer: "road" } })
+  const at = { encounter: parting, turn: turnOf([line("The road.")], { characters: three() }), open, final: true }
+  const first = await judged(at)
+  // The game master could not be reached, say, and the round is ended again.
+  assert.deepEqual(await judged(at), first)
+})
+
+test("what the game tells of a majority is no hero's word to the judge", async () => {
+  const first = await roundOf(THREE, { lyra: "road", thalbern: "road" })
+  const { judged, asked } = court({ wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none })
+  const told = { kind: "narration", by: { step: "round" }, text: first.told![0] } as unknown as StoryBeat
+  await judged({ encounter: parting, turn: turnOf([told, line("Hm.")], { characters: three(), judged: first.judged }), open, final: true })
+  assert.doesNotMatch(asked[0], /The party is ready/)
+  assert.match(asked[0], /^1\. .*Hm\./m)
+  assert.doesNotMatch(asked[0], /_most|not yet \(/)
+})
+
+test("an answer reopened takes its majority with it, and a question without the mark still waits for everyone", () => {
+  const heroes = THREE.map((id) => ({ id }))
+  const stood = mostDecided([most], heroes, { wayOn_lyra: "road", wayOn_thalbern: "road" }).answers
+  assert.deepEqual(reopened([{ when: says("x"), setFlags: {}, reopens: { id: "wayOn", equals: "road" } }], stood), {})
+  assert.deepEqual(mostDecided([wayOn], heroes, { wayOn_lyra: "road", wayOn_thalbern: "road" }), { answers: { wayOn_lyra: "road", wayOn_thalbern: "road" }, told: [] })
 })
 
 test("AI companions go where the players do, and speak for the party only with no player in it", () => {

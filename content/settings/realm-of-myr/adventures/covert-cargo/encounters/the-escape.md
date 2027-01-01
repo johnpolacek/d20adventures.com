@@ -29,6 +29,7 @@ judge:
       ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
+      mostDecide: true
       from: "Let the party decide cleanly without forcing their route."
       choices:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."

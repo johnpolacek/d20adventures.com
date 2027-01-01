@@ -748,11 +748,12 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
           aiFixable: false,
         })
   const heroIds = Object.values(characterSheets.premadeCharacters).map((entry) => entry.sheet.id)
+  const goesOn = new Set(Object.values(runtimeEncounters).flatMap((encounter) => (encounter.transitions.length ? [encounter.id] : [])))
   for (const file of encounters) {
     const encounter = runtimeEncounters[String(file.frontmatter.id)]
     if (!encounter?.judge) continue
     const gmCall = encounter.transitions.filter((way) => way.gmCall).map((way) => way.toEncounterId)
-    checkJudge(encounter, file, { characters: new Set([...heroIds, ...encounter.npcRefs.map((ref) => ref.id)]), gmCall }, findings)
+    checkJudge(encounter, file, { characters: new Set([...heroIds, ...encounter.npcRefs.map((ref) => ref.id)]), gmCall, goesOn }, findings)
   }
   const entities = compileEntities(markdownFiles, jsonFiles)
   const validationReport = createValidationReport(options.mode, findings)

@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import { isJudged } from "@d20/gm-core/services/scene-judge-service"
+import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { type JudgedAnswers, needsBoat, sceneConditionRefs, type SceneRecord, wayTaken } from "@d20/gm-core/story/judged"
 import { activeVariants, evaluateCondition } from "@d20/gm-core/story/world-state"
 import { encounterFloor } from "./floor"
@@ -388,6 +389,52 @@ test("a player clicks the way the others chose, and the party sets out with nobo
     assert.equal(store.current().encounterId, "return-to-the-city")
     assert.ok(asked.some((prompt) => prompt.includes(`- wayOn_${LYRA}:`)))
     assert.ok(!asked.some((prompt) => prompt.includes(`- wayOn_${POPPEN}:`)))
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("two heroes of three take the road a round after it is said, and the third parts from them to an ending of their own", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-part-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const prompts: string[] = []
+  const teller: Llm = {
+    generateText: async () => ({ text: "", usage: undefined }) as never,
+    generateObject: async ({ schema, prompt }) => {
+      prompts.push(prompt)
+      const nextEncounterId = prompt.includes("the story goes on to 'return-to-the-city'") ? "return-to-the-city" : "the-escape"
+      const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+      return { object: parsed.success ? parsed.data : schema.parse({}) }
+    },
+  }
+  const answers: Record<string, string> = { [`wayOn_${LYRA}`]: "road", [`wayOn_${POPPEN}`]: "away", wayOn_thalbern: "road" }
+  const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+  const round = async () => {
+    const turn = store.current()
+    turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes talk of where to go." })
+    for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+    store.save()
+    prompts.length = 0
+    await play({ kind: "continue", turnId: turn._id })
+    return store.current().encounterId
+  }
+  const said = (words: string) => store.current().story.filter((beat) => "text" in beat && beat.text.includes(words)).length
+  try {
+    await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-escape" } })
+    assert.equal(await round(), "the-escape")
+    assert.equal(said("The party is ready to take the road to Kordavos."), 1)
+    assert.deepEqual(offersIn(store.state, packs)[POPPEN].options.map((option) => option.answer), ["road"], "and is asked to come along")
+    assert.equal(await round(), "return-to-the-city")
+    assert.equal(said("Poppen parts ways with the others here."), 1)
+    assert.ok(prompts.some((prompt) => prompt.includes("Not going with the others: Poppen")))
+    const { adventure, turns } = store.state!
+    assert.equal(adventure.status, "completed")
+    assert.equal(adventure.worldState!.flags[`parted.${POPPEN}`], "the-end")
+    const { characters, encounterId } = store.current()
+    assert.ok(!characters.find((c) => c.id === POPPEN)!.position, "not among those on the road")
+    const closing = heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: encounterId, characters, turns, worldState: adventure.worldState })
+    assert.deepEqual(closing.map((each) => [each.characterId, each.epithet]).sort(), [[LYRA, "Scholar Beyond the Library Walls"], [POPPEN, "Ghost of the Smugglers' Bank"], ["thalbern", "Tracker on the Marquis Road"]].sort())
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })
