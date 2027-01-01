@@ -126,6 +126,8 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     // The move the NPC's own turn named (`moveTo`), made where the read made none and the turn is no attack, cast or
     // use of its stat block, whose reach and range the read measured from where it stood.
     own?: Moved
+    // Whom its Search can come upon (../sheet/hiding `hidingAfterRoll`).
+    among?: readonly string[]
   }): Promise<Omit<NpcTurnBranchResult, "actionSummary">> {
     let beatsToAppend: StoryBeat[] = []
     const script = turnScript(args.turn)
@@ -513,7 +515,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
       const settled = {
         ...staked,
-        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts, lighting }),
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts, lighting, among: args.among }),
       }
       const stayed = settleConcentration({
         before: args.turn.characters,

@@ -64,6 +64,12 @@ worldFlags:
     type: "boolean"
   cargo.adrift:
     type: "boolean"
+  cargo.searched:
+    type: "boolean"
+  cargo.stowaway:
+    type: "boolean"
+  cargo.allAboard:
+    type: "boolean"
   cargo.tally:
     type: "boolean"
     carryToNext: true

@@ -101,6 +101,22 @@ export function isAway(character: Standing): boolean {
   return !!character.spellEffects?.some((effect) => effect.away)
 }
 
+/**
+ * A hero who rides apart from the others: here, alive and taking turns, and nowhere on the floor the others stand on, as
+ * one hidden aboard a tug that has left (../sheet/stowaways). Where nobody has a place, nobody is apart.
+ */
+export function isApart<T extends Standing & { id?: string; position?: unknown }>(character: T, everyone: readonly T[]): boolean {
+  return character.type === "pc" && !character.position && !isDead(character) && !hasFled(character) && everyone.some((other) => other.type === "pc" && !!other.position)
+}
+
+/** Those a character shares a place with, themselves among them: who a turn of theirs can see, reach or speak to. */
+export function companyOf<T extends Standing & { id?: string; position?: unknown }>(character: { id?: string }, everyone: readonly T[]): T[] {
+  const apart = new Set(everyone.filter((other) => isApart(other, everyone)))
+  if (!apart.size) return [...everyone]
+  const rides = everyone.some((other) => other.id === character.id && apart.has(other))
+  return everyone.filter((other) => apart.has(other) === rides)
+}
+
 /** Down: at 0 hit points, so dead, dying or Stable. A character who is down cannot act or speak, and no one attacks them by choice. */
 export function isDown(character: Standing): boolean {
   return isDead(character) || character.hitPoints === 0 || character.healthPercent === 0

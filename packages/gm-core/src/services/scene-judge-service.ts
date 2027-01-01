@@ -1,8 +1,9 @@
 import type { ConditionId } from "@d20/srd"
 import { z } from "zod"
 import type { GmPorts } from "../ports"
-import { hasCondition } from "../sheet/conditions"
+import { hasCondition, isHidden } from "../sheet/conditions"
 import { aboard, adrift, type Drift } from "../sheet/drift"
+import { SEARCH_ROLL } from "../sheet/hiding"
 import type { EncounterFloor } from "../sheet/placement"
 import { heightAt, inWater, type Point } from "../sheet/space"
 import type { StoryBeat } from "../story/beats"
@@ -29,7 +30,7 @@ import { nameOf, scriptLine, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneTurnsOf } from "../story/scene-state"
 import type { FlagValue, WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
-import { hasFled, isDead, isDown, isHumanPc } from "../utils/turn-actors"
+import { hasFled, isApart, isDead, isDown, isHumanPc } from "../utils/turn-actors"
 import type { RuntimeEncounter } from "../wiki-adventures/types"
 import { checkImprovisedExitEvidence, evaluateImprovisedResolution, type ImprovisedResolutionCandidate, type ImprovisedResolutionVerdict, improvisedResolutionCandidateSchema } from "./improvised-exit"
 
@@ -115,6 +116,12 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
   // and not aboard. One up on something over the water is in neither.
   const wet = (point: Point) => heightAt(point) <= 0 && inWater(floor?.water, point)
   const isAboard = (c: TurnCharacter) => (floor?.vessel && c.position ? aboard(floor.vessel, c.position) && !wet(c.position) : undefined)
+  const able = () => turn.characters.filter((c) => c.type === "pc" && !isDown(c) && !hasFled(c))
+  const anyOf = (found: (boolean | undefined)[]) => (found.includes(true) ? true : found.includes(undefined) ? undefined : false)
+  const off = (c: TurnCharacter) => {
+    const on = isAboard(c)
+    return on === undefined ? undefined : !on
+  }
   return {
     worldState: args.worldState,
     round: args.round ?? 0,
@@ -130,9 +137,21 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
         const c = find(id)
         return c && !isDead(c) && !hasFled(c) ? isAboard(c) : false
       }
-      const heroes = turn.characters.filter((c) => c.type === "pc" && !isDown(c) && !hasFled(c)).map(isAboard)
-      return heroes.includes(true) ? true : heroes.includes(undefined) ? undefined : false
+      return anyOf(able().map(isAboard))
     },
+    ashore: (id) => {
+      if (!floor?.vessel) return undefined
+      if (id === "heroes") return anyOf(able().map(off))
+      const c = find(id)
+      return c && !isDead(c) && !hasFled(c) ? off(c) : false
+    },
+    hiddenAboard: () => {
+      if (!floor?.vessel) return undefined
+      const on = able().filter(isAboard)
+      return on.length > 0 && on.every(isHidden)
+    },
+    searched: (ids) => turn.story.some((beat) => beat.kind === "roll" && beat.check === SEARCH_ROLL && !beat.success && ids.includes(beat.character)),
+    adriftFor: turn.drift?.rounds ?? 0,
     inWater: (id) => {
       if (!floor?.water) return undefined
       const c = find(id)
@@ -152,13 +171,20 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
 
 /**
  * Whom a question asked of each hero is asked of: those here who can still speak for themselves. AI companions go where
- * the players do, so they are asked only where no player's hero can answer.
+ * the players do, so they are asked only where no player's hero can answer. One who rides apart has no say in where the
+ * others go.
  */
 export const heroesAsked = (characters: readonly TurnCharacter[]) => {
   const names = storyNames(characters)
-  const able = characters.filter((c) => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c))
+  const able = characters.filter((c) => c.type === "pc" && !isDead(c) && !isDown(c) && !hasFled(c) && !isApart(c, characters))
   const played = able.filter(isHumanPc)
   return (played.length ? played : able).map(({ id }) => ({ id, name: nameOf(names, id) }))
+}
+
+/** Whom a question asked of each rider is asked of. */
+const ridersAsked = (characters: readonly TurnCharacter[]) => {
+  const names = storyNames(characters)
+  return characters.filter((c) => isApart(c, characters)).map(({ id }) => ({ id, name: nameOf(names, id) }))
 }
 
 const readsAs = (question: JudgeQuestion, answer: string) => (answer === YES && !question.choices ? "yes" : `${answer} (${question.choices?.[answer] ?? answer})`)
@@ -168,11 +194,11 @@ export function judgeAsk(args: { encounter: RuntimeEncounter & { judge: RuntimeJ
   const { encounter, turn, questions } = args
   const names = storyNames(turn.characters)
   const { opening, round } = judgedBeats(turn.story)
-  const settled = perHero(encounter.judge.questions, heroesAsked(turn.characters)).flatMap((question) => {
+  const settled = perHero(encounter.judge.questions, heroesAsked(turn.characters), ridersAsked(turn.characters)).flatMap((question) => {
     const answer = turn.judged?.[question.id]
     return answer ? [`- ${question.ask} ${readsAs(question, answer)}`] : []
   })
-  const state = (c: TurnCharacter) => (isDead(c) ? ", dead" : hasFled(c) ? ", gone" : isDown(c) ? ", down" : "")
+  const state = (c: TurnCharacter) => (isDead(c) ? ", dead" : hasFled(c) ? ", gone" : isDown(c) ? ", down" : isApart(c, turn.characters) ? ", away from the others" : "")
   const before = (args.summary ?? "")
     .split("\n")
     .map((line) => line.trim())
@@ -283,10 +309,13 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     // A flag that stands as an effect would set it needs no asking.
     const unset = (judge.sets ?? []).filter((effect) => Object.entries(effect.setFlags).some(([flag, value]) => worldState?.flags?.[flag] !== value))
     const forFlags = unset.flatMap((effect) => waitsOn(effect.when, record, firm))
-    const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : [])].filter((id) => !now.asked.has(id)))
+    // Whether one who rides apart has come back is settled as the round ends, since the game then puts them there.
+    const riders = ridersAsked(args.turn.characters)
+    const forRiders = final && riders.length ? judge.questions.filter((question) => question.eachRider).map((question) => question.id) : []
+    const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : []), ...forRiders].filter((id) => !now.asked.has(id)))
     // A round nobody has acted in yet has nothing to answer from.
     const asking = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
-    const questions = perHero(asking, heroes).filter((question) => !(question.id in picks))
+    const questions = perHero(asking, heroes, riders).filter((question) => !(question.id in picks))
 
     // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
     // questions, or by itself as a round ends that settled something new.

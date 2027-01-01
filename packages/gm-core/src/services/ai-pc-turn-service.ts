@@ -32,7 +32,7 @@ import { effectiveFloor } from "../sheet/traversal"
 import { tacticalMovementSummary } from "../sheet/traversal-preview"
 import { type TraversalCreature, type TraversalMover } from "../sheet/traversal-solver"
 import { type Lighting, lightingWords } from "../sheet/sight"
-import { hasFled, isAiControlledPc, isDead, isDown, isHumanPc, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { companyOf, hasFled, isAiControlledPc, isApart, isDead, isDown, isHumanPc, playsForMaster, takesTurn } from "../utils/turn-actors"
 import type { RequiredRoll } from "../validations/roll-requirement-schema"
 import { rollD20 } from "../utils/game-utils"
 import { premiseNote } from "../wiki-adventures/player-safety"
@@ -262,6 +262,7 @@ export function visibleForStanding(
   characterId: string,
   options?: { strangers?: boolean; story?: readonly StoryBeat[]; knowledge?: readonly KnownFact[] }
 ): TurnCharacter[] {
+  if (characters.some((other) => other.id === characterId && isApart(other, characters))) return companyOf({ id: characterId }, characters)
   if (!options?.strangers) return [...characters]
   const seenIds = new Set<string>([characterId])
   for (const beat of options.story ?? []) {
@@ -302,7 +303,7 @@ export async function suggestActions(
   options?: ActionSuggestionOptions
 ): Promise<ActionSuggestion[]> {
   const heard = strangers ? namesHeard(knowledge, { story: strangers.story, characters: allCharacters }) : undefined
-  const prompt = buildActionSuggestionsPrompt(character, narrative, allCharacters, premise, knowledge, heard, options) + context
+  const prompt = buildActionSuggestionsPrompt(character, narrative, companyOf(character, allCharacters), premise, knowledge, heard, options) + context
   return (await llm.generateObject({ prompt, schema: actionSuggestionsSchema, viewer: character.id })).object.suggestions.slice(0, 3)
 }
 
@@ -494,7 +495,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       const asked: Parameters<typeof generateAiPcIntent>[0] = {
         character,
         narrative: characterScript(turn, characterId),
-        allCharacters: turn.characters as TurnCharacter[],
+        allCharacters: companyOf(character, turn.characters as TurnCharacter[]),
         scene: await sceneFor(ports, turn),
         premise: (await ports.content.heroPremise?.(adventure.settingId, adventure.planId, characterId)) ?? plan?.premise,
         lately: await earlierMoves(turn, characterId),

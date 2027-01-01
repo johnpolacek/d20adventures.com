@@ -115,6 +115,17 @@ test("the Search action is a Perception check against the hider's total", () => 
   assert.equal(searchRoll({ ...owlbear(), side: "party" }, scene), undefined)
 })
 
+test("a Search of one place finds nobody hiding in another", () => {
+  const lyra: Character = { ...thalbern({ id: "invisible", dc: 12 }), id: "lyra", name: "Lyra" }
+  const scene = [thalbern({ id: "invisible", dc: 16 }), lyra, owlbear()]
+  const roll = searchRoll(scene[2], [scene[0], scene[2]])
+  assert.equal(roll?.difficulty, 16, "the easier one is not where it looks")
+  if (!roll) return
+  const search = (total: number) => hidingAfterRoll({ characters: scene, rollerId: "owlbear", roll, result: { total, success: total >= 16 }, among: ["thalbern"] })
+  assert.deepEqual(search(18).characters.map(isHidden), [false, true, false])
+  assert.deepEqual(search(14).facts, ["Owlbear finds no one. Thalbern stays hidden, and Owlbear does not learn where."])
+})
+
 test("one Search finds everyone whose total it meets, and a spell's Invisible is not searched away", () => {
   const lyra: Character = { ...thalbern({ id: "invisible", dc: 20 }), id: "lyra", name: "Lyra" }
   const mage: Character = { ...thalbern({ id: "invisible", spell: "invisibility" }), id: "mage", name: "Mage" }

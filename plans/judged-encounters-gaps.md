@@ -32,6 +32,10 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - **Built December 31.** John chose that they go after her there, and give her up for the boat once another hero attacks, since getting away with it is the mission. The game notes as each round ends whether she is aboard (`cargo.lyraAshore`), so a fight that opens from The Disturbance or The Fake with her ashore reads the same opening. In The Fake a deal called off now brings them after her on the pier too, where the tug used to leave. Hidden ashore, she is not found by this, and the scene goes on. No model has been asked yet.
 5. **A hero hides aboard and rides the tug to Kordavos (Battle on the Boat, proven).** With Lyra in the river and Poppen hidden, the fight never ends. Overboard's notes put him back on the bank, which undoes the player's choice.
    - Outcome: a `cargo.stowaway` flag, and a short scene where he slips off at the quay and meets the others. **This is the one new scene worth writing.**
+   - **Built December 31, with no new scene.** John chose that Silas searches the boat once after the mist closes, his Perception against the hero's Stealth. Found, the fight goes on. Not found, the others go on to Overboard or The Escape, and the stowaway plays the ride in the same rounds (`cargo.stowaway`). What they do is told to them alone, and they are not asked which road the others take.
+   - Aboard they can listen, find the slip under the crate's seal (`cargo.tally`), or go over the side and swim back. They slip off at the quay as the others reach Kordavos, seen or unseen by whether they were still hidden.
+   - **If every hero able to act hides aboard,** nobody is left ashore to follow. The story stays on the tug for two quiet rounds and opens Down the Mordava at the quay (`cargo.allAboard`).
+   - Reinhard searches if Silas is out of the fight. With a man still fighting on the bank, nobody searches yet. No model has been asked yet.
 6. **Silas is charmed, and Lyra stays aboard (The Fake, proven).** He spares her, she does not leave, and nothing moves.
    - Outcome: Reinhard casts off after one more round. Anyone still aboard then is in Battle on the Boat, where a charmed Silas already will not harm her.
 7. **Lyra never gives a verdict (The Shipment, The Disturbance).** Silas may pay all the same, which only The Disturbance asks about. If he calls the deal off, neither scene goes anywhere.
@@ -84,7 +88,7 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| First, after the verdict | 3, 4, 5, 7, 8 | One question reused, one given a second answer, one new opening, one new scene |
+| Done | 3, 4, 5, 7, 8 | Two questions reused, two new, four openings, no new scene |
 | Next | 6, 9, 10 | One new answer, two flags |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 

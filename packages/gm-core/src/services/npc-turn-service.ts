@@ -3,7 +3,7 @@ import type { AdventureRecord, GmPorts } from "../ports"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import { type DifficultyMode, difficultyTacticalNote, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
-import { floorOf } from "../sheet/drift"
+import { aboard, floorOf } from "../sheet/drift"
 import {
   aiCompanionShouldAct,
   enterCombat,
@@ -25,7 +25,7 @@ import { hiddenFrom, searchRoll } from "../sheet/hiding"
 import { rollInitiative, surprisedByAmbush } from "../sheet/initiative"
 import { legendaryActionsOf, withLegendaryActionsRegained } from "../sheet/legendary-actions"
 import { moveBudget, takeMove } from "../sheet/moves"
-import { standingWords } from "../sheet/placement"
+import { type EncounterFloor, standingWords } from "../sheet/placement"
 import { effectiveFloor } from "../sheet/traversal"
 import { tacticalMovementSummary } from "../sheet/traversal-preview"
 import type { TraversalCreature, TraversalMover } from "../sheet/traversal-solver"
@@ -36,6 +36,7 @@ import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions
 import { ruledReading } from "../sheet/ruled-turns"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import { type StoryScene, withoutSaidAgain } from "../story/clean"
+import { type SceneCondition, sceneHolds, type SearchRule } from "../story/judged"
 import { activeVariants, type WorldState } from "../story/world-state"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -64,11 +65,12 @@ import { buildNpcInitiativeOrder, findEncounterInPlan, resolvePlanContextForEnco
 import { finalizeNpcTurnResponse } from "./npc-turn-postprocess-service"
 import { ReactionPending } from "./reaction-pending"
 import type { TurnReading } from "./roll-requirement-service"
+import { sceneRecord } from "./scene-judge-service"
 
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
 // `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true }
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true; searches?: Record<string, SearchRule> }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -281,6 +283,7 @@ export function authoredDmContext(
   const introSource = openingOf(encounter, world) ?? encounter?.sections.body ?? ""
   // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
   const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
+  const searches = (encounter?.npcRefs ?? []).flatMap((ref) => (ref.searches ? [[artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id, ref.searches] as const] : []))
   const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
   const tacticalNote = difficultyTacticalNote(difficulty)
   const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
@@ -295,6 +298,7 @@ export function authoredDmContext(
           ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
           ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
           ...(encounter.waterRecovery ? { waterRecovery: true as const } : {}),
+          ...(searches.length ? { searches: Object.fromEntries(searches) } : {}),
         }
       : {},
     adventureOverview: artifacts.manifest.summary || undefined,
@@ -336,9 +340,11 @@ export function npcTurnAsk(
     encounterContext?: EncounterContext
     // It has had no turn in this scene before (`npcHadTurn`): it does not go on its way on this one.
     firstTurn?: boolean
+    // Whom the encounter has this turn search for, which may be nobody (`looksNow`). Left out, the NPC chooses.
+    among?: readonly string[]
   }
 ) {
-  const { turn, npc, encounterContext, worldState } = args
+  const { turn, npc, encounterContext, worldState, among } = args
   const floor = args.rawFloor
     ? effectiveFloor(args.rawFloor, {
         encounterId: turn.encounterId,
@@ -391,10 +397,25 @@ export function npcTurnAsk(
     scene: args.scene,
     ways: ways && { words: ways.words, feet: moveBudget(npc, turn.characters) },
     firstTurn: args.firstTurn,
-    hidden: hiders.map((character) => character.name),
+    hidden: hiders.filter((character) => !among?.length || among.includes(character.id)).map((character) => character.name),
+    looks: among && among.length > 0,
     fight: turn.mode === "combat",
   })
   return { prompt, npcActionContext, floor, hiders, ways }
+}
+
+/**
+ * Whom an NPC's turn goes to searching for, where the encounter settles it (`searches`): those who hide from it on its
+ * own side of a boat's rail, or nobody while it may not look. Undefined where it chooses its own turn.
+ */
+export function looksNow(args: { turn: Turn; npc: TurnCharacter; searches?: SearchRule; worldState?: Partial<WorldState>; floor?: EncounterFloor }): string[] | undefined {
+  const { turn, npc, searches, worldState, floor } = args
+  if (!searches) return undefined
+  const record = sceneRecord({ turn, worldState, floor })
+  const holds = (condition?: SceneCondition) => !!condition && sceneHolds(condition, record, {}) === true
+  const deck = (c: TurnCharacter) => !!floor?.vessel && !!c.position && aboard(floor.vessel, c.position)
+  const near = holds(searches.when) ? hiddenFrom(npc, turn.characters as TurnCharacter[]).filter((other) => deck(other) === deck(npc)) : []
+  return near.length ? near.map((other) => other.id) : holds(searches.never) ? [] : undefined
 }
 
 export function createNpcTurnService(ports: GmPorts) {
@@ -492,6 +513,7 @@ export function createNpcTurnService(ports: GmPorts) {
         ? await ports.store.getAdventure({ adventureId: turn.adventureId }).catch(() => null)
         : null
     const scene = await sceneFor(ports, turn)
+    const among = looksNow({ turn, npc, searches: encounterContext?.searches?.[npc.id], worldState, floor: rawFloor })
     const { prompt: prompt1, npcActionContext, floor, hiders, ways } = npcTurnAsk({
       turn,
       npc,
@@ -511,6 +533,7 @@ export function createNpcTurnService(ports: GmPorts) {
       relationships: rules?.relationships,
       firstTurn,
       answering,
+      among,
     })
 
     console.log(
@@ -532,7 +555,7 @@ export function createNpcTurnService(ports: GmPorts) {
     const ruled = ruledReading(npc, turn.characters, floor)
     const chosen =
       (resume?.action as Awaited<ReturnType<typeof generateNpcAction>> | undefined) ??
-      (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat"))
+      (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, among?.length ? "only" : !among && hiders.length > 0, turn.mode === "combat"))
     // One that goes on its way on its first turn in the scene stays in it: the player gets a turn to answer it. One that
     // has yielded attacks no one, whatever the model chose: its turn passes with nothing told.
     const actionResult =
@@ -619,7 +642,7 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // A turn given to searching is the Search action: a Perception check against the Stealth of whoever hides from it,
     // which the engine asks for with no read of the model's (../sheet/hiding `searchRoll`).
-    const seek = actionResult.actionType === "search" ? searchRoll(npc, turn.characters, encounterContext?.lighting) : undefined
+    const seek = actionResult.actionType === "search" ? searchRoll(npc, among?.length ? turn.characters.filter((c) => c.id === npc.id || among.includes(c.id)) : turn.characters, encounterContext?.lighting) : undefined
     const branchResult: Omit<NpcTurnBranchResult, "actionSummary"> = await resolveNpcTurnRollOrDirectBranch({
       turn,
       npc,
@@ -634,6 +657,7 @@ export function createNpcTurnService(ports: GmPorts) {
       rules,
       resume: resume && { reading: resume.reading as TurnReading, dice: resume.dice, answers: resume.answers },
       ...(seek ? { reading: { roll: seek } } : {}),
+      ...(seek && among?.length ? { among } : {}),
       own,
     }).catch((error) => {
       // A turn that stops to ask a player keeps what the NPC meant to do, so it is not asked of the model again.

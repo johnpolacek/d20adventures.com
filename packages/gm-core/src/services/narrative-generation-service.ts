@@ -11,6 +11,7 @@ import { ENDS_RULE, endsField, storyRules } from "../story/prompt"
 import { heroIdentityTags } from "../story/identity-tags"
 import { characterScript, sceneFor, storyOutputObject } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
+import { isApart } from "../utils/turn-actors"
 
 /** A player's reply as written: the hero's beats, and in a judged scene the place their words leave the hero at. */
 export type WrittenReply = { beats: StoryBeat[]; ends?: string }
@@ -53,8 +54,9 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     if (extras?.length) {
       scene.cast = [...scene.cast, ...extras.filter((h) => !scene.cast.some((c) => c.id === h.id)).map((h) => ({ id: h.id, name: h.label }))]
     }
-    const where = floor ? spotWords(character, floor) : undefined
-    const placed = !!args.judged && !!floor?.places.length
+    const apart = isApart(character, args.turn.characters)
+    const where = apart ? "hidden aboard the boat that has left, away from everyone else" : floor ? spotWords(character, floor) : undefined
+    const placed = !!args.judged && !!floor?.places.length && !apart
     const hiddenOthers = args.turn.characters
       .filter((c) => c.id !== character.id && isHidden(c))
       .map((c) => c.name)

@@ -39,7 +39,15 @@ transitionRules:
   - to: "overboard"
     takenWhen:
       all:
-        - not: { aboard: "heroes" }
+        - any:
+            - not: { aboard: "heroes" }
+            # One who hides aboard, and has not been found by the one search of the boat, rides on as the others are left ashore.
+            - all:
+                - hiddenAboard: "heroes"
+                - not: { aboard: "1749159962941" }
+                - any:
+                    - flag: "cargo.searched"
+                    - searched: ["npcs-1749181492795", "npcs-1749163978757"]
         - any:
             - flag: "cargo.lyraWet"
             - inWater: "1749159962941"
@@ -49,19 +57,47 @@ transitionRules:
                 - judged: "lyraHeaved"
   - to: "the-escape"
     takenWhen:
+      any:
+        - all:
+            - not: { aboard: "heroes" }
+            - any:
+                - flag: "cargo.lyraAway"
+                - all:
+                    - notFlag: "cargo.lyraAshore"
+                    - judged: "lyraClear"
+                # Ashore from the start, she is rid of them once they are gone or she is. Their turning back for the boat is not that yet.
+                - all:
+                    - flag: "cargo.lyraAshore"
+                    - any:
+                        - flag: "cargo.adrift"
+                        - judged: "lyraFled"
+        # The same stowaway, with Lyra dry on the bank or hidden aboard too.
+        - all:
+            - hiddenAboard: "heroes"
+            - ashore: "heroes"
+            - any:
+                - not: { aboard: "1749159962941" }
+                - has: { id: "1749159962941", condition: "invisible" }
+            - any:
+                - flag: "cargo.searched"
+                - searched: ["npcs-1749181492795", "npcs-1749163978757"]
+  # Every hero able to act is hidden aboard, so the story rides with them to the quay.
+  - to: "down-the-mordava"
+    takenWhen:
       all:
-        - not: { aboard: "heroes" }
+        - adriftFor: 4
+        - flag: "cargo.searched"
+        - hiddenAboard: "heroes"
+        - not: { ashore: "heroes" }
         - any:
-            - flag: "cargo.lyraAway"
-            - all:
-                - notFlag: "cargo.lyraAshore"
-                - judged: "lyraClear"
-            # Ashore from the start, she is rid of them once they are gone or she is. Their turning back for the boat is not that yet.
-            - all:
-                - flag: "cargo.lyraAshore"
-                - any:
-                    - flag: "cargo.adrift"
-                    - judged: "lyraFled"
+            - not: { aboard: "1749159962941" }
+            - has: { id: "1749159962941", condition: "invisible" }
+    sets:
+      setFlags:
+        cargo.allAboard: true
+        cargo.outcome: "escaped"
+        oathStone.reachedKordavos: true
+        oathStone.custody: "blackthorn-tug"
 judge:
   questions:
     - id: "lyraClear"
@@ -73,7 +109,22 @@ judge:
     - id: "lyraHeaved"
       ask: "Lyra is down. Has Silas or Reinhard put her over the side, over the rail or out through a window? Lifting her or carrying her toward it is not that yet."
       from: "If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open window into the river with no saving throw."
+    - id: "foundSlip"
+      ask: "Has a hero aboard the tug read the slip tucked under the wax seal of the crate, which names Warehouse 14? Looking the crate over and finding nothing is not that."
+      from: "Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal"
   sets:
+    - when:
+        all:
+          - searched: ["npcs-1749181492795", "npcs-1749163978757"]
+          - hiddenAboard: "heroes"
+      setFlags:
+        cargo.searched: true
+    - when:
+        all:
+          - flag: "cargo.searched"
+          - judged: "foundSlip"
+      setFlags:
+        cargo.tally: true
     - when:
         any:
           - inWater: "1749159962941"
@@ -120,15 +171,47 @@ variants:
         - flag: "cargo.earlyAmbush"
         - notFlag: "cargo.lyraAway"
     gmNotes: "**Early ambush.** Because a hero attacked before the elves finished leaving, Silas already knows there are hostiles on the bank. Do not have him waste Round 1 barring the cabin door — he goes straight to the bow mooring line at the start of the fight, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts the line on his next turn."
+  # The one search of the drifting boat has found nobody.
+  - when:
+      flag: "cargo.searched"
+    gmNotes: "**The quiet ride.** The boat has been searched, and whoever hides aboard was not found. Silas and Reinhard, whichever of them still stand, believe they are alone. They do not search again or look for a fight. They talk low at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. A hidden hero can listen, or reach the crate while they watch the river. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* Going over the side and swimming ashore takes no check. A hero who shows themselves has the men to fight again. Do not tell the tug coming in to Kordavos: the game opens that scene."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him."
     initialInitiative: 0
+    # Silas makes the one search of the boat. Reinhard makes it if Silas cannot.
+    searches:
+      when:
+        all:
+          - out: "npcs-1749181492795"
+          - adriftFor: 2
+          - hiddenAboard: "heroes"
+          - aboard: "npcs-1749163978757"
+          - notFlag: "cargo.searched"
+      never:
+        all:
+          - adriftFor: 2
+          - hiddenAboard: "heroes"
   - id: "npcs-1749181492795"
     behavior: "Bars the door until Reinhard has hold of Lyra, then opens it for him, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard (or if the fight began from an early ambush), he leaves the door at once, makes for the mooring line, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts it on his next turn, whoever is still aboard. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door."
     limits:
       - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, taking the Dodge action while he waits, and cutting it takes his action on a later turn."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
+    # Once the mist has closed, and with no fight left on the bank.
+    searches:
+      when:
+        all:
+          - adriftFor: 2
+          - hiddenAboard: "heroes"
+          - aboard: "npcs-1749181492795"
+          - notFlag: "cargo.searched"
+          - any:
+              - out: "npcs-1749163978757"
+              - aboard: "npcs-1749163978757"
+      never:
+        all:
+          - adriftFor: 2
+          - hiddenAboard: "heroes"
 pockets:
   - id: "silas-scrollcase"
     sharedFrom: "the-shipment"
@@ -207,6 +290,8 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Mist on the river.** As the line parts, show the dawn mist lying thick on the water just downstream, so anyone ashore knows this is the last clear round to shoot or to leap aboard. At the end of the first full round after the cut, the tug drifts into it. From then on the tug is Heavily Obscured from the pier and the bank, and they are from the tug. An attack across the mist has Disadvantage, because the shooter cannot see the target, and a spell that needs a target the caster can see cannot be cast across it. Those aboard see one another as before. Say plainly when the mist closes. It never comes before the line is cut.
 
+**Hidden aboard.** A hero who is hidden as the tug drifts off may stay hidden. When the mist closes, tell that hero alone that this is the last easy moment to slip over the side and swim ashore unseen. On the next round Silas goes over the whole boat once, or Reinhard if Silas is out of the fight: a Search, his Perception against the hero's Stealth. If he finds the hero, the fight goes on in the middle of the river. If he finds nobody, both men believe they are alone aboard. Never let the men, or anyone ashore, act on a hiding place they have not found.
+
 While both men stand and hold the upper hand, they ignore bribes and stick to their orders; a shout or a claim that the watch is coming makes them hurry rather than spare her. However, if one man goes down and the lone survivor is cornered, badly wounded, or faces real leverage (such as a stolen scrollcase or blades at his throat), a strong Intimidation or Persuasion check (DC 15) can make him yield (`yields`) or leap ashore and flee (`flee`) rather than die pointlessly. If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open window into the river with no saving throw. Against a **conscious** Lyra, grappled or not, forcing her out an open window or over the rail requires an action using the Shove option of an Unarmed Strike: Lyra makes a Strength or Dexterity saving throw (her choice) against the attacker's Shove DC, and is thrown clear only on a failure. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.
 
 Resolve the fight fairly by 5e rules — whether the party holds the boat (`the-crate`), escapes ashore (`the-escape`), or Lyra goes into the river and the tug gets away (`overboard`).
@@ -221,6 +306,7 @@ When the door shuts, bring any deal on the bank back to those who made it. If on
 
 ## Transitions
 
-- To [[encounter:overboard]] when Lyra is thrown, falls or jumps into the river and no conscious hero remains aboard the tug, whether or not the line was already cut. This is the most likely outcome.
+- To [[encounter:overboard]] when Lyra is thrown, falls or jumps into the river and no conscious hero remains aboard the tug unless hidden and not found, whether or not the line was already cut. This is the most likely outcome.
 - To [[encounter:the-crate]] when the heroes plainly overcome both Silas and Reinhard and hold the boat, poling it back to the pier first if the line was cut
-- To [[encounter:the-escape]] when Lyra gets off the boat onto the pier or bank by her own doing and evades capture, and no conscious hero remains aboard the tug
+- To [[encounter:the-escape]] when Lyra gets off the boat onto the pier or bank by her own doing and evades capture, and no conscious hero remains aboard the tug unless hidden and not found
+- To [[encounter:down-the-mordava]] when every hero able to act is hidden aboard the drifting tug, has not been found, and rides it all the way to Kordavos

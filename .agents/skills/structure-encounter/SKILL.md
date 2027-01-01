@@ -27,13 +27,17 @@ Take each sentence under `## Transitions` and write down every clause, with the 
 | `out: <id>` | dead, down, fled, yielded or no longer in the scene |
 | `attacked: <id>`, a list, or `"anyone"` | someone else attacked them this round, hit or miss |
 | `aboard: <id>` or `"heroes"` | on the set's boat. `heroes` is any hero able to act |
+| `ashore: <id>` or `"heroes"` | off the set's boat, on land or in the water |
+| `hiddenAboard: "heroes"` | a hero able to act is aboard, and every one who is hides |
+| `searched: <id>` or a list | one of them took the Search action this round and found nobody |
+| `adriftFor: <n>` | the boat had been adrift for n rounds as this one opened |
 | `inWater: <id>` | in the water now, or at any time this round |
 | `has: { id, condition }` | under a condition, such as `charmed` |
 | `roundAtLeast: <n>` | that many of the scene's rounds have been played out, so it comes true as round n ends |
 
 3. **The judge:** only what someone said, decided or was seen to do, which no record holds.
 
-Never ask the judge what the first two can answer. `aboard` and `inWater` need a set with a boat.
+Never ask the judge what the first two can answer. All of those about a boat or the water need a set with a boat.
 
 **The one exception: someone the scene sends away.** Where a way out waits on a person leaving, the story may see them off a round or more before the record does. Put a question beside the record in an `any`, such as `out: <id>` or `judged: aelarGone`. It is asked only while the record still has them there.
 
@@ -55,7 +59,8 @@ Never ask the judge what the first two can answer. `aboard` and `inWater` need a
 - **Never ask whether the party has agreed.** Add `eachHero: true` and ask about `{hero}`, as in “Where has {hero} chosen to go?” The game asks it of each hero able to act and counts whether they agree. It is asked again each round, so it needs no `canChange`.
 - Give a question with `eachHero` and `byWord` an `offer`: each choice in words that follow “Let’s”, such as `road: take the road to Kordavos`. Once one hero has chosen, a player who has not is shown it as a button. Say only what a player already knows, since they read it.
 - Add `canChange: true` only for someone who can go back on it.
-- `from` is a sentence or a clause copied from the encounter's body, the one that makes the question matter. Variants are not the body.
+- Add `eachRider: true` and ask about `{hero}` only in a scene with `stowaways`, to learn whether a hero who rode off on the boat has left it. Overboard has one.
+- `from` is a sentence or a clause copied from the encounter's body or a variant's `gmNotes`, the one that makes the question matter.
 - Six questions at most, and most scenes need one or two.
 
 ## 4. Write the conditions
@@ -65,6 +70,7 @@ Never ask the judge what the first two can answer. `aboard` and `inWater` need a
 - Put the clauses of the record beside the question in one `all`. The judge is not asked once the record has settled it.
 - No scores and no counting. A way out opens on conditions.
 - `sets` gives a flag its value whenever its condition holds as a round ends. Use it when the notes tell the game master to set a flag on something the game or the judge can see. The game master can then no longer set that flag here.
+- An NPC's `searches` has a `when`, which gives its turn to looking for whoever hides, and a `never`, while which it does not choose to look. Neither may wait on the judge.
 
 ## 5. Check each question against its sentence
 

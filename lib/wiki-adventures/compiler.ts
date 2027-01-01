@@ -6,9 +6,10 @@ import { merchantDefSchema, merchantProblems } from "@d20/gm-core/sheet/merchant
 import { isToolId } from "@d20/gm-core/sheet/tools"
 import { SIDES } from "@d20/gm-core/sheet/sides"
 import { lightingSchema } from "@d20/gm-core/sheet/sight"
+import { landsSchema, stowawaysSchema } from "@d20/gm-core/sheet/stowaways"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
-import { sceneConditionRefs } from "@d20/gm-core/story/judged"
+import { sceneConditionRefs, searchRuleSchema } from "@d20/gm-core/story/judged"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
@@ -103,6 +104,8 @@ const commonFrontmatterSchema = z.object({
           deathWard: z.literal(true).optional(),
           // Explicit hard limits for this NPC in this encounter, passed directly to prompts.
           limits: z.array(z.string().min(1)).optional(),
+          // When this NPC's turn goes to the Search action, whatever its model would choose, and when it does not choose one.
+          searches: searchRuleSchema.optional(),
           initialInitiative: z.number().optional(),
           // "party" for one who fights beside the heroes here, "none" for a bystander. Unmarked is a foe.
           side: z.enum(SIDES).optional(),
@@ -191,6 +194,9 @@ const commonFrontmatterSchema = z.object({
   waterRecovery: z.boolean().optional(),
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends.
   drift: driftRuleSchema.optional(),
+  // A hero who stayed hidden aboard the boat as it left: how they play on, and how they leave it where the ride is over.
+  stowaways: stowawaysSchema.optional(),
+  lands: landsSchema.optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -395,6 +401,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.traversal?.length ? { traversal: frontmatter.traversal.flatMap((entry) => encounterTraversalRuleSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.waterRecovery ? { waterRecovery: true as const } : {}),
       ...(frontmatter.drift ? { drift: frontmatter.drift } : {}),
+      ...(frontmatter.stowaways ? { stowaways: frontmatter.stowaways } : {}),
+      ...(frontmatter.lands ? { lands: frontmatter.lands } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -1100,6 +1108,12 @@ function validateWorldStateReferences(
     }
     if (encounter.drift && !declaredFlags[encounter.drift.flag]) {
       pushError(encounter, `drift waits on undeclared world flag "${encounter.drift.flag}". Declare it in adventure.md worldFlags.`)
+    }
+    if (encounter.stowaways && !declaredFlags[encounter.stowaways.flag]) {
+      pushError(encounter, `stowaways sets undeclared world flag "${encounter.stowaways.flag}". Declare it in adventure.md worldFlags.`)
+    }
+    for (const ref of encounter.npcRefs) {
+      for (const condition of Object.values(ref.searches ?? {})) for (const read of sceneConditionRefs(condition).world) checkCondition(encounter, read, `npc(${ref.id}).searches`)
     }
     for (const factionId of encounter.factionEffects ?? []) {
       if (!declaredFactions.has(factionId)) {

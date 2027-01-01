@@ -12,6 +12,7 @@ import { characterScript, sceneFor } from "../story/turn"
 import type { WorldState } from "../story/world-state"
 import type { TurnCharacter } from "../types/adventure"
 import { PLAYER_KNOWLEDGE_RULE } from "../utils/narrative-utils"
+import { isApart } from "../utils/turn-actors"
 import { isLocalWikiFinalEncounter } from "../wiki-adventures/characters"
 import { premiseNote } from "../wiki-adventures/player-safety"
 
@@ -131,7 +132,9 @@ export function createPartyBanterService(ports: GmPorts) {
     const encounter = artifacts?.encounters[turn.encounterId]
     const isEnding = artifacts && encounter ? isLocalWikiFinalEncounter(artifacts, encounter.id) : Boolean(turn.isFinalEncounter)
 
-    const characters = turn.characters as TurnCharacter[]
+    // One who rides apart from the others is not there to talk to.
+    const everyone = turn.characters as TurnCharacter[]
+    const characters = everyone.filter((c) => !isApart(c, everyone))
     const plan = planPartyBanter({
       turn: {
         _id: turn._id,

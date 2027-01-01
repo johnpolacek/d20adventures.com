@@ -10,7 +10,7 @@ import type { RoundFact } from "../sheet/spell-rounds"
 import { type ShortWalk, shortWalkWords } from "../sheet/short-walk"
 import type { Cast, SaveRoll } from "../sheet/spells"
 import { spellRule } from "../sheet/spell-rules"
-import { isDown } from "../utils/turn-actors"
+import { isApart, isDown } from "../utils/turn-actors"
 import { authoredStory } from "./authored"
 import { type RollBeat, type StoryBeat, type StoryBy, storyOutputSchema } from "./beats"
 import { cleanStory, type StoryScene } from "./clean"
@@ -19,7 +19,7 @@ import { characterStory, nameOf, type StoryNames, storyNames, storyParagraphs, s
 type StoryTurn = {
   encounterId: string
   story: StoryBeat[]
-  characters: readonly { id: string; name: string; type?: string; controlledBy?: string; gender?: string; hitPoints?: number; healthPercent?: number; silent?: boolean }[]
+  characters: readonly { id: string; name: string; type?: string; controlledBy?: string; gender?: string; hitPoints?: number; healthPercent?: number; silent?: boolean; position?: unknown }[]
 }
 
 /**
@@ -54,6 +54,7 @@ export async function sceneFor(ports: GmPorts, turn: Omit<StoryTurn, "story">): 
       ...(isDown(c) ? { down: true } : {}),
       ...(c.silent ? { silent: true } : {}),
       ...(c.controlledBy === "ai" ? { ai: true } : {}),
+      ...(isApart(c, turn.characters) ? { apart: true } : {}),
     })),
     ...(places?.length ? { places } : {}),
   }

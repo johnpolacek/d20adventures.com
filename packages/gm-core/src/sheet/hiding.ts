@@ -150,6 +150,8 @@ export function hidingAfterRoll<T extends Hider>(args: {
   facts?: readonly string[]
   lighting?: Lighting
   strangers?: readonly string[]
+  /** Whom a Search can come upon, where it covers only a part of the scene: a boat, and not the bank. Everyone when left out. */
+  among?: readonly string[]
 }): { characters: T[]; conditions: ConditionChange[]; facts: string[]; noticed?: Noticed; spotted?: string[] } {
   const same = { characters: [...args.characters], conditions: [...(args.conditions ?? [])], facts: [...(args.facts ?? [])] }
   const roller = args.characters.find((character) => character.id === args.rollerId)
@@ -169,7 +171,7 @@ export function hidingAfterRoll<T extends Hider>(args: {
   }
   if (args.roll.rollType !== SEARCH_ROLL) return same
   const strangers = args.characters.filter((other) => args.strangers?.includes(other.id))
-  const hidden = [...hiddenFrom(roller, args.characters), ...strangers]
+  const hidden = [...hiddenFrom(roller, args.characters), ...strangers].filter((other) => !args.among || args.among.includes(other.id))
   const met = hidden.filter((other) => hideTotal(other) <= args.result.total)
   const spotted = met.filter((other) => strangers.includes(other))
   const reached = met.filter((other) => !strangers.includes(other))

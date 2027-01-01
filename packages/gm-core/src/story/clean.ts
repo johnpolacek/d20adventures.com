@@ -13,6 +13,8 @@ export interface StoryCast {
   silent?: boolean
   // AI-controlled party member: allowed to speak in unprompted party banter while human PCs are strictly never spoken for.
   ai?: boolean
+  // Away from everyone else, as a stowaway on a boat that has left (../sheet/stowaways): what they do is private.
+  apart?: boolean
 }
 export interface StoryPlace {
   id: string
@@ -141,7 +143,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
     if (how && how.length <= 40) beat.delivery = how
     if (cue?.gesture) beat.gesture = cue.gesture
     if (cue?.posture) beat.posture = cue.posture
-    if (hidden) beat.private = true
+    if (hidden || speaker.apart) beat.private = true
     beats.push(beat)
   }
   // Words of someone with no turn, such as a guest in the crowd, join the narration before them, which shows who
@@ -206,7 +208,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
         action.object = { kind: out.object, ...(out.useObject ? { use: true } : out.handObject && action.target ? { to: action.target } : {}) }
       }
       if (out.sound) action.sound = out.sound
-      if (out.private) action.private = true
+      if (out.private || who.apart) action.private = true
       if (rest && /\w/.test(rest)) beats.push(action)
       for (const words of spoken) line(who, words, to, alsoTo, undefined, out.private)
       continue
@@ -222,7 +224,10 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
     // "Kara hears the guard shout \"Halt!\"" put the guard's word in Kara's mouth. A speaker is the line beat's to say.
     if (/\w/.test(text)) beats.push({ kind: "narration", by, text, ...(place ? { place } : {}), ...(introduces ? { introduces } : {}), ...(out.sound ? { sound: out.sound } : {}) })
   }
-  return { beats, stats: drops.length ? { ...stats, drops } : stats }
+  // What is told on the turn of one away from the others happens where only they are.
+  const alone = beats.length ? scene.cast.find((c) => c.apart && c.id === by.character) : undefined
+  const told = alone ? beats.map((beat): StoryBeat => (beat.kind === "narration" ? { kind: "action", by, text: beat.text, actor: alone.id, private: true, ...(beat.sound ? { sound: beat.sound } : {}) } : beat)) : beats
+  return { beats: told, stats: drops.length ? { ...stats, drops } : stats }
 }
 
 export function cleanStory(output: AuthoredOutput, scene: StoryScene, by: StoryBy): StoryBeat[] {

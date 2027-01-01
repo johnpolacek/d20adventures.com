@@ -6,10 +6,11 @@ import type { Loot } from "../sheet/loot"
 import type { MerchantDef } from "../sheet/merchants"
 import type { Side } from "../sheet/sides"
 import type { Lighting } from "../sheet/sight"
+import type { Lands, Stowaways } from "../sheet/stowaways"
 import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
-import type { RuntimeJudge } from "../story/judged"
+import type { RuntimeJudge, SearchRule } from "../story/judged"
 import type { RelationshipDecl } from "../story/relationships"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -206,8 +207,8 @@ export type RuntimeEncounter = {
   // What the party is about here, one player-facing sentence for the journal. Never a secret (../story/journal-book).
   objective?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
-  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts.
-  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; initialInitiative?: number; side?: Side }>
+  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts. `searches`: when the NPC's turn goes to the Search action, and when it does not choose one.
+  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; searches?: SearchRule; initialInitiative?: number; side?: Side }>
   sections: Record<string, string>
   summary?: string
   typedLinks: RuntimeLink[]
@@ -259,6 +260,10 @@ export type RuntimeEncounter = {
   waterRecovery?: true
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends (../sheet/drift).
   drift?: DriftRule
+  // Where the scene opens as the boat leaves: how a hero who stayed hidden aboard plays on, and, where the ride ends before
+  // it opens, how they left the boat (../sheet/stowaways).
+  stowaways?: Stowaways
+  lands?: Lands
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

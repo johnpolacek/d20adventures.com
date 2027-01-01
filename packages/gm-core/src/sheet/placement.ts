@@ -1,4 +1,4 @@
-import { hasFled } from "../utils/turn-actors"
+import { hasFled, isApart } from "../utils/turn-actors"
 import { type Drift, driftWords, type Vessel } from "./drift"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
 import {
@@ -455,6 +455,8 @@ export function standingWords(
       .map((other) => `${other.name} ${Math.round(distance(one.at, other.at))}${coverBetween(floor.solids, one.at, other.at, [], "space", floor.levels) === "total" ? " (out of sight)" : ""}`)
     return `- ${one.name}${spot(one.at.at)}${others.length ? `: ${others.join(", ")}` : ""}.`
   })
+  // One who rode off on a boat is nowhere on this floor (./stowaways).
+  const apart = characters.filter((character) => isApart(character, characters)).map((character) => character.name)
   const resolvedSurfaces =
     options?.surfaces ??
     (floor.hazards?.length || options?.hazards?.surfaces?.length
@@ -473,6 +475,7 @@ export function standingWords(
     floor.places.length ? `Named places: ${floor.places.map((place) => place.label).join(", ")}.` : undefined,
     linkLines.length ? `Traversable openings, passages and routes (use these exact ids when choosing a route):\n${linkLines.join("\n")}` : undefined,
     `Where everyone stands, and how many feet each of the others is from them. One marked out of sight has something solid wholly between the two: neither can see the other, nor shoot or cast at them:\n${lines.join("\n")}`,
+    apart.length ? `Gone from here: ${apart.join(" and ")}, as the GM notes tell. Nobody standing here sees, hears or can reach ${apart.length > 1 ? "them" : apart[0]}, and ${apart.length > 1 ? "they see and hear" : `${apart[0]} sees and hears`} nobody here.` : undefined,
     groundLines.length ? `Ground hazards and active surfaces (real floor geometry; do not invent others):\n${groundLines.join("\n")}` : undefined,
   ]
     .filter(Boolean)

@@ -5,7 +5,7 @@
 // way out the encounter marks `focus: true`, or when the round's GM flags one. Every hero is pulled in by taking or
 // passing their next beat, and no way out fires until all of them are.
 
-import { hasFled, isDead, isDown, isHumanPc, isIncapacitated } from "../utils/turn-actors"
+import { hasFled, isApart, isDead, isDown, isHumanPc, isIncapacitated } from "../utils/turn-actors"
 import type { ModeCharacter, ReplyTargetKind } from "./encounter-mode"
 
 // "way" is a way out with no hotspot of its own: its id is the encounter it leads to.
@@ -27,7 +27,7 @@ const standing = (c: ModeCharacter) => !isDead(c) && !hasFled(c) && !isDown(c) &
 
 /** The human heroes who can still take a beat and whom the focus has not pulled in yet. */
 export function stillOut<C extends ModeCharacter>(focus: Focus, characters: readonly C[]): C[] {
-  return characters.filter((c) => isHumanPc(c) && standing(c) && !focus.pulled.includes(c.id))
+  return characters.filter((c) => isHumanPc(c) && standing(c) && !isApart(c, characters) && !focus.pulled.includes(c.id))
 }
 
 /**

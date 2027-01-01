@@ -302,6 +302,8 @@ export function buildNpcActionPrompt(args: {
   firstTurn?: boolean
   // Who hides from it and it has not found, by name (../sheet/hiding `hiddenFrom`). It may give its turn to searching.
   hidden?: string[]
+  // The encounter settles whether this turn goes to searching for them. Left out, the NPC chooses.
+  looks?: boolean
   // The scene is a fight, where hit points say who dies. Luna told a drake with 1 left dead of its wounds on its own turn.
   fight?: boolean
 }): string {
@@ -390,7 +392,11 @@ ${
 }
 ${
   hidden
-    ? `${hiders} ${hidden.length > 1 ? "are" : "is"} hidden from ${args.npc.name}, who has not found them and does not know where they are. Until it finds them, ${args.npc.name} does not attack them, go to them, speak to them or look at where they hide, and its beats do not say where they are or that it has found them. To look for them it gives its turn to searching: set actionType to "search" and tell it looking, listening or sniffing about, and stop before what it finds. The game rolls its Perception against their Stealth and tells whether it finds them.\n\n`
+    ? `${hiders} ${hidden.length > 1 ? "are" : "is"} hidden from ${args.npc.name}, who has not found them and does not know where they are. Until it finds them, ${args.npc.name} does not attack them, go to them, speak to them or look at where they hide, and its beats do not say where they are or that it has found them. ${
+        args.looks === false
+          ? "It does not look for them this turn."
+          : `${args.looks ? "This turn goes to searching the whole place once, whether or not it knows anyone is there" : "To look for them it gives its turn to searching"}: set actionType to "search" and tell it looking, listening or sniffing about, and stop before what it finds. The game rolls its Perception against their Stealth and tells whether it finds them.`
+      }\n\n`
     : ""
 }${
   args.fight
@@ -513,8 +519,9 @@ export function createNpcTurnGenerationService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
   // `viewer` is the NPC the prompt plays.
   // `ways` are the ids its move may name (`npcWays`), a menu where the NPC is on a floor. In a `fight` it may not choose to die.
-  async function generateNpcAction(prompt: string, viewer?: string, ways?: string[], searches?: boolean, fight?: boolean): Promise<NpcAction> {
-    const actions = [...NPC_ACTIONS.filter((action) => !fight || action !== "die"), ...(searches ? ["search" as const] : [])] as [string, ...string[]]
+  // With `searches` "only", the encounter gives this turn to a search, so there is nothing to choose.
+  async function generateNpcAction(prompt: string, viewer?: string, ways?: string[], searches?: boolean | "only", fight?: boolean): Promise<NpcAction> {
+    const actions = searches === "only" ? (["search"] as const) : [...NPC_ACTIONS.filter((action) => !fight || action !== "die"), ...(searches ? ["search" as const] : [])]
     const schema = npcActionSchema.extend({
       ...(ways?.length
         ? {
@@ -529,7 +536,7 @@ export function createNpcTurnGenerationService(ports: GmPorts) {
               .describe(npcActionSchema.shape.against.description ?? ""),
           }
         : {}),
-      actionType: z.enum(actions).default("other"),
+      actionType: z.enum(actions as unknown as [string, ...string[]]).default(searches === "only" ? "search" : "other"),
     }) as unknown as typeof npcActionSchema
     return (await generateObject({ prompt, schema: ways?.length || searches || fight ? schema : npcActionSchema, viewer })).object
   }

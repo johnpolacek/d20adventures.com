@@ -91,6 +91,24 @@ test("a question asked of each hero names the hero, and no other does", () => {
   assert.deepEqual(asked(`      ask: "${ask}"`, `      eachHero: true\n      ask: "What has {hero} said?"`), [])
 })
 
+test("a scene with stowaways asks when each has left the boat, yes or no", () => {
+  const STOWED = `stowaways: { flag: stolen, opens: "{hero} waits.", ashore: bank }\n`
+  const rider = (more = "") => `judge:\n  questions:\n${QUESTION}    - id: off\n      ask: "Has {hero} left the boat?"\n      from: "A pier."\n      eachRider: true\n${more}`
+  assert.deepEqual(compile({ extra: STOWED, judge: rider(), rules: RULES }).found, [])
+  only(compile({ extra: STOWED }).found, /Nothing tells when a stowaway has left the boat/)
+  only(compile({ judge: rider() }).found, /is asked of each stowaway/)
+  only(compile({ extra: STOWED, judge: rider(`      choices: { swam: "Swam.", jumped: "Jumped." }\n`) }).found, /yes or no/)
+  only(compile({ extra: STOWED.replace("stolen", "stollen"), judge: rider() }).found, /stowaways sets undeclared world flag "stollen"/)
+})
+
+test("an NPC's search waits on what the game records, and on no judge", () => {
+  const searching = (when: string) => compile({ extra: `    searches: { when: ${when}, never: { hiddenAboard: heroes } }\n` }).found
+  assert.deepEqual(searching("{ all: [{ adriftFor: 2 }, { hiddenAboard: heroes }, { notFlag: stolen }] }"), [])
+  only(searching("{ judged: { id: verdict, equals: fake } }"), /waits on the judge, who is not asked before an NPC's turn/)
+  only(searching("{ flag: stollen }"), /npc\(silas\)\.searches checks undeclared world flag "stollen"/)
+  only(searching("{ aboard: silus }"), /names "silus", who is neither/)
+})
+
 test("a way offered to a player has words for every choice, on a question a hero's word settles", () => {
   const offered = (offer: string, marks = "      eachHero: true\n      byWord: true\n") =>
     compile({ judge: `judge:\n  questions:\n${QUESTION.replace(/      ask: "[^"]*"/, `${marks}      ask: "What has {hero} said?"`)}      offer: ${offer}\n` }).found

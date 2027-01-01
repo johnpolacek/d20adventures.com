@@ -38,6 +38,7 @@ import { expireCoatings } from "../sheet/poisons"
 import { partyRest, playersChooseHitDice, restName, wakeStable } from "../sheet/rest"
 import { sideOf } from "../sheet/sides"
 import { roundTurns } from "../sheet/spell-rounds"
+import { cameBack, ridingOn, stowawayBeats, stowedOn } from "../sheet/stowaways"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { advanceClock, advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects, SECONDS_PER_HOUR } from "../sheet/time"
 import { advanceWorldObjectsTime, worldObjectsPromptLines } from "../sheet/world-objects"
@@ -212,11 +213,15 @@ export async function roundEndAsk<T>(
         if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
       }
     }
-    const whereabouts = roundMoves({ characters: turn.characters as TurnCharacter[], mode: modeOf(turn), floor: floorNow, berth, openings })
+    // One who goes with the boat is not among those the next scene opens on (../sheet/stowaways).
+    const stowed = leaving && artifacts.encounters[leaving]?.stowaways ? stowedOn(floorNow, turn.characters as TurnCharacter[]) : []
+    const whereabouts = roundMoves({ characters: (turn.characters as TurnCharacter[]).filter((c) => !stowed.includes(c)), mode: modeOf(turn), floor: floorNow, berth, openings })
     return {
       quietly: waitsOnAnswer(turn.story) && !rescue && !leaving ? buildWikiEncounterProgressionPrompt(packet, scene, { quiet: true, purses, decided }) : undefined,
       ask: {
-        prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}`,
+        prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}${
+          stowed.length ? `\nStill hidden aboard as it goes: ${stowed.map((c) => c.name).join(" and ")}. Nobody knows. Say nothing of where they are or of what becomes of them: the game tells them alone.\n` : ""
+        }`,
         schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
       },
     }
@@ -463,6 +468,11 @@ export function createAdvanceTurn(ports: GmPorts) {
       })
       // The flags a judged scene sets for itself, before the way out's own effects.
       if (verdict) nextWorldState = applyWorldEffects(nextWorldState, { setFlags: verdict.setFlags })
+      // Who rides on with a boat that has left, and who is back with the others (../sheet/stowaways).
+      const { riding, back } = ridingOn({ from: currentEncounter, to: nextEncounter, leaving: isTransition, characters: turn.characters as TurnCharacter[], floor: floorNow, judged: verdict?.judged })
+      const rideFlag = (nextEncounter.stowaways ?? currentEncounter?.stowaways)?.flag
+      const rides = !!nextEncounter.stowaways && riding.size > 0
+      if (rideFlag && !!nextWorldState.flags[rideFlag] !== rides) nextWorldState = applyWorldEffects(nextWorldState, { setFlags: { [rideFlag]: rides } })
       const approvalApplied =
         "approvalPatch" in llmResult && llmResult.approvalPatch?.length
           ? applyApprovalPatch(nextWorldState, llmResult.approvalPatch, {
@@ -557,7 +567,12 @@ export function createAdvanceTurn(ports: GmPorts) {
       const toldAway = mistold ? undefined : (proposed as { moves?: ToldMove[] }).moves
       // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
       const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
-      const placed = floor ? placeCharacters(nextCharacters, floor, stayed) : isTransition ? nextCharacters.map(({ position: _, ...rest }) => rest as TurnCharacter) : (moved?.characters ?? nextCharacters)
+      const unplaced = ({ position: _, ...rest }: TurnCharacter) => rest as TurnCharacter
+      const standingOn = (on: NonNullable<typeof floor>) => {
+        const spots = new Map(placeCharacters(nextCharacters.filter((c) => !riding.has(c.id)), on, stayed).map((c) => [c.id, c]))
+        return nextCharacters.map((c) => spots.get(c.id) ?? unplaced(c))
+      }
+      const placed = floor ? standingOn(floor) : isTransition ? nextCharacters.map(unplaced) : cameBack(moved?.characters ?? nextCharacters, back, currentEncounter?.stowaways?.ashore, floorNext)
       // Where the end of the round said each one is found as the scene goes on in the same place.
       const arriving = floor && stayed ? applyOpening({ moves: toldAway, arriving: placed, before: stood, floor }) : placed
       const returning = allTurns.some((row) => row.encounterId === nextEncounter.id)
@@ -680,7 +695,8 @@ export function createAdvanceTurn(ports: GmPorts) {
       const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
       const introText = applyIntroVariants(openingOf(nextEncounter, nextWorldState) ?? "", nextVariants?.intro)
       const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), { ...nextScene, staged: floor?.cast.filter((c) => !deadIntroIds.has(c.id)) }, { step: "intro" }) : []
-      const intro = rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage
+      const ride = isTransition ? stowawayBeats(nextEncounter, riding, opening, turn.characters as TurnCharacter[]) : []
+      const intro = [...(rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage), ...ride]
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact
       // after the round for the one left and after the intro for the one entered.

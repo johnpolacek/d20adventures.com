@@ -42,6 +42,7 @@ import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import type { Character } from "../types/character"
 import { rollD20, rollDie } from "../utils/game-utils"
+import { companyOf, isApart } from "../utils/turn-actors"
 import { useBonus } from "./bonus-action"
 import { heroMove, heroMoveAfter } from "./hero-move"
 import { createRollRequirementService, type TurnReading } from "./roll-requirement-service"
@@ -179,6 +180,10 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     const longRestCooldown = args.adventure.clock ? canStartLongRest(args.adventure.clock) : undefined
     const recentLongRest = hasLongRestBeat(encounterTurns) || (longRestCooldown !== undefined && !longRestCooldown.allowed)
     const attitudes = args.adventure.worldState?.attitudes
+    // One who rides apart from the others has none of them, nor the ground they stand on, to act on (../sheet/stowaways).
+    const everyone = args.turn.characters ?? []
+    const self = everyone.find((c) => c.id === args.characterPerformingAction.id)
+    const apart = !!self && isApart(self, everyone)
     const unmet = strangers
       ? hiddenStrangers(String(args.characterPerformingAction.id ?? ""), {
           characters: (args.turn.characters ?? []) as readonly TurnCharacter[],
@@ -187,18 +192,18 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         })
       : []
     return readAction(actionToAnalyze, args.characterPerformingAction as Character, {
-      encounterInstructions: [encounterInstructions, partyNameNote(args.adventure.partyName)].filter(Boolean).join("\n\n"),
+      encounterInstructions: [encounterInstructions, apart ? `${self.name} is not with the others. ${self.name} is the hero these notes tell of who is gone from here.` : "", partyNameNote(args.adventure.partyName)].filter(Boolean).join("\n\n"),
       narrativeContext: recentTurnNarratives || turnScript(args.turn),
       encounterIntro,
-      present: args.turn.characters,
+      present: self ? companyOf(self, everyone) : args.turn.characters,
       ...(unmet.length ? { strangers: unmet } : {}),
-      floor: await floorOf(ports.content, args.turn),
+      floor: apart ? undefined : await floorOf(ports.content, args.turn),
       encounterMode,
       ...(roundBudget !== undefined ? { roundBudget } : {}),
       ...(recentLongRest ? { recentLongRest } : {}),
       ...(lighting ? { lighting } : {}),
-      ...(hotspots?.length ? { hotspots } : {}),
-      ...(args.target ? { target: args.target } : {}),
+      ...(hotspots?.length && !apart ? { hotspots } : {}),
+      ...(args.target && !apart ? { target: args.target } : {}),
       ...(attitudes && Object.keys(attitudes).length ? { attitudes } : {}),
       encounterId: args.turn.encounterId,
       ...(encounter ? { encounter } : {}),

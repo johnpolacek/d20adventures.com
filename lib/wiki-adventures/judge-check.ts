@@ -40,9 +40,10 @@ const squeezed = (text: string) => text.replace(/\s+/g, " ").trim()
 
 /** Every slip in a judged encounter that would leave it asking for nothing, waiting for ever, or reading a wrong name. */
 export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile, known: { characters: ReadonlySet<string>; gmCall: readonly string[] }, findings: ValidationFinding[]) {
-  const { judge } = encounter
-  if (!judge) return
   const wrong = (message: string, more?: Partial<ValidationFinding>) => report(findings, file, encounter.id, message, more)
+  const { judge } = encounter
+  if (encounter.stowaways && !judge?.questions.some((question) => question.eachRider)) wrong("Nothing tells when a stowaway has left the boat. Ask the judge a question marked eachRider.")
+  if (!judge) return
   if (encounter.jail) wrong("A watchhouse is not judged yet: the game adds a way out of its own to one.")
   for (const to of known.gmCall) wrong(`The way to "${to}" is the GM's call, which a judged encounter does not have. Give it a takenWhen.`)
 
@@ -55,11 +56,13 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     ...judge.ways.map(({ to, when }): [string, SceneCondition] => [`transitionRules(${to}).takenWhen`, when]),
     ...(judge.sets ?? []).map(({ when }, i): [string, SceneCondition] => [`judge.sets.${i}.when`, when]),
   ]
+  for (const ref of encounter.npcRefs) for (const condition of Object.values(ref.searches ?? {})) reads.push([`npc(${ref.id}).searches`, condition])
   const questions = new Map(judge.questions.map((question) => [question.id, question]))
   if (questions.size < judge.questions.length) wrong("Two questions of the judge have one id.")
   const asked = new Map<string, Set<string>>()
   for (const [label, condition] of reads) {
     const refs = sceneConditionRefs(condition)
+    if (refs.judged.length && label.endsWith("searches")) wrong(`${label} waits on the judge, who is not asked before an NPC's turn.`)
     for (const { id, equals } of refs.judged) {
       const question = questions.get(id)
       if (!question) wrong(`${label} reads the answer to "${id}", which the judge is not asked.`)
@@ -70,18 +73,19 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     for (const id of refs.conditions) if (!(conditionIds as readonly string[]).includes(id)) wrong(`${label} names the condition "${id}", which the rules do not have.`)
   }
 
-  const body = squeezed(file.body)
+  const body = squeezed([file.body, ...(encounter.variants ?? []).map((variant) => variant.gmNotes ?? "")].join("\n"))
   for (const question of judge.questions) {
     if (question.choices && (Object.keys(question.choices).length < 2 || NOT_YET in question.choices))
       wrong(`The question "${question.id}" needs two choices or more, and "${NOT_YET}" is always there without being listed.`)
-    if (!!question.eachHero !== question.ask.includes("{hero}")) wrong(`The question "${question.id}" names {hero} if it is asked of each hero, and only then.`)
+    if ((!!question.eachHero || !!question.eachRider) !== question.ask.includes("{hero}")) wrong(`The question "${question.id}" names {hero} if it is asked of each hero, or of each rider, and only then.`)
+    if (question.eachRider && (question.choices || !encounter.stowaways)) wrong(`The question "${question.id}" is asked of each stowaway: yes or no, in an encounter with stowaways.`)
     if (question.offer) {
       if (!question.eachHero || !question.byWord) wrong(`The question "${question.id}" offers players its answers, so it needs eachHero and byWord: a click is a hero's own word.`)
       const [offered, answers] = [Object.keys(question.offer), answersOf(question)]
       for (const answer of answers) if (!offered.includes(answer)) wrong(`The question "${question.id}" offers no words for "${answer}".`)
       for (const answer of offered) if (!answers.includes(answer)) wrong(`The question "${question.id}" offers "${answer}", which is no answer to it. Its answers: ${answers.join(", ")}.`)
     }
-    if (!asked.has(question.id)) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
+    if (!asked.has(question.id) && !question.eachRider) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
     for (const answer of asked.has(question.id) ? answersOf(question) : [])
       if (!asked.get(question.id)!.has(answer)) wrong(`Nothing reads the answer "${answer}" to "${question.id}".`, { severity: "warning" })
     if (!body.includes(squeezed(question.from)))

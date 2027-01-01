@@ -37,12 +37,33 @@ judge:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
         away: "leave Kordavos behind"
+    - id: "offBoat"
+      ask: "Has {hero}, who rode off hidden aboard the tug, left it, over the side or ashore? Meaning to, or getting ready to, is not that yet."
+      eachRider: true
+      from: "One who would rather be ashore may go over the side at any time and swim back to the others, with no check."
+    - id: "foundSlip"
+      ask: "Has a hero aboard the tug read the slip tucked under the wax seal of the crate, which names Warehouse 14? Looking the crate over and finding nothing is not that."
+      from: "Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal"
+  sets:
+    - when:
+        all:
+          - flag: "cargo.stowaway"
+          - judged: "foundSlip"
+      setFlags:
+        cargo.tally: true
+stowaways:
+  flag: "cargo.stowaway"
+  opens: "{hero} keeps still and out of sight. The bank slides away into the mist, and a low voice carries from the tiller."
+  ashore: "bank"
 onEnter:
   setFlags:
     cargo.outcome: "escaped"
     oathStone.reachedKordavos: true
     oathStone.custody: "blackthorn-tug"
 variants:
+  - when:
+      flag: "cargo.stowaway"
+    gmNotes: "**Gone with the tug.** A hero who was hidden aboard as the tug left was searched for and not found, and is still on it. Whatever these notes say of everyone being on the bank, that hero is not there. Nobody ashore can see, hear or reach them, and the others know only that they are not here. What happens aboard is told to that hero alone, in the same rounds. Silas and Reinhard, whichever of them still stand, believe they are alone. They talk low at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* One who would rather be ashore may go over the side at any time and swim back to the others, with no check. A hero who attacks or makes a noise is found out. The men close in to heave them over the rail, and a Strength (Athletics) or Dexterity (Acrobatics) check, DC 14, keeps them aboard and out of reach until the quay. On a failure they go into the river and swim back to the others. Do not tell the tug coming in to Kordavos: the game tells it."
   - when:
       all:
         - notFlag: "cargo.paid"

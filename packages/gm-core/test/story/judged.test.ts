@@ -16,6 +16,10 @@ const record = (over: Partial<SceneRecord> = {}): SceneRecord => ({
   out: () => false,
   attacked: () => false,
   aboard: () => undefined,
+  ashore: () => undefined,
+  hiddenAboard: () => undefined,
+  searched: () => false,
+  adriftFor: 0,
   inWater: () => undefined,
   has: () => false,
   ...over,
@@ -124,6 +128,24 @@ test("who is out, aboard and in the water is read from the record", () => {
   assert.equal(sceneRecord({ turn: { encounterId: "e", story: dip("npc"), characters }, floor }).inWater("reinhard"), true)
   assert.equal(sceneRecord({ turn: { encounterId: "e", story: dip("round"), characters }, floor }).inWater("reinhard"), false)
   assert.equal(sceneRecord({ turn: { encounterId: "e", story: [], characters } }).aboard("reinhard"), undefined)
+})
+
+test("who hides aboard a drifting boat, and who has looked for them, is read from the record", () => {
+  const hid = { conditions: [{ id: "invisible", dc: 17 }] }
+  const on = (x: number, over: object = {}) => ({ position: { x, y: 0 }, ...over })
+  const now = (poppen: object, thalbern: object, story: StoryBeat[] = [], rounds = 2) =>
+    sceneRecord({ turn: { encounterId: "e", story, drift: { x: 0, y: 0, rounds }, characters: [person("poppen", "pc", poppen), person("thalbern", "pc", thalbern), person("silas", "npc", on(15))] as unknown as JudgeTurn["characters"] }, floor })
+  const rides = now(on(15, hid), on(-5))
+  assert.deepEqual([rides.hiddenAboard(), rides.ashore("heroes"), rides.ashore("thalbern"), rides.ashore("poppen"), rides.ashore("silas")], [true, true, true, false, false])
+  assert.equal(now(on(15), on(-5)).hiddenAboard(), false, "in plain sight")
+  assert.equal(now(on(15, hid), on(15)).hiddenAboard(), false, "one of the two is seen")
+  assert.equal(now(on(-5, hid), on(-5)).hiddenAboard(), false, "hidden ashore")
+  assert.deepEqual([now(on(15, hid), on(15, hid)).hiddenAboard(), now(on(15, hid), on(15, hid)).ashore("heroes")], [true, false])
+  assert.equal(now(on(15, hid), on(-5, { hitPoints: 0, healthPercent: 0 })).ashore("heroes"), false, "the one ashore is down")
+  const look = (success: boolean) => ({ kind: "roll", by: by("npc", "silas"), character: "silas", name: "Silas", check: "Search (Perception)", natural: 5, total: 7, dc: 17, success }) as unknown as StoryBeat
+  assert.deepEqual([now({}, {}, [look(false)]).searched(["silas"]), now({}, {}, [look(false)]).searched(["reinhard"]), now({}, {}, [look(true)]).searched(["silas"])], [true, false, false], "a search that finds someone is not one that found nobody")
+  assert.deepEqual([1, 2, 3].map((n) => sceneHolds({ adriftFor: 2 }, now({}, {}, [], n), {})), [false, true, true])
+  assert.deepEqual(sceneHolds({ hiddenAboard: "heroes" }, sceneRecord({ turn: { encounterId: "e", story: [], characters: [] } }), {}, true), undefined, "no boat")
 })
 
 // --- The judge ---
@@ -326,6 +348,29 @@ test("AI companions go where the players do, and speak for the party only with n
   assert.deepEqual(ids([person("lyra", "pc"), person("poppen", "pc", ai), person("silas", "npc")]), ["lyra"])
   assert.deepEqual(ids([person("lyra", "pc", ai), person("poppen", "pc", ai)]), ["lyra", "poppen"])
   assert.deepEqual(ids([person("lyra", "pc", { fled: true }), person("poppen", "pc", ai)]), ["poppen"])
+})
+
+test("one who rides apart has no say in where the others go, and is asked about alone as the round ends", async () => {
+  const off = { id: "offBoat", ask: "Has {hero} left the tug?", from: "x", eachRider: true as const }
+  const bank = { ...(crossroads as object), stowaways: { flag: "rides", opens: "{hero} waits.", ashore: "bank" }, judge: { questions: [wayOn, off], ways: [{ to: "deal", when: says("wayOn", "road") }] } } as never
+  const at = { position: { x: 0, y: 0 } }
+  const party = [person("lyra", "pc", at), person("poppen", "pc"), person("thalbern", "pc", at)] as never
+  const turn = turnOf([line("The road, all of us.")], { characters: party })
+  assert.deepEqual(heroesAsked(party).map((hero) => hero.id), ["lyra", "thalbern"])
+  const during = court({ wayOn_lyra: none, wayOn_thalbern: none })
+  await during.judged({ encounter: bank, turn, open })
+  assert.doesNotMatch(during.asked[0], /wayOn_poppen|offBoat/)
+  const ends = court({ wayOn_lyra: { beat: 1, answer: "road" }, wayOn_thalbern: { beat: 1, answer: "road" }, offBoat_poppen: { beat: 1, answer: "yes" } })
+  const verdict = await ends.judged({ encounter: bank, turn: { ...turn, story: [...turn.story, line("Aye.", "thalbern")] }, open, final: true })
+  assert.equal(verdict?.way, "deal", "and nobody waits on the rider")
+  assert.equal(verdict?.judged.offBoat_poppen, "yes")
+  assert.match(ends.asked[0], /offBoat_poppen: Has Poppen left the tug\?/)
+  assert.match(ends.asked[0], /Poppen[^\n;]*away from the others/)
+  // With nobody riding, it is never asked.
+  const ashore = court({ wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none })
+  await ashore.judged({ encounter: bank, turn: turnOf([line("Well?")], { characters: three() }), open, final: true })
+  assert.doesNotMatch(ashore.asked[0], /offBoat/)
+  assert.ok(!judgeBlockSchema.safeParse({ questions: [{ ...off, eachHero: true }] }).success)
 })
 
 test("the scene sets its own flags as the round ends, asking what they wait on", async () => {

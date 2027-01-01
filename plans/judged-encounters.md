@@ -76,6 +76,9 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
   - `offer` on the question gives the words for each answer. The click is a reply like any other, with its answer beside it, so the judge is not asked about that hero.
   - Only ways a hero in the scene has chosen are shown, so it gives nothing away. Nothing is shown in a fight. `services/way-offer.ts` finds them.
   - It is in games on one computer. Guests of a hosted game type for now, and need the new saved `pick` in Convex first.
+- **Added for the stowaway: a hero can ride apart from the others.** An encounter with a `stowaways` block opens as a boat leaves, and a hero hidden aboard goes with it. They have no place on the floor, which is how the game knows (`isApart` in `utils/turn-actors.ts`), so no saved field is new. `sheet/stowaways.ts` has who rides, who comes back and what they read.
+  - A question marked `eachRider` asks of each, as the round ends, whether they have left the boat. A yes puts them back with the others.
+  - An NPC's `searches` gives its turn to the Search action on a condition, so no model chooses when a boat is searched, or searches it twice.
 - **Added after Haiku's games: AI companions go where the players go.** They are not asked while a player's hero can answer, so a quiet companion holds nobody.
 
 ### 2. Who Decides

@@ -32,7 +32,7 @@ export const endsField = { ends: z.string().optional().catch(undefined).describe
 export function storyRules(scene: StoryScene): string {
   const cast = scene.cast
     .map((c) => {
-      const notes = [pronoun(c.gender), c.type === "pc" ? "a player's hero" : undefined, c.silent ? "silent, no lines" : undefined].filter(Boolean)
+      const notes = [pronoun(c.gender), c.type === "pc" ? "a player's hero" : undefined, c.silent ? "silent, no lines" : undefined, c.apart ? "away from everyone else, so each beat of theirs is private" : undefined].filter(Boolean)
       return `${c.id}: ${c.name}${notes.length ? ` (${notes.join(", ")})` : ""}`
     })
     .join("; ")

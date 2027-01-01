@@ -35,7 +35,7 @@ import { toldClock, toldRests } from "@d20/gm-core/story/rests"
 import { REST_SECONDS } from "@d20/gm-core/sheet/time"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { conditionLabel } from "@d20/gm-core/utils/condition-label"
-import { hasFled, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
+import { hasFled, isApart, isDead, isDown } from "@d20/gm-core/utils/turn-actors"
 import type { GroundMark, PickedTarget, SoundCue, Stage, StageHotspot, StoryLightingState, VRCameraMode, VRStanding } from "@d20/stage"
 import { readingSeconds } from "@d20/stage/beats"
 import { planTakes, type Take } from "@d20/stage/director"
@@ -1355,6 +1355,8 @@ export function StagePlay(props: {
         // A hero who is dying or Stable stays on the stage, down.
         if (isDead(c)) out.set(id, c.type === "pc" && !c.position ? "absent" : "dead")
         else if (hasFled(c)) out.set(id, "fled")
+        // A stowaway on a boat that has left is nowhere on this ground.
+        else if (isApart(c, t.characters)) out.set(id, "absent")
         else out.delete(id)
       }
     // NPCs recorded dead in worldState at or before this turn order never reappear as background staging cast.
@@ -2087,6 +2089,7 @@ export function StagePlay(props: {
   // A focus moment still drawing the hero in starts their reply aimed at it (@d20/gm-core/sheet/focus).
   const liveFocus = live?.focus
   const liveActor = live ? actorOf(live) : undefined
+  const liveApart = !!liveActor && !!turn && isApart(liveActor, turn.characters)
   const focusTarget = liveFocus && liveFocus.kind !== "way" && liveActor && !liveFocus.pulled.includes(liveActor.id) ? liveFocus : undefined
   // A new round or another hero of theirs clears the box. Another player's beat never does: their draft stays. Nor does
   // reading a past round, whose hero is not the one writing (./stage-play-state).
@@ -2100,7 +2103,7 @@ export function StagePlay(props: {
   // Resolve the turn's authored hotspots against the set's marks so coordinates stay owned by the set.
   const covered = speechScene && !!scenery?.cue && !pastCue
   const stageHotspots = useMemo<Array<StageHotspot & { prompt: string }>>(() => {
-    if (!turn?.hotspots?.length || !scene) return []
+    if (!turn?.hotspots?.length || !scene || liveApart) return []
     return turn.hotspots.flatMap((h) => {
       if (covered && h.id === "cage") return []
       const mark = scene.set.marks[h.id]
@@ -2108,7 +2111,7 @@ export function StagePlay(props: {
       if (!at) return []
       return [{ id: h.id, kind: h.kind, label: h.label, prompt: h.prompt, at, ...(h.radius ? { radius: h.radius } : {}), ...(h.height ? { height: h.height } : {}) }]
     })
-  }, [turn?.hotspots, scene, covered])
+  }, [turn?.hotspots, scene, covered, liveApart])
   useEffect(() => {
     if (!stage) return
     stage.setHotspots(stageHotspots)

@@ -107,6 +107,7 @@ export type ModeCharacter = Sided &
     spellEffects?: readonly { spell?: string; away?: true }[]
     conditions?: readonly { id: string }[]
     deathSaves?: { successes?: number; failures?: number; stable?: true }
+    position?: { x: number; y: number }
     waits?: true
     proactive?: true
     silent?: true

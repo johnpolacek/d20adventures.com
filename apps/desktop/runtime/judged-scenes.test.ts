@@ -38,14 +38,18 @@ const LYRA = "1749159962941"
 const REINHARD = "npcs-1749163978757"
 const SILAS = "npcs-1749181492795"
 /** The way a scene takes on what is told here: who is aboard and out of the fight, the flags set, and the judge's answers. */
-function wayOf(id: string, told: { aboard?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
-  const { aboard = [], out = [], charmed = [], hidden = [], flags = {}, answers = {} } = told
+function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; adriftFor?: number; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
+  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], adriftFor = 0, flags = {}, answers = {} } = told
   const record: SceneRecord = {
     worldState: { flags },
     round: 1,
     out: (who) => out.includes(who),
     attacked: () => false,
     aboard: (who) => aboard.includes(who),
+    ashore: (who) => ashore.includes(who),
+    hiddenAboard: () => aboard.includes("heroes") && hidden.includes("heroes"),
+    searched: (who) => who.some((id) => searched.includes(id)),
+    adriftFor,
     inWater: () => false,
     has: (who, condition) => (condition === "charmed" && charmed.includes(who)) || (condition === "invisible" && hidden.includes(who)),
   }
@@ -105,6 +109,20 @@ test("with Lyra ashore, the fight lasts until the tug is away or she is", () => 
   assert.equal(fight({ flags: { ...ashore, "cargo.lyraWet": true } }), "overboard")
   assert.equal(fight({ answers: { lyraFled: "yes" } }), undefined, "one who began aboard is asked about as before")
   assert.equal(fight({ answers: { lyraClear: "yes" } }), "the-escape")
+})
+
+test("a hero hidden aboard the drifting tug rides on once it has been searched, and not before", () => {
+  const ride = (told: Parameters<typeof wayOf>[1]) => wayOf("battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], ashore: ["heroes"], hidden: ["heroes"], adriftFor: 2, ...told, flags: { "cargo.adrift": true, ...told.flags } })
+  assert.equal(ride({}), undefined, "nobody has looked yet")
+  assert.equal(ride({ searched: [SILAS] }), "the-escape", "Lyra is dry on the bank")
+  assert.equal(ride({ searched: [REINHARD], flags: { "cargo.lyraWet": true } }), "overboard")
+  assert.equal(ride({ searched: [SILAS], hidden: [] }), undefined, "found, and fighting")
+  const lyraToo = { aboard: ["heroes", LYRA, SILAS, REINHARD], flags: { "cargo.searched": true, "cargo.lyraWet": true } }
+  assert.equal(ride({ ...lyraToo, hidden: ["heroes", LYRA] }), "the-escape", "she hides aboard too, so she is not hauling herself out of the river")
+  assert.equal(ride({ ...lyraToo, hidden: ["heroes"] }), undefined, "she lies aboard, down, and the men are not done with her")
+  const nobodyAshore = { aboard: ["heroes", LYRA, SILAS, REINHARD], ashore: [], hidden: ["heroes", LYRA], flags: { "cargo.searched": true } }
+  assert.equal(ride({ ...nobodyAshore, adriftFor: 3 }), undefined, "a quiet round yet")
+  assert.equal(ride({ ...nobodyAshore, adriftFor: 4 }), "down-the-mordava")
 })
 
 const POPPEN = "1749307435667"
@@ -176,7 +194,7 @@ for (const [from, answers] of [["the-transaction", { aelarGone: "yes" }], ["the-
 const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typeof wayOf>[1], way: string | undefined][] = [
   ...["the-shipment", "the-disturbance", "the-fake", "the-transaction"].map((scene): (typeof DEAD_ENDS)[number] => [3, "Lyra gets away while another hero is aboard", scene, { aboard: ["heroes"], answers: { lyraFled: "yes" } }, "battle-on-the-boat"]),
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, "battle-on-the-boat"],
-  [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, undefined],
+  [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], ashore: ["heroes"], hidden: ["heroes"], searched: [SILAS], adriftFor: 2, flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, "overboard"],
   [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],

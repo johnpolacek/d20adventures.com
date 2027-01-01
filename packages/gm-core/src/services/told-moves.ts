@@ -8,7 +8,7 @@ import { BASE_REACH, between, inWater, type Point } from "../sheet/space"
 import { STANCES, standSpot } from "../sheet/stand-spot"
 import { moveBeats, type StoryBeat } from "../story/beats"
 import type { TurnCharacter } from "../types/adventure"
-import { hasFled, isAway, isDead, isHumanPc } from "../utils/turn-actors"
+import { hasFled, isApart, isAway, isDead, isHumanPc } from "../utils/turn-actors"
 
 /**
  * Where a roll's outcome leaves someone, when the telling moves them: Poppen's leap falls short and he is in the river.
@@ -26,7 +26,8 @@ export type ToldMove = { who: string; to: string; stance?: (typeof STANCES)[numb
 
 /** Who an outcome may move: the one who rolled, and outside a fight those the game master plays. Another player's hero is never moved for them. */
 export const movable = (characters: readonly TurnCharacter[], rollerId: string, mode: EncounterMode): TurnCharacter[] =>
-  characters.filter((character) => character.position && !isDead(character) && !hasFled(character) && !isAway(character) && (character.id === rollerId || (mode !== "combat" && !isHumanPc(character))))
+  // One away from the others moves nobody on the floor they left.
+  characters.some((character) => character.id === rollerId && isApart(character, characters)) ? [] : characters.filter((character) => character.position && !isDead(character) && !hasFled(character) && !isAway(character) && (character.id === rollerId || (mode !== "combat" && !isHumanPc(character))))
 
 /** The field the outcome's schema takes, with only who and where there are, and the words that ask for it. None on no floor. */
 export function toldMoves(args: { characters: readonly TurnCharacter[]; rollerId: string; mode: EncounterMode; floor?: EncounterFloor }) {

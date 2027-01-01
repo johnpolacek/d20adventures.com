@@ -29,9 +29,23 @@ variants:
         - flag: { id: "oathStone.reachedKordavos", equals: false }
         - notFlag: "oathStone.custody"
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
+  # They hid aboard the tug all the way in.
   - when:
-      flag: "oathStone.reachedKordavos"
+      flag: "cargo.allAboard"
+    opening: |
+      {place: ships} Kordavos's pale sea walls rise out of the morning mist. The tug noses in toward Blackthorn's own quay, where men stand waiting for the crate.
+
+      {place: quay} Before a line is thrown, the stowaways are over the far rail. They come up out of the cold water at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
+
+      Faint across the water carries the fiddle music of the Harvest Festival.
+  - when:
+      all:
+        - flag: "oathStone.reachedKordavos"
+        - notFlag: "cargo.allAboard"
     intro: "Somewhere ahead in the harbor haze, Blackthorn's tug has already made port."
+lands:
+  unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, and finds the others as their barge comes in at the Eastern Quay."
+  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. {hero} loses the Blackthorn men among the stacked cargo, and finds the others as their barge comes in at the Eastern Quay."
 onEnter:
   setFlags:
     cargo.path: "kordavos-road"
@@ -48,4 +62,4 @@ Where the river widens past the south ramparts into the harbor, an unmarked salt
 
 ## GM Notes
 
-The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.
+The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, or rode in hidden aboard the tug (`cargo.allAboard`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.

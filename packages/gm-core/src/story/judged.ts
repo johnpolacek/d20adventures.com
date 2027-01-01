@@ -31,6 +31,11 @@ export type JudgeQuestion = {
    * in words that follow "Let’s", such as "take the road to Kordavos".
    */
   offer?: Record<string, string>
+  /**
+   * Asked as a round ends of each hero who rides apart from the others (../utils/turn-actors `isApart`), whom `ask` names
+   * as {hero}. A yes puts that hero back with them (../sheet/stowaways).
+   */
+  eachRider?: true
 }
 
 /**
@@ -50,6 +55,14 @@ export type SceneCondition =
   | { attacked: string | string[] }
   // Aboard the set's boat. "heroes" is any hero able to act.
   | { aboard: string }
+  // Off the set's boat, on land or in the water. "heroes" is any hero able to act.
+  | { ashore: string }
+  // "heroes" is every hero aboard who is able to act, and there is one: all of them hidden by the Hide action.
+  | { hiddenAboard: "heroes" }
+  // Any of these took the Search action this round and found nobody.
+  | { searched: string | string[] }
+  // The set's boat has been adrift for this many rounds as this one opened.
+  | { adriftFor: number }
   // In the water now, or at any time this round.
   | { inWater: string }
   // Under a condition, such as Charmed.
@@ -85,6 +98,10 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
     z.object({ out: idSchema }).strict(),
     z.object({ attacked: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
     z.object({ aboard: idSchema }).strict(),
+    z.object({ ashore: idSchema }).strict(),
+    z.object({ hiddenAboard: z.literal("heroes") }).strict(),
+    z.object({ searched: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
+    z.object({ adriftFor: z.number().int().min(1) }).strict(),
     z.object({ inWater: idSchema }).strict(),
     z.object({ has: z.object({ id: idSchema, condition: idSchema }).strict() }).strict(),
     z.object({ not: sceneConditionSchema }).strict(),
@@ -97,6 +114,17 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
       .pipe(worldConditionSchema),
   ])
 ) as z.ZodType<SceneCondition>
+
+/** When an NPC gives its turn to the Search action, where the encounter settles it (../services/npc-turn-service `looksNow`). */
+export const searchRuleSchema = z
+  .object({
+    /** While it holds, the turn is a search for whoever hides on the NPC's side of the boat's rail. */
+    when: sceneConditionSchema,
+    /** While it holds and `when` does not, the NPC does not choose a search of its own. */
+    never: sceneConditionSchema.optional(),
+  })
+  .strict()
+export type SearchRule = z.infer<typeof searchRuleSchema>
 
 export const judgeBlockSchema = z
   .object({
@@ -111,8 +139,10 @@ export const judgeBlockSchema = z
           byWord: z.literal(true).optional(),
           eachHero: z.literal(true).optional(),
           offer: z.record(z.string().min(1), z.string().min(1)).optional(),
+          eachRider: z.literal(true).optional(),
         })
         .strict()
+        .refine((question) => !(question.eachHero && question.eachRider), "a question is asked of each hero or of each rider, not both")
     ),
     sets: z.array(z.object({ when: sceneConditionSchema, setFlags: z.record(z.string(), flagValueSchema) }).strict()).optional(),
   })
@@ -124,11 +154,14 @@ export const answersOf = (question: JudgeQuestion): string[] => (question.choice
 /** The id one hero's own answer to a question asked of each is kept under. */
 export const heroAnswer = (question: string, hero: string) => `${question}_${hero}`
 
-/** The questions as the judge is asked them, one asked of each hero once for each of them here. */
-export const perHero = (questions: readonly JudgeQuestion[], heroes: readonly { id: string; name: string }[]): JudgeQuestion[] =>
-  questions.flatMap(({ eachHero, ...question }) =>
-    eachHero ? heroes.map(({ id, name }) => ({ ...question, id: heroAnswer(question.id, id), ask: question.ask.replaceAll("{hero}", name), canChange: true as const })) : [question]
-  )
+type Asked = { id: string; name: string }
+
+/** The questions as the judge is asked them, one asked of each hero once for each of them here, and one of each rider once for each of those. */
+export const perHero = (questions: readonly JudgeQuestion[], heroes: readonly Asked[], riders: readonly Asked[] = []): JudgeQuestion[] =>
+  questions.flatMap(({ eachHero, eachRider, ...question }) => {
+    const each = ({ id, name }: Asked) => ({ ...question, id: heroAnswer(question.id, id), ask: question.ask.replaceAll("{hero}", name) })
+    return eachHero ? heroes.map((hero) => ({ ...each(hero), canChange: true as const })) : eachRider ? riders.map(each) : [question]
+  })
 
 /** The answers with those the heroes give as one, and without any they no longer agree on. */
 export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { id: string }[], answers: JudgedAnswers): JudgedAnswers {
@@ -160,6 +193,11 @@ export type SceneRecord = {
   out: (id: string) => boolean
   attacked: (ids: readonly string[] | "anyone") => boolean
   aboard: (id: string) => boolean | undefined
+  ashore: (id: string) => boolean | undefined
+  hiddenAboard: () => boolean | undefined
+  searched: (ids: readonly string[]) => boolean
+  /** The rounds the boat had been adrift as this one opened. */
+  adriftFor: number
   inWater: (id: string) => boolean | undefined
   has: (id: string, condition: string) => boolean
 }
@@ -180,6 +218,10 @@ export function sceneHolds(condition: SceneCondition, record: SceneRecord, answe
   if ("out" in condition) return record.out(condition.out)
   if ("attacked" in condition) return record.attacked(condition.attacked === "anyone" ? "anyone" : [condition.attacked].flat())
   if ("aboard" in condition) return record.aboard(condition.aboard)
+  if ("ashore" in condition) return record.ashore(condition.ashore)
+  if ("hiddenAboard" in condition) return record.hiddenAboard()
+  if ("searched" in condition) return record.searched([condition.searched].flat())
+  if ("adriftFor" in condition) return record.adriftFor >= condition.adriftFor
   if ("inWater" in condition) return record.inWater(condition.inWater)
   if ("has" in condition) return record.has(condition.has.id, condition.has.condition)
   if ("not" in condition) {
@@ -241,6 +283,9 @@ export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
   if ("out" in condition) return { ...none, characters: [condition.out] }
   if ("attacked" in condition) return { ...none, characters: condition.attacked === "anyone" ? [] : [condition.attacked].flat() }
   if ("aboard" in condition) return { ...none, characters: condition.aboard === "heroes" ? [] : [condition.aboard], boat: true }
+  if ("ashore" in condition) return { ...none, characters: condition.ashore === "heroes" ? [] : [condition.ashore], boat: true }
+  if ("hiddenAboard" in condition || "adriftFor" in condition) return { ...none, boat: true }
+  if ("searched" in condition) return { ...none, characters: [condition.searched].flat() }
   if ("inWater" in condition) return { ...none, characters: [condition.inWater], boat: true }
   if ("has" in condition) return { ...none, characters: [condition.has.id], conditions: [condition.has.condition] }
   const inner: SceneCondition[] | undefined = "not" in condition ? [condition.not] : "all" in condition ? condition.all : "any" in condition ? condition.any : undefined

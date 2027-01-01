@@ -32,6 +32,9 @@ variants:
   - when:
       flag: "oathStone.reachedKordavos"
     intro: "Far below, a wake runs along the reeds. The tug has the current with it, while they leave the city and its conspiracies behind."
+lands:
+  unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, alone in Kordavos."
+  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. {hero} loses the Blackthorn men among the stacked cargo, alone in Kordavos."
 onEnter:
   setFlags:
     cargo.path: "woods-hiding"
