@@ -202,7 +202,18 @@ The shape is that of an old D&D module, *Rahasia*. Elves beg for help, their gua
 **Proposed.** Everything from here to adventure 5 is open.
 
 - **The way in.** All four Kordavos endings send the party north to Aeron, and that road passes the Valkarr Forest. A red squirrel brings Thalbern a note from Wollandora: “My kin are not themselves, and I cannot save them alone. Come to Faelendar.” In The New Dawn it reaches him in his closing lines. For the other endings, open with it.
-- **Any party can play this** (John, January 1, 2027). It must work without Thalbern, and for a party of custom heroes only, with or without Kordavos behind them. His note is an extra, never the way in. No scene may need him, his elven friends or his pledge. New heroes can guard a supply wagon bound for the fort, as Kingsgrave had them do. How the plea reaches everyone else is open.
+- **Any party can play this** (John, January 1, 2027). It must work without Thalbern, and for a party of custom heroes only. For now, assume they all come from Welcome to Kordavos. Thalbern's note is an extra, never the way in. No scene may need him, his elven friends or his pledge.
+- **Aeron sends them** (settled by John, January 1, 2027). The Margrave recruits the party at his border fort for a stealth mission: get into Faelendar and learn what is going on. All four Kordavos endings already send them to him.
+  - Proposed: the elves have gone silent, and his scouts do not come back. Soldiers in that forest could start a war, so he wants a few quiet strangers. He offers each party what it came for. He holds off marching on the city, hears out the house's plea, seals the truce or gives sanctuary.
+  - Proposed: a party with Thalbern's note may go straight to the forest. Let it. One of Aeron's lost scouts can carry his offer to them there.
+
+| Kordavos ending | Key at departure | Why ride north | Aeron's first response |
+| --- | --- | --- | --- |
+| `the-new-dawn` | Joran and the Covenant, or the council if he fell | The watch is paid and the governor displaced. Dissuade Aeron from retaking the city. | He sees rebels. |
+| `vengeance-of-the-blackthorn` | Astrid, or her captains if she fell | The governor keeps the watch. The house raids Valtor chapels and seeks support in the succession. | He distrusts Blackthorn's hired hands. |
+| `the-dust-settles` | Sister Danica, after an actual handover. Nicolai has no deciding vote. | Bring the witnessed truce north for Aeron's seal. The Church has promised a hearing for Mikhail. | Wary but willing to hear terms. |
+| `the-fugitives` | The surviving bearer with `key-of-ilmarin` | Both houses hunt them. A Raskov barge passes the patrols. Show a warrant at the fort. Allies owe Silverhand a favor, others owe Yvanna. | He distrusts the governor enough to listen. Sanctuary for service. He has no claim on the Key. |
+
 - **The trouble.** Each day another elf puts on a smooth black stone and turns cold, pale and quiet. The elders see calm and call it grace. A friend bars the gate with a drawn bow, weeping, and his hands will not stop.
 - **Nobody here has to die.** Take off the stone, talk someone down, slip past, or knock them out. The game does not have the SRD's Knocking Out a Creature yet, and needs it first.
 - **Sides to deal with.** Elders who would seal the vaults with everyone inside, sellers who believe in the trade, and the few who stand with Wollandora.
@@ -224,14 +235,7 @@ The Darkcairn orc cult took the buried clan's name. Its members serve their own 
 
 Run three races independently. Can the heroes warn the army, reach the wight and its signet before the diggers, and break the heart stone to free the Circle? A party with the Key can get ahead of the diggers. A surviving Aelar can testify to the trade and his experience of the spell. He cannot name its author unless he learned it himself. A dead Ithrandel stays dead. His records and the work already dispatched north determine what remains of the second operation.
 
-The freed elves of Faelendar point the way here. **With Kingsgrave set aside, the party first meets Aeron at Coldwater Post,** and how Kordavos ended decides what he makes of them. Read “at the steading” below as “at the post”.
-
-| Kordavos ending | Key at departure | Why ride north | Aeron's first response |
-| --- | --- | --- | --- |
-| `the-new-dawn` | Joran and the Covenant, or the council if he fell | The watch is paid and the governor displaced. Dissuade Aeron from retaking the city. | He sees rebels. |
-| `vengeance-of-the-blackthorn` | Astrid, or her captains if she fell | The governor keeps the watch. The house raids Valtor chapels and seeks support in the succession. | He distrusts Blackthorn's hired hands. |
-| `the-dust-settles` | Sister Danica, after an actual handover. Nicolai has no deciding vote. | Bring the witnessed truce north for Aeron's seal. The Church has promised a hearing for Mikhail. | Wary but willing to hear terms. |
-| `the-fugitives` | The surviving bearer with `key-of-ilmarin` | Both houses hunt them. A Raskov barge passes the patrols. Show a warrant at the steading. Allies owe Silverhand a favor, others owe Yvanna. | He distrusts the governor enough to listen. Sanctuary for service. He has no claim on the Key. |
+The freed elves of Faelendar remember the hill, and the party brings that word back to Aeron, who sent them. His scouts confirm it.
 
 ### 6. Return to Kordavos
 
@@ -292,7 +296,7 @@ Resolve the dracolich's bond, its sponsor's judgment, Kostrava's trial and the s
 
 ## Set aside: The Kingsgrave Siege
 
-Adventure 4 until January 1, 2027. Kept whole, in case it returns later. The royal seal and the account of who raised the dead moved to Faelendar, and the table of Kordavos endings to adventure 5. The lost heir is no longer needed. The captives who dig at the tor have no replacement yet. Where the text below puts the seal at Kingsgrave, adventure 4 now wins.
+Adventure 4 until January 1, 2027. Kept whole, in case it returns later. The royal seal and the account of who raised the dead moved to Faelendar, with the table of Kordavos endings and the first meeting with Aeron. The lost heir is no longer needed. The captives who dig at the tor have no replacement yet. Where the text below puts the seal at Kingsgrave, adventure 4 now wins.
 
 The journey to Aeron's border fort passes the Kalev horse steading between the Valkarr Forest and the Wilds. Use the [adventure authoring plan](adventure-plans-v2.md) for the two sieges and wilderness travel. The prior ending supplies both a mission and a political cost.
 
