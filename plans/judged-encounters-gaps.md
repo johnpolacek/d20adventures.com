@@ -86,6 +86,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - Her own ending is owed in a later adventure, where the Circle is confronted (The Vaults of Faelendar in `plans/saga-of-the-oath.md`).
 15. **Lyra spots a watcher herself (The Shipment).** “Anyone aboard” makes it a disturbance by the letter.
     - Outcome: none until she gives him away. The question already reads that way. Say so in the prose.
+    - **Closed January 1, in the prose.** John: Lyra is a player's hero, so the rule is not about her. It now says any NPC aboard. What she spots is hers to use, and if she tells Silas, he has noticed.
 16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
     - Outcome: leave it to improvised play for now.
 

@@ -272,6 +272,6 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 
 - To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas, or when his last count runs out without a verdict and he says he will pay all the same, and Silas still has the payment.
 - To [[encounter:the-fake]] when Lyra says the shipment is fake or has no magical properties, whether or not it is true. Take this at once: Silas weighs her word in The Fake, not here.
-- To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
+- To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, any NPC aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
 - To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods, and no other hero is aboard, or a round after the tug is cut loose with no hero aboard.
 - To [[encounter:battle-on-the-boat]] when Lyra gets away into the dark woods before giving a verdict and another hero is still aboard, or a round after the tug is cut loose with any hero aboard.
