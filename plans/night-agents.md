@@ -2,7 +2,7 @@
 
 Agents that use the week's spare Claude usage while John sleeps. A T3 Code scheduled task starts the **night shift** at midnight. It waits for every thread to be idle, starts one job, waits for that to end, and goes round again. No job starts after 6am. One already running may finish.
 
-`scripts/night/gate.mjs` decides whether a job may start and which one. Its limits are the constants at the top: how far behind pace the week must be, the share of each usage window left for John, six jobs a night, three open night PRs. State and reports live in `.night/`, which git ignores because the repo is public.
+`scripts/night/gate.mjs` decides whether a job may start and which one. Its limits are the constants at the top: how far behind pace the week must be, the share of each usage window left for John, six jobs a night. There is no limit on open PRs. State and reports live in `.night/`, which git ignores because the repo is public.
 
 John has approved, for these jobs only: worktrees, pushing `night/*` branches, opening PRs, and playtests with `--yes` inside the budget below. He merges. Nobody pushes `main`, deploys, posts, buys, or edits the main checkout.
 
@@ -24,7 +24,7 @@ You run the shift and do none of the jobs yourself.
 - Read `AGENTS.md` first. This file adds to it.
 - In a worktree, run `sh <main checkout>/scripts/night/setup.sh` before any check.
 - Prove a finding before you report it. No finding is a fine result, and better than a weak one.
-- One PR for each fix, small enough to review in a few minutes, with a test that fails without it. Run the checks it touches and say in the PR which ran. Open none if the gate said `mayOpenPr: false`, and describe the fix in the report instead.
+- One PR for each fix, small enough to review in a few minutes, with a test that fails without it. Run the checks it touches and say in the PR which ran.
 - A PR holds only commits made on `origin/main`. If the bug is in a commit John has not pushed, report it and open no PR.
 - Security holes, player words and transcripts go in the report only, never in a branch, commit or PR.
 - Start no subagents, dev servers or browsers, and no other thread.

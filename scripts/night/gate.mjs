@@ -26,7 +26,6 @@ const BEHIND = 0.03
 const WEEK_CAP = 0.95
 const FIVE_HOUR_CAP = 0.7
 const JOBS_A_NIGHT = 6
-const MAX_OPEN_PRS = 3
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../..")
 const STATE = join(ROOT, ".night/state.json")
@@ -103,11 +102,6 @@ function usage() {
   return event?.rate_limit_info
 }
 
-function openPrs() {
-  const prs = JSON.parse(execFileSync("gh", ["pr", "list", "--state", "open", "--limit", "100", "--json", "headRefName"], { cwd: ROOT, encoding: "utf8" }))
-  return prs.filter((pr) => pr.headRefName.startsWith("night/")).length
-}
-
 function check(ignore, anyHour) {
   const now = new Date()
   if (!anyHour && !isOpen(now)) return { state: "closed" }
@@ -119,8 +113,7 @@ function check(ignore, anyHour) {
   if (heavyJob()) return { state: "wait", why: "a heavy job holds the lock" }
   const plan = pace(usage(), now)
   if (plan.state !== "go") return { ...plan, ...(plan.state === "wait" ? { why: "the five-hour window is nearly used" } : {}) }
-  const prs = openPrs()
-  return { ...plan, ...nextJob(state, git("rev-parse", "HEAD")), openPrs: prs, mayOpenPr: prs < MAX_OPEN_PRS }
+  return { ...plan, ...nextJob(state, git("rev-parse", "HEAD")) }
 }
 
 function started(job) {
