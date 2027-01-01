@@ -12,10 +12,13 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
+settableFlags: ["cargo.lineCut"]
 transitionRules:
   - to: "the-transaction"
     requires:
-      notFlag: "cargo.caseStolen"
+      all:
+        - notFlag: "cargo.caseStolen"
+        - notFlag: "cargo.lineCut"
     takenWhen:
       all:
         - any:
@@ -23,11 +26,15 @@ transitionRules:
             - judged: "paysAnyway"
         - not: { attacked: "anyone" }
   - to: "the-fake"
+    requires:
+      notFlag: "cargo.lineCut"
     takenWhen:
       all:
         - judged: { id: "lyraVerdict", equals: "fake" }
         - not: { attacked: "anyone" }
   - to: "the-disturbance"
+    requires:
+      notFlag: "cargo.lineCut"
     takenWhen:
       any:
         - attacked: "anyone"
@@ -44,20 +51,30 @@ transitionRules:
     takenWhen:
       all:
         - not: { aboard: "heroes" }
-        - judged: "lyraFled"
+        - any:
+            - judged: "lyraFled"
+            # The tug was cut loose, and nobody has stepped aboard in the round it swings off.
+            - all:
+                - flag: "cargo.lineCut"
+                - roundOver: true
     sets:
       setFlags:
         cargo.paid: true
-  # The same, with another hero still aboard for the men to deal with.
+  # The same, with another hero still aboard for the men to deal with, or with the tug cut loose under them.
   - to: "battle-on-the-boat"
     takenWhen:
       all:
         - aboard: "heroes"
-        - judged: "lyraFled"
+        - any:
+            - judged: "lyraFled"
+            - all:
+                - flag: "cargo.lineCut"
+                - any:
+                    - attacked: "anyone"
+                    - roundOver: true
     sets:
       setFlags:
         cargo.paid: true
-        cargo.lyraAway: true
 judge:
   questions:
     - id: "lyraVerdict"
@@ -78,6 +95,23 @@ judge:
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
       from: "Once she is clean away into the trees, a witness is loose and he will not wait."
+  sets:
+    # The fight opens without her (battle-on-the-boat).
+    - when:
+        judged: "lyraFled"
+      setFlags:
+        cargo.lyraAway: true
+    # Cut loose, the tug is adrift from the start of the fight, and whoever is ashore is left there.
+    - when:
+        flag: "cargo.lineCut"
+      setFlags:
+        cargo.adrift: true
+    - when:
+        all:
+          - flag: "cargo.lineCut"
+          - not: { aboard: "1749159962941" }
+      setFlags:
+        cargo.lyraAshore: true
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Determined to complete the mission to secure the artifact."
@@ -143,6 +177,9 @@ variants:
   - when:
       flag: "cargo.caseStolen"
     gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The line is cut.** The tug is swinging off the pier with the crate, and the gangway reaches it for this one round more. Show that plainly to everyone aboard and ashore. Silas and Reinhard do not go ashore after whoever did it, and the trade goes on. Silas takes the tiller, gambles on the crate, pays Aelar if he still has the case, and tells him he will be put ashore downriver. Do not turn the men on Lyra yet, and do not tell the tug leaving: the game does, as the round ends."
   - when:
       flag:
         id: "summons.pledgedToWollandora"
@@ -215,6 +252,8 @@ If Silas still has the case, he pays only on Lyra's word. Until she gives her ve
 
 Aelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.
 
+**The mooring line.** One line at the bow holds the tug. Cutting it helps nobody ashore: the current takes the tug off downriver with the crate, the scholar and both men. Anyone can see that, so say so before a hero does it. If it is cut all the same, set `cargo.lineCut` to true as it parts, and never before.
+
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 If Thalbern spots the small figure near the gangway, show him where the spearman is looking. He could warn the stranger, shadow him to see what he takes, or challenge him from cover. If Poppen spots the bowman, show him whether the bow is drawn. Is this a guard he must slip past or someone who might draw the spear away for him?
@@ -234,5 +273,5 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 - To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas, or when his last count runs out without a verdict and he says he will pay all the same, and Silas still has the payment.
 - To [[encounter:the-fake]] when Lyra says the shipment is fake or has no magical properties, whether or not it is true. Take this at once: Silas weighs her word in The Fake, not here.
 - To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
-- To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods, and no other hero is aboard.
-- To [[encounter:battle-on-the-boat]] when Lyra gets away into the dark woods before giving a verdict and another hero is still aboard.
+- To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods, and no other hero is aboard, or a round after the tug is cut loose with no hero aboard.
+- To [[encounter:battle-on-the-boat]] when Lyra gets away into the dark woods before giving a verdict and another hero is still aboard, or a round after the tug is cut loose with any hero aboard.

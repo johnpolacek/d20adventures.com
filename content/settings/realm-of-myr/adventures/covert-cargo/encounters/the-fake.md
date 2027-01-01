@@ -11,7 +11,7 @@ adventureId: "covert-cargo"
 location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
-settableFlags: ["cargo.paid"]
+settableFlags: ["cargo.paid", "cargo.lineCut"]
 transitionRules:
   - to: "battle-on-the-boat"
     takenWhen:
@@ -33,6 +33,7 @@ transitionRules:
                     any:
                       - has: { id: "1749159962941", condition: "invisible" }
                       - judged: "lyraFled"
+                      - flag: "cargo.lineCut"
             - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
         # Charmed, Silas lets her go. Told to and still aboard a round later, she has Reinhard to deal with.
         - all:
@@ -49,6 +50,11 @@ transitionRules:
         - all:
             - aboard: "heroes"
             - judged: "lyraFled"
+        # The tug was cut loose, and the round in which to step across is over.
+        - all:
+            - flag: "cargo.lineCut"
+            - roundOver: true
+            - aboard: "heroes"
   - to: "the-escape"
     takenWhen:
       all:
@@ -57,9 +63,14 @@ transitionRules:
             - judged: "lyraFled"
             # The deal is off, and with no hero aboard to contest it the tug casts off.
             - judged: { id: "silasDecides", equals: "refuse" }
+            - all:
+                - flag: "cargo.lineCut"
+                - roundOver: true
   - to: "the-transaction"
     requires:
-      notFlag: "cargo.caseStolen"
+      all:
+        - notFlag: "cargo.caseStolen"
+        - notFlag: "cargo.lineCut"
     takenWhen:
       judged: { id: "silasDecides", equals: "pay" }
 judge:
@@ -83,10 +94,17 @@ judge:
       ask: "Has Silas told Lyra to go ashore or get off the boat? Telling her she will come to no harm is not that."
       from: "he tells her in the same breath to go ashore, and that Reinhard will not wait"
   sets:
-    # Attacked before he is paid, Aelar demands the case and Silas shoves it at him.
+    # Cut loose, the tug is adrift from the start of the fight.
+    - when:
+        flag: "cargo.lineCut"
+      setFlags:
+        cargo.adrift: true
+    # Attacked before he is paid, or with the tug cut loose, Aelar demands the case and Silas shoves it at him.
     - when:
         all:
-          - attacked: "anyone"
+          - any:
+              - attacked: "anyone"
+              - flag: "cargo.lineCut"
           - notFlag: "cargo.caseStolen"
           - not:
               judged: { id: "silasDecides", equals: "refuse" }
@@ -126,6 +144,9 @@ judge:
       setFlags:
         cargo.silasCharmed: false
 variants:
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The line is cut.** The tug is swinging off the pier with the crate, and the gangway reaches it for this one round more. Show that plainly to everyone aboard and ashore. Silas and Reinhard do not go ashore after whoever did it. It ends the argument. Unless Silas has already refused or the case is gone, he shoves it at Aelar and takes the tiller, and the elves will be put ashore downriver. Do not turn the men on Lyra yet, and do not tell the tug leaving: the game does, as the round ends."
   - when:
       flag: "cargo.caseStolen"
     gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
@@ -206,16 +227,18 @@ Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Per
 
 **Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. Tell this in a line or two as the scene closes, unless it has already been told, and have the elves leave with it. If Aelar is down, his spearman takes it. The elves do not stay to fight, chase an attacker or help Silas. Set `cargo.paid` to true in `flagChanges` in the same reply that ends the scene. Never set it for a promise to pay, or when the elves have already gone without the case. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
 
+**The mooring line.** One line at the bow holds the tug. Cutting it helps nobody ashore: the current takes the tug off downriver with the crate, the scholar and both men. Anyone can see that, so say so before a hero does it. If it is cut all the same, set `cargo.lineCut` to true as it parts, and never before.
+
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 While the crossbow holds everyone's eye, a watcher who spotted the other has a moment to signal him. If they can speak unheard, one can offer a distraction for a share of the payment or demand the crate be left alone. Keep the exchange private. A nod about the case commits neither of them to helping the scholar.
 
 Aelar and his guard are here only to trade the crate. Once Silas hands over the payment they leave the boat, go up the bank trail into the woods and do not come back. They take no side in anything that happens after.
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Play Silas and Aelar against each other over the counterfeit claim (Deception or Persuasion DC 14) to fracture their bargain without violence. **Sneak:** Use the heated argument as cover to slip aboard, cut the mooring line, or vanish into the woods (Stealth DC 13). **Fight:** Attacking during the standoff immediately triggers steel on deck (`battle-on-the-boat`), though Aelar demands his payment and breaks away into the trees rather than die for Silas's cargo.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Play Silas and Aelar against each other over the counterfeit claim (Deception or Persuasion DC 14) to fracture their bargain without violence. **Sneak:** Use the heated argument as cover to slip aboard or vanish into the woods (Stealth DC 13). **Fight:** Attacking during the standoff immediately triggers steel on deck (`battle-on-the-boat`), though Aelar demands his payment and breaks away into the trees rather than die for Silas's cargo.
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase), OR a charmed Silas has refused to pay and told Lyra to go ashore and she is still aboard a round later, OR a charmed Silas has let her go ashore with another hero still aboard, OR Lyra gets away into the dark woods with another hero still aboard.
-- To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods, OR a charmed Silas lets her walk ashore after the broken deal and the tug casts off uncontested.
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase), OR a charmed Silas has refused to pay and told Lyra to go ashore and she is still aboard a round later, OR a charmed Silas has let her go ashore with another hero still aboard, OR Lyra gets away into the dark woods with another hero still aboard, OR a round after the tug is cut loose with any hero aboard.
+- To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods, OR a charmed Silas lets her walk ashore after the broken deal and the tug casts off uncontested, OR a round after the tug is cut loose with no hero aboard.
 - To [[encounter:the-transaction]] when Lyra fails to convince Silas (or walks back her claim) and Silas decides to pay Aelar with the scrollcase.

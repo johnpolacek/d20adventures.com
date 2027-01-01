@@ -62,6 +62,8 @@ worldFlags:
     type: "boolean"
   cargo.lyraAshore:
     type: "boolean"
+  cargo.lineCut:
+    type: "boolean"
   cargo.adrift:
     type: "boolean"
   cargo.searched:

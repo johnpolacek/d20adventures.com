@@ -69,6 +69,9 @@ variants:
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
     gmNotes: "**Unpaid Escape:** The deal broke down before payment — Aelar departed into the woods empty-handed, and Silas cast off downstream still carrying House Blackthorn's sealed scrollcase alongside the crate."
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The tug was cut loose.** The mooring line was cut, and the current took the tug with the crate and both men. Any elf still aboard is put ashore far down the bank and does not come back here."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-escape/26311198-03c5-4f40-9a79-e75e9c48c524.png?t=1749675141542"
 hotspots:
   - id: "bank"

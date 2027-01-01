@@ -37,15 +37,16 @@ test("Covert Cargo's eight scenes with a choice to judge are judged, and no othe
 const LYRA = "1749159962941"
 const REINHARD = "npcs-1749163978757"
 const SILAS = "npcs-1749181492795"
+const BEFORE_THE_FIGHT = ["the-shipment", "the-disturbance", "the-fake", "the-transaction"]
 /** The way a scene takes on what is told here: who is aboard and out of the fight, the flags set, and the judge's answers. */
-function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; attacked?: string[]; pinned?: string[]; adriftFor?: number; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
-  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], attacked = [], pinned = [], adriftFor = 0, flags = {}, answers = {} } = told
+function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; attacked?: string[]; pinned?: string[]; adriftFor?: number; midRound?: boolean; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
+  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], attacked = [], pinned = [], adriftFor = 0, midRound = false, flags = {}, answers = {} } = told
   const record: SceneRecord = {
     worldState: { flags },
     round: 1,
-    roundOver: true,
+    roundOver: !midRound,
     out: (who) => out.includes(who),
-    attacked: (who) => who !== "anyone" && who.some((id) => attacked.includes(id)),
+    attacked: (who) => (who === "anyone" ? attacked.length > 0 : who.some((id) => attacked.includes(id))),
     aboard: (who) => aboard.includes(who),
     ashore: (who) => ashore.includes(who),
     hiddenAboard: () => aboard.includes("heroes") && hidden.includes("heroes"),
@@ -98,6 +99,20 @@ test("the men turn on Lyra once Aelar is gone, by the record or by the story", (
   assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA], out: [AELAR] }), "battle-on-the-boat")
   assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA], answers: { aelarGone: "yes" } }), "battle-on-the-boat")
   assert.equal(wayOf("the-transaction", { answers: { aelarGone: "yes" }, hidden: [LYRA] }), undefined, "they cannot see her ashore")
+})
+
+test("with the tug cut loose, one round is left to step across, and no verdict or trade holds it up", () => {
+  for (const scene of BEFORE_THE_FIGHT) {
+    const cut = (told: Parameters<typeof wayOf>[1]) => wayOf(scene, { aboard: ["heroes", LYRA], flags: { "cargo.lineCut": true }, ...told })
+    assert.equal(cut({ midRound: true }), undefined, `${scene}: the round is still being played`)
+    assert.equal(cut({}), "battle-on-the-boat", scene)
+    assert.equal(cut({ aboard: [] }), "the-escape", `${scene}: nobody is aboard`)
+    assert.equal(cut({ midRound: true, attacked: [SILAS] }), "battle-on-the-boat", `${scene}: a fight does not wait`)
+  }
+  const said = { aboard: ["heroes", LYRA], midRound: true, flags: { "cargo.lineCut": true } }
+  for (const scene of ["the-shipment", "the-disturbance"]) for (const lyraVerdict of ["magic", "fake"]) assert.equal(wayOf(scene, { ...said, answers: { lyraVerdict } }), undefined, `${scene}: ${lyraVerdict}`)
+  assert.equal(wayOf("the-fake", { ...said, answers: { silasDecides: "pay" } }), undefined)
+  for (const scene of ["the-fake", "the-transaction"]) assert.equal(wayOf(scene, { flags: said.flags, answers: { silasDecides: "refuse", aelarGone: "yes" } }), "the-escape", `${scene}: the men do not go back for her`)
 })
 
 test("Silas cannot gamble on the crate with a case he no longer has", () => {
@@ -163,7 +178,7 @@ test("the tug goes without Reinhard, and the fight with him ashore is finished f
 const POPPEN = "1749307435667"
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 6
 /** Ends a round of a scene, or as many as are named, with the judge's answers and heroes at the places named, and gives the fight it leads to. */
-async function fightAfter(from: string, answers: Record<string, string>, stand: { lyra?: string; poppen?: string; charmed?: boolean }, rounds = 1) {
+async function fightAfter(from: string, answers: Record<string, string>, stand: { lyra?: string; poppen?: string; charmed?: boolean; cut?: boolean }, rounds = 1) {
   const dir = mkdtempSync(join(tmpdir(), "d20-fight-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   let asked = ""
@@ -172,7 +187,7 @@ async function fightAfter(from: string, answers: Record<string, string>, stand: 
     generateObject: async ({ schema, prompt }) => {
       const over = prompt.includes("the story goes on to 'battle-on-the-boat'")
       if (over) asked = prompt
-      const parsed = schema.safeParse({ nextEncounterId: over ? "battle-on-the-boat" : from, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+      const parsed = schema.safeParse({ nextEncounterId: over ? "battle-on-the-boat" : from, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: stand.cut && !over ? { flagChanges: { "cargo.lineCut": true } } : {} })
       return { object: parsed.success ? parsed.data : schema.parse({}) }
     },
   }
@@ -248,6 +263,21 @@ test("with Silas charmed and Lyra ashore, neither man goes after her, and the fi
   assert.deepEqual([flags["cargo.silasCharmed"], flags["cargo.lyraAshore"]], [true, true])
 })
 
+for (const from of BEFORE_THE_FIGHT)
+  for (const lyra of [undefined, "pier"])
+    test(`the tug is cut loose in ${from} with ${lyra ? "Lyra ashore and Poppen" : "Lyra"} aboard, and the fight opens adrift a round later`, async () => {
+      const { told, prompt, flags } = await fightAfter(from, {}, { lyra, poppen: lyra && "foredeck", cut: true }, 2)
+      for (const text of [told, prompt]) {
+        assert.match(text, /The tug swings off the pier/)
+        assert.equal(/Then we put the elves ashore/.test(text), !lyra)
+        assert.equal(/Leave her\. The river has us/.test(text), !!lyra)
+      }
+      assert.deepEqual([flags["cargo.adrift"], flags["cargo.paid"], !!flags["cargo.lyraAshore"]], [true, true, !!lyra])
+      const notes = activeVariants({ flags }, packs["covert-cargo"].artifacts.encounters["battle-on-the-boat"].variants).gmNotes.join("\n")
+      assert.match(notes, /The line was cut before the fight/)
+      assert.doesNotMatch(notes, /Early ambush|Reinhard goes after her/)
+    })
+
 // The game looks for a way out after each one acts, and the round Silas gives her is hers to the end of it.
 for (const first of [POPPEN, LYRA])
   test(`${first === LYRA ? "Lyra" : "Poppen"} acts first in the round after Silas warns her, and the fight waits for the round to end`, async () => {
@@ -305,6 +335,7 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
   [9, "the heroes sail the captured tug to Kordavos, warned and all the same", "the-crate", { flags: { "cargo.dockWarned": true }, answers: { wayOn: "sail" } }, "down-the-mordava"],
+  ...BEFORE_THE_FIGHT.map((scene): (typeof DEAD_ENDS)[number] => [12, "the tug is cut loose before the fight", scene, { aboard: ["heroes", LYRA], flags: { "cargo.lineCut": true } }, "battle-on-the-boat"]),
 ]
 test("the dead ends are the ones written down", () => {
   for (const [gap, what, scene, told, way] of DEAD_ENDS) assert.equal(wayOf(scene, told), way, `gap ${gap}, ${scene}: ${what}`)

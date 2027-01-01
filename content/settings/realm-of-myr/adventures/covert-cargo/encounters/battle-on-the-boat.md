@@ -183,9 +183,49 @@ variants:
   - when:
       notFlag: "cargo.paid"
     gmNotes: "The trade broke down before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
+  # A hero cut the tug loose before the fight, with her aboard it.
+  - when:
+      all:
+        - flag: "cargo.lineCut"
+        - notFlag: "cargo.lyraAshore"
+        - notFlag: "cargo.lyraAway"
+        - notFlag: "cargo.silasCharmed"
+    opening: |
+      {sound: rope} The cut line trails in the water. The tug swings off the pier.
+
+      {actor: Reinhard, target: 1749159962941} Reinhard turns, smiling coldly.
+
+      {speaker: Reinhard, to: 1749159962941, delivery: suddenly relaxed} Your service here is done, mage, and we have our orders.
+
+      {actor: Reinhard, target: 1749159962941} He steps closer.
+
+      {actor: Silas, ready: blade, sound: door-close} The cabin door clicks shut. Silas blocks it and draws a poisoned shortsword.
+
+      {speaker: Silas, to: Reinhard, delivery: flat} No loose ends. Then we put the elves ashore.
+  # The same, with her left ashore and another hero aboard.
+  - when:
+      all:
+        - flag: "cargo.lineCut"
+        - any:
+            - flag: "cargo.lyraAshore"
+            - flag: "cargo.lyraAway"
+    opening: |
+      {sound: rope} The cut line trails in the water. The tug swings off the pier, and Lyra is not on it.
+
+      {actor: Silas, ready: blade} Silas draws his blade.
+
+      {speaker: Silas, to: Reinhard, delivery: flat} Leave her. The river has us.
+
+      {actor: Reinhard} Reinhard takes up his mace and makes for the deck.
+    gmNotes: "**Lyra is left ashore.** Neither man goes after her. Nothing here about barring the door, seizing her or throwing her over applies unless she comes back aboard. If they know a hero is aboard, Reinhard tries to shove him into the river. If he is still hidden, they do not know. The hero can fight, jump ashore or stay hidden."
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The line was cut before the fight.** The tug is loose already, so nothing here about Silas going to the mooring line, standing over it or cutting it applies. He holds the cabin door while Reinhard deals with Lyra, and takes the tiller once another hero attacks or is found aboard. If `cargo.adrift` is not set yet, set it true as the first round ends. Show those ashore that this first round is the easiest to leap aboard in. Unless the story has already seen them off, Aelar and his spearman are still on the tug, whatever these notes say of their being gone. They shut themselves in the aft cabin with what they were paid and take no part. Once Lyra is over the side, the men put them ashore on the bank below and go on to Kordavos. If both men are beaten, the elves go over the rail and into the trees before the tug is back at the pier."
   # She ran for the trees and got away, and another hero is still aboard.
   - when:
-      flag: "cargo.lyraAway"
+      all:
+        - flag: "cargo.lyraAway"
+        - notFlag: "cargo.lineCut"
     opening: |
       {actor: Silas, target: 1749159962941, ready: blade} Silas watches the dark trees where Lyra vanished, then draws his blade.
 
@@ -199,6 +239,7 @@ variants:
         - flag: "cargo.lyraAshore"
         - notFlag: "cargo.lyraAway"
         - notFlag: "cargo.silasCharmed"
+        - notFlag: "cargo.lineCut"
     opening: |
       {actor: Reinhard, target: 1749159962941} Reinhard looks ashore at Lyra, smiling coldly.
 
@@ -231,6 +272,7 @@ variants:
         - flag: "cargo.silasCharmed"
         - flag: "cargo.lyraAshore"
         - notFlag: "cargo.lyraAway"
+        - notFlag: "cargo.lineCut"
     opening: |
       {actor: Reinhard, target: 1749159962941} Reinhard looks ashore at Lyra, a hand on his mace.
 
@@ -242,6 +284,7 @@ variants:
       all:
         - flag: "cargo.earlyAmbush"
         - notFlag: "cargo.lyraAway"
+        - notFlag: "cargo.lineCut"
     gmNotes: "**Early ambush.** Because a hero attacked before the elves finished leaving, Silas already knows there are hostiles on the bank. Do not have him waste Round 1 barring the cabin door — he goes straight to the bow mooring line at the start of the fight, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts the line on his next turn."
   # The one search of the drifting boat has found nobody.
   - when:

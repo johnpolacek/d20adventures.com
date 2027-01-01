@@ -214,7 +214,7 @@ hotspots:
 
 ## GM Notes
 
-If Silas cut the mooring line during the fight, the heroes have poled the tug back and tied it up with spare rope from the lockers. It lies at the pier as this scene opens.
+If the mooring line was cut, before the fight or during it, the heroes have poled the tug back and tied it up with spare rope from the lockers. It lies at the pier as this scene opens.
 
 The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 (plus the Blackthorn sealed scrollcase if Silas never paid Aelar — see the active variant above). **Neither man carries a key** to the crate padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or heroes can pry the boards with crowbars from the cabin lockers. Inside sits the carved Valkaran Oath Stone, weighing roughly **500 pounds** — too heavy for three people to lift and carry overland by hand, though deck crowbars, ropes, poles, and block-and-tackle are aboard. Thalbern recognizes a Valkaran relic matching Wollandora's warning. Any hero who has not yet met the others meets them here as strangers with no names until they give them.
 

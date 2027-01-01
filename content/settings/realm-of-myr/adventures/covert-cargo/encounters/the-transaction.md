@@ -13,7 +13,7 @@ landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
 roundBudget: 2
-settableFlags: ["cargo.caseStolen"]
+settableFlags: ["cargo.caseStolen", "cargo.lineCut"]
 transitionRules:
   - to: "battle-on-the-boat"
     takenWhen:
@@ -31,15 +31,25 @@ transitionRules:
                     any:
                       - has: { id: "1749159962941", condition: "invisible" }
                       - judged: "lyraFled"
+                      - flag: "cargo.lineCut"
         # She is away, and the men are left with another hero aboard.
         - all:
             - aboard: "heroes"
             - judged: "lyraFled"
+        # The tug was cut loose, and the round in which to step across is over.
+        - all:
+            - flag: "cargo.lineCut"
+            - roundOver: true
+            - aboard: "heroes"
   - to: "the-escape"
     takenWhen:
       all:
         - not: { aboard: "heroes" }
-        - judged: "lyraFled"
+        - any:
+            - judged: "lyraFled"
+            - all:
+                - flag: "cargo.lineCut"
+                - roundOver: true
 judge:
   questions:
     - id: "lyraFled"
@@ -74,9 +84,18 @@ judge:
           - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
       setFlags:
         cargo.silasCharmed: false
+    # Cut loose, the tug is adrift from the start of the fight.
+    - when:
+        flag: "cargo.lineCut"
+      setFlags:
+        cargo.adrift: true
 onEnter:
   setFlags:
     cargo.paid: true
+variants:
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The line is cut.** The tug is swinging off the pier with the crate, and the gangway reaches it for this one round more. Show that plainly to everyone aboard and ashore. The elves have their payment and are ashore already. Silas takes the tiller, and neither man goes ashore after whoever did it. Do not turn the men on Lyra yet, and do not tell the tug leaving: the game does, as the round ends."
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He tries to block Lyra if she bolts, resolving any push or grapple by normal rules."
@@ -152,6 +171,8 @@ A watcher who shows himself aboard the boat is a stranger to Silas and Reinhard.
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then and pays her nothing here.
 
+**The mooring line.** One line at the bow holds the tug. Cutting it helps nobody ashore: the current takes the tug off downriver with the crate, the scholar and both men. Anyone can see that, so say so before a hero does it. If it is cut all the same, set `cargo.lineCut` to true as it parts, and never before.
+
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 As the spearman leaves, show the watchers the clear gangway. If either promised a share of the payment, the elf is walking away with it. Leave the choice to keep the bargain, change it or break it to them. Do not delay the betrayal once Aelar is gone or dealt with.
@@ -160,5 +181,5 @@ As the spearman leaves, show the watchers the clear gangway. If either promised 
 
 ## Transitions
 
-- To [[encounter:the-escape]] when Lyra gets clear off the boat and flees into the dark woods before Silas and Reinhard trap her in the cabin (and no other hero contests the boat).
-- To [[encounter:battle-on-the-boat]] once Aelar has vanished into the trees (or been dealt with on the bank) and Silas and Reinhard turn on Lyra, aboard the boat or ashore, when anyone attacks Silas or Reinhard, or when Lyra gets away into the dark woods with another hero still aboard.
+- To [[encounter:the-escape]] when Lyra gets clear off the boat and flees into the dark woods before Silas and Reinhard trap her in the cabin (and no other hero contests the boat), or a round after the tug is cut loose with no hero aboard.
+- To [[encounter:battle-on-the-boat]] once Aelar has vanished into the trees (or been dealt with on the bank) and Silas and Reinhard turn on Lyra, aboard the boat or ashore, when anyone attacks Silas or Reinhard, when Lyra gets away into the dark woods with another hero still aboard, or a round after the tug is cut loose with any hero aboard.

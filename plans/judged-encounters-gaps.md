@@ -71,6 +71,8 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
 12. **Cut the mooring line before the fight (The Fake).** The scene suggests it to players. The tug can drift only in Battle on the Boat.
     - Outcome: go there with the line already cut. It needs a question, since the game keeps no record of it.
+    - **Built January 1.** John: a hero ashore has no reason to do it. The men would carry on, get rid of Lyra, and put the elves ashore farther down, which is bad for the heroes. So The Fake no longer suggests it, and the game master says what it means before a hero does it.
+    - If it is cut all the same, in any of the four scenes before the fight, the game master records it (`cargo.lineCut`), as it does in the fight, so no question is asked. One round is left to step across. Then the fight opens with the tug adrift, or The Escape if no hero is aboard. Lyra left ashore is not chased. The elves wait in the aft cabin and take no part. No model has played it yet.
 13. **Follow the elves (The Transaction, The Escape).** Thalbern came to track stolen relics, and they always vanish.
     - Outcome: a flag and a journal line for what a good track shows. No scene.
 14. **Go back to Wollandora with the stone lost (Overboard, The Escape).** This leads to The End, which reads as giving up. Thalbern may have pledged to report to her.
@@ -107,8 +109,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 9, 10, 18, 19 | Two questions reused, four new, one new answer, seven openings, no new scene |
-| Next | 12, 13, 14, 15, 16 | One question, one flag, wording |
+| Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 18, 19 | Two questions reused, four new, one new answer, nine openings, no new scene |
+| Next | 13, 14, 15, 16 | One flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.
 

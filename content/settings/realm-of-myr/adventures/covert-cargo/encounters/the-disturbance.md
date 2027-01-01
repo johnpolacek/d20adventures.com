@@ -12,6 +12,7 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "dim"
 roundBudget: 3
+settableFlags: ["cargo.lineCut"]
 transitionRules:
   # A fight here makes Silas pay in a hurry. Where the case was stolen first, cargo.caseStolen outranks this flag.
   - to: "battle-on-the-boat"
@@ -29,25 +30,38 @@ transitionRules:
         - all:
             - aboard: "heroes"
             - judged: "lyraFled"
+        # The tug was cut loose, and the round in which to step across is over.
+        - all:
+            - flag: "cargo.lineCut"
+            - roundOver: true
+            - aboard: "heroes"
     sets:
       setFlags:
         cargo.paid: true
         cargo.earlyAmbush: true
   - to: "the-transaction"
     requires:
-      notFlag: "cargo.caseStolen"
+      all:
+        - notFlag: "cargo.caseStolen"
+        - notFlag: "cargo.lineCut"
     takenWhen:
       any:
         - judged: { id: "lyraVerdict", equals: "magic" }
         - judged: "paysAnyway"
   - to: "the-fake"
+    requires:
+      notFlag: "cargo.lineCut"
     takenWhen:
       judged: { id: "lyraVerdict", equals: "fake" }
   - to: "the-escape"
     takenWhen:
       all:
         - not: { aboard: "heroes" }
-        - judged: "lyraFled"
+        - any:
+            - judged: "lyraFled"
+            - all:
+                - flag: "cargo.lineCut"
+                - roundOver: true
     sets:
       setFlags:
         cargo.paid: true
@@ -93,7 +107,15 @@ judge:
           - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
       setFlags:
         cargo.silasCharmed: false
+    # Cut loose, the tug is adrift from the start of the fight.
+    - when:
+        flag: "cargo.lineCut"
+      setFlags:
+        cargo.adrift: true
 variants:
+  - when:
+      flag: "cargo.lineCut"
+    gmNotes: "**The line is cut.** The tug is swinging off the pier with the crate, and the gangway reaches it for this one round more. Show that plainly to everyone aboard and ashore. Silas and Reinhard do not go ashore after whoever did it, and the trade goes on. If the spearman is ashore, he runs back aboard. Silas takes the tiller, gambles on the crate, pays Aelar if he still has the case, and tells him he will be put ashore downriver. Do not turn the men on Lyra yet, and do not tell the tug leaving: the game does, as the round ends."
   - when:
       flag: "cargo.caseStolen"
     gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
@@ -192,6 +214,8 @@ Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to B
 
 **Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. While Aelar takes the scrollcase, his spearman does not simply vanish: he turns immediately on the hero who attacked from the bank or pier, closing and striking with his spear to cover Aelar's exit for a round before withdrawing with Aelar once the scrollcase is in hand. Tell the handover and the spearman's covering strike before moving on to Battle on the Boat. If Aelar is down, his spearman takes the scrollcase and retreats. Once Aelar has it and leaves, the elves do not stay to help Silas. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
 
+**The mooring line.** One line at the bow holds the tug. Cutting it helps nobody ashore: the current takes the tug off downriver with the crate, the scholar and both men. Anyone can see that, so say so before a hero does it. If it is cut all the same, set `cargo.lineCut` to true as it parts, and never before.
+
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 If one watcher draws the spear away for the other, show where the guard goes and which approach he leaves unwatched. The other can use that opening, warn his decoy or leave him to face the guard. Never move either hero for them or award a theft for free.
@@ -206,5 +230,5 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 
 - To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas, or when Lyra gives no verdict after an ultimatum and Silas says he will pay all the same.
 - To [[encounter:the-fake]] when Lyra says the shipment has no magical properties.
-- To [[encounter:the-escape]] when the characters flee off the boat and pier.
-- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid, or Lyra gets away into the trees with another hero still aboard.
+- To [[encounter:the-escape]] a round after the tug is cut loose with no hero aboard, or when the characters flee off the boat and pier.
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid, Lyra gets away into the trees with another hero still aboard, or a round after the tug is cut loose with any hero aboard.
