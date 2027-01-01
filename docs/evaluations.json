@@ -2116,8 +2116,10 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": "Ajian Motion (MIT, Ajian Motion contributors)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-01-01-2027"
+        ],
         "creditedOnLicenses": true
       }
     },
@@ -2236,12 +2238,14 @@
         }
       ],
       "credit": {
-        "author": "Bingeljell",
-        "handle": null,
+        "author": "Nikhil Shahane (Bingeljell)",
+        "handle": "@Bingeljell",
         "discoveredVia": null,
         "attribution": "AssetFurnace (github.com/Bingeljell/image-to-3dlab), Apache-2.0. Motion made with NVIDIA Kimodo.",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
+        "updateCredit": "credited",
+        "creditedInUpdates": [
+          "update-01-01-2027"
+        ],
         "creditedOnLicenses": true
       }
     },
