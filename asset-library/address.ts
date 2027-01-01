@@ -15,7 +15,7 @@ import { effectCard, type EffectCard } from "./effects"
 import type { Character, Fields, Figure, Library, Picture, Place, Prop } from "./types"
 
 // The tabs in the order they are shown: the library opens on the first.
-export const TABS = ["environments", "characters", "weapons", "equipment", "props", "effects", "images", "sounds"] as const
+export const TABS = ["environments", "characters", "weapons", "equipment", "movement", "props", "effects", "images", "sounds"] as const
 export type Tab = (typeof TABS)[number]
 const segmentOf = (tab: Tab) => (tab === "environments" ? "places" : tab)
 

@@ -2541,13 +2541,17 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     // Frames stop while the window is hidden or covered. The walk still arrives on time, so nothing awaiting it stalls.
     const due = (move.wait + plan.seconds) * 1000 + 1000
     return new Promise<void>((resolve) => {
-      const timer = setTimeout(() => {
+      let timer: ReturnType<typeof setTimeout>
+      const late = () => {
         const m = this.moves.get(id)
         if (!m) return
+        // A scene played slowly is not late.
+        if (this.playRate < 1) return void (timer = setTimeout(late, due))
         this.moves.delete(id)
         this.arrive(c, m)
         m.resolve()
-      }, due)
+      }
+      timer = setTimeout(late, due)
       this.moves.set(id, {
         ...move,
         resolve: () => {
@@ -3107,6 +3111,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       this.raf = 0
     }
   }
+  /** How fast the scene plays, for a preview: 1 in the game, less to watch a move closely, 0 to hold it. */
+  playRate = 1
   private tick = (now: number) => {
     if (!this.lifecycle.shouldRun) {
       this.raf = 0
@@ -3117,7 +3123,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     this.last = now
     this.framePace.add(raw * 1000)
     if (this.dynamicResolution && this.resolution.sample(raw)) this.resizeBuffers()
-    this.step(Math.min(raw, 0.05), raw)
+    this.step(Math.min(raw, 0.05) * this.playRate, raw)
   }
   // Depth of field focuses on what the camera was asked to look at: a shot's subject, or the point the player orbits.
   // Measured along the lens, as the depth buffer is, and eased so a cut racks focus.

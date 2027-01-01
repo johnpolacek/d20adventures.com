@@ -52,6 +52,7 @@ import type { Character, Fields, Figure, Library, Picture, Place, Sound } from "
 import { effectCards, effectFields, effectGroups, matchesEffect, spellCoverage } from "../effects"
 import { coverageFilter, filterCoverage, EffectTile, EffectsRoom, SpellCoverage } from "./effects-room"
 import { equipmentCount } from "./equipment-controls"
+import { MovementRoom, obstacleCount } from "./movement-room"
 import { WeaponRoom, weaponCount } from "./weapon-room"
 import { combatFields, combatScenes } from "../combat"
 import { CombatRoom } from "./combat-room"
@@ -90,6 +91,9 @@ const named = (s: string) =>
     .map((w, i, all) => (i > 0 && !all[i - 1].endsWith(":") && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ")
 const scene = (staging: string) => named(staging.split("/")[1] ?? staging)
+// The tabs that open on one room of their own in place of cards.
+const isRoom = (tab: Tab) => tab === "weapons" || tab === "equipment" || tab === "movement"
+
 // A step of a held clip, in frames a second.
 const FRAMES = 30
 const scenes = (n: number) => `${n} ${n === 1 ? "Scene" : "Scenes"}`
@@ -1820,6 +1824,10 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   const sounds = library.sounds ?? []
   const soundKinds = [...new Set(sounds.map((s) => s.kind))]
   const kinds = library.kinds ?? []
+  const clipsOf = useMemo(() => {
+    const clips = new Map(characters.flatMap((c) => (c.standIn ? [] : versionsOf(c).map((f) => [f.id, f.clips] as const))))
+    return (figure: string) => clips.get(figure) ?? []
+  }, [characters])
   const [open, setOpen] = useState<Asset | null>(() => findAsset(library, opening))
   const tabAt = (fields: Fields, asset: Asset | null): Tab => (asset ? tabOf(asset) : (TABS.find((t) => t === fields.tab) ?? TABS[0]))
   const [tab, setTab] = useState<Tab>(() => tabAt(opening, open))
@@ -2021,7 +2029,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
   }, [open, bare, controlsOpen, expanded, close, hideControls])
 
   useEffect(() => {
-    if (open || tab === "weapons" || tab === "equipment") return
+    if (open || isRoom(tab)) return
     write(cards)
   }, [open, tab, cards, write])
 
@@ -2169,12 +2177,12 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
                 <div role="tablist" aria-label="Assets" className="up-tabs order-3 w-full md:order-2 md:w-auto">
                   {TABS.map((t) => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (t === tab && open ? close() : show(t))}>
-                      {t === "equipment" ? "Equipment" : t === "weapons" ? "Weapons" : t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "effects" ? "Effects" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
-                      <span className="up-count">{t === "equipment" ? equipmentCount : t === "weapons" ? weaponCount : t === "characters" ? characters.length : t === "environments" ? places.length : t === "effects" ? effectCards.length : t === "props" ? props.length : t === "sounds" ? sounds.length : pictures.length}</span>
+                      {t === "movement" ? "Movement" : t === "equipment" ? "Equipment" : t === "weapons" ? "Weapons" : t === "characters" ? "Characters" : t === "environments" ? "Places" : t === "effects" ? "Effects" : t === "props" ? "Props" : t === "sounds" ? "Sounds" : "Images"}
+                      <span className="up-count">{t === "movement" ? obstacleCount : t === "equipment" ? equipmentCount : t === "weapons" ? weaponCount : t === "characters" ? characters.length : t === "environments" ? places.length : t === "effects" ? effectCards.length : t === "props" ? props.length : t === "sounds" ? sounds.length : pictures.length}</span>
                     </button>
                   ))}
                 </div>
-                {tab !== "weapons" && tab !== "equipment" && <input
+                {!isRoom(tab) && <input
                   value={q}
                   onChange={(e) => {
                     setQ(e.target.value)
@@ -2187,7 +2195,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
                   className="up-field order-2 min-w-0 flex-1 md:order-3 md:ml-auto md:max-w-56 lg:!w-56 lg:flex-none"
                 />}
               </div>
-              {tab === "weapons" || tab === "equipment" ? null : shown ? (
+              {isRoom(tab) ? null : shown ? (
                 <div className="up-lib-crumbs">
                   <button type="button" className="up-btn is-xs" onClick={() => close()}>
                     ← Back
@@ -2313,7 +2321,7 @@ const Shelves = memo(function Shelves({ library, files, opening, attackSpellIds 
           )}
         </div>
 
-        {tab === "weapons" || tab === "equipment" ? <WeaponRoom key={`${tab}/${visit}`} equipment={tab === "equipment"} write={write} link={(fields) => libraryAddress(library, fields)} files={files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
+        {tab === "movement" ? <MovementRoom key={visit} write={write} files={files} params={asked} clipsOf={clipsOf} /> : tab === "weapons" || tab === "equipment" ? <WeaponRoom key={`${tab}/${visit}`} equipment={tab === "equipment"} write={write} link={(fields) => libraryAddress(library, fields)} files={files} params={asked} /> : <div className={open ? "hidden" : "up-desk pb-16"}>
           {whole && tab === TABS[0] && (
             <header className="up-desk-head !mb-0">
               <div>

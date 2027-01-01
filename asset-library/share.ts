@@ -46,6 +46,7 @@ const TAB_TITLES: Record<string, string> = {
   characters: "Characters",
   weapons: "Weapons",
   equipment: "Equipment",
+  movement: "Movement",
   props: "Props",
   effects: "Spell Effects",
   images: "Images",
