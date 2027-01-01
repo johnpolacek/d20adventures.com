@@ -49,6 +49,9 @@ export type SceneCondition =
   // This many of the scene's rounds have been played out, so it comes true as that round ends and not as it begins. For
   // an outside event only, never a choice that is the players' to make.
   | { roundAtLeast: number }
+  // Everyone has had their turn this round. Ways out are looked for after each one acts, so what gives the players a
+  // round waits for this.
+  | { roundOver: true }
   // Out of it: dead, down, fled, yielded, or no longer in the scene.
   | { out: string }
   // Someone else attacked them this round, hit or miss. "anyone" is any of those here.
@@ -100,6 +103,7 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
   z.union([
     z.object({ judged: z.union([idSchema, z.object({ id: idSchema, equals: idSchema }).strict()]) }).strict(),
     z.object({ roundAtLeast: z.number().int().min(1) }).strict(),
+    z.object({ roundOver: z.literal(true) }).strict(),
     z.object({ out: idSchema }).strict(),
     z.object({ attacked: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
     z.object({ aboard: idSchema }).strict(),
@@ -214,6 +218,8 @@ export type SceneRecord = {
   worldState?: Partial<WorldState>
   /** The rounds of the scene played out so far. */
   round: number
+  /** Whether the round is ending, with everyone's turn taken. */
+  roundOver: boolean
   out: (id: string) => boolean
   attacked: (ids: readonly string[] | "anyone") => boolean
   aboard: (id: string) => boolean | undefined
@@ -240,6 +246,7 @@ export function sceneHolds(condition: SceneCondition, record: SceneRecord, answe
     return got === undefined ? (closed ? false : undefined) : got === want.equals
   }
   if ("roundAtLeast" in condition) return record.round >= condition.roundAtLeast
+  if ("roundOver" in condition) return record.roundOver
   if ("out" in condition) return record.out(condition.out)
   if ("attacked" in condition) return record.attacked(condition.attacked === "anyone" ? "anyone" : [condition.attacked].flat())
   if ("aboard" in condition) return record.aboard(condition.aboard)
@@ -305,7 +312,7 @@ type SceneRefs = { judged: { id: string; equals: string }[]; characters: string[
 export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
   const none: SceneRefs = { judged: [], characters: [], conditions: [], boat: false, world: [] }
   if ("judged" in condition) return { ...none, judged: [typeof condition.judged === "string" ? { id: condition.judged, equals: YES } : condition.judged] }
-  if ("roundAtLeast" in condition) return none
+  if ("roundAtLeast" in condition || "roundOver" in condition) return none
   if ("out" in condition) return { ...none, characters: [condition.out] }
   if ("attacked" in condition) return { ...none, characters: condition.attacked === "anyone" ? [] : [condition.attacked].flat() }
   if ("aboard" in condition) return { ...none, characters: condition.aboard === "heroes" ? [] : [condition.aboard], boat: true }

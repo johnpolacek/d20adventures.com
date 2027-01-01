@@ -43,6 +43,7 @@ transitionRules:
                 - not: { aboard: "1749159962941" }
                 - all:
                     - flag: "cargo.lyraWarned"
+                    - roundOver: true
                     - not: { has: { id: "npcs-1749163978757", condition: "charmed" } }
         # She is away, and the men are left with another hero aboard.
         - all:

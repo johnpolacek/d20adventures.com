@@ -43,6 +43,7 @@ function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: s
   const record: SceneRecord = {
     worldState: { flags },
     round: 1,
+    roundOver: true,
     out: (who) => out.includes(who),
     attacked: (who) => who !== "anyone" && who.some((id) => attacked.includes(id)),
     aboard: (who) => aboard.includes(who),
@@ -246,6 +247,52 @@ test("with Silas charmed and Lyra ashore, neither man goes after her, and the fi
   assert.doesNotMatch(told, /Your service here is done|No loose ends/)
   assert.deepEqual([flags["cargo.silasCharmed"], flags["cargo.lyraAshore"]], [true, true])
 })
+
+// The game looks for a way out after each one acts, and the round Silas gives her is hers to the end of it.
+for (const first of [POPPEN, LYRA])
+  test(`${first === LYRA ? "Lyra" : "Poppen"} acts first in the round after Silas warns her, and the fight waits for the round to end`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-warned-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const nextEncounterId = prompt.includes("the story goes on to 'battle-on-the-boat'") ? "battle-on-the-boat" : "the-fake"
+        for (const reply of [{ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} }, { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" }, {}]) {
+          const parsed = schema.safeParse(reply)
+          if (parsed.success) return { object: parsed.data }
+        }
+        throw new Error("No reply fits")
+      },
+    }
+    const play = (command: object) => game(store, packs, judgeSays({ silasDecides: "refuse", lyraWarned: "yes" }, teller), { dropIn: true })(commandSchema.parse(command))
+    const done = { hasReplied: true, isComplete: true }
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-fake" } })
+      const warning = store.current()
+      warning.story.push({ kind: "narration", by: { step: "npc" }, text: "Silas refuses to pay, and tells Lyra to go ashore." })
+      for (const c of warning.characters) Object.assign(c, done, c.id === SILAS ? { conditions: [{ id: "charmed", source: LYRA, spell: "charm-person" }] } : {})
+      store.save()
+      await play({ kind: "continue", turnId: warning._id })
+
+      const hers = store.current()
+      assert.equal(store.state!.adventure.worldState!.flags["cargo.lyraWarned"], true)
+      const order: Record<string, number> = { [POPPEN]: 15, [LYRA]: 10, thalbern: 5, [first]: 20 }
+      for (const c of hers.characters) if (c.id in order) c.initiative = order[c.id]
+      hers.story.push({ kind: "narration", by: { step: "reply", character: first }, text: "They wait and watch." })
+      Object.assign(hers.characters.find((c) => c.id === first)!, done)
+      store.save()
+      await play({ kind: "continue", turnId: hers._id })
+      assert.deepEqual([store.current().encounterId, store.current()._id], ["the-fake", hers._id], "her round is still being played")
+
+      for (const c of store.current().characters) Object.assign(c, done)
+      store.save()
+      await play({ kind: "continue", turnId: hers._id })
+      assert.equal(store.current().encounterId, "battle-on-the-boat", "she stayed it out")
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 
 // Where a player can take a scene and nothing follows, by its number in plans/judged-encounters-gaps.md. One that is given
 // an outcome changes here from `undefined` to the scene it leads to, so an edit that closes it again is seen.

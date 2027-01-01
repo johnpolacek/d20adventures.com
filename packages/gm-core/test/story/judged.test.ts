@@ -13,6 +13,7 @@ import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type Runti
 const record = (over: Partial<SceneRecord> = {}): SceneRecord => ({
   worldState: { flags: {} },
   round: 1,
+  roundOver: false,
   out: () => false,
   attacked: () => false,
   aboard: () => undefined,
@@ -36,6 +37,7 @@ test("a condition is met, not met, or waiting on a question", () => {
   assert.equal(sceneHolds(verdict, record(), {}, true), false)
   assert.equal(sceneHolds({ roundAtLeast: 3 }, record({ round: 2 }), {}), false)
   assert.equal(sceneHolds({ roundAtLeast: 3 }, record({ round: 3 }), {}), true)
+  assert.deepEqual([false, true].map((roundOver) => sceneHolds({ roundOver: true }, record({ roundOver }), {})), [false, true])
   assert.equal(sceneHolds({ flag: "paid" }, record({ worldState: { flags: { paid: true } } }), {}), true)
 })
 

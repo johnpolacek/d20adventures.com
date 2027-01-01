@@ -109,7 +109,7 @@ function attackedThisRound(story: readonly StoryBeat[]): Set<string> {
 }
 
 /** What the game records of a scene as it stands, for the conditions to read. */
-export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldState>; floor?: EncounterFloor; round?: number }): SceneRecord {
+export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldState>; floor?: EncounterFloor; round?: number; roundOver?: boolean }): SceneRecord {
   const { turn, floor } = args
   const find = (id: string) => turn.characters.find((c) => c.id === id)
   const attacked = attackedThisRound(turn.story)
@@ -126,6 +126,7 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
   return {
     worldState: args.worldState,
     round: args.round ?? 0,
+    roundOver: args.roundOver ?? false,
     // One no longer on the turn died, left for good, or was never brought in.
     out: (id) => {
       const c = find(id)
@@ -293,7 +294,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
         )
       : [args.turn]
     const priorTurns = scene.slice(0, -1)
-    const record = sceneRecord({ turn: args.turn, worldState, floor, round: final ? scene.length : scene.length - 1 })
+    const record = sceneRecord({ turn: args.turn, worldState, floor, round: final ? scene.length : scene.length - 1, roundOver: final })
     const ways = judge.ways.filter((way) => args.open.includes(way.to))
 
     const key = args.turn.id ? `${encounter.adventureId}/${encounter.id}/${args.turn.id}` : undefined

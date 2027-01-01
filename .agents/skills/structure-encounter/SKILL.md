@@ -35,6 +35,7 @@ Take each sentence under `## Transitions` and write down every clause, with the 
 | `inWater: <id>` | in the water now, or at any time this round |
 | `has: { id, condition }` | under a condition, such as `charmed` |
 | `roundAtLeast: <n>` | that many of the scene's rounds have been played out, so it comes true as round n ends |
+| `roundOver: true` | everyone has had their turn this round. Every other condition is read after each one acts |
 
 3. **The judge:** only what someone said, decided or was seen to do, which no record holds.
 
@@ -71,7 +72,7 @@ Never ask the judge what the first two can answer. All of those about a boat or 
 - Put the clauses of the record beside the question in one `all`. The judge is not asked once the record has settled it.
 - No scores and no counting. A way out opens on conditions.
 - `sets` gives a flag its value whenever its condition holds as a round ends. Use it when the notes tell the game master to set a flag on something the game or the judge can see. The game master can then no longer set that flag here.
-- Where the notes warn the players off a choice and let them make it all the same, ask whether they have heard the warning, and set a flag on a yes. The way out waits for that flag, so the round after is theirs. Add `reopens: { id, equals }` beside the `setFlags`, which takes back the choice they made before they knew. The Crate has one.
+- Where the notes warn the players off a choice and let them make it all the same, ask whether they have heard the warning, and set a flag on a yes. The way out waits for that flag, so the round after is theirs. Where staying put is what takes it, put `roundOver: true` beside the flag, or the first to act ends their round. Add `reopens: { id, equals }` beside the `setFlags`, which takes back the choice they made before they knew. The Crate has one.
 - An NPC's `searches` has a `when`, which gives its turn to looking for whoever hides, and a `never`, while which it does not choose to look. Neither may wait on the judge.
 - Give an NPC who would never surrender `neverYields: true`, in every encounter they are in. Then no roll, turn or round end marks them yielded, and `out` means dead, gone or down. In the next scene, `alive` means they got away, and so did whatever they carried.
 
