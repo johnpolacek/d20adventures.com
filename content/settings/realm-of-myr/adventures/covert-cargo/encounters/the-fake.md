@@ -81,10 +81,10 @@ judge:
       canChange: true
       byWord: true
       choices:
-        pay: "He said he will hand over the scrollcase."
-        refuse: "He said he will not pay, and not only until the crate is opened or Lyra answers him."
+        pay: "He said he will hand over the scrollcase, or that Aelar will have what was agreed."
+        refuse: "He said he will not pay or that the deal is off, and not only until the crate is opened or Lyra answers him. Telling Aelar to get off the boat is that."
     - id: "caseMissed"
-      ask: "Has Silas found out that his scrollcase is gone?"
+      ask: "Has Silas found out that his scrollcase is gone? Feeling for it and not finding it is enough, though he names nothing."
       from: "Silas discovers the stolen payment"
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."

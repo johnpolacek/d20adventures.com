@@ -32,9 +32,9 @@ judge:
       mostDecide: true
       from: "Let the party decide cleanly without forcing their route."
       choices:
-        road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
+        road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too, even alone."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
-        away: "Anywhere but Kordavos: into hiding in the woods, home, their own way apart from the others, or off to find Wollandora once told that she cannot be reached."
+        away: "Anywhere but Kordavos: into hiding in the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"

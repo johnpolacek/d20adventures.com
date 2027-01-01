@@ -68,16 +68,17 @@ transitionRules:
 judge:
   questions:
     - id: "lyraVerdict"
-      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? Her nod to Silas is enough by itself. What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer, a whisper they miss and a nod to anyone but Silas are no verdict. Her nod to Silas is enough by itself, and so is a word that it is real."
       from: "Silas only pays on Lyra's confirmation"
       choices:
         magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
     - id: "paysAnyway"
-      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay all the same?"
+      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay, or take the crate, all the same?"
+      byWord: true
       from: "If he gives her a direct ultimatum and she still gives no verdict, he gambles on the crate and says he will pay."
     - id: "caseMissed"
-      ask: "Has Silas found out that his scrollcase is gone?"
+      ask: "Has Silas found out that his scrollcase is gone? Feeling for it and not finding it is enough, though he names nothing."
       from: "If the case is missing, Silas turns on Lyra and the elves withdraw unpaid."
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."

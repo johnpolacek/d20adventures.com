@@ -25,7 +25,8 @@ import { formatTokens, usageGate } from "./usage-gate"
 //
 // The made rounds (exit-labels-made.json) are written by hand, for what no saved game has in it. They show whether a
 // question reads as it should, and never count toward the judge's score, which is the held rounds' alone.
-// --match asks only about the rounds labeled for the questions it names, comma apart, after those were reworded.
+// --match asks only about the rounds labeled for the questions it names, or the rounds it names by id, comma apart,
+// after those were reworded.
 // Each answer is written to <out>/<model>.jsonl as it comes, and a run started again asks only what is missing there.
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -198,7 +199,7 @@ async function main() {
   if (!["held", "tune", "made"].includes(split) || !arms.every((arm) => ["old", "new"].includes(arm)) || !Number.isInteger(runs) || runs < 1) throw new Error("Usage: exit:test --provider claude --model <id> [--split held|tune|made] [--arm old|new] [--runs 1]")
   const artifacts = loadPack(ADVENTURE).artifacts
   const match = opt("--match")?.split(",")
-  const cases = casesOf(loadRows().filter((row) => row.split === split && (!match || Object.keys(row.answers).some((id) => match.includes(labelOf(id))))))
+  const cases = casesOf(loadRows().filter((row) => row.split === split && (!match || match.includes(row.id) || Object.keys(row.answers).some((id) => match.includes(labelOf(id))))))
 
   // One file for each model, so a run that stopped goes on where it was.
   const out = join(resolve(opt("--out") ?? join(here, "../.logs/exit-test", split)), `${model ?? provider}.jsonl`)

@@ -78,19 +78,20 @@ transitionRules:
 judge:
   questions:
     - id: "lyraVerdict"
-      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? Her nod to Silas is enough by itself. What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer, a whisper they miss and a nod to anyone but Silas are no verdict. Her nod to Silas is enough by itself, and so is a word that it is real."
       from: "Whatever Lyra says of the crate is her verdict, true or not."
       choices:
         magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
     - id: "paysAnyway"
-      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay all the same?"
+      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay, or take the crate, all the same?"
+      byWord: true
       from: "If the count runs out and she has said nothing, Silas gambles on the crate and says he will pay."
     - id: "watcherNoticed"
       ask: "Has Poppen or Thalbern made a distraction, or has Silas, Reinhard or one of the elves noticed either of them or turned toward a noise from the bank? The two of them noticing each other does not count, nor does creeping closer or coming aboard unseen."
       from: "A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen."
     - id: "caseMissed"
-      ask: "Has Silas found out that his scrollcase is gone?"
+      ask: "Has Silas found out that his scrollcase is gone? Feeling for it and not finding it is enough, though he names nothing."
       from: "If he reaches for a missing case, go straight to The Disturbance."
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."

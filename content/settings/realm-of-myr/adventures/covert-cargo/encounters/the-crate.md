@@ -37,10 +37,10 @@ judge:
       mostDecide: true
       from: "they have two clear ways into Kordavos"
       choices:
-        road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too."
+        road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too, even alone."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         sail: "To Kordavos aboard the captured tug, down the river to the town's docks."
-        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, their own way apart from the others, or off to find Wollandora once told that she cannot be reached."
+        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
@@ -50,12 +50,12 @@ judge:
       ask: "Has anyone told the heroes, or has the story told them, that Blackthorn's armed men wait at the docks of Kordavos for this very boat? That the boat is Blackthorn's is not enough by itself."
       from: "Blackthorn's armed men wait on their own quay for this very boat"
     - id: "stone"
-      ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still lies at the pier with the stone aboard nothing is."
+      ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still floats at the pier with the stone aboard nothing is."
       from: "honor whatever plausible custody plan the party executes"
       canChange: true
       choices:
         upriver: "They took it upriver on the tug, whatever they mean to do with it there."
-        sunk: "They sank it in the river, or hid it by scuttling the tug."
+        sunk: "They sank it in the river, or sank the tug with it aboard."
     - id: "elvesWarned"
       ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
       eachHero: true
