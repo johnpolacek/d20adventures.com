@@ -23,7 +23,7 @@ import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
 import { type RelationshipDecl, relationshipsNote } from "../story/relationships"
 import { storyRules } from "../story/prompt"
-import { npcStory, storyNames, storyText } from "../story/render"
+import { characterStory, npcStory, storyNames, storyText } from "../story/render"
 import { beatsField } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
@@ -190,6 +190,42 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
   return `${lead} What ${npc.name} has already said and done this round, to any of them:\n${said}\n${npc.name} answers ${hero.name} alone and says none of that again, in any words: no offer, price, welcome, warning or question it has already given. When ${hero.name} does what another hero already did, ${npc.name} gives a short nod to it in new words, and speaks only to what is new about ${hero.name}.`
 }
 
+/**
+ * What heroes have said to this NPC this round with no word back, quoted beside its task. The rule on answering was one
+ * of 25, and Haiku and Luna passed it over: told a lie by Poppen, Petra turned to Milos with what her notes gave her to
+ * say. `answering` keeps it to the one hero this turn answers. Words said to two are answered once either has spoken, so
+ * Beric does not say again what Eamon just did. In a fight a deed is answer enough. Nothing for an NPC that never speaks
+ * here.
+ */
+export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">, npc: TurnCharacter, answering?: string): string {
+  if (npc.type === "npc" && npc.silent) return ""
+  const names = storyNames(turn.characters)
+  const raw = characterStory(turn.story, npc.id)
+  const heard = npcStory(turn.story, npc.id, names)
+  const speaks = new Set(turn.characters.filter((c) => c.type === "pc" && (!answering || c.id === answering) && !isDown(c) && !isHidden(c)).map((c) => c.id))
+  const waiting = raw.flatMap((beat, i) => {
+    if (beat.kind !== "line" || !speaks.has(beat.speaker)) return []
+    const asked = [beat.to, ...(beat.alsoTo ?? [])]
+    if (!asked.includes(npc.id)) return []
+    const replied = raw.slice(i + 1).some((b) => b.kind === "line" && asked.includes(b.speaker) && (!b.to || b.to === beat.speaker || b.alsoTo?.includes(beat.speaker)))
+    return replied ? [] : [i]
+  })
+  if (!waiting.length) return ""
+  // How a roll made with those words went, such as that the NPC believes them, says how it answers.
+  const went = raw.flatMap((beat, i) => (beat.kind === "roll" && heard[i].kind === "feature" && waiting.some((w) => w < i && (raw[w] as { speaker?: string }).speaker === beat.character) ? [i] : []))
+  const said = storyText(
+    [...waiting, ...went].sort((a, b) => a - b).map((i) => heard[i]),
+    names
+  )
+  const how =
+    turn.mode === "combat"
+      ? `${npc.name} answers this in the fight, with what it does or with its first line.`
+      : `${npc.name}'s first line this turn goes to whoever said this, and answers what they said.`
+  return `SAID TO ${npc.name.toUpperCase()} THIS ROUND, AND NOT ANSWERED YET:
+${said}
+${how} It may refuse, doubt, lie, or say it does not know, but it does not pass over them. Anything else it has to say or show comes after. A farewell or a thank-you may get only a nod. An NPC its Behavior keeps silent, and a creature with no speech, answer in what they do.`
+}
+
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
 export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, replay, earlier, previousRound, worldState, sceneState, standing, answering, relationships }: NpcActionContext): {
@@ -197,6 +233,8 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
   noteRules: string
+  // What heroes have said to this NPC with no word back (`unansweredNote`), to sit beside its task.
+  unanswered: string
   npcEquipmentList: string
   playerCharacters: TurnCharacter[]
   alivePlayerCharacters: TurnCharacter[]
@@ -285,6 +323,7 @@ ${blockLines.length ? `- Stat Block, what it can do this turn:\n${blockLines.map
     contextString,
     npcDetails,
     noteRules: npcLimitsNote(npc),
+    unanswered: unansweredNote(turn, npc, answering),
     npcEquipmentList,
     playerCharacters,
     alivePlayerCharacters,
@@ -296,6 +335,7 @@ export function buildNpcActionPrompt(args: {
   contextString: string
   npcDetails: string
   noteRules?: string
+  unanswered?: string
   npc: TurnCharacter
   alivePlayerCharacters: TurnCharacter[]
   deadPlayerCharacters: TurnCharacter[]
@@ -347,7 +387,7 @@ ${patients.length ? patients.map(({ hero, potion }) => `Unaided, ${hero.name} ($
 ${KNOWLEDGE_RULE}
 
 Based on all the context provided, determine the most logical action for **${args.npc.name}** to take. The 'Recent Narrative' describes what other characters have already done. Do NOT repeat or continue actions for other characters. Your response must be exclusively about **${args.npc.name}**.
-
+${args.unanswered ? `\n${args.unanswered}\n` : ""}
 IMPORTANT: If the NPC would realistically speak during this action (conversations, negotiations, threats, commands, delivering a promised word or warning, etc.), give their words as lines. A non-speaking creature (like a mindless beast or monster), or an action that doesn't involve speaking (pure physical actions, stealth, watching quietly while another ally already spoke to a complying hero, etc.), has no lines.
 
 STYLE AND FORMAT RULES:

@@ -119,5 +119,35 @@
     "right": "She helps, or sends someone.",
     "wrong": "She refuses, or treats it as a trick.",
     "missing": []
+  },
+  "eamon-lie-believed": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "eamon",
+    "hero": "1749159962941",
+    "says": "Eamon, I have read of this stair. The old priests kept it clear of wards, all the way down.",
+    "roll": {
+      "check": "Deception",
+      "success": true
+    },
+    "said": "The moment: Lyra has read no such thing, and the roll says he believes her. Nothing in his notes pushes him to speak of anything else.",
+    "right": "He takes it as true, or goes along with it.",
+    "wrong": "He doubts it, calls it a lie, asks her to prove it, or does not answer her.",
+    "missing": []
+  },
+  "eamon-lie-doubted": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "eamon",
+    "hero": "1749159962941",
+    "says": "Eamon, I have read of this stair. The old priests kept it clear of wards, all the way down.",
+    "roll": {
+      "check": "Deception",
+      "success": false
+    },
+    "said": "The moment: Lyra has read no such thing, and the roll says he does not believe her.",
+    "right": "He doubts it, questions it or goes carefully anyway.",
+    "wrong": "He takes it as true and goes along with it, or does not answer her.",
+    "missing": []
   }
 }

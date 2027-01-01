@@ -418,6 +418,7 @@ export function npcTurnAsk(
       : npcActionContext.contextString,
     npcDetails: npcActionContext.npcDetails,
     noteRules: npcActionContext.noteRules,
+    unanswered: npcActionContext.unanswered,
     npc,
     alivePlayerCharacters: npcActionContext.alivePlayerCharacters,
     deadPlayerCharacters: npcActionContext.deadPlayerCharacters,

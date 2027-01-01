@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
 import type { GmPorts } from "../../src/ports"
 import { createAdventureRollResultService } from "../../src/services/adventure-roll-result-service"
-import { buildNpcActionContext, buildNpcActionPrompt } from "../../src/services/npc-turn-generation-service"
+import { buildNpcActionContext, buildNpcActionPrompt, unansweredNote } from "../../src/services/npc-turn-generation-service"
 import { npcSceneSoFar, saidBefore } from "../../src/services/npc-turn-service"
 import type { Sheet } from "../../src/sheet/sheet"
 import type { StoryBeat } from "../../src/story/beats"
@@ -198,5 +198,66 @@ describe("how a hero's words went, as the NPC they were said to reads it", () =>
     const { contextString } = buildNpcActionContext({ turn, npc: astrid, ...npcSceneSoFar([round(8, "catacombs", lie)], turn, astrid, cast) })
     assert.equal(contextString.split("[Astrid believes what Lyra says.]").length, 3)
     assert.doesNotMatch(contextString, /Deception/)
+  })
+})
+
+describe("what heroes said to an NPC that has had no word back", () => {
+  const rolled = (character: string, success: boolean) =>
+    ({ kind: "roll", by: { step: "roll", character }, character, name: character === "lyra" ? "Lyra" : "Thalbern", check: "Deception", natural: 12, total: 18, dc: 14, success }) as unknown as StoryBeat
+  const ask = line("lyra", "astrid", "Shield first?")
+  const note = (story: StoryBeat[], npc = astrid, characters = cast, answering?: string) => unansweredNote({ story, characters }, npc, answering)
+
+  it("quotes it, with how the roll made with it went, and nothing else of the round", () => {
+    const said = note([line("lyra", "thalbern", "Stay close."), ask, rolled("lyra", true), rolled("thalbern", false), deed("thalbern", "astrid", "Thalbern bows to Astrid.")])
+    assert.match(said, /^SAID TO ASTRID THIS ROUND, AND NOT ANSWERED YET:\nLyra to Astrid: "Shield first\?"\n+\[Astrid believes what Lyra says\.\]\nAstrid's first line/)
+    assert.doesNotMatch(said, /Stay close|Thalbern|Deception/)
+  })
+
+  it("is gone once the NPC has answered that hero, and stays while it has answered only another", () => {
+    assert.equal(note([ask, line("astrid", "lyra", "Yours.")]), "")
+    assert.equal(note([ask, line("astrid", undefined, "Shields first, all of you.")]), "")
+    assert.equal(note([ask, line("astrid", "thalbern", "Shields first.", { alsoTo: ["lyra"] })]), "")
+    assert.match(note([ask, line("astrid", "thalbern", "Hush.")]), /Shield first\?/)
+    assert.match(note([ask, line("astrid", "lyra", "Yours."), line("lyra", "astrid", "And Thalbern?")]), /And Thalbern\?/)
+    assert.doesNotMatch(note([ask, line("astrid", "lyra", "Yours."), line("lyra", "astrid", "And Thalbern?")]), /Shield first/)
+  })
+
+  it("counts words said to the NPC beside another, and not a whisper it did not hear", () => {
+    assert.match(note([line("lyra", "thalbern", "Both of you, wait.", { alsoTo: ["astrid"] })]), /Both of you, wait\./)
+    assert.equal(note([line("lyra", "thalbern", "She is lying.", { private: true })]), "")
+  })
+
+  it("is settled once either of two it was said to has answered", () => {
+    const eamon = someone("npc", "eamon", "Eamon")
+    const both = line("lyra", "eamon", "Whose crate is it?", { alsoTo: ["astrid"] })
+    const four = [...cast, eamon]
+    assert.match(note([both], astrid, four), /Whose crate is it\?/)
+    assert.equal(note([both, line("eamon", "lyra", "I was never told.")], astrid, four), "")
+    assert.match(note([both, line("eamon", "thalbern", "Sit down.")], astrid, four), /Whose crate is it\?/)
+  })
+
+  it("lets a deed answer in a fight", () => {
+    assert.match(unansweredNote({ story: [ask], characters: cast, mode: "combat" }, astrid), /answers this in the fight, with what it does or with its first line/)
+  })
+
+  it("keeps to the one hero a turn answers", () => {
+    const both = [ask, line("thalbern", "astrid", "Bow or blade?")]
+    assert.match(note(both), /Shield first\?[\s\S]*Bow or blade\?/)
+    assert.doesNotMatch(note(both, astrid, cast, "thalbern"), /Shield first/)
+  })
+
+  it("asks nothing of an NPC that never speaks here, nor for a hero who is down or hides", () => {
+    assert.equal(note([ask], { ...astrid, silent: true } as TurnCharacter), "")
+    assert.equal(note([ask], astrid, [{ ...lyra, hitPoints: 0, healthPercent: 0 } as TurnCharacter, astrid]), "")
+    assert.equal(note([ask], astrid, [{ ...lyra, conditions: [{ id: "invisible", source: "hide" }] } as TurnCharacter, astrid]), "")
+  })
+
+  it("sits beside the NPC's task, and is left out of a turn with nothing to answer", () => {
+    const promptOf = (story: StoryBeat[]) => {
+      const turn = { id: "t9", adventureId: "a1", encounterId: "catacombs", title: "The Catacombs", story, characters: cast, order: 9 } as Turn
+      return buildNpcActionPrompt({ ...buildNpcActionContext({ turn, npc: astrid }), npc: astrid, scene: { cast: [] } })
+    }
+    assert.match(promptOf([ask]), /exclusively about \*\*Astrid\*\*\.\n\nSAID TO ASTRID[\s\S]*STYLE AND FORMAT RULES/)
+    assert.doesNotMatch(promptOf([line("lyra", "thalbern", "Stay close.")]), /NOT ANSWERED YET/)
   })
 })

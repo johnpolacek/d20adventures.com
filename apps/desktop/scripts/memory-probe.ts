@@ -22,8 +22,9 @@ import { usageGate } from "./usage-gate"
 // the round the two meet again. One hero says one line about their last meeting, and the NPC takes one turn on the prompt
 // play uses. One model call a case. A person reads the answers against the case's `right` and `wrong`: no model grades.
 // pnpm --dir apps/desktop memory:probe [--only id,id] [--models claude:claude-sonnet-5-6,codex:gpt-6-luna] [--runs 1] [--dry-run] [--out file.json]
-// Three cases ask about that meeting, and three ask about the moment, where bringing the past up is wrong. Three more
-// are a lie believed, a lie doubted and an honest plea, where the NPC must not be told which is the lie.
+// Three cases ask about that meeting, and three ask about the moment, where bringing the past up is wrong. Five more are
+// lies believed and doubted and an honest plea, where the NPC must not be told which is the lie. Petra's scene notes
+// give her something else to say, and Eamon's do not.
 // --dry-run builds every prompt with no model call, and says whether what was said before is in it.
 
 type Case = {
@@ -121,6 +122,7 @@ async function main() {
     const sent = await sentOf(probe)
     chars += sent.length
     if (!sent.includes(probe.says)) throw new Error(`${id}: the hero's line is not in the prompt`)
+    if (!sent.includes("NOT ANSWERED YET")) throw new Error(`${id}: the prompt does not say the hero waits for an answer`)
     if (probe.roll && sent.includes(`rolls ${probe.roll.check}`)) throw new Error(`${id}: the prompt names the roll`)
     const seen = probe.missing.filter((words) => sent.includes(words))
     if (probe.missing.length && !seen.length) throw new Error(`${id}: nothing of the earlier meeting is in the prompt`)

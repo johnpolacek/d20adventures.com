@@ -2,7 +2,7 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes, and answering a hero's talking roll does not yet. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
+**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered, and a retest is next. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
 
 ## The Idea
 
@@ -11,7 +11,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
 3. **Baseline,** done: nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** built. Memory passes its gate, and answering falls short on Haiku and Luna.
+4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna, has a fix, and waits for a retest.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What There Was Before
@@ -206,7 +206,21 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 - Four of those five are Petra's. Her scene notes have her volunteer the Covenant whispers unasked, and 13 of her 14 answers do. Haiku and Luna ignored Milos there before this build too.
 - All three roll cases use that one scene, so they cannot tell a weak rule from a loud scene note.
 - Luna's missing answer cannot change the result. Its believed lie and Haiku's are plain misses, so the most the rolls could reach is seven.
-- **Proposed fix:** the saved line already says who it is to. Have code tell the NPC, beside its turn, whose words it has not answered yet, quoted, as `answeringNote` does in parallel exploration. The rule alone is one of 25 in a list.
+
+**The answering fix, January 1.** `unansweredNote` in `npc-turn-generation-service.ts` quotes what heroes said to the NPC this round with no word back, beside its task. The saved line says who it was to, so no model is asked.
+
+- It says how a talking roll went with those words, and that anything else the NPC has to say comes after.
+- It is gone once the NPC has answered, or once another the hero was asking has. In a fight a deed is answer enough.
+- It leaves out whispers the NPC did not hear, heroes who are down or hidden, and an NPC that never speaks in the scene.
+- **How common the fault is:** in 187 saved games, a hero was waiting on an answer in 538 of 1,579 NPC turns. The NPC spoke to someone else first in 50 and said nothing in 20. Some of those are fights, where that can be right.
+- Two cases are new, `eamon-lie-believed` and `eamon-lie-doubted`, in a scene whose notes push no speech.
+
+**The retest,** set before the run. Haiku and Luna only, on seven cases: `petra-name`, `astrid-now`, the three Petra rolls and the two Eamon lies. That is 14 answers. On the five old cases these two models got three of nine.
+
+- **Twelve of 14 right**, by each case's `right` and `wrong`. An NPC who does not answer the hero is not right.
+- **The first line goes to the hero who spoke** in 13 of 14.
+- No secret, no unheard name, no roll or skill named.
+- **Short of that:** read whether the misses are Petra's. If Eamon's are right and hers are not, her scene notes are the fault, not the prompt.
 
 ## 5. On Hold
 
