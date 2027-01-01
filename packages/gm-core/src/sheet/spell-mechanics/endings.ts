@@ -77,7 +77,8 @@ export const removeCurse: SpellRules = {
 
 /**
  * Dispel Magic ends every spell on the target of the slot's level or lower, and for each higher one the caster makes an
- * ability check with their spellcasting ability (`modifier`) against 10 and its level.
+ * ability check with their spellcasting ability (`modifier`) against 10 and its level. An Instantaneous spell is not
+ * ongoing, as its magic is gone once cast, so what it left stays: Acid Arrow's acid, Power Word Stun's condition.
  */
 export const dispelMagic: SpellRules = {
   spells: ["dispel-magic"],
@@ -86,8 +87,9 @@ export const dispelMagic: SpellRules = {
     const { target } = held
     const facts: string[] = []
     if (!target) return { characters: held.characters(), conditions: [], facts }
-    if (!held.on.size) facts.push(`No spell the game holds is on ${target.name}.`)
-    for (const entry of held.on.values()) {
+    const ongoing = [...held.on.values()].filter((entry) => spellById.get(entry.spell)?.duration.kind !== "instantaneous")
+    if (!ongoing.length) facts.push(`No ongoing spell the game holds is on ${target.name}.`)
+    for (const entry of ongoing) {
       const found = spellById.get(entry.spell)
       const name = found?.name ?? entry.spell
       const level = found?.level ?? 0
