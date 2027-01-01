@@ -5,13 +5,15 @@
 //
 //   pnpm stage:sync            # upload what changed
 //   pnpm stage:sync --dry      # list what would upload
+//   pnpm stage:sync public/stage-lab --prune --idle=30   # delete local lab art of 500 KB or more that the bucket holds
+//   pnpm stage:sync public/stage-lab --fetch   # bring back what is not on disk. Name one file to get only that
 //   pnpm stage:sync public/stage/paintings public/stage/crowd   # only these folders or files, each inside one of ALL
 
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
-import { readdir, readFile, stat } from "node:fs/promises"
-import { extname, join, relative } from "node:path"
-import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises"
+import { dirname, extname, join, relative } from "node:path"
+import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
 // public/images/updates holds the pictures of posts, uploaded once John has checked a draft. Git ignores it and the bucket
 // keeps them, so a checkout may not have the folder. public/images/app/characters
@@ -81,7 +83,60 @@ async function sync(path: string) {
   return true
 }
 
+// Lab art only. Git holds public/stage, and the small files and the trees are read from disk by scripts and a test.
+const LAB = "public/stage-lab"
+const inLab = (path: string) => path === LAB || path.startsWith(`${LAB}/`)
+const HEAVY = 500_000
+
+async function prune() {
+  if (!only.length || !only.every(inLab)) throw new Error(`--prune takes only ${LAB}, or what is in it`)
+  const idle = Number(process.argv.find((a) => a.startsWith("--idle="))?.slice(7) ?? 30) * 24 * 60 * 60 * 1000
+  if (!Number.isFinite(idle) || idle < 0) throw new Error("--idle takes a number of days")
+  let count = 0
+  let freed = 0
+  for (const path of (await Promise.all(only.map(files))).flat()) {
+    const before = await stat(path)
+    if (before.size < HEAVY || Date.now() - before.mtimeMs < idle || path.startsWith(`${LAB}/trees-ptt/`)) continue
+    const remote = await remoteEtag(relative("public", path))
+    if (remote?.size !== before.size || remote.etag !== createHash("md5").update(await readFile(path)).digest("hex")) {
+      console.log(`kept ${path}: the bucket does not hold this version`)
+      continue
+    }
+    if (!dry) await unlink(path)
+    count++
+    freed += before.size
+  }
+  console.log(`${count} lab files ${dry ? "would go" : "deleted"}, ${(freed / 1e6).toFixed(0)} MB. The bucket holds them.`)
+}
+
+async function fetchBack() {
+  if (!only.length || !only.every(inLab)) throw new Error(`--fetch takes only ${LAB}, or what is in it`)
+  let count = 0
+  for (const path of only) {
+    const key = relative("public", path)
+    let ContinuationToken: string | undefined
+    do {
+      const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: key, ContinuationToken }))
+      for (const { Key } of page.Contents ?? []) {
+        if (!Key || (Key !== key && !Key.startsWith(`${key}/`)) || existsSync(join("public", Key))) continue
+        if (!dry) {
+          const got = await s3.send(new GetObjectCommand({ Bucket: bucket, Key }))
+          if (!got.Body) throw new Error(`${Key} came back empty`)
+          const body = await got.Body.transformToByteArray()
+          await mkdir(dirname(join("public", Key)), { recursive: true })
+          await writeFile(join("public", Key), body)
+        }
+        count++
+      }
+      ContinuationToken = page.NextContinuationToken
+    } while (ContinuationToken)
+  }
+  console.log(`${count} files ${dry ? "would come" : "came"} back. Files already on disk were left alone.`)
+}
+
 async function main() {
+  if (process.argv.includes("--fetch")) return fetchBack()
+  if (process.argv.includes("--prune")) return prune()
   const all = (await Promise.all(DIRS.map(files))).flat()
   let changed = 0
   for (let i = 0; i < all.length; i += 16) changed += (await Promise.all(all.slice(i, i + 16).map(sync))).filter(Boolean).length

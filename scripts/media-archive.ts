@@ -3,6 +3,7 @@
 //   pnpm media:archive ~/Desktop/"Covert Cargo"           # upload a folder or a file, and keep the local copy
 //   pnpm media:archive ~/Desktop/"Covert Cargo" --prune   # then delete local files of 5 MB or more
 //   pnpm media:archive ~/Desktop/"Covert Cargo" --dry     # list what would upload
+//   pnpm media:archive <folder> --pictures --idle=7 --prune   # only its pictures, of any size, untouched for 7 days
 //   pnpm media:archive --list [text]                      # what the archive holds
 //   pnpm media:fetch ~/Desktop/"Covert Cargo"             # bring files back to where they were
 //
@@ -37,6 +38,7 @@ const NOTE = "ARCHIVED.md"
 const PART = 32 * 1024 * 1024
 const HEAVY = 5_000_000
 const SKIP = new Set([".DS_Store", NOTE])
+const PICTURE = /\.(png|jpe?g|webp|gif)$/i
 
 const { AWS_BUCKET_DATA, AWS_REGION, AWS_KEY, AWS_SECRET } = process.env
 if (!AWS_BUCKET_DATA || !AWS_REGION || !AWS_KEY || !AWS_SECRET) throw new Error("AWS_* env vars are missing")
@@ -45,6 +47,9 @@ const s3 = new S3Client({ region: AWS_REGION, credentials: { accessKeyId: AWS_KE
 const args = process.argv.slice(2)
 const dry = args.includes("--dry")
 const prune = args.includes("--prune")
+const pictures = args.includes("--pictures")
+const idle = Number(args.find((a) => a.startsWith("--idle="))?.slice(7) ?? 0) * 24 * 60 * 60 * 1000
+if (!Number.isFinite(idle) || idle < 0) throw new Error("--idle takes a number of days")
 const named = args.filter((a) => !a.startsWith("--"))
 const mb = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`
 
@@ -134,7 +139,8 @@ async function note(folder: string, file: string, size: number) {
       `# Archived\n\nThese files moved to the private S3 bucket. To bring them back, run this in the d20adventures.com repo:\n\n\`\`\`sh\npnpm media:fetch "${folder}"\n\`\`\`\n\nTo bring back one file, name its path instead.\n\n`
     )
   }
-  await appendFile(path, `- ${relative(folder, file)}, ${mb(size)}, ${new Date().toISOString().slice(0, 10)}. Key: \`${keyOf(file)}\`\n`)
+  // Pictures go by the hundred, so the note says how to get them back and does not list them.
+  if (!pictures) await appendFile(path, `- ${relative(folder, file)}, ${mb(size)}, ${new Date().toISOString().slice(0, 10)}. Key: \`${keyOf(file)}\`\n`)
 }
 
 async function archive() {
@@ -142,11 +148,13 @@ async function archive() {
   let sent = 0
   let bytes = 0
   let freed = 0
+  let failed = 0
   for (const arg of named) {
     const root = resolve(arg)
     const folder = (await stat(root)).isDirectory() ? root : dirname(root)
-    for (const file of await walk(root)) {
+    const one = async (file: string) => {
       const before = await stat(file)
+      if (Date.now() - before.mtimeMs < idle) return
       const Key = keyOf(file)
       const etag = await etagOf(file, before.size)
       if (!(await held(Key, etag, before.size))) {
@@ -155,7 +163,7 @@ async function archive() {
         sent++
         bytes += before.size
       }
-      if (dry || !prune || before.size < HEAVY) continue
+      if (dry || !prune || (!pictures && before.size < HEAVY)) return
       // Deleted only when a fresh look at the bucket finds it whole, and the file is as it was when read.
       if (!(await held(Key, etag, before.size))) throw new Error(`${file} is not whole in the bucket, so it was kept`)
       const now = await stat(file)
@@ -164,7 +172,21 @@ async function archive() {
       await unlink(file)
       freed += before.size
     }
+    const files = (await walk(root)).filter((file) => !pictures || PICTURE.test(file))
+    // Large files go one at a time. Pictures are small, so eight go at once, and one that fails stays and stops no other.
+    if (!pictures) for (const file of files) await one(file)
+    else
+      await Promise.all(
+        Array.from({ length: 8 }, async () => {
+          for (let file = files.shift(); file; file = files.shift())
+            await one(file).catch((e) => {
+              failed++
+              console.error(`left as it was: ${e instanceof Error ? e.message : e}`)
+            })
+        })
+      )
   }
+  if (failed) process.exitCode = 1
   console.log(`${sent} files, ${mb(bytes)} ${dry ? "would upload" : "uploaded"}.${prune && !dry ? ` ${mb(freed)} freed.` : ""}`)
 }
 
