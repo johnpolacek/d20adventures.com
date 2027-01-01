@@ -1,7 +1,7 @@
 {
   "$schema": "./evaluations.schema.json",
   "version": 1,
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "description": "Comprehensive catalog of external tools, libraries, models, services, MCP servers, skills, and asset packs evaluated for D20 Adventures across Antigravity, Claude Code, Codex sessions, and repository records.",
   "coverage": {
     "antigravitySessionsScanned": 774,
@@ -9,7 +9,7 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 314,
+    "totalEvaluatedItems": 315,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 50,
@@ -17,7 +17,7 @@
       "trialed": 5,
       "parked": 38,
       "rejected": 116,
-      "reference_only": 16
+      "reference_only": 17
     },
     "byCategory": {
       "3d-generation": 21,
@@ -33,7 +33,7 @@
       "ui-motion-design": 12,
       "game-engines-rpg-systems": 12,
       "web-infra-data-auth": 15,
-      "skills-mcps-workflows": 28
+      "skills-mcps-workflows": 29
     },
     "maintenanceRule": "Use the evaluate-tool skill (.agents/skills/evaluate-tool/SKILL.md) and `pnpm evals:lookup <query>` before evaluating a new external tool, library, model, MCP, or repo. Record source/credit details here, validate with `pnpm evals:check --fix-counts`, and credit newly adopted/adapted items in `/updates` via `pnpm evals:uncredited`."
   },
@@ -17811,6 +17811,53 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": null,
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "grok-5-gamedev",
+      "name": "Making games with Grok 5 (Ultora notes)",
+      "aliases": [
+        "fatih/grok-5-gamedev",
+        "Ultora"
+      ],
+      "category": "skills-mcps-workflows",
+      "kind": "spec-reference",
+      "url": "https://github.com/fatih/grok-5-gamedev",
+      "repo": "fatih/grok-5-gamedev",
+      "license": "CC BY 4.0 (text and prompts); images all rights reserved",
+      "cost": "Free",
+      "status": "reference_only",
+      "firstEvaluated": "2027-01-01",
+      "lastEvaluated": "2027-01-01",
+      "summary": "Write-up and prompt templates from building Ultora, a Godot card roguelite, with 30+ parallel agents, blind votes between builds, and lighting, combat, animation and performance lessons. No game code.",
+      "verdict": "Most of the method is already in stage-dream-loop (painted targets, fresh judges, blind pairwise and preservation checks) and stage-verify (too-dark cast check). Worth borrowing if John agrees: an identical-pair control and three readers for the pairwise check, a contrast and edge-sharpness drift check across sets, and a count of animation waiting time in fights. Skip the 30-agent setup, which does not fit an 8 GB Mac, and the Godot-specific performance fixes.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "visual-qa",
+        "blind-votes",
+        "critic-loop",
+        "combat-feel",
+        "lighting",
+        "agents",
+        "cc-by"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2027-01-01",
+          "sessionId": "deb2874c-7931-4c93-90ea-6df5b7a9d58d",
+          "title": "Lessons from grok-5-gamedev"
+        }
+      ],
+      "credit": {
+        "author": "Fatih Arslan",
+        "handle": "@fatih",
+        "discoveredVia": null,
+        "attribution": "Adapted from Making games with Grok 5 (CC BY 4.0, Fatih Arslan)",
         "updateCredit": "not_applicable",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
