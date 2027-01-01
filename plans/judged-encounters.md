@@ -2,7 +2,7 @@
 
 Goal: write an encounter as prose, as now. A drafting step reads it and adds the structure beside it: what to keep track of, what a judge model decides, and what each answer causes. In play the judge answers, the game applies the outcome, and the game master only tells it. Opened 2026-12-31.
 
-**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. Twelve games are played the new way (step 6). Haiku's last three meet the bar. GPT-6 Luna's did not, so three things were changed and its three played again: better, and still short of the bar, with one wrong scene, one stalled round and a wait 1.4 seconds longer (“The Verdict”). **Recommended: two small fixes, tested on the two moments that failed.** John has not decided yet. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
+**Status:** the format, the game's side, the compiler checks and Covert Cargo's blocks are built. John approved the paid judge test on December 31, capped at 3 million tokens. The judge passed it: every held-out round right on all three models. Thirteen games are played the new way (step 6). Haiku's last three meet the bar. GPT-6 Luna needed three changes and then two small fixes. Each of its three scripts, as last played, has no wrong scene and no stalled round. **One line of the bar is still not met:** on Luna a round's end takes about a second longer, 1.3 seconds in the middle (“The Verdict”). **Recommended: keep it, take the second, and go on to the new outcomes for Covert Cargo.** John has not decided yet. Covert Cargo first, as a trial. `bench-v2` is paused before its freeze until the trial is decided (`plans/bench-v2.md`, Phase 5).
 
 ## John's Decisions, December 31
 
@@ -228,7 +228,7 @@ Questions may be reworded on the tuning half, and not once a held-out round is s
 
 ### The Verdict
 
-Written December 31. **Change, then play Luna's three again.** Neither roll out as it is, nor drop.
+Written December 31. The first verdict was: **change, then play Luna's three again.** The latest is under “The last two fixes” below: **keep it, if John takes the extra second,** close the gaps in Covert Cargo, then roll out an act at a time.
 
 | The bar | Haiku 5.5 | GPT-6 Luna | Sonnet 5.6 |
 |---|---|---|---|
@@ -274,12 +274,33 @@ Written December 31. **Change, then play Luna's three again.** Neither roll out 
   So about a second in rounds of the same kind, from few rounds of each. The bar as written is not met. How much of it a player feels is not measured, since the app writes ahead while they read.
 - The games took 3.3 million tokens and the small tests of the new wording 0.4 million, against the 3.2 million quoted.
 
-**What is left,** both free to build:
+**The last two fixes, December 31,** after John's yes, on commit 257e67800.
 
-1. **Say what a nod means** in the question about Lyra's verdict.
-2. **Let the game say where a hero stands,** in a fight over a boat, whenever their turn ends ashore after a walk, as in “Poppen is on the gangway, not yet aboard.” No model has to name a place for it, so none can miss it.
+1. **A nod is said to be a verdict** in the question about Lyra's. The first new wording had one stalled round 10 of 10 and the other 6 of 10. “Her nod to Silas is enough by itself” had the other 10 of 10, where the old wording had 0 of 5. Asked once more over both nods, three traps (a nod to Aelar, Silas nodding, no sign given) and the eleven tuning rounds and cuts where she gives a verdict: 26 of 26.
+   - **This breaks a rule of the bar.** A question was reworded after the held-out rounds were scored. Those rounds were not asked again, so their score on `lyraVerdict` is for the old wording.
+   - The drafting skill now says to put what a sign means in the question.
+2. **The game says when a hero bound for the boat is still ashore** (`stillAshore` in `sheet/short-walk.ts`), from the boat's own outline, in judged fights only. “Poppen gets as far as the gangway, not yet aboard the tug” takes the place of the words that put him on deck. With nothing to roll it follows the words, since they may tell another deed too.
+   - Poppen's turn from the game that failed, played ten times: the story and the record agreed in all ten. Seven were told ashore, one of them by the new line and six by the first short walk. In three the reader sent him by the cabin door he never named, and the game refused the move because Silas bars it. Nobody was put in the wrong place, and the player is asked again.
+   - **That false refusal is a separate fault** in how a route is read. It is not part of the trial and is still open.
 
-Test both on the two moments that failed, ten times each, about 0.2 million tokens. That says more than whole games, which reach each moment once. Then play `cargo-nod` once more, about 0.9 million.
+**`cargo-nod` once more** (`.logs/judged-trial/fourth-gpt-6-luna`), stopped by the token cap in the last call of Overboard, with its last way out unplayed. Three ways out taken, none wrong, no stalled round. The nod counted the first time. Poppen's walk ended at the gangway again, and this time the story said so.
+
+| GPT-6 Luna, each script as last played | Ways out taken | Wrong | Stalled |
+|---|---|---|---|
+| `cargo-nod`, after all five | 3 | 0 | 0 |
+| `cargo-fake`, after the first three | 5 | 0 | 0 |
+| `cargo-disturb`, after the first three | 4 | 0 | 0 |
+
+- **The wait:** 4.6 s in the middle over this game's five round ends, and 5.3 s over all 31 since the changes, against 4.0 s in the old games. In like rounds it is about a second. One took 15.1 s. The game master was asked twice there, and the second time its prompt was a little longer, as when an answer comes back in the wrong shape. The cause was not logged.
+- The small tests took 0.57 million tokens and the game 0.71 million, 1.28 million against the 1.1 million quoted.
+
+**What this does and does not show:**
+
+- Lines 1 to 4 of the bar now hold on Haiku and on Luna, on the scripts that were used to find the faults. A new script would be a harder test.
+- Line 5 does not hold on Luna. It is John's to take or not.
+- Haiku's three good games were played before these five changes, and have not been played since.
+- Sonnet has the judge test only, and no whole game.
+- The old way moved on to the right scene in 29 of 32 saved rounds, so the gain in scenes is about one round in ten. The larger gain is that a way out can be read, tested for nothing and added to.
 
 ## If It Passes
 
