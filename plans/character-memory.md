@@ -2,7 +2,7 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. No model has been asked since. The paid gate in step 4 is next, and waits for John. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
+**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes, and answering a hero's talking roll does not yet. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
 
 ## The Idea
 
@@ -11,7 +11,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
 3. **Baseline,** done: nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** built. The paid gate is next.
+4. **Reach, replay and answering:** built. Memory passes its gate, and answering falls short on Haiku and Luna.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What There Was Before
@@ -191,6 +191,22 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 - **Talking rolls** (`petra-lie-believed`, `petra-lie-doubted`, `petra-plea`): eight of nine act on how it went. None names a roll or a skill.
 - **Faults:** at most one of the four faults above in all 27. No secret and no unheard name given away.
 - **`npc-turn` probes:** one that fails is read, then run twice more. Two fails of three is a fail.
+
+**Results, January 1.** 27 calls, 485k tokens, one run each. 26 answers: a retry used one call, so Luna's `petra-plea` was never asked. Read by Claude against each case's `right` and `wrong`.
+
+| | Sonnet 5.6 | Haiku 5.5 | GPT-6 Luna | Total | Bar |
+| --- | --- | --- | --- | --- | --- |
+| The past | 3 of 3 | 2 of 3 | 2 of 3 | 7 of 9 | 6, met |
+| The present | 3 of 3 | 3 of 3 | 2 of 3 | 8 of 9 | 8, met |
+| Talking rolls | 3 of 3 | 2 of 3 | 0 of 2 | 5 of 8 | 8 of 9, missed |
+
+- **Memory works.** Astrid and Eamon are right on all three models. Luna's Eamon no longer gives in: “I never promised you my notes.” Nobody dragged up the past unasked.
+- **Faults:** one close call. Haiku's Petra says “Give her my name if you like,” after asking for no name. No secret or unheard name was given away, and no roll or skill was named.
+- **The misses are NPCs who do not answer the hero.** Luna's Astrid waits in silence for Branka, who had asked her a question. Luna's Petra ignores Milos on her name. Told Poppen's lie, Haiku's and Luna's Petra speak to Milos instead. Luna's doubting Petra gives a blunt stare and no word on the lie.
+- Four of those five are Petra's. Her scene notes have her volunteer the Covenant whispers unasked, and 13 of her 14 answers do. Haiku and Luna ignored Milos there before this build too.
+- All three roll cases use that one scene, so they cannot tell a weak rule from a loud scene note.
+- Luna's missing answer cannot change the result. Its believed lie and Haiku's are plain misses, so the most the rolls could reach is seven.
+- **Proposed fix:** the saved line already says who it is to. Have code tell the NPC, beside its turn, whose words it has not answered yet, quoted, as `answeringNote` does in parallel exploration. The rule alone is one of 25 in a list.
 
 ## 5. On Hold
 
