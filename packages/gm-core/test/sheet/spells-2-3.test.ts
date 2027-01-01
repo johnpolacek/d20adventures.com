@@ -282,6 +282,21 @@ test("Spirit Guardians strikes each foe within 15 feet of its caster as the roun
   assert.deepEqual([find(round.characters, "bandit").hitPoints, find(round.characters, "thalbern").hitPoints, find(round.characters, "owlbear").hitPoints], [2, 11, 59])
 })
 
+test("Dispel Magic ends no Instantaneous spell, whose magic is gone as its leftovers stay", () => {
+  const dispel = (characters: Character[], target: string) => castSpell({ characters, casterId: "milos", spell: spell("dispel-magic"), targets: [target], d20: falls(), roll: falls() })
+  // Acid Arrow hits for 4d4 of four 1s, and 59 is 55. The acid stays, and 2d4 of 3 and 3 burns as the round ends: 49.
+  const shot = castSpell({ characters: [lyra, milos, owlbear], casterId: "lyra", spell: spell("acid-arrow"), targets: ["owlbear"], attackDice: [15], d20: falls(), roll: falls(1, 1, 1, 1) })
+  const after = dispel(shot.characters, "owlbear")
+  assert.deepEqual([find(after.characters, "owlbear").spellEffects, after.facts], [[{ spell: "acid-arrow", by: "lyra", turns: 1, amount: 2 }], ["No ongoing spell the game holds is on Owlbear."]])
+  assert.equal(find(spellsAtRoundEnd({ characters: after.characters, d20: falls(), roll: falls(3, 3) }).characters, "owlbear").hitPoints, 49)
+  // An ongoing spell beside it still ends, and the acid is left. Power Word Stun, level 8 and Instantaneous, asks no check.
+  const both = shot.characters.map((one) => (one.id === "owlbear" ? { ...one, spellEffects: [...(one.spellEffects ?? []), { spell: "bane", by: "lyra" }] } : one))
+  const ended = dispel(both, "owlbear")
+  assert.deepEqual([find(ended.characters, "owlbear").spellEffects?.map((effect) => effect.spell), ended.facts], [["acid-arrow"], ["Dispel Magic ends Bane on Owlbear."]])
+  const stunned: Character = { ...bandit(), conditions: [{ id: "stunned", source: "lyra", spell: "power-word-stun" }] }
+  assert.deepEqual(find(dispel([milos, lyra, stunned], "bandit").characters, "bandit").conditions, stunned.conditions)
+})
+
 test("Lesser Restoration, Remove Curse and Dispel Magic end what other spells and conditions do", () => {
   const sick = { ...thalbern, conditions: [{ id: "poisoned" as const }, { id: "paralyzed" as const }] }
   const restored = castSpell({ characters: [milos, sick], casterId: "milos", spell: spell("lesser-restoration"), targets: ["thalbern"], d20: falls(), roll: falls() })
