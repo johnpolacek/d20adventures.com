@@ -60,6 +60,8 @@ worldFlags:
     type: "boolean"
   cargo.lyraAway:
     type: "boolean"
+  cargo.lyraAshore:
+    type: "boolean"
   cargo.adrift:
     type: "boolean"
   cargo.tally:

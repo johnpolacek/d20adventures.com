@@ -26,7 +26,13 @@ transitionRules:
         # The deal is off, and nothing but her charm would spare the one who saw it.
         - all:
             - judged: { id: "silasDecides", equals: "refuse" }
-            - aboard: "1749159962941"
+            # Ashore and in sight she is a witness all the same.
+            - any:
+                - aboard: "1749159962941"
+                - not:
+                    any:
+                      - has: { id: "1749159962941", condition: "invisible" }
+                      - judged: "lyraFled"
             - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
         # She is away, and the men are left with another hero aboard.
         - all:
@@ -76,6 +82,15 @@ judge:
         judged: "lyraFled"
       setFlags:
         cargo.lyraAway: true
+    # Where the fight would find her, kept as each round ends.
+    - when:
+        not: { aboard: "1749159962941" }
+      setFlags:
+        cargo.lyraAshore: true
+    - when:
+        aboard: "1749159962941"
+      setFlags:
+        cargo.lyraAshore: false
 variants:
   - when:
       flag: "cargo.caseStolen"
@@ -146,7 +161,7 @@ Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Per
 
 **Honoring Lyra's bluff or charm.** Inside the sealed crate is the real relic, a heavy carved stone seat of about 500 pounds (the crate stays shut here; no one lifts it out). The payment is the sealed scrollcase, not coin.
 - **If Lyra succeeds on Deception or Persuasion (DC 14) to convince Silas the crate is worthless, or casts *Charm Person* on Silas:** Silas pockets the scrollcase unpaid (`cargo.paid` stays unset) and refuses to pay unless Aelar unseals the crate. Aelar refuses to open the crate under crossbow point, denounces Silas as a cheat, and backs off the gangway into the woods **empty-handed** with his spearman (two elves cannot haul a 500-pound crate up a wooded bank under weapons).
-  - If Silas is **not** charmed and Lyra stays aboard, even a sour deal leaves her a witness to Blackthorn dealings at a secret pier: Silas thanks her coldly for saving his employers' seal, signals Reinhard to shut the cabin door, and moves to silence her (`battle-on-the-boat`, with Aelar gone unpaid and Silas still carrying the scrollcase).
+  - If Silas is **not** charmed and Lyra stays aboard, even a sour deal leaves her a witness to Blackthorn dealings at a secret pier: Silas thanks her coldly for saving his employers' seal, signals Reinhard to shut the cabin door, and moves to silence her. If she is only out on the pier, they go after her there (`battle-on-the-boat`, with Aelar gone unpaid and Silas still carrying the scrollcase).
   - If Silas **is** charmed by Lyra (friendly, not a servant) — or if Lyra bolts off the boat during the standoff — a charmed Silas spares her and lets her step ashore unharmed while Reinhard insists on hauling the suspect crate back to Warehouse 14 for Lady Astrid to inspect herself. Once no hero contests the tug, they cast off downriver with both the crate and the scrollcase (`the-escape`). If Poppen or Thalbern leaps aboard or attacks while they cast off, go to `battle-on-the-boat` instead (where a charmed Silas still will not harm Lyra).
 - **If Lyra fails her Deception or Persuasion check, or walks back her claim:** Silas calls her bluff (or decides House Blackthorn wants the stone regardless) and agrees to hand over the scrollcase if he still holds it. Once Silas says he will pay, end the scene on his word: the handover and the elves' departure play out in `the-transaction`, so do not narrate them here.
 

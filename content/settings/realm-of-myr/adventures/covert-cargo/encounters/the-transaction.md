@@ -24,7 +24,13 @@ transitionRules:
             - any:
                 - out: "npcs-1749184389465"
                 - judged: "aelarGone"
-            - aboard: "1749159962941"
+            # Ashore and in sight she is a witness all the same.
+            - any:
+                - aboard: "1749159962941"
+                - not:
+                    any:
+                      - has: { id: "1749159962941", condition: "invisible" }
+                      - judged: "lyraFled"
         # She is away, and the men are left with another hero aboard.
         - all:
             - aboard: "heroes"
@@ -49,6 +55,15 @@ judge:
         judged: "lyraFled"
       setFlags:
         cargo.lyraAway: true
+    # Where the fight would find her, kept as each round ends.
+    - when:
+        not: { aboard: "1749159962941" }
+      setFlags:
+        cargo.lyraAshore: true
+    - when:
+        aboard: "1749159962941"
+      setFlags:
+        cargo.lyraAshore: false
 onEnter:
   setFlags:
     cargo.paid: true
@@ -134,4 +149,4 @@ As the spearman leaves, show the watchers the clear gangway. If either promised 
 ## Transitions
 
 - To [[encounter:the-escape]] when Lyra gets clear off the boat and flees into the dark woods before Silas and Reinhard trap her in the cabin (and no other hero contests the boat).
-- To [[encounter:battle-on-the-boat]] once Aelar has vanished into the trees (or been dealt with on the bank) and Silas and Reinhard turn on Lyra aboard the boat, when anyone attacks Silas or Reinhard, or when Lyra gets away into the dark woods with another hero still aboard.
+- To [[encounter:battle-on-the-boat]] once Aelar has vanished into the trees (or been dealt with on the bank) and Silas and Reinhard turn on Lyra, aboard the boat or ashore, when anyone attacks Silas or Reinhard, or when Lyra gets away into the dark woods with another hero still aboard.

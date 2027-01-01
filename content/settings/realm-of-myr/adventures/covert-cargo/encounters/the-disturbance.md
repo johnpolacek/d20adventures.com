@@ -74,6 +74,15 @@ judge:
         judged: "lyraFled"
       setFlags:
         cargo.lyraAway: true
+    # Where the fight would find her, kept as each round ends.
+    - when:
+        not: { aboard: "1749159962941" }
+      setFlags:
+        cargo.lyraAshore: true
+    - when:
+        aboard: "1749159962941"
+      setFlags:
+        cargo.lyraAshore: false
 variants:
   - when:
       flag: "cargo.caseStolen"

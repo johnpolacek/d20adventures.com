@@ -28,7 +28,8 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - If they never find him, see 5.
    - **Built December 31, for The Shipment too.** John chose that the men sail with him aboard. A new opening is read in place of the one that speaks to Lyra (a variant's `opening`), with the flag `cargo.lyraAway`. Found aboard, he is shoved for the river. Hidden, he is not known of, and the choice is his. Off the tug leads to The Escape. The Disturbance now pays the elves in a hurry when she runs, as The Shipment does, and in The Fake they leave unpaid. No model has been asked yet.
 4. **Aelar has gone, and Lyra is on the pier (The Transaction, proven).** The men can turn on her only aboard.
-   - Outcome: Battle on the Boat with the same new opening, on the pier.
+   - Outcome: Battle on the Boat with an opening of its own, on the pier.
+   - **Built December 31.** John chose that they go after her there, and give her up for the boat once another hero attacks, since getting away with it is the mission. The game notes as each round ends whether she is aboard (`cargo.lyraAshore`), so a fight that opens from The Disturbance or The Fake with her ashore reads the same opening. In The Fake a deal called off now brings them after her on the pier too, where the tug used to leave. Hidden ashore, she is not found by this, and the scene goes on. No model has been asked yet.
 5. **A hero hides aboard and rides the tug to Kordavos (Battle on the Boat, proven).** With Lyra in the river and Poppen hidden, the fight never ends. Overboard's notes put him back on the bank, which undoes the player's choice.
    - Outcome: a `cargo.stowaway` flag, and a short scene where he slips off at the quay and meets the others. **This is the one new scene worth writing.**
 6. **Silas is charmed, and Lyra stays aboard (The Fake, proven).** He spares her, she does not leave, and nothing moves.

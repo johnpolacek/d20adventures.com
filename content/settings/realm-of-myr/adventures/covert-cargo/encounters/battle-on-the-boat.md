@@ -53,11 +53,22 @@ transitionRules:
         - not: { aboard: "heroes" }
         - any:
             - flag: "cargo.lyraAway"
-            - judged: "lyraClear"
+            - all:
+                - notFlag: "cargo.lyraAshore"
+                - judged: "lyraClear"
+            # Ashore from the start, she is rid of them once they are gone or she is. Their turning back for the boat is not that yet.
+            - all:
+                - flag: "cargo.lyraAshore"
+                - any:
+                    - flag: "cargo.adrift"
+                    - judged: "lyraFled"
 judge:
   questions:
     - id: "lyraClear"
       ask: "Has Lyra got off the boat by her own doing and lost both Silas and Reinhard? She has lost them only if they have given up on her or can no longer reach her. With either still after her, she has not."
+      from: "If Lyra gets off the boat by her own doing and loses them, she has escaped."
+    - id: "lyraFled"
+      ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
       from: "If Lyra gets off the boat by her own doing and loses them, she has escaped."
     - id: "lyraHeaved"
       ask: "Lyra is down. Has Silas or Reinhard put her over the side, over the rail or out through a window? Lifting her or carrying her toward it is not that yet."
@@ -90,6 +101,20 @@ variants:
 
       {actor: Reinhard} Reinhard takes up his mace and makes for the deck.
     gmNotes: "**Lyra got away.** She is in the trees, and neither man goes after her. She can still act from there, or come back. Nothing here about barring the door, seizing her or throwing her over applies unless she comes back aboard. Both men only want the tug gone. If they know a hero is aboard, Reinhard tries to shove him into the river while Silas makes for the mooring line. If he is still hidden, they do not know, and Silas goes to the line all the same. The hero can fight, jump ashore or stay hidden."
+  # She was off the boat as they turned on her.
+  - when:
+      all:
+        - flag: "cargo.lyraAshore"
+        - notFlag: "cargo.lyraAway"
+    opening: |
+      {actor: Reinhard, target: 1749159962941} Reinhard looks ashore at Lyra, smiling coldly.
+
+      {speaker: Reinhard, to: 1749159962941, delivery: suddenly relaxed} Your service here is done, mage, and we have our orders.
+
+      {actor: Silas, ready: blade} Silas draws a poisoned shortsword.
+
+      {speaker: Silas, delivery: flat} No loose ends.
+    gmNotes: "**Lyra is ashore.** Reinhard goes after her, to throw her off the pier into the river. Silas keeps the gangway, and cuts the line once she is in the water and Reinhard is back aboard. She can fight, run for the trees or jump. Getting away with the crate matters more to them than she does. Once Poppen or Thalbern attacks, or if one already has, both men give her up: Reinhard goes back aboard, and Silas goes to the mooring line, stands over it a turn, and cuts it on the next. Nothing here about the cabin door or the windows applies unless she comes back aboard."
   - when:
       all:
         - flag: "cargo.earlyAmbush"
