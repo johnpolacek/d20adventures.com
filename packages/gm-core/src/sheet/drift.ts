@@ -66,8 +66,11 @@ const toEdge = (ring: readonly Point[], at: Point): number => {
   return near
 }
 
+/** How far a point is from the boat's edge, in feet. */
+export const toHull = (vessel: Vessel, at: Point): number => toEdge(vessel.outline, at)
+
 /** Whether a point is aboard: on the boat's deck, or on its rail. */
-export const aboard = (vessel: Vessel, at: Point): boolean => pointInPolygon(vessel.outline, at) || toEdge(vessel.outline, at) <= RAIL
+export const aboard = (vessel: Vessel, at: Point): boolean => pointInPolygon(vessel.outline, at) || toHull(vessel, at) <= RAIL
 
 const by = <T extends { x: number; y: number }>(point: T, step: { x: number; y: number }): T => ({ ...point, x: point.x + step.x, y: point.y + step.y })
 

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { Moved } from "../../src/sheet/moves"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
-import { shortWalk, shortWalkWords, walkTold } from "../../src/sheet/short-walk"
+import { shortWalk, shortWalkWords, stillAshore, walkTold } from "../../src/sheet/short-walk"
 import type { StoryBeat } from "../../src/story/beats"
 import { withShortWalk } from "../../src/story/turn"
 
@@ -78,6 +78,42 @@ test("the read stands when the words name no place, one the hero is at, or a mov
   assert.equal(walkTold({ floor, from: undefined, read: { check: "none" }, ends: "deck" }), undefined)
 })
 
+// The same gangway, with the tug's hull from 45 feet out and the river on both sides of it.
+const moored: EncounterFloor = {
+  ...floor,
+  vessel: {
+    name: "the tug",
+    outline: [{ x: 45, y: -10 }, { x: 65, y: -10 }, { x: 65, y: 10 }, { x: 45, y: 10 }],
+    water: [[{ x: 20, y: -50 }, { x: 90, y: -50 }, { x: 90, y: 50 }, { x: 20, y: 50 }]],
+    down: { x: 0, y: 1 },
+    out: { x: 1, y: 0 },
+  },
+}
+
+test("a walk toward a boat that ends ashore says so, though the hero got where the game took them to be going", () => {
+  const ashore = (moved: Moved | undefined, args: Partial<Parameters<typeof stillAshore>[0]> = {}) => stillAshore({ floor: moored, from: poppen.position, check: "stealth", moved, ...args })
+  assert.deepEqual(ashore(walked(40)), { at: "the end of the gangway", boat: "the tug" })
+  assert.equal(shortWalkWords("Poppen", { at: "the end of the gangway", boat: "the tug" }), "Poppen gets as far as the end of the gangway, not yet aboard the tug.")
+  assert.deepEqual(ashore(walked(25)), { boat: "the tug" })
+  assert.equal(shortWalkWords("Poppen", { boat: "the tug" }), "Poppen is not yet aboard the tug.")
+  assert.deepEqual(ashore(walked(40), { check: "none" }), { at: "the end of the gangway", boat: "the tug", beside: true })
+})
+
+test("nothing is said of one who gets aboard, goes away from the boat, comes off it, swims, leaps or strikes", () => {
+  const ashore = (moved: Moved | undefined, args: Partial<Parameters<typeof stillAshore>[0]> = {}) => stillAshore({ floor: moored, from: poppen.position, check: "none", moved, ...args })
+  assert.equal(ashore(walked(49)), undefined)
+  assert.equal(ashore(walked(0)), undefined, "away")
+  assert.equal(ashore(walked(40), { from: { x: 50, y: 0 } }), undefined, "off the boat")
+  const river: EncounterFloor = { ...moored, water: [[{ x: 20, y: 5 }, { x: 45, y: 5 }, { x: 45, y: 40 }, { x: 20, y: 40 }]] }
+  assert.equal(ashore(walked(40), { floor: river, from: { x: 30, y: 20 } }), undefined, "out of the river")
+  assert.equal(ashore(walked(40, 20), { floor: river }), undefined, "into the river")
+  assert.equal(ashore(walked(40), { check: "attack" }), undefined)
+  assert.equal(ashore(walked(40), { check: "athletics" }), undefined)
+  assert.equal(ashore({ ...walked(40), teleport: true }), undefined)
+  assert.equal(ashore(undefined), undefined)
+  assert.equal(ashore(walked(40), { floor }), undefined, "no boat")
+})
+
 test("the story keeps what a hero said and tells where they got to", () => {
   const by = { step: "reply" as const, character: "poppen" }
   const story: StoryBeat[] = [
@@ -89,4 +125,8 @@ test("the story keeps what a hero said and tells where they got to", () => {
     story[0],
     { kind: "action", by, actor: "poppen", pace: "sneak", ready: "blade", text: "Poppen gets as far as the riverbank, still 27 feet from the foredeck." },
   ])
+  const ashore = { at: "the end of the gangway", boat: "the tug" }
+  const text = "Poppen gets as far as the end of the gangway, not yet aboard the tug."
+  assert.deepEqual(withShortWalk(story, { id: "poppen", name: "Poppen" }, ashore), [story[0], { kind: "action", by, actor: "poppen", pace: "sneak", ready: "blade", text }])
+  assert.deepEqual(withShortWalk(story, { id: "poppen", name: "Poppen" }, { ...ashore, beside: true }), [...story, { kind: "action", by, actor: "poppen", text }], "beside a deed of theirs")
 })

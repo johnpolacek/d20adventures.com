@@ -45,6 +45,7 @@ Never ask the judge what the first two can answer. `aboard` and `inWater` need a
 - Without `choices` a question is yes or no. "Not yet" is always there, and is the answer when unsure, so never list it.
 - **Name the person.** "Lyra", not "someone" or "the heroes", when the prose means Lyra.
 - **It stands alone.** The judge reads the story and not the GM notes. Put what it needs in the question.
+- **Say what a sign means.** Where a nod or an agreed signal is an answer, the question says so. The scene's opening tells it too, but the judge sees that in the first round only.
 - **Say what does not count,** where people will come close: a plan, a promise, a private thought, a half-kept bargain.
 - Ask what happened, never where the story should go.
 - **It must show before the round ends.** The game picks the way out first, and the game master tells the closing after. So a guard waving the party through as the scene closes is the outcome. Ask for what brings him to it.

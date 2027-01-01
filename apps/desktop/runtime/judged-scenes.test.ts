@@ -132,18 +132,30 @@ test("a player clicks the way the others chose, and the party sets out with nobo
   }
 })
 
-// What the reader may make of the same words, as Haiku and then GPT-6 Luna did in play.
-for (const [read, move] of Object.entries({ "going to the deck": { moveTo: "foredeck" }, "going to the gangway": { moveTo: "pier" }, "going nowhere": {}, "holding still": { staysPut: true } }))
-  test(`a hero read as ${read}, whose feet run out on the bank, is told there and never aboard`, async () => {
+// What the reader and the writer may make of the same words, as Haiku and then GPT-6 Luna did in play.
+const DEED = "Poppen creeps down to the gangway and onto the deck, quiet as he can."
+const SHORT = "Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck."
+const ASHORE = "Poppen Quickfoot gets as far as the gangway, not yet aboard the tug."
+const [BANK, GANGWAY] = [{ x: -6.84, y: 30.1 }, { x: 2.95, y: 25.59 }]
+for (const { read, pick, ends = "foredeck", encounter = "battle-on-the-boat", told = [SHORT], at = BANK } of [
+  { read: "as going to the deck", pick: { moveTo: "foredeck" } },
+  { read: "as going to the gangway", pick: { moveTo: "pier" } },
+  { read: "as going nowhere", pick: {} },
+  { read: "as holding still", pick: { staysPut: true } },
+  { read: "by both as going to the gangway", pick: { moveTo: "pier", check: "stealth", difficulty: "medium" }, ends: "pier", told: [ASHORE], at: GANGWAY },
+  { read: "by both as going to the gangway, with nothing to roll", pick: { moveTo: "pier" }, ends: "pier", told: [DEED, ASHORE], at: GANGWAY },
+  { read: "by both as going to the gangway, with no fight on", pick: { moveTo: "pier", fight: false }, ends: "pier", encounter: "the-shipment", told: [DEED], at: GANGWAY },
+])
+  test(`a hero bound for the deck and read ${read} is told where they stand`, async () => {
     const POPPEN = "1749307435667"
     const dir = mkdtempSync(join(tmpdir(), "d20-short-"))
     const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
     // Haiku's telling in play: he sneaks for the deck from the treeline, and the words put him on it.
-    const deed = { kind: "action", actor: POPPEN, pace: "sneak", text: "Poppen creeps down to the gangway and onto the deck, quiet as he can." }
+    const deed = { kind: "action", who: POPPEN, pace: "sneak", text: DEED }
     const teller: Llm = {
       generateText: async () => ({ text: "", usage: undefined }) as never,
       generateObject: async ({ schema, prompt }) => {
-        for (const reply of [{ check: "none", difficulty: "very-easy", ...move, fight: true }, { beats: [deed], ends: "foredeck" }, { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" }, {}]) {
+        for (const reply of [{ check: "none", difficulty: "very-easy", fight: true, ...pick }, { beats: [deed], ends }, { actionSummary: "Waits.", beats: [{ kind: "narration", text: "He waits." }], actionType: "pass" }, {}]) {
           const parsed = schema.safeParse(reply)
           if (parsed.success) return { object: parsed.data }
         }
@@ -152,7 +164,7 @@ for (const [read, move] of Object.entries({ "going to the deck": { moveTo: "fore
     }
     const play = (command: object) => game(store, packs, judgeSays({}, teller), { dropIn: true })(commandSchema.parse(command))
     try {
-      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "battle-on-the-boat" } })
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter } })
       const turn = store.current()
       const poppen = turn.characters.find((c) => c.id === POPPEN)!
       // By the bushes at the treeline, 31 feet from the foredeck as a bird flies, and well over his 30 by the gangway.
@@ -160,10 +172,10 @@ for (const [read, move] of Object.entries({ "going to the deck": { moveTo: "fore
       for (const c of turn.characters) if (c.id !== POPPEN) Object.assign(c, { hasReplied: true, isComplete: true })
       store.save()
       await play({ kind: "reply", turnId: turn._id, characterId: POPPEN, text: "I creep down to the gangway and onto the deck, quiet as I can." })
-      const told = store.current().story.filter((beat) => beat.kind === "action" && beat.actor === POPPEN)
-      assert.deepEqual(told.map((beat) => "text" in beat && beat.text), ["Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck."])
+      const deeds = store.current().story.filter((beat) => beat.kind === "action" && beat.actor === POPPEN && beat.by.step === "reply")
+      assert.deepEqual(deeds.map((beat) => "text" in beat && beat.text), told)
       const stands = store.current().characters.find((c) => c.id === POPPEN)!.position!
-      assert.ok(Math.hypot(stands.x + 6.84, stands.y - 30.1) < 1, "and the record has him there")
+      assert.ok(Math.hypot(stands.x - at.x, stands.y - at.y) < 1, `and the record has him there, at ${stands.x}, ${stands.y}`)
     } finally {
       store.close()
       rmSync(dir, { recursive: true, force: true })

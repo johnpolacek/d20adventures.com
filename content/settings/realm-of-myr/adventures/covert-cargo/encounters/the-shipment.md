@@ -39,10 +39,10 @@ transitionRules:
 judge:
   questions:
     - id: "lyraVerdict"
-      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? What she senses, a question, a promise to answer and a whisper they miss are no verdict."
+      ask: "What verdict on the crate has Lyra given, for Silas or Reinhard to hear or see? Her nod to Silas is enough by itself. What she senses, a question, a promise to answer and a whisper they miss are no verdict."
       from: "Whatever Lyra says of the crate is her verdict, true or not."
       choices:
-        magic: "She confirmed its magic, in words or with a nod to Silas."
+        magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
     - id: "watcherNoticed"
       ask: "Has Poppen or Thalbern made a distraction, or has Silas, Reinhard or one of the elves noticed either of them or turned toward a noise from the bank? The two of them noticing each other does not count, nor does creeping closer or coming aboard unseen."

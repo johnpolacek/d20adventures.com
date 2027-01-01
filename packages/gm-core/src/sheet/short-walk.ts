@@ -1,10 +1,14 @@
+import { aboard, toHull } from "./drift"
 import type { EncounterFloor } from "./placement"
 import { destinationOf, type MoveAsk, type Moved, placeAsked } from "./moves"
-import { BASE_REACH, between, type Point } from "./space"
+import { BASE_REACH, between, heightAt, inWater, type Point } from "./space"
 import type { TraversalKind } from "./traversal-types"
 
-/** A walk that ended before it got where it was bound: the place reached, if one is near, and what is still ahead. */
-export type ShortWalk = { at?: string; to: string; feet: number }
+/**
+ * A walk that ended before it got where it was bound: the place reached, if one is near, and what is still ahead. Or one
+ * toward a boat that ended ashore, told beside the hero's words when `beside`, and in place of them otherwise.
+ */
+export type ShortWalk = { at?: string; to: string; feet: number } | { at?: string; boat: string; beside?: true }
 
 // The checks a walk does not hang on: whatever comes of them, the hero goes. A jump, a shove past someone or a blow is
 // told by what comes of it.
@@ -57,6 +61,27 @@ export function shortWalk(args: { floor: EncounterFloor; mover: Walker; others: 
   return left > (here && place ? BASE_REACH : BASE_REACH * 2) ? { ...(here ? { at: here } : {}), to: label, feet: Math.round(left) } : undefined
 }
 
-/** A short walk as the story is told it: "Poppen gets as far as the riverbank, still 27 feet from the tug's foredeck." */
-export const shortWalkWords = (name: string, short: ShortWalk): string =>
-  short.at ? `${name} gets as far as ${short.at}, still ${short.feet} feet from ${short.to}.` : `${name} is still ${short.feet} feet from ${short.to}.`
+/**
+ * A walk toward a boat that ended ashore, in a fight, whoever reads it. Poppen's words took him "down to the gangway and
+ * onto the deck", and both the reader and the writer had him bound for the gangway. He arrived, so nothing fell short,
+ * and the story told him aboard until the boat left without him. So the game says it, by the boat's own outline.
+ *
+ * With no roll to come, the words may tell a deed beside the walk, such as a rope thrown, so they stay and this follows.
+ */
+export function stillAshore({ floor, from, check, moved }: { floor: EncounterFloor; from: Point | undefined; check: string; moved: Moved | undefined }): ShortWalk | undefined {
+  const { vessel } = floor
+  if (!vessel || !from || !moved || moved.teleport || !WALKS.has(check)) return undefined
+  const ashore = (point: Point) => !aboard(vessel, point) && !(heightAt(point) <= 0 && inWater(floor.water, point))
+  if (!ashore(from) || !ashore(moved.at) || toHull(vessel, moved.at) >= toHull(vessel, from)) return undefined
+  const near = [...floor.places].sort((a, b) => between(a.at, moved.at) - between(b.at, moved.at))[0]
+  return { ...(near && between(near.at, moved.at) <= BASE_REACH ? { at: near.label } : {}), boat: vessel.name, ...(check === "none" ? { beside: true as const } : {}) }
+}
+
+/**
+ * A short walk as the story is told it: "Poppen gets as far as the riverbank, still 27 feet from the tug's foredeck", or
+ * "Poppen gets as far as the gangway, not yet aboard the tug."
+ */
+export function shortWalkWords(name: string, short: ShortWalk): string {
+  const left = "boat" in short ? `not yet aboard ${short.boat}` : `still ${short.feet} feet from ${short.to}`
+  return short.at ? `${name} gets as far as ${short.at}, ${left}.` : `${name} is ${left}.`
+}

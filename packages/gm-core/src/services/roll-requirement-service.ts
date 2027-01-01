@@ -34,7 +34,7 @@ import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "
 import { ruledReading } from "../sheet/ruled-turns"
 import { auraOnSave } from "../sheet/save-rules"
 import { shapeOf } from "../sheet/shape"
-import { type ShortWalk, shortWalk, walkTold } from "../sheet/short-walk"
+import { type ShortWalk, shortWalk, stillAshore, walkTold } from "../sheet/short-walk"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
@@ -300,7 +300,7 @@ export type TurnReading = {
   spendsBonus?: true
   /** Where the move took the roller before they acted, and the feet it used. */
   move?: Moved
-  /** A walk whose feet ran out before its goal, in a judged scene (../sheet/short-walk): the story tells where it got to. */
+  /** A walk that ended before its goal, or ashore beside a boat, in a judged scene (../sheet/short-walk): the story tells where it got to. */
   short?: ShortWalk
   /** A staged extra approached during exploration, for reply beats without a listener. */
   approached?: string
@@ -1726,7 +1726,9 @@ Action: "${action}"
       const moved = (move: Moved | undefined) => {
         if (move) also.move = move
         else delete also.move
-        const short = options?.judged && activeMover && floor ? shortWalk({ floor, mover: activeMover, others: onFloor, ask, moved: move }) : undefined
+        // A move held back for after the roll may yet take them aboard.
+        const ashore = () => (floor && !outOfFight && !pick.moveAfterTo && !pick.moveAfterAway ? stillAshore({ floor, from: activeMover?.position, check: pick.check, moved: move }) : undefined)
+        const short = options?.judged && activeMover && floor ? (shortWalk({ floor, mover: activeMover, others: onFloor, ask, moved: move }) ?? ashore()) : undefined
         if (short) also.short = short
         else delete also.short
         return move

@@ -288,15 +288,17 @@ export function withoutCastEffect(story: StoryBeat[], caster: string): StoryBeat
 /**
  * A hero's reply told as far as their walk got (../sheet/short-walk). Their beats were written beside the walk, from
  * the player's words, and put them at the end of it, so the deeds go and where they got to is told instead. What they
- * said, how they went and what they drew stay.
+ * said, how they went and what they drew stay. Told `beside` the words, it only follows them.
  */
 export function withShortWalk(story: StoryBeat[], hero: { id: string; name: string }, short: ShortWalk): StoryBeat[] {
+  const told = { kind: "action" as const, by: { step: "reply" as const, character: hero.id }, actor: hero.id, text: shortWalkWords(hero.name, short) }
+  if ("beside" in short && short.beside) return [...story, told]
   const deeds = story.filter((beat): beat is Extract<StoryBeat, { kind: "action" }> => beat.kind === "action" && beat.actor === hero.id)
   const pace = deeds.find((beat) => beat.pace)?.pace
   const ready = deeds.filter((beat) => beat.ready).at(-1)?.ready
   return [
     ...story.filter((beat) => beat.kind !== "action" || beat.actor !== hero.id),
-    { kind: "action", by: { step: "reply", character: hero.id }, actor: hero.id, text: shortWalkWords(hero.name, short), ...(pace ? { pace } : {}), ...(ready ? { ready } : {}) },
+    { ...told, ...(pace ? { pace } : {}), ...(ready ? { ready } : {}) },
   ]
 }
 
