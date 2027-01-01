@@ -14,8 +14,8 @@
       "adopted": 81,
       "partially_adopted": 50,
       "superseded": 8,
-      "trialed": 5,
-      "parked": 39,
+      "trialed": 6,
+      "parked": 38,
       "rejected": 116,
       "reference_only": 17
     },
@@ -2407,11 +2407,11 @@
       "repo": "Ajian-Motion/ajian-motion",
       "license": "MIT (engine, models, motion data); Ajian character non-commercial",
       "cost": "Free",
-      "status": "parked",
+      "status": "trialed",
       "firstEvaluated": "2027-01-01",
       "lastEvaluated": "2027-01-01",
       "summary": "Procedural human animation engine (Python, NumPy, SciPy) with 200 ready-made BVH and JSON body tracks on a 51-joint fingered skeleton at 60 fps.",
-      "verdict": "Parked. Has no combat or spell moves, and overlaps Mesh2Motion on walks, sitting, doors, ladders and carrying. Its stair and vault clips are a real gap in our library, but the stage moves figures over stairs and sills by path alone and does not yet play the climbing clips we own. Tracks are long one-off takes that would need cutting, a BVH reader and a bone map. Reopen when traversal clips are wired: try `stairFlow/ArmDownFree`, `stairFlow/ArmFlowFree` and `flight/RailDash` first. Motion quality was not viewed. Never use the Ajian character or full kit.",
+      "verdict": "Trialed 2027-01-01 on Thalbern, beside our own clips, in a viewer outside the game. `flight/RailBrace` (commit f2fcfedcf6ab) retargets cleanly through retarget.ts once its BVH is read and its left and right are swapped, and plants both hands on a 1.02 m wall, 1.14 m at Thalbern's size. It is the one clip worth taking: a fast vault, which neither Quaternius nor Mesh2Motion has. Mesh2Motion's `climbup-1m-rm` already does for climbing over a sill at a walk, and `climb-ladder` for a ladder. `climb/LadderWalk` adds only a step off at the top. Its stair clips are not needed, since feet.ts already fits feet to the treads. Nothing ships yet: the stage plays the walk while it lifts a figure over a sill or up a ladder. No combat or spell moves. Never use the Ajian character or full kit.",
       "adoptedParts": [],
       "whereUsed": [],
       "tags": [
@@ -2434,7 +2434,7 @@
         "handle": null,
         "discoveredVia": null,
         "attribution": "Ajian Motion (MIT, Ajian Motion contributors)",
-        "updateCredit": "not_applicable",
+        "updateCredit": "pending",
         "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
