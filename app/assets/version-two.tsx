@@ -75,14 +75,16 @@ const SET_LANES: Lane[] = [
       ["New Builders", "Kept for later places"],
       ["Textures", <><Ext to="polyhaven">Poly Haven</Ext>, cut by scripts</>],
       ["Props", <Ext to="blender">Blender</Ext>],
+      ["Light", "Sun and haze, or lamps you can see"],
     ],
   },
   {
-    name: "Light",
-    note: "Code",
+    name: "Target",
+    note: "One Painting",
     steps: [
-      ["Outdoors", "Sun, sky and haze"],
-      ["Indoors", "One to three lights you can see"],
+      ["Photograph", "The first pass, in the game"],
+      ["Paint Over It", <Ext to="nanoBanana3">Nano Banana 3</Ext>],
+      ["Must Hold Up", "Two to four features"],
     ],
   },
   {
@@ -90,8 +92,8 @@ const SET_LANES: Lane[] = [
     note: "Up to 5 Rounds",
     paid: true,
     steps: [
-      ["Score", "Against the target"],
       ["Better or Worse", "Against the best so far"],
+      ["Score", "Against the target"],
       ["Nothing Broken", "Before and after"],
     ],
   },
@@ -146,7 +148,7 @@ export function VersionTwo() {
         tiles={[
           { label: "One Figure", value: "$0", note: "Was $2.30", icon: <CoinMark /> },
           { label: "Time to Build", value: "5–10 min", note: "On an 8 GB Mac, once painted", icon: <HourglassMark /> },
-          { label: "Made This Way", value: "59", note: "Figures, by December 24, 2026", icon: <ShieldMark /> },
+          { label: "Made This Way", value: "106", note: "Figures, by January 1, 2027", icon: <ShieldMark /> },
           { label: "Shot Budget", value: "2.5M", note: "Triangles, in 300 draw calls", icon: <SwordsMark /> },
         ]}
       />
@@ -542,6 +544,9 @@ export function VersionTwo() {
             One plain sentence is enough to start. The agent looks up the place by name and finds its story, who stands there, every camera and every encounter that shares it. It reads the
             adventure before it builds, so it knows what has to stay hidden until the story gets there.
           </p>
+          <p>
+            A place nobody has seen yet starts with three or four concept pictures, and we pick one. “Build a new version” starts a place over. Asking to refine one keeps the build and works on its weakest parts.
+          </p>
         </Step>
 
         <Step
@@ -558,8 +563,8 @@ export function VersionTwo() {
             through stay where they are, so the rules of a fight don’t change with the scenery. A test checks that.
           </p>
           <p>
-            Different models have built the same places. The Gates of Kordavos, Harvest Square and the Forgotten Temple in the game are Opus 5.6’s, and the Valkarr forest is Astra 6.3’s. We tried Opus 5.6 on that
-            forest too, and kept Astra’s.
+            Different models have built the same places. Every place you can play in Kordavos and Blackthorn is Opus 5.6’s, and so is the river pier. The Valkarr forest is Astra 6.3’s. We tried Opus 5.6 on that
+            forest too. It won six of seven blind views, and we still kept Astra’s.
           </p>
         </Step>
 
@@ -621,25 +626,29 @@ export function VersionTwo() {
           n={6}
           title="The Target"
           stamps={[
-            ["Target", "The scene’s own art, or a painted frame"],
+            ["Target", "A painted frame, or the scene’s own art"],
             ["Must Hold Up", "Two to four features in each shot"],
             ["Bar", "8 of 10, or five rounds"],
           ]}
         >
           <p>
-            Each round is scored against a picture of where the place should end up. It can be the art the adventure already has, or a painting made over the game’s own first frame. The target doesn’t change
-            once we start. We also name a few things in each shot that have to hold up, like the nearest stone or the main light, and each one passes or fails by itself. The loop began as
-            Anshu Chimala’s <Ext to="dreamLoop">Dream Loop</Ext>, <Ext to="dreamLoopPost">shared on X</Ext>.
+            Each round is judged against a picture of where the place should end up. We photograph the first pass in the game, and Nano Banana 3 paints over that frame with better art and light. Some places
+            use the art the adventure already has. The target doesn’t change once we start.
           </p>
-          <Pic n={6} src="road-target.webp" width={1350} height={756} alt="An illustration of a bearded trader on a chestnut horse, leading a line of pack horses through a green mountain forest">
-            The target for the Marquis Road, from the encounter’s own art.
+          <p>
+            The painter is told to keep the hour, the scenery and the faces. Before we said so, it turned a night forest into day, planted trees outside a door and changed a face. We also name a few things in
+            each shot that have to hold up, like the nearest stone or the main light, and each one passes or fails by itself. The loop began as Anshu Chimala’s <Ext to="dreamLoop">Dream Loop</Ext>,{" "}
+            <Ext to="dreamLoopPost">shared on X</Ext>.
+          </p>
+          <Pic n={6} src="waterfront-target.webp" width={1350} height={900} alt="A painting of a narrow waterfront street at night, with wet stones mirroring the lamps and a ruined tower in the mist">
+            The target for the Kordavos waterfront, painted over a frame from the game.
           </Pic>
           <div className="pl-pair">
-            <Pic n={7} src="road-first.webp" width={1350} height={900} alt="The first pass of the Marquis Road: Dmitri before his caravan, with dark spruces close on both sides">
-              The first pass, scored 5.4.
+            <Pic n={7} src="waterfront-before.webp" width={900} height={600} alt="The waterfront street before: the party on pale paving, with the tower lost in flat green fog">
+              The street before, scored 6.2.
             </Pic>
-            <Pic n={8} src="road-final.webp" width={1350} height={900} alt="The final Marquis Road: the same caravan under leafy oaks, with pale crags and spruce slopes in the haze">
-              The final build, scored 7.1.
+            <Pic n={8} src="waterfront-now.webp" width={900} height={600} alt="The waterfront street now: darker wet stones with lamplight in the puddles, and a tower you can read through the mist">
+              After four more rounds, scored 7.9.
             </Pic>
           </div>
         </Step>
@@ -667,14 +676,14 @@ export function VersionTwo() {
               </thead>
               <tbody>
                 <tr>
-                  <td>Score</td>
-                  <td>The target and the new frame</td>
-                  <td>Shape, materials, light, detail and close-up, out of 10, and what to fix first</td>
-                </tr>
-                <tr>
                   <td>Better or worse</td>
                   <td>The target, the best frame so far and the new one, in shuffled order</td>
                   <td>Which of the two is closer</td>
+                </tr>
+                <tr>
+                  <td>Score</td>
+                  <td>The target and the new frame</td>
+                  <td>Shape, materials, light, detail and close-up, out of 10, and what to fix first</td>
                 </tr>
                 <tr>
                   <td>Nothing broken</td>
@@ -685,7 +694,8 @@ export function VersionTwo() {
             </table>
           </div>
           <p>
-            A round becomes the best only if it wins the second and passes the third. A round that loses is taken back out before the next one starts. On the Marquis Road, new spruces read as solid cones and lost
+            The side-by-side judge goes first. If the new round loses, it is taken back out and nobody else looks at it. If it ties, it only gets a score. If it wins, it gets all three, and it becomes the best only
+            when nothing else broke. On the Marquis Road, new spruces read as solid cones and lost
             two rounds, so the older ones came back.
           </p>
         </Step>
@@ -752,19 +762,20 @@ export function VersionTwo() {
           ]}
         >
           <p>
-            Winning the blind comparison isn’t enough to replace a place you can already play. We open both in the Asset Library, walk around, and choose. The old one stays there to look at.
+            When a place you can already play is built over from scratch, winning the blind comparison isn’t enough to replace it. We open both in the Asset Library, walk around, and choose. A refinement we asked
+            for goes into the game once it wins, and so does the first 3D look of a place that had none. The old one stays in the library to look at.
           </p>
         </Step>
       </ol>
 
       <figure className="up-fig pl-shot is-wide">
-        <a href={`${LIBRARY}/places/kordavos-riverfront?look=opus-5.6`}>
+        <a href={`${LIBRARY}/places/kordavos-riverfront?view=stage`}>
           <img src={`${PICS}/riverfront-quay.webp`} width={1440} height={960} alt="The party on a stone quay in low gold sun, beside a gilded merchant ship with lanterns and tall sails" loading="lazy" />
         </a>
         <figcaption>
           <span className="up-fig-num">Fig. 9</span>
-          Opus 5.6’s Kordavos riverfront. It beat the version in play in both blind comparisons, and it is waiting for us to choose.
-          <a className="up-btn is-primary" href={`${LIBRARY}/places/kordavos-riverfront?look=opus-5.6`}>
+          Opus 5.6’s Kordavos riverfront. It beat the old version in both blind comparisons, and it is the one in the game now.
+          <a className="up-btn is-primary" href={`${LIBRARY}/places/kordavos-riverfront?view=stage`}>
             See the Riverfront in 3D in the Asset Library
           </a>
         </figcaption>
@@ -773,7 +784,7 @@ export function VersionTwo() {
       <LedgerPlaque title="Still Unsolved" note="Environments" className="pl-dropped">
         <ul>
           <li>
-            <b>The bar.</b> We aim for 8 out of 10 in every shot. The riverfront stopped at 6.9 and 7.3, and the Marquis Road at 7.1 and 6.5.
+            <b>The bar.</b> We aim for 8 out of 10 in every shot. A few places pass it now. The riverfront stopped at 6.9 and 7.3, the Marquis Road at 7.1 and 6.5, and the ambush lanes at 6.8 after all five rounds.
           </li>
           <li>
             <b>Trees up close.</b> Crowns read as one leaf in one size, and trunks come out too smooth.
