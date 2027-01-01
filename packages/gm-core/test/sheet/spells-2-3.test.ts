@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import type { Sheet } from "../../src/sheet/sheet"
-import { attackModesFromSpells, cannotReactBySpell, endConcentration, hitPointMaximumFromSpells, rollAdds, settleConcentration, weaponDamageFromSpells } from "../../src/sheet/spell-effects"
+import { attackModesFromSpells, cannotReactBySpell, endConcentration, hitPointMaximumFromSpells, rollAdds, settleConcentration, spellEffectsAtRoundStart, weaponDamageFromSpells } from "../../src/sheet/spell-effects"
 import { spellsAtRoundEnd } from "../../src/sheet/spell-rounds"
 import { castAgain, castableOnTurn, castSpell, isEngineSpell, spellById, targetLimit } from "../../src/sheet/spells"
 import { combatStatsOf } from "../../src/sheet/stat-block"
@@ -101,6 +101,30 @@ test("Acid Arrow: half its first damage on a miss, and 2d4 more at the end of it
   assert.deepEqual(find(hit.characters, "owlbear").spellEffects, [{ spell: "acid-arrow", by: "lyra", turns: 1, amount: 2 }])
   const later = spellsAtRoundEnd({ characters: hit.characters, d20: falls(), roll: falls(3, 3) })
   assert.deepEqual([find(later.characters, "owlbear").hitPoints, later.harm[0].amount], [49, 6])
+})
+
+test("Acid Arrow: an arrow that strikes a Mirror Image duplicate leaves no acid on its target", () => {
+  // A 15 makes 20 against 12: a hit. Three d6 of 6, 1 and 1 put it on a duplicate, and two are left.
+  const mirrored: Character = { ...bandit(), spellEffects: [{ spell: "mirror-image", by: "bandit", amount: 3 }] }
+  const cast = castSpell({ characters: [lyra, mirrored], casterId: "lyra", spell: spell("acid-arrow"), targets: ["bandit"], attackDice: [15], d20: falls(), roll: falls(6, 1, 1) })
+  assert.equal(cast.attack?.deflected, true)
+  assert.deepEqual([find(cast.characters, "bandit").hitPoints, find(cast.characters, "bandit").spellEffects], [11, [{ spell: "mirror-image", by: "bandit", amount: 2 }]])
+})
+
+test("Acid Arrow: two arrows that hit before the first has burned again each burn at their own time", () => {
+  const shoot = (characters: Character[], casterId: string) =>
+    castSpell({ characters, casterId, spell: spell("acid-arrow"), targets: ["owlbear"], attackDice: [15], d20: falls(), roll: falls(1, 1, 1, 1) }).characters
+  // Two casters in one round: 59 less 4 and 4 is 51, and 2d4 of 3 and 3 burns twice, to 39.
+  const both = spellsAtRoundEnd({ characters: shoot(shoot([lyra, { ...lyra, id: "wren", name: "Wren" }, owlbear], "lyra"), "wren"), d20: falls(), roll: falls(3, 3, 3, 3) })
+  assert.deepEqual([find(both.characters, "owlbear").hitPoints, both.harm.map((each) => each.amount)], [39, [6, 6]])
+  // One caster on two rounds, the Owlbear having acted each time: each arrow burns as the round after its own ends.
+  const acted: Character = { ...owlbear, isComplete: true }
+  const first = spellsAtRoundEnd({ characters: shoot([lyra, acted], "lyra"), d20: falls(), roll: falls() })
+  assert.equal(first.harm.length, 0)
+  const second = spellsAtRoundEnd({ characters: shoot(first.characters.map(spellEffectsAtRoundStart), "lyra"), d20: falls(), roll: falls(3, 3) })
+  const third = spellsAtRoundEnd({ characters: second.characters.map(spellEffectsAtRoundStart), d20: falls(), roll: falls(4, 4) })
+  assert.deepEqual([second.harm.map((each) => each.amount), third.harm.map((each) => each.amount)], [[6], [8]])
+  assert.equal(find(third.characters.map(spellEffectsAtRoundStart), "owlbear").spellEffects, undefined)
 })
 
 test("Spiritual Weapon strikes for 1d8 and the caster's modifier, and again as a Bonus Action on a later turn", () => {
