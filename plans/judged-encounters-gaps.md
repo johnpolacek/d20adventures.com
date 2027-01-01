@@ -89,6 +89,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
     - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
+    - **Closed January 1, in the prose.** John: a hidden stone near the town is a large loose end, and the pier is the last hiding spot on a busy river. The notes say so, and the game master tells a hero before they cast off. They can still hide the tug here or upriver. No new answer or flag.
 
 ## Closed on Purpose
 
@@ -106,9 +107,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 9, 10, 18 | Two questions reused, four new, one new answer, seven openings, no new scene |
-| Next | 19 | One new answer |
-| Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
+| Done | 3, 4, 5, 6, 7, 8, 9, 10, 18, 19 | Two questions reused, four new, one new answer, seven openings, no new scene |
+| Next | 12, 13, 14, 15, 16 | One question, one flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.
 
