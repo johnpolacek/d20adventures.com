@@ -132,6 +132,7 @@ variants:
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard will follow Silas’s lead and orders. If Silas is charmed and goes easy on Lyra, he sees it, says so and watches her, but does not touch her here."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"

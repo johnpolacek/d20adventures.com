@@ -22,7 +22,7 @@ drift:
 transitionRules:
   - to: "the-crate"
     takenWhen:
-      # Dead, fled, yielded or driven off the boat. One who is off it can climb back until it drifts away with a hero aboard.
+      # Dead, fled or driven off the boat. One who is off it can climb back until it drifts away with a hero aboard.
       all:
         - any:
             - out: "npcs-1749163978757"
@@ -146,14 +146,6 @@ judge:
           - judged: "foundSlip"
       setFlags:
         cargo.tally: true
-    # Beaten, alive and on the bank, with the tug gone.
-    - when:
-        all:
-          - flag: "cargo.adrift"
-          - ashore: "npcs-1749163978757"
-          - out: "npcs-1749163978757"
-      setFlags:
-        cargo.reinhardTaken: true
     # In the river in an earlier round, and out of it now.
     - when:
         all:
@@ -257,7 +249,8 @@ variants:
     gmNotes: "**The quiet ride.** The boat has been searched, and whoever hides aboard was not found. Silas and Reinhard, whichever of them is still aboard, believe nobody else is. They do not search again or look for a fight. There is low talk at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. A hidden hero can listen, or reach the crate while they watch the river. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* Going over the side and swimming ashore takes no check. A hero who shows themselves has the men to fight again. Do not tell the tug coming in to Kordavos: the game opens that scene."
 npcs:
   - id: "npcs-1749163978757"
-    behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him. Leaves her be while she is ashore and Silas is charmed by her. Left ashore once the tug has gone, he is done with Lyra, and fights only to get clear and run for the trees."
+    behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him. Leaves her be while she is ashore and Silas is charmed by her. Left ashore once the tug has gone, he is done with Lyra, and fights only to get clear and run for the trees. With no way out he fights to the death."
+    neverYields: true
     initialInitiative: 0
     # Silas makes the one search of the boat. Reinhard makes it if Silas cannot.
     searches:
@@ -369,7 +362,7 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Adrift.** Set `cargo.adrift` true the moment the mooring line is cut, whoever cuts it, and never before. The game then moves the tug as each round ends, first out from the pier and then downstream, and tells you how much open water lies between. Tell the player that the tug is moving and how wide the water is, and never put it farther off than the game does. It cannot be tied up again while either man fights on. Never take a conscious hero off the boat by narration. Each hero aboard chooses to jump or to stay. A jump to the pier or bank follows the rules for a jump over the water there is by then, and one that falls short only means a cold swim ashore. A hero on the pier or bank may leap aboard on the same terms. Both men try to throw off any hero who stays, with the same Shove, and heave an unconscious one over within easy reach of the bank. If the heroes aboard overcome both men, they pole the tug back to the pier in the mild current with no check, then go to `the-crate`.
 
-**Left behind.** Silas does not wait for Reinhard. If Reinhard is still ashore when the line is cut, held there or only too slow, the tug goes without him, and Silas never comes back for him. Show Reinhard seeing it go. The fight goes on ashore until he is down, has yielded or has got away. He is done with Lyra and has nothing left to win, so he fights only to get clear. He leaps for the tug if the water is still narrow enough, and otherwise makes for the trees (`flee`). Held, blocked or badly hurt, he is cornered, and the same check as below makes him yield.
+**Left behind.** Silas does not wait for Reinhard. If Reinhard is still ashore when the line is cut, held there or only too slow, the tug goes without him, and Silas never comes back for him. Show Reinhard seeing it go. The fight goes on ashore until he is dead or has got away. He is done with Lyra and has nothing left to win, so he fights only to get clear. He leaps for the tug if the water is still narrow enough, and otherwise makes for the trees (`flee`). Held or blocked, he fights to the death to break free.
 
 **Mist on the river.** As the line parts, show the dawn mist lying thick on the water just downstream, so anyone ashore knows this is the last clear round to shoot or to leap aboard. At the end of the first full round after the cut, the tug drifts into it. From then on the tug is Heavily Obscured from the pier and the bank, and they are from the tug. An attack across the mist has Disadvantage, because the shooter cannot see the target, and a spell that needs a target the caster can see cannot be cast across it. Those aboard see one another as before. Say plainly when the mist closes. It never comes before the line is cut.
 
@@ -377,15 +370,13 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 While both men stand and hold the upper hand, they ignore bribes and stick to their orders; a shout or a claim that the watch is coming makes them hurry rather than spare her.
 
-**Silas never surrenders.** To be taken alive is to betray House Blackthorn, and that means death, so no threat, offer or roll makes him give himself up. Once he is badly wounded, or Reinhard has fallen and the tug is as good as lost, he runs (`flee`): over the rail and off down the river, or into the trees. With no way out he fights to the death. A strong Intimidation or Persuasion check (DC 15) then makes him run on his next turn, and gets nothing more from him. He may say why he will not yield. He takes the scrollcase with him if he still has it.
-
-**Reinhard alone.** If Reinhard is left alone, by Silas's fall or flight or by the tug's leaving, and is cornered, badly wounded or has a blade at his throat, a strong Intimidation or Persuasion check (DC 15) can make him yield (`yields`) or leap ashore and flee (`flee`) rather than die pointlessly.
+**Neither man surrenders.** To be taken alive is to betray House Blackthorn, and that means death, so no threat, offer or roll makes either give himself up. Once he is badly wounded, or his partner has fallen and the tug is as good as lost, a man runs (`flee`): over the rail and off down the river, or ashore into the trees. With no way out he fights to the death. A strong Intimidation or Persuasion check (DC 15) then makes him run on his next turn, and gets nothing more from him. He may say why he will not yield. Silas takes the scrollcase with him if he still has it.
 
 If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open window into the river with no saving throw. Against a **conscious** Lyra, grappled or not, forcing her out an open window or over the rail requires an action using the Shove option of an Unarmed Strike: Lyra makes a Strength or Dexterity saving throw (her choice) against the attacker's Shove DC, and is thrown clear only on a failure. Silas fills the doorway while he bars it, and no one passes through his space: Lyra gets by him only by shoving him aside first, with the Shove option of her own Unarmed Strike, no check of hers, as Silas saves against it. In the same way, a hero who bars the doorway must be shoved aside first, with the Shove option of Reinhard's Unarmed Strike: the hero makes a Strength or Dexterity saving throw, their choice, against Reinhard's Shove DC, and on a failure is pushed 5 feet aside. A spell works as it says: one Charmed by her will not harm her, but the other still means to put her over the side. Charm Person makes a man friendly to her, not her servant: he will not lay hands on her or help throw her over, but he does not fight his partner for her. He may argue for her, or stand aside. A blow from his partner does not end the charm, only harm from Lyra or her allies does.
 
 Resolve the fight fairly by 5e rules — whether the party holds the boat (`the-crate`), escapes ashore (`the-escape`), or Lyra goes into the river and the tug gets away (`overboard`).
 
-The fight ends another way only if the heroes plainly win it. If Silas and Reinhard are each dead, beaten or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.
+The fight ends another way only if the heroes plainly win it. If Silas and Reinhard are each dead, gone or driven off the boat, the crate is the heroes'. If Lyra gets off the boat by her own doing and loses them, she has escaped.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 

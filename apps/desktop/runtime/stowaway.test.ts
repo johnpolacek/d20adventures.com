@@ -8,7 +8,6 @@ import { isHidden } from "@d20/gm-core/sheet/conditions"
 import { adrift, driftOn } from "@d20/gm-core/sheet/drift"
 import { SEARCH_ROLL } from "@d20/gm-core/sheet/hiding"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
-import { activeVariants } from "@d20/gm-core/story/world-state"
 import type { TurnCharacter } from "@d20/gm-core/types/adventure"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, offersIn, type Packs, transitionsOf } from "./game"
@@ -148,39 +147,28 @@ test("with Silas out of the fight, Reinhard makes the search", () =>
     assert.equal(store.current().encounterId, "the-escape", "Lyra is dry on the bank")
   }))
 
-test("Silas leaves Reinhard on the bank, and once he yields there the story goes on, and knows he is taken", () =>
-  at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, prompts, round, who, flags }) => {
+const leftBehind = { [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }
+
+test("Silas leaves Reinhard on the bank, and neither man surrenders, though a round is told as both giving up", () =>
+  at(leftBehind, async ({ store, prompts, yields, round, who }) => {
+    yields.push(SILAS, REINHARD)
     await round()
     assert.equal(store.current().encounterId, FIGHT, "he is still on his feet")
     assert.ok(prompts.some((prompt) => /\*\*Left behind\.\*\*/.test(prompt)))
-    assert.ok(!flags()["cargo.reinhardTaken"])
-    Object.assign(who(REINHARD), { yielded: true })
-    prompts.length = 0
-    await round()
-    assert.equal(store.current().encounterId, "the-escape")
-    assert.equal(flags()["cargo.reinhardTaken"], true)
-    const notes = activeVariants(store.state!.adventure.worldState, packs["covert-cargo"].artifacts.encounters["the-escape"].variants).gmNotes.join("\n")
-    assert.match(notes, /Reinhard was left behind/)
+    for (const [id, name] of [[SILAS, "Silas"], [REINHARD, "Reinhard"]]) {
+      assert.equal(who(id).yielded, undefined, name)
+      // Their own turns are told so, and so is whoever tells the end of the round.
+      assert.ok(prompts.some((prompt) => prompt.includes(`${name} never surrenders, drops`)), name)
+      assert.ok(prompts.some((prompt) => prompt.includes(`- ${name}: Never surrenders`)), name)
+    }
   }))
 
-test("a round told as both men giving up takes Reinhard's surrender, and never Silas's", () =>
-  at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, prompts, yields, round, who }) => {
-    yields.push(SILAS, REINHARD)
-    await round()
-    assert.equal(store.current().encounterId, FIGHT)
-    assert.deepEqual([SILAS, REINHARD].map((id) => who(id).yielded), [undefined, true])
-    // His own turn is told so, and so is whoever tells the end of the round.
-    assert.ok(prompts.some((prompt) => /Silas never surrenders, drops/.test(prompt)))
-    assert.ok(prompts.some((prompt) => /- Silas: Never surrenders/.test(prompt)))
-  }))
-
-test("killed on the bank, or away into the trees, Reinhard is not told as taken", async () => {
+test("once Reinhard is killed on the bank, or away into the trees, the story goes on", async () => {
   for (const end of [{ hitPoints: 0, healthPercent: 0, dead: true }, { fled: true }])
-    await at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, round, who, flags }) => {
+    await at(leftBehind, async ({ store, round, who }) => {
       Object.assign(who(REINHARD), end)
       await round()
       assert.equal(store.current().encounterId, "the-escape")
-      assert.ok(!flags()["cargo.reinhardTaken"])
     })
 })
 

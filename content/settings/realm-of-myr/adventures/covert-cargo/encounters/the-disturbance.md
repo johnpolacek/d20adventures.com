@@ -104,6 +104,7 @@ npcs:
     initialInitiative: 0
   - id: "npcs-1749163978757"
     behavior: "Reinhard will keep his eye on the shipment and Lyra."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"

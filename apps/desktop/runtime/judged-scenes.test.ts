@@ -144,7 +144,7 @@ test("the tug goes without Reinhard, and the fight with him ashore is finished f
   const [moored, adrift] = [{ "cargo.lyraAshore": true }, { "cargo.lyraAshore": true, "cargo.adrift": true }]
   assert.equal(bank({ flags: adrift }), undefined, "he is left on the pier, still on his feet")
   assert.equal(bank({ flags: { ...adrift, "cargo.lyraWet": true } }), undefined)
-  for (const { how, ...told } of [{ how: "down or yielded", out: [REINHARD] }, { how: "fled, or back aboard", ashore: ["heroes", LYRA] }]) {
+  for (const { how, ...told } of [{ how: "dead", out: [REINHARD] }, { how: "fled, or back aboard", ashore: ["heroes", LYRA] }]) {
     assert.equal(bank({ ...told, flags: adrift }), "the-escape", how)
     assert.equal(bank({ ...told, flags: { ...adrift, "cargo.lyraWet": true } }), "overboard", how)
     assert.equal(bank({ ...told, flags: { "cargo.adrift": true } }), "the-escape", `${how}, and the judge need not say that the tug has gone without her`)

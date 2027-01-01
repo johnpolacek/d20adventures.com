@@ -50,8 +50,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - **Built December 31.** John chose that Silas pays in a hurry and sails, since a witness is loose. With the case stolen the elves leave unpaid. No model has been asked yet.
 
 18. **The tug goes while Reinhard is ashore (Battle on the Boat).** He goes after Lyra on the pier since gap 4, and a hero may hold him there. The notes never said whether Silas waits.
-    - **Built December 31.** John chose that Silas leaves him, and the heroes finish the fight with him on the pier. He fights only to get clear: he leaps for the tug while it is close, runs for the trees, or yields if cornered. No way out to Overboard or The Escape opens while he fights on there, or while he is held or was attacked there with the tug still moored (`pinned`, `attacked`).
-    - Beaten alive, he is in the next scene in the telling only (`cargo.reinhardTaken`), with no figure on the screen. What becomes of a prisoner is gap 10.
+    - **Built December 31.** John chose that Silas leaves him, and the heroes finish the fight with him on the pier. He fights only to get clear: he leaps for the tug while it is close, or runs for the trees, and if cornered fights to the death (gap 10). No way out to Overboard or The Escape opens while he fights on there, or while he is held or was attacked there with the tug still moored (`pinned`, `attacked`).
     - With the tug gone and Lyra not on it, The Escape now opens on the record, and the judge is not asked. Overboard no longer tells her plunge again if she has been out of the river for a round (`cargo.lyraOut`). No model has been asked yet.
 
 ## Choices With Nothing Behind Them
@@ -61,12 +60,12 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - **Built January 1.** John chose that they get one plain warning and can still sail. The answer is `sail`. The judge is asked whether they have heard that Blackthorn's men wait for the boat (`dockWarned`), and whoever had chosen to sail before that chooses again (`reopens`), so a hero who thinks better of it is not held to it.
    - They go over the rail as the tug comes in (`cargo.sailedIn`), and the stone is Blackthorn's again, unless they sank it or gave it to Wollandora first. An unpaid scrollcase taken off Silas's body stays with the heroes (`cargo.caseStolen`).
    - **The stowaways' opening had a slip.** They swam to the Eastern Quay, and Welcome to Kordavos opens as the barge that brought them leaves. Both now go over the rail into a passing barge. The journal and the epilogues no longer put those who came in on the tug on the bank.
-   - Left for gap 10: with Silas and Reinhard both dead and the stone in Kordavos, Alaric guards Warehouse 14 alone, and he surrenders once alone. Only sailing in can lead there. No model has been asked yet.
+   - Left for Welcome to Kordavos: with Silas and Reinhard both dead and the stone in Kordavos, Alaric guards Warehouse 14 alone, and he surrenders once alone. Only sailing in can lead there. No model has been asked yet.
 10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
     - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
-    - **Silas is settled, and built January 1.** John: he never surrenders. Betraying the Blackthorns means death, so he fights to the death or flees. An NPC marked `neverYields` is never marked yielded, by a roll, by his own turn or by the end of a round. The DC 15 check can only make him run sooner.
-    - **A slip it turned up.** The Crate put the unpaid scrollcase in a hero's pack even when Silas had got away with it. Now only his body gives it up, and the notes say he is gone.
-    - Still open: whether the same goes for Reinhard, the only one left who can be a prisoner.
+    - **Built January 1, by closing it.** John: neither Silas nor Reinhard ever surrenders. Betraying the Blackthorns means death, so they fight to the death or flee. There is never a prisoner. An NPC marked `neverYields` is never marked yielded, by a roll, by his own turn or by the end of a round. The DC 15 check can only make him run sooner.
+    - **A slip it turned up.** The Crate put the unpaid scrollcase in a hero's pack even when Silas had got away with it. Now only his body gives it up. The notes there say which of the two got away.
+    - Left for Welcome to Kordavos: its Mystery Cargo still has the two lower their weapons where no witness from the pier is present.
 11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not. **Seen in play on December 31:** one who never says held The Crate for 13 rounds.
     - **Partly closed:** a player who has not said can now click the way the others chose. Heroes who truly disagree still wait.
     - Outcome: most heroes decide. One who parts ways gets a closing line. John's call, since it is a rule and not a gap in the prose.
@@ -107,8 +106,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 9, 18 | Two questions reused, four new, one new answer, seven openings, no new scene |
-| Next | 10, 19 | One flag, one new answer |
+| Done | 3, 4, 5, 6, 7, 8, 9, 10, 18 | Two questions reused, four new, one new answer, seven openings, no new scene |
+| Next | 19 | One new answer |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.

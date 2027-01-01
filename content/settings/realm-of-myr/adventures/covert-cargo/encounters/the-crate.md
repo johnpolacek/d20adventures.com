@@ -123,10 +123,13 @@ loot:
       description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — recovered from Silas before he paid the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
       valueCp: 5000
 variants:
-  # He never surrenders, so not dead means away.
+  # Neither man surrenders, so not dead means away.
   - when:
       alive: "npcs-1749181492795"
     gmNotes: "**Silas got away.** He is not here, alive or dead, and does not come back in this scene. There is no body of his to search or speak with, and nobody can catch him now. He fled without the crate, and knows what House Blackthorn does to a man who loses one."
+  - when:
+      alive: "npcs-1749163978757"
+    gmNotes: "**Reinhard got away.** He is not here, alive or dead, and does not come back in this scene. There is no body of his to search or speak with, and nobody can catch him now."
   - when:
       all:
         - alive: "npcs-1749181492795"

@@ -80,6 +80,7 @@ onEnter:
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Reinhard stays inside the cabin beside the crate and watches Lyra closely, waiting on Silas's word and saying little. He tries to block Lyra if she bolts, resolving any push or grapple by normal rules."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"

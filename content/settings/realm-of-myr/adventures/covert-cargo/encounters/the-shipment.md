@@ -81,6 +81,7 @@ judge:
 npcs:
   - id: "npcs-1749163978757"
     behavior: "Determined to complete the mission to secure the artifact."
+    neverYields: true
     limits:
       - "Draws his weapon only on Silas's nod, never on his own."
     side: "none"

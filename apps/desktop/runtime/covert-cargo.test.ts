@@ -226,7 +226,7 @@ test("a killing blow leaves a hero alive, and nobody comes to the rescue: Thalbe
 
     // Silas runs on his turn and is out of the encounter, and the fight ends at the crate.
     for (const c of store.current().characters) if (c.name !== "Silas") c.hasReplied = c.isComplete = true
-    for (const c of store.current().characters) if (c.type === "npc" && c.name === "Reinhard") c.yielded = true
+    for (const c of store.current().characters) if (c.type === "npc" && c.name === "Reinhard") Object.assign(c, { hitPoints: 0, healthPercent: 0, dead: true })
     store.save()
     const runs = { actionSummary: "Silas runs.", beats: [{ kind: "narration", text: "Silas goes over the bow rail." }], actionType: "flee" }
     const round = store.current()._id
