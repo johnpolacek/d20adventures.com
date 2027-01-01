@@ -42,6 +42,7 @@ function awayFrom(rim: THREE.Vector3[], point: THREE.Vector3, fadeMM: number) {
 export class Face {
   readonly pose = new THREE.Vector4() // open, round, blink, brow
   readonly smile = { value: 0 }
+  private smiled = 0
   readonly gaze = new THREE.Vector2()
   private card?: THREE.SkinnedMesh
   private morphMM = new THREE.Matrix3()
@@ -69,7 +70,7 @@ export class Face {
     this.blinking = false
   }
 
-  update(dt: number, target: GazeAngles | null, voice: SpeechPose | undefined, weight: number, idle: boolean) {
+  update(dt: number, target: GazeAngles | null, voice: SpeechPose | undefined, weight: number, idle: boolean, smiling = false) {
     this.time += dt
     const t = this.time + 10 * hash01(this.seed)
     const k = 1 - Math.exp(-dt * 28)
@@ -82,12 +83,17 @@ export class Face {
     const blink = idle ? blinkAt(this.time, this.seed) : 0
     const open = (voice?.open ?? 0) * weight
     this.pose.set(open, (voice?.round ?? 0) * weight, blink, weight * (0.22 * Math.sin(t * 2) + 0.55 * open))
+    // A smile comes quickly and fades slowly.
+    const smile = smiling ? weight : 0
+    this.smiled += (smile - this.smiled) * (1 - Math.exp(-dt * (smile > this.smiled ? 7 : 2.5)))
+    this.smile.value = this.smiled
     this.applyPose(idle)
   }
 
   // Used by the library after the mixer, including while the clip is paused.
   preview(expression: Expression | (SpeechPose & { blink: number }) | null) {
     this.gaze.set(0, 0)
+    this.smile.value = Number(expression === "smile")
     if (expression && typeof expression === "object") {
       this.pose.set(expression.open, expression.round, expression.blink, 0.55 * expression.open)
       this.applyPose(true)
@@ -100,7 +106,6 @@ export class Face {
 
   private applyPose(idle: boolean, preview?: Expression | null) {
     const blink = this.pose.z
-    this.smile.value = Number(preview === "smile")
     if (this.card) {
       const slots = this.card.morphTargetDictionary!
       const weights = this.card.morphTargetInfluences!
@@ -116,6 +121,7 @@ export class Face {
         weights[slots.jawOpen] = this.pose.x
         weights[slots.mouthFunnel] = this.pose.y
         weights[slots.browLift] = this.pose.w
+        weights[slots.smile] = this.smile.value
       }
     }
     // Authored hit, aim and fall tracks keep control outside idle.

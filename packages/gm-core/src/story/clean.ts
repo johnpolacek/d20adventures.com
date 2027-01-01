@@ -143,6 +143,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
     if (how && how.length <= 40) beat.delivery = how
     if (cue?.gesture) beat.gesture = cue.gesture
     if (cue?.posture) beat.posture = cue.posture
+    if (cue?.smile) beat.smile = true
     if (hidden || speaker.apart) beat.private = true
     beats.push(beat)
   }
@@ -203,6 +204,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
       if (out.effect) action.effect = { kind: out.effect, ...(out.element ? { element: out.element } : {}) }
       if (out.gesture) action.gesture = out.gesture
       if (out.posture) action.posture = out.posture
+      if (out.smile) action.smile = true
       if (out.ready) action.ready = out.ready
       if (out.object && (out.ready !== "away" || out.handObject)) {
         action.object = { kind: out.object, ...(out.useObject ? { use: true } : out.handObject && action.target ? { to: action.target } : {}) }

@@ -40,7 +40,7 @@ const recovery = v.optional(v.object({
   to: v.number(),
   gains: v.optional(v.array(v.number())),
 }))
-const bodyCue = { gesture: v.optional(oneOf(GESTURES)), posture: v.optional(oneOf(POSTURES)) }
+const bodyCue = { gesture: v.optional(oneOf(GESTURES)), posture: v.optional(oneOf(POSTURES)), smile: v.optional(v.literal(true)) }
 export const storyValidator = v.array(
   v.union(
     v.object({ kind: v.literal("narration"), by, text: v.string(), place: v.optional(v.string()), introduces: v.optional(v.string()), sound: v.optional(oneOf(SOUNDS)) }),

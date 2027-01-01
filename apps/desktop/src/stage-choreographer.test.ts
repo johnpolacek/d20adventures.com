@@ -62,6 +62,7 @@ function mockStage() {
     castAt: (id) => cast.find((c) => c.id === id) as never,
     circleOn: () => {},
     bodyCue: () => {},
+    smile: () => {},
     setStaffLights: () => {},
     clearEffects: () => {
       clearedEffects++

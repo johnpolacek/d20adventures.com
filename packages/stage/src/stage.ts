@@ -4083,6 +4083,10 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   bodyCue(id: string, cue: BodyCue | null) {
     this.models.bodyCue(id, this.motion ? cue : null)
   }
+  // Only a figure whose face moves shows it.
+  smile(id: string, on: boolean) {
+    this.models.smile(id, on)
+  }
   // Keep a weapon in a figure's hand between its moves, as an arrow nocked or a sword drawn, or put it away. A card
   // shows nothing of it.
   readyWeapon(id: string, what: "bow" | "blade" | WeaponId | null) {

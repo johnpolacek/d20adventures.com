@@ -263,6 +263,7 @@ export type ChoreographerStage = Pick<
   | "handTo"
   | "reach"
   | "bodyCue"
+  | "smile"
   | "readyWeapon"
   | "guard"
   | "route"
@@ -536,6 +537,7 @@ export class StageChoreographer {
   private played = new Set<string>()
   private handedOver = new WeakSet<StoryBeat>()
   private bodyKeys = new Map<string, string>()
+  private smiling = new Set<string>()
   private showingKey = ""
   private showingTurnId = ""
   private showingParagraph = -1
@@ -1678,12 +1680,15 @@ export class StageChoreographer {
   // snapshots must not restart a gesture. Skips and rewinds discard stale poses.
   private syncBodyCues(snap?: ChoreographySnapshot) {
     const next = new Map<string, { key: string; cue: BodyCue }>()
+    const smiling = new Set<string>()
     const p = snap?.reading && snap.started && snap.turnId ? snap.paragraphs[snap.paragraph] : undefined
     if (snap && p) p.beats.forEach((beat, i) => {
       if (beat.kind !== "action" && beat.kind !== "line") return
       if ((snap.sentenceAt?.(p.text, beat.text) ?? 0) > snap.heard) return
       const id = snap.castOf(beat.kind === "line" ? beat.speaker : beat.actor)
       if (!id || !this.stage.isOnStage(id) || this.stage.isDown(id)) return
+      // A smile stays until the paragraph is over.
+      if (beat.smile) smiling.add(id)
       // The renderer joins an action and its speaker's next line. Uncued
       // dialogue must not erase the action when the whole paragraph appears.
       if (!beat.gesture && !beat.posture) return
@@ -1692,6 +1697,9 @@ export class StageChoreographer {
       const key = JSON.stringify([snap.turnId, snap.paragraph, i, gesture, posture])
       next.set(id, { key, cue: { gesture, posture } })
     })
+    for (const id of this.smiling) if (!smiling.has(id)) this.stage.smile(id, false)
+    for (const id of smiling) if (!this.smiling.has(id)) this.stage.smile(id, true)
+    this.smiling = smiling
     for (const id of this.bodyKeys.keys()) if (!next.has(id)) {
       this.stage.bodyCue(id, null)
       this.bodyKeys.delete(id)

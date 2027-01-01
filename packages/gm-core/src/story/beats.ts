@@ -17,14 +17,14 @@ export const SOUNDS = ["door-open", "door-close", "door-creak", "chest", "splash
 // A weapon a character takes in hand and keeps there, as an arrow nocked or a sword drawn, or puts away again.
 export const READIES = ["bow", "blade", "away"] as const
 
-// Visible for this beat only. Neither cue changes position, equipment or rules.
+// Visible for this beat only. No cue changes position, equipment or rules.
 export const GESTURES = [
   "talk", "greet", "nod", "shake-head", "shrug", "point", "beckon", "halt",
   "present", "plead", "pray", "cheer", "surrender", "flinch", "threaten", "salute",
   "listen", "ponder", "search", "examine", "reach", "lift", "push", "pull",
 ] as const
 export const POSTURES = ["kneel", "lean-in", "recoil", "slouch", "proud", "wary", "mourn", "bow"] as const
-export type BodyCue = { gesture?: (typeof GESTURES)[number]; posture?: (typeof POSTURES)[number] }
+export type BodyCue = { gesture?: (typeof GESTURES)[number]; posture?: (typeof POSTURES)[number]; smile?: true }
 
 export type Pace = (typeof PACES)[number]
 export type EffectKind = (typeof EFFECT_KINDS)[number]
@@ -225,7 +225,7 @@ const harmSchema = z.array(
   z.object({ target: id, kind: z.enum(["damage", "healing"]), dice: z.array(z.number()), sides: z.number().optional(), bonus: z.number(), type: z.string().optional(), amount: z.number(), restored: z.number().optional() })
 )
 // The stored shape, for stores that check what they keep.
-const bodyCue = { gesture: z.enum(GESTURES).optional(), posture: z.enum(POSTURES).optional() }
+const bodyCue = { gesture: z.enum(GESTURES).optional(), posture: z.enum(POSTURES).optional(), smile: z.literal(true).optional() }
 export const storyBeatSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("narration"), by, text: z.string(), place: id.optional(), introduces: id.optional(), sound: z.enum(SOUNDS).optional() }),
   z.object({
@@ -335,6 +335,7 @@ export const storyOutputSchema = z
       handObject: z.boolean().optional().catch(undefined).describe("action: true only when the actor hands or passes the object to \"to\""),
       gesture: menu(GESTURES, "action or line: a visible gesture already being made in this beat, if any"),
       posture: menu(POSTURES, "action or line: a visible stance for this beat, if any. Can accompany a gesture"),
+      smile: z.boolean().optional().catch(undefined).describe("action or line: true only when they smile as they do or say it"),
       ready: menu(READIES, "action: a weapon the actor takes in hand and keeps ready, or away when they put it away or put away something they hold"),
       sound: menu(SOUNDS, "narration and action: a sound it makes that is not an attack or spell, only when the text says it happens: a door opening, closing or creaking, a chest's lid, someone falling into water, wood splitting, a rope cut, a monster shrieking or squawking (action with who set to that creature)"),
       delivery: z.string().optional().describe("line: how it is said, in one or two words, such as quietly or with a growl"),

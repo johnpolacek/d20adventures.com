@@ -194,6 +194,7 @@ test("StageChoreographer applies facing before camera, frames close conversation
     isAshore: () => false,
     setDrift: async () => {},
     bodyCue: () => {},
+    smile: () => {},
     setStaffLights: () => {},
     clearEffects: () => {},
     effect: async () => {},

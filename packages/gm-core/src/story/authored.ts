@@ -9,6 +9,7 @@ import { nameOf, type StoryNames } from "./render"
 //   {place: stones} The ancient Standing Stones rise around Thalbern.
 //   {actor: thalbern, posture: kneel, private: true} Thalbern kneels unseen in the thicket below the stern.
 //   {hero: branka-stoneveil} A broad dwarf with copper braids stares up at the old sigil over the arch.
+//   {speaker: lyra, to: thalbern, smile: true} You came back for us.
 //   {actor: lyra, sound: splash} Lyra goes over the rail into the black water.
 //   {actor: lyra, introduces: Reinhard} She barely knows her escorts. Reinhard, big and gruff, runs security.
 //
@@ -34,6 +35,7 @@ const KEYS: Record<string, keyof AuthoredOutput[number]> = {
   ready: "ready",
   gesture: "gesture",
   posture: "posture",
+  smile: "smile",
   sound: "sound",
   delivery: "delivery",
   private: "private",
@@ -53,7 +55,7 @@ export function authoredStory(text: string, scene?: StoryScene, deadIds?: Readon
       for (const pair of m[1].split(",")) {
         const [k, ...v] = pair.split(":")
         const key = k.trim().toLowerCase() === "hero" ? "who" : KEYS[k.trim().toLowerCase()]
-        if (key === "private" || key === "handObject") labels[key] = /^true$/i.test(v.join(":").trim())
+        if (key === "private" || key === "handObject" || key === "smile") labels[key] = /^true$/i.test(v.join(":").trim())
         else if (key && v.length) labels[key] = v.join(":").trim()
       }
       if (scene && /\bhero\s*:/i.test(m[1]) && !findCharacter(scene, String(labels.who ?? ""))) return []

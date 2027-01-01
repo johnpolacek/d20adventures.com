@@ -377,6 +377,11 @@ export class Models {
     else this.cues.delete(id)
     this.items.get(id)?.body?.set(cue)
   }
+  private smiles = new Set<string>()
+  smile(id: string, on: boolean) {
+    if (on) this.smiles.add(id)
+    else this.smiles.delete(id)
+  }
   kneeling(id: string) {
     const m = this.items.get(id)
     return !!m?.body?.low && !m.seat && !m.cast.walking
@@ -1443,7 +1448,7 @@ export class Models {
         m.gaze.after(dt, motion, angles, calm)
         if (m.face) {
           const voice = motion && this.speech?.id === c.id && !this.standees.offstage.has(c.id) ? this.speech.sample() : undefined
-          m.face.update(step, angles, voice, down || !motion ? 0 : (1 - h) * (1 - f), motion && !down && standing > 0.98)
+          m.face.update(step, angles, voice, down || !motion ? 0 : (1 - h) * (1 - f), motion && !down && standing > 0.98, this.smiles.has(c.id))
         }
       }
       m.armed?.clearHead?.()
