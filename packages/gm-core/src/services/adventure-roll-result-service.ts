@@ -211,6 +211,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
     }
     // Consecutive turns of this encounter up to and including `turn`, for engine-derived scene state.
     sceneTurns?: readonly { story: readonly StoryBeat[]; characters?: readonly TurnCharacter[] }[]
+    // What an NPC remembers of the heroes here from earlier scenes (../story/replay), for the one a hero's words are to.
+    replayFor?: (npc: TurnCharacter) => string
     character: TurnCharacter & { rollRequired: RequiredRoll }
     characterId: string
     // The d20s the roller threw. Any the roll still needs are rolled here: two with Advantage or Disadvantage.
@@ -1074,6 +1076,9 @@ export function createAdventureRollResultService(ports: GmPorts) {
       "check" in required &&
       required.check.kind === "skill" &&
       (required.check.skill === "persuasion" || required.check.skill === "deception" || required.check.skill === "intimidation" || required.check.skill === "performance")
+    // Whoever the hero talks to may answer in the outcome, and answers as one who remembers them.
+    const spokenTo = isSocialCheck ? lastStep(story).flatMap((b) => (b.kind === "line" ? [b.to] : b.kind === "action" ? [b.target] : [])).filter(Boolean).pop() : undefined
+    const listener = turnCharacters.find((character) => character.id === spokenTo && character.type === "npc" && !isDown(character))
     const upcomingNpcs = isSocialCheck
       ? []
       : turnCharacters
@@ -1145,7 +1150,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       ]
         .filter(Boolean)
         .join("\n\n"),
-      ledger: [ledgerNote(args.knowledge, names), args.strangers ? namesNote(namesHeard(args.knowledge, args.turn), args.turn.characters) : ""].filter(Boolean).join("\n\n"),
+      ledger: [ledgerNote(args.knowledge, names), listener ? (args.replayFor?.(listener) ?? "") : "", args.strangers ? namesNote(namesHeard(args.knowledge, args.turn), args.turn.characters) : ""].filter(Boolean).join("\n\n"),
     })
 
     try {

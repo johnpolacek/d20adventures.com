@@ -34,9 +34,11 @@ export type Learned = z.infer<typeof learnedField.knowledge>
 export const nameId = (hero: string) => `name-${hero}`
 export const isName = (fact: { id: string }) => fact.id.startsWith("name-")
 
-// How many facts a prompt shows, the newest: one character's, or the GM's.
+// How many facts a prompt shows, the newest: one character's, or the GM's. A model that plays the character on a turn of
+// its own reads more of them (`PLAYED`): twelve pushed out what Astrid had told Branka 48 rounds before.
 const MINE = 12
-const ALL = 20
+export const PLAYED = 40
+const ALL = 40
 // Of those, private beats kept whole fill at most this many while recorded facts wait. A round's private chatter
 // ("Drink up, friend...") pushed the clues the GM recorded out of the newest twenty.
 const CHATTER = 4
@@ -97,11 +99,11 @@ export function privateFacts(story: readonly StoryBeat[], names: StoryNames, rou
   return [...facts.values()]
 }
 
-// One character's facts, for a prompt that plays them. Nothing when they know none.
-export function knowledgeNote(known: readonly KnownFact[] | undefined, who: { id: string; name: string }): string {
+// One character's facts, the newest `most`, for a prompt that plays them. Nothing when they know none.
+export function knowledgeNote(known: readonly KnownFact[] | undefined, who: { id: string; name: string }, most = MINE): string {
   const facts = newest(
     (known ?? []).filter((f) => !isName(f) && f.knownBy.includes(who.id)),
-    MINE
+    most
   )
   if (!facts.length) return ""
   return `WHAT ${who.name.toUpperCase()} KNOWS from earlier in the adventure, besides what the narrative shows. Anything else, ${who.name} knows only if the narrative or the premise shows it:

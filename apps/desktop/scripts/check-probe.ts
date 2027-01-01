@@ -584,7 +584,7 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
   const turn = { ...round, mode, ...(probe.sceneFacts?.length ? { sceneFacts: probe.sceneFacts } : {}) }
   const npc = turn.characters.find((c) => c.id === probe.actor)
   if (!npc) throw new Error(`${probe.id}: npc-turn probe needs valid actor NPC "${probe.actor}"`)
-  const { encounterContext, adventureOverview, rules, strangers, sameScene } = authoredDmContext(artifacts, probe.encounter, storyNames(turn.characters), { world: probe.worldState })
+  const { encounterContext, adventureOverview, rules, strangers, sameScene, placeOf } = authoredDmContext(artifacts, probe.encounter, storyNames(turn.characters), { world: probe.worldState })
   const scene = await sceneFor({ content: hostContent({ [probe.adventure]: prepared.pack }) } as GmPorts, turn)
   const { prompt, ways, hiders } = npcTurnAsk({
     turn,
@@ -599,7 +599,7 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     adventureOverview,
     knowledge,
     strangers,
-    ...npcSceneSoFar(turns, turn, npc, turn.characters, sameScene),
+    ...npcSceneSoFar(turns, turn, npc, turn.characters, { sameScene, placeOf }),
     worldState: probe.worldState,
     relationships: rules?.relationships,
   })

@@ -98,6 +98,42 @@ const privateNote = (beat: StoryBeat, names: StoryNames) => {
 export const characterStory = (story: readonly StoryBeat[], id: string): StoryBeat[] =>
   story.filter((beat) => (beat.kind === "reply" ? beat.character === id : (privateTo(beat)?.includes(id) ?? true)))
 
+// What a hero's words did to the one they were said to, for that one's own prompt: how it went, never the skill or the
+// dice. Silas read "[Lyra rolls Deception: 18 against DC 14, success]", which told him a believed lie was a lie.
+const SWAYED: Record<string, (won: boolean, listener: string, hero: string) => string> = {
+  Deception: (won, listener, hero) => `${listener} ${won ? "believes" : "does not believe"} what ${hero} says.`,
+  Persuasion: (won, listener, hero) => `${listener} is ${won ? "" : "not "}won over by what ${hero} says.`,
+  Intimidation: (won, listener, hero) => `${listener} is ${won ? "" : "not "}cowed by ${hero}.`,
+}
+
+/**
+ * The story as an NPC knows it, for the prompt that plays it: `characterStory`, with how a hero's talking roll went in
+ * place of the roll. The roll does not name its listener, so the hero's line or action just before it does.
+ */
+export function npcStory(story: readonly StoryBeat[], id: string, names: StoryNames): StoryBeat[] {
+  const heard = characterStory(story, id)
+  return heard.map((beat, i) => {
+    if (beat.kind !== "roll" || beat.by.step !== "roll") return beat
+    // A check at something the scene names is saved as "Persuasion — The Ley-Line Seal".
+    const told = SWAYED[beat.check.split(" — ")[0]]
+    if (!told) return beat
+    let to: string | undefined
+    for (let j = i - 1; j >= 0 && !to && heard[j].by.character === beat.character; j--) {
+      const said = heard[j]
+      if (said.kind === "roll") break
+      to = said.kind === "line" ? said.to : said.kind === "action" ? said.target : undefined
+    }
+    const text = [told(beat.success, to ? nameOf(names, to) : "Whoever heard it", beat.name), ...rollEffects(beat, names).map((effect) => `${effect}.`)].join(" ")
+    return { kind: "feature", by: beat.by, character: beat.character, name: beat.name, text }
+  })
+}
+
+// What a check or a save did to hit points and conditions, in words.
+const rollEffects = (beat: RollBeat, names: StoryNames): string[] => [
+  ...(beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.restored ?? harm.amount} hit points`),
+  ...(beat.conditions ?? []).map((change) => `${nameOf(names, change.target)} is ${change.ends ? "no longer " : ""}${change.condition}`),
+]
+
 // One beat as a script line. `marked` notes who a private beat is private to.
 export function scriptLine(beat: TextBeat, names: StoryNames, marked = true): string {
   const note = marked ? privateNote(beat, names) : ""
@@ -112,10 +148,7 @@ export function scriptLine(beat: TextBeat, names: StoryNames, marked = true): st
         const landed = beat.success ? `${beat.attack.critical ? "a Critical Hit" : "a hit"} for ${beat.attack.taken ?? 0} damage` : "a miss"
         return `[${beat.name} attacks ${nameOf(names, beat.attack.target)} with ${beat.check}: ${beat.total} against Armor Class ${beat.dc}, ${landed}]`
       }
-      const did = [
-        ...(beat.harm ?? []).map((harm) => `${nameOf(names, harm.target)} ${harm.kind === "healing" ? "regains" : "loses"} ${harm.restored ?? harm.amount} hit points`),
-        ...(beat.conditions ?? []).map((change) => `${nameOf(names, change.target)} is ${change.ends ? "no longer " : ""}${change.condition}`),
-      ]
+      const did = rollEffects(beat, names)
       return `[${beat.name} rolls ${beat.check}: ${beat.total} against DC ${beat.dc}, ${beat.success ? "success" : "failure"}${did.length ? `. ${did.join(". ")}` : ""}]`
     }
     case "reply":

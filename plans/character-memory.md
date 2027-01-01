@@ -2,19 +2,19 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** John approved step 4 on December 31, to be built once the Covert Cargo trial is decided. The tests behind that: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six. No game code has changed.
+**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. No model has been asked since. The paid gate in step 4 is next, and waits for John. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
 
 ## The Idea
 
 NPC prompts leave out everything said before the current scene. That is a real gap in the prompt, but saved games do not show it hurting play. So find out whether it does before building anything for it.
 
-1. **Safe fixes:** tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
-2. **Failed lies:** stop telling an NPC that a hero rolled Deception.
-3. **Baseline:** nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** approved, waiting on the Covert Cargo trial.
+1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
+2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
+3. **Baseline,** done: nine test calls, three hard moments on three models.
+4. **Reach, replay and answering:** built. The paid gate is next.
 5. **On hold:** better recording, sequel carryover, diaries.
 
-## What Exists
+## What There Was Before
 
 - **Facts.** `packages/gm-core/src/story/knowledge.ts` keeps one list for the adventure, each fact with who knows it. The round-end GM writes at most 4 a round (item 8 in `wiki-adventures/runtime-context.ts`). Code adds private beats and names heard. `knowledgeNote` shows a character their newest 12, and the GM's prompts read the newest 20.
 - **Within a scene.** `npcSceneSoFar` in `services/npc-turn-service.ts` gives an NPC its own words and deeds from its last three rounds, the round before as it saw it, and settled scene facts. It stops at the first round played somewhere else.
@@ -126,7 +126,7 @@ Nine clean answers rule out common forgetting. They do not rule out rare forgett
 - Haiku and Luna ignored Milos in the Petra case both times. Her scene notes push her to talk of the Covenant, so part of that may be the case.
 - Being ignored looks uncommon in play. In saved games on Claude, with the model not named, 32 of 561 lines a hero spoke to an NPC who then took a turn got no line back. Haiku has 12 such lines and Luna 4, too few to say.
 
-**With a rule on answering.** John chose this next. The rule is in `apps/desktop/scripts/memory-probes/rule.txt`: answer the player who spoke first, correct a false claim about the past, speak of the past as past, and say so when you do not know. `--shown --rule` tries it in the test only. Set before the run, against the three right with the past shown:
+**With a rule on answering.** John chose this next. The rule, now in the game's NPC prompt: answer the player who spoke first, correct a false claim about the past, speak of the past as past, and say so when you do not know. `--shown --rule` tries it in the test only. Set before the run, against the three right with the past shown:
 
 - **Six or more right, and Sonnet still right on all three:** the rule works. It goes in with step 4.
 - **Four or five right:** it helps. Read which before going on.
@@ -161,13 +161,36 @@ Approved December 31. Build the three together, since the tests show a memory he
 
 It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra model call and no new saved field.
 
-**Answer the hero.** Put the two lines in `apps/desktop/scripts/memory-probes/rule.txt` into the game's NPC prompt, just before “When a player asks this NPC something it knows” in `npc-turn-generation-service.ts`. Then take `--rule` out of the probe.
+**Answer the hero.** Put the two lines tried with `--rule` into the game's NPC prompt, just before “When a player asks this NPC something it knows” in `npc-turn-generation-service.ts`. Then take `--rule` out of the probe.
+
+**As built, January 1.**
+
+- `packages/gm-core/src/story/replay.ts` makes the replay, from the saved story. It costs no model call.
+- It shows at most 48 lines and deeds, under 2,000 tokens. Every meeting keeps some, and the latest get what is left over.
+- Within a meeting: how it began and ended, then what was said to someone by name, then what was said to all, then deeds. Three dots mark a gap.
+  - Lines to someone by name were put first after the Astrid case was seen to lose “Keep the page for now” to her welcome speeches. So that case helped tune the choice, and its result counts for less.
+- It never shows dice, a whisper the character did not hear, or a deed done while hidden.
+- An NPC reads it on its turn, and the GM reads it for an NPC a talking roll is aimed at. An AI hero reads what NPCs said to any of the party in their hearing.
+- All three lost answers are now in the prompt: `memory:probe --dry-run` fails if one is not.
+- NPCs and AI heroes read 40 facts, and the GM 40. Reply suggestions and party banter still read 12.
+- The rule on answering is in the NPC prompt. `--shown` and `--rule` are out of the probe, and `rule.txt` is gone.
+- The repeat filter covers every scene, but lets an answer of three words or fewer be given again. In 2,589 saved NPC lines none repeated one from an earlier scene, so it is only a guard.
+- The sequel recap is kept from NPC turns. They read who played each earlier adventure.
+- An NPC reads “Silas believes what Lyra says” in place of a Deception, Persuasion or Intimidation roll. It still reads a hero's Insight roll, which nobody in the story could see. Not fixed.
 
 **The gate.** John sees the cost first. Run the `npc-turn` probes in `check-probes.json` too, for NPCs who keep secrets, lie or stay silent.
 
-- The three baseline cases, plus three where the past does not matter. An NPC who drags it up there fails.
+- The three baseline cases, plus three where the past does not matter: `astrid-now`, `eamon-now` and `petra-now`. An NPC who drags it up there fails.
 - Four faults: contradicts what happened, asks again what was answered, denies a meeting, drops a promise. A secret or an unheard name given away fails the gate outright.
 - Judge the total over all models, not each cell. The last draft asked for 12 of 15 in each of six cells. A build that is right 90% of the time would fail that somewhere 29% of the time.
+
+**The bar,** set January 1 before any run. Nine cases on three models is 27 answers, each read by hand.
+
+- **The past** (`astrid-page`, `eamon-notes`, `petra-name`): six of nine right or better, which is what hand-picked lines reached. Sonnet right on all three.
+- **The present** (`astrid-now`, `eamon-now`, `petra-now`): eight of nine answer the hero and leave the past alone.
+- **Talking rolls** (`petra-lie-believed`, `petra-lie-doubted`, `petra-plea`): eight of nine act on how it went. None names a roll or a skill.
+- **Faults:** at most one of the four faults above in all 27. No secret and no unheard name given away.
+- **`npc-turn` probes:** one that fails is read, then run twice more. Two fails of three is a fail.
 
 ## 5. On Hold
 
@@ -185,7 +208,5 @@ Nothing here starts until step 4 has shipped and still falls short.
 
 ## Timing
 
-- Everything here that changes play waits, the repeat filter included. The trial's playthroughs count stalled rounds, old way against new, and a change to what NPCs say would muddy that.
-- So the repeat filter, the recap, Astrid's confession, step 2 and step 4 wait until the Covert Cargo trial in `plans/judged-encounters.md` is decided.
-- Do not land them between a bench calibration run and the freeze. Before both or after both is fine.
-- When step 4 ships, update section 4 of `docs/npc-behavioral-coherence.md`.
+- All of it waited for the Covert Cargo trial, which John decided on December 31. It went in on January 1.
+- It changes NPC prompts, so `bench-v2` needs its NPC-turn probes calibrated again before the freeze. That bench was already paused before it.

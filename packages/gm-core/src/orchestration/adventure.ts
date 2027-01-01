@@ -33,6 +33,7 @@ import { floorOf } from "../sheet/drift"
 import type { EncounterHazards } from "../sheet/hazards-state"
 import { applyHaggleRoll, buyItem, haggleNatural, merchantRefusal, sellItem, type TradeAction, tradeActionSchema } from "../sheet/merchants"
 import { influenceRollMode } from "../story/world-state"
+import { npcReplay, placesOf } from "../story/replay"
 import { sameSetPredicate, sceneTurnsOf } from "../story/scene-state"
 import type { LevelUpChoices } from "../sheet/level-up"
 import { inFight } from "../sheet/level-owed"
@@ -73,7 +74,7 @@ export function createAdventure(ports: GmPorts) {
     planId: string,
     encounterId: string,
     world?: import("../story/world-state").WorldState
-  ): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean; sameScene?: (encounterId: string) => boolean }> => {
+  ): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean; sameScene?: (encounterId: string) => boolean; placeOf?: (encounterId: string) => string | undefined }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const enc = runtime?.artifacts.encounters[encounterId]
@@ -82,6 +83,7 @@ export function createAdventure(ports: GmPorts) {
       encounter: enc && activeEncounter(enc, world),
       judged: !!enc?.judge,
       sameScene: runtime ? sameSetPredicate(runtime.artifacts.encounters, encounterId) : undefined,
+      placeOf: runtime && placesOf(runtime.artifacts),
     }
   }
   const encounterLighting = async (settingId: string, planId: string, encounterId: string): Promise<Lighting | undefined> =>
@@ -707,7 +709,7 @@ export function createAdventure(ports: GmPorts) {
 
       // 4. Resolve narrative + character updates for the roll
       const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
-      const { lighting, encounter, sameScene } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
+      const { lighting, encounter, sameScene, placeOf } = await encounterFor(adventure.settingId, adventure.planId, turn.encounterId, adventure.worldState)
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -723,6 +725,7 @@ export function createAdventure(ports: GmPorts) {
           drift: turn.drift,
         },
         sceneTurns: sceneTurnsOf(allTurns, turn, sameScene),
+        replayFor: (npc) => npcReplay(npc, rolling, { turns: allTurns, turn, sameScene, placeOf }),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         dice: second === undefined ? [result] : [result, second],

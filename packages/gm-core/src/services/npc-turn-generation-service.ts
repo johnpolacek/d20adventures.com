@@ -17,14 +17,14 @@ import type { StoryBeat } from "../story/beats"
 import type { StoryScene } from "../story/clean"
 import { companionApprovalPromptNote, npcGoalsPromptNote } from "../story/companions"
 import { heroIdentityPromptNote } from "../story/identity-tags"
-import { type KnownFact, knowledgeNote } from "../story/knowledge"
+import { type KnownFact, knowledgeNote, PLAYED } from "../story/knowledge"
 import type { WorldState } from "../story/world-state"
 import { npcLimitsNote } from "../story/limits"
 import { namesHeard, unheardNote } from "../story/names"
 import { type RelationshipDecl, relationshipsNote } from "../story/relationships"
 import { storyRules } from "../story/prompt"
-import { characterStory, storyNames, storyText } from "../story/render"
-import { beatsField, characterScript } from "../story/turn"
+import { npcStory, storyNames, storyText } from "../story/render"
+import { beatsField } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, FAILED_ROLL_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
 import { hasFled, isDead, isDown } from "../utils/turn-actors"
@@ -106,6 +106,8 @@ type NpcActionContext = {
   knowledge?: KnownFact[]
   // The adventure's heroes start as strangers: the NPC reads whose names it has not heard.
   strangers?: boolean
+  // What passed between this NPC and the heroes here in earlier scenes (../story/replay).
+  replay?: string
   // What this NPC did in the scene's earlier rounds, as a script.
   earlier?: string
   // What this NPC saw and heard in the immediately preceding round of this scene.
@@ -136,13 +138,13 @@ export function isNpcOwnBeat(beat: StoryBeat, npcId: string): boolean {
 }
 
 /**
- * Compact, deterministic situational awareness block built strictly from visible `StoryBeat`s (`characterStory` so
+ * Compact, deterministic situational awareness block built strictly from visible `StoryBeat`s (`npcStory` so
  * private beats never leak). Tells the NPC what it has already said/done this round across ALL steps (`roll`, `npc`,
  * `round`) and what visible developments occurred after its last speech/action.
  */
 export function npcSituationalAwareness(turn: Pick<Turn, "story" | "characters">, npc: TurnCharacter): string {
-  const visible = characterStory(turn.story, npc.id)
   const names = storyNames(turn.characters)
+  const visible = npcStory(turn.story, npc.id, names)
   const ownIndices: number[] = []
   for (let i = 0; i < visible.length; i++) {
     if (isNpcOwnBeat(visible[i], npc.id)) ownIndices.push(i)
@@ -190,7 +192,7 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and
 // paragraphs it is not in, or the players' own words. The GM's notes stay whole, since they direct the GM.
-export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, earlier, previousRound, worldState, sceneState, standing, answering, relationships }: NpcActionContext): {
+export function buildNpcActionContext({ turn, npc, encounterContext, sectionContext, sceneContext, adventureOverview, knowledge, strangers, replay, earlier, previousRound, worldState, sceneState, standing, answering, relationships }: NpcActionContext): {
   contextString: string
   npcDetails: string
   // The absolute rules the GM notes set for this NPC, lifted out to sit beside the rule that the notes bind.
@@ -200,7 +202,8 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
   alivePlayerCharacters: TurnCharacter[]
   deadPlayerCharacters: TurnCharacter[]
 } {
-  const narrativeContext = characterScript(turn, npc.id).split(/\n\n+/).slice(-12).join("\n\n")
+  const names = storyNames(turn.characters)
+  const narrativeContext = storyText(npcStory(turn.story, npc.id, names), names).split(/\n\n+/).slice(-12).join("\n\n")
   const intro = encounterContext?.introSource !== undefined ? authoredText(encounterContext.introSource, storyNames(turn.characters), npc.id) : encounterContext?.intro
   const playerCharacters = turn.characters.filter((character) => character.type === "pc")
   const alivePlayerCharacters = playerCharacters.filter((character) => !isDown(character))
@@ -245,7 +248,8 @@ export function buildNpcActionContext({ turn, npc, encounterContext, sectionCont
     // A creature a spell binds to another: who commands it (../sheet/masters).
     bound ? `Bound by a Spell: ${bound}` : "",
     reads ? `What ${npc.name} reads in each hero, though no one has told it. It hints at these, never says them outright, and never says a name it has not heard:\n${reads}` : "",
-    knowledgeNote(knowledge, npc),
+    knowledgeNote(knowledge, npc, PLAYED),
+    replay ?? "",
     strangers ? unheardNote(namesHeard(knowledge, turn), npc, turn.characters) : "",
     earlier ? `What ${npc.name} did in earlier rounds of this scene. None of these lines is said again, and an action that failed is not tried again the same way:\n${earlier}` : "",
     sceneState || "",
@@ -358,6 +362,8 @@ STYLE AND FORMAT RULES:
 - Only once this NPC itself has already voiced its demand, warning, or threat in an earlier beat (or another NPC beside it already delivered the same urge this round while the hero is actively complying without stalling), and the Encounter Instructions give it no further escalation yet, do NOT say the same demand or threat again in new words: set actionType to "pass" or "skip" and wait in a brief silent action (holding ground, watching, letting the silence hang), or leave "beats" empty if nothing visible changes. While this NPC still has an unvoiced demand, line, or escalation in the Encounter Instructions, NPC Behavior, or Recent Narrative, deliver it now. If the Encounter Instructions say the NPC presses for a decision when no new question is asked aloud, ask straight out on this turn instead of waiting in silence. Act on a threat only when the Encounter Instructions call for it.
 - A question this NPC has asked that the player has not yet answered is not asked again, in any words. The NPC waits for the answer: the game asks the player.
 - A question the players have already answered, in this scene or an earlier one, is not asked again either, even when the NPC Behavior or Encounter Instructions script it. The NPC acts on the answer they gave.
+- When a player speaks to this NPC in the Recent Narrative and it has not replied yet, its first line answers that player, on what they said. Anything the Encounter Instructions or NPC Behavior have it bring up comes after. Silence is an answer only when the NPC Behavior keeps it silent.
+- When a player is wrong about what this NPC did, said, asked or promised, it says so plainly, and never agrees to it. What it said earlier, shown under what it knows, is its memory: it speaks of that as past, as in "I told you no at the gate", and does not give the old line again as if new. When it does not know what the player means, it says that in its own voice. An NPC with a reason to lie may still lie.
 - When a player asks this NPC something it knows, it answers now, in these lines, with what the Encounter Instructions give it. It never promises to tell, explain or show later, as in "Listen closely, and I will tell you." Answer and agreement can come in one turn: a player who agrees and asks gets the answer and the thanks together.
 - An event the Encounter Instructions call for this turn may take up to 4 sentences.
 

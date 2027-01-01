@@ -45,7 +45,8 @@ import { authoredStory, authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import type { KnownFact } from "../story/knowledge"
-import { characterStory, type StoryNames, storyNames, storyText } from "../story/render"
+import { characterStory, npcStory, type StoryNames, storyNames, storyText } from "../story/render"
+import { npcReplay, placesOf } from "../story/replay"
 import { sameSetPredicate, sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
@@ -86,6 +87,8 @@ type DmEncounterContext = {
   strangers?: boolean
   // Matches encounters sharing the same continuous physical set (no rest or location change).
   sameScene?: (encounterId: string) => boolean
+  // The title of the place an encounter is set in.
+  placeOf?: (encounterId: string) => string | undefined
 }
 
 // An NPC's own turns in the scene's last three rounds, as a script. An NPC read only the round in front of it, so Bram
@@ -127,7 +130,8 @@ export function npcPreviousRound(
     .filter((t) => (t.order ?? 0) < (current.order ?? 0))
     .sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
   if (!prev || !belongs(prev.encounterId)) return ""
-  const text = storyText(characterStory(prev.story, npcId), storyNames(prev.characters as TurnCharacter[]))
+  const names = storyNames(prev.characters as TurnCharacter[])
+  const text = storyText(npcStory(prev.story, npcId, names), names)
   return text ? text.split("\n\n").slice(-8).join("\n\n") : ""
 }
 
@@ -291,8 +295,9 @@ export function authoredDmContext(
   const drift = encounter?.drift
   const castsOff = (encounter?.npcRefs ?? []).flatMap((ref) => (ref.castsOff && drift ? [[artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id, { ...ref.castsOff, flag: drift.flag }] as const] : []))
   const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
+  const rules = { ...artifacts.manifest, premise: artifacts.manifest.npcPremise ?? artifacts.manifest.premise, playerDeath: resolvedDeath.playerDeath }
   const tacticalNote = difficultyTacticalNote(difficulty)
-  const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
+  const baseInstructions = encounter ? gmNotesWithRules(rules, encounter.sections.gmNotes) : undefined
   const instructions = [baseInstructions, ...activeVariants(world, encounter?.variants).gmNotes, tacticalNote, partyNameNote(partyName)].filter(Boolean).join("\n\n") || undefined
   return {
     encounterContext: encounter
@@ -311,24 +316,37 @@ export function authoredDmContext(
         }
       : {},
     adventureOverview: artifacts.manifest.summary || undefined,
-    rules: { ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath },
+    rules,
     strangers: artifacts.manifest.strangers,
     sameScene: sameSetPredicate(artifacts.encounters, encounterId),
+    placeOf: placesOf(artifacts),
   }
 }
 
-type SceneRow = { order?: number; encounterId: string; story: StoryBeat[]; characters: { id: string }[] }
+type SceneRow = { order?: number; encounterId: string; title?: string; story: StoryBeat[]; characters: { id: string }[] }
 
-/** What an NPC has done and seen in the scene before its turn, for its prompt. */
+/**
+ * The story an NPC's new lines are checked against (`withoutSaidAgain`): all of this scene, and from the scenes before
+ * it every line of more than three words. It reads those now (../story/replay), and might give one again. A short
+ * answer, such as "Not yet.", may be the right one twice.
+ */
+export function saidBefore<T extends SceneRow>(turns: readonly T[], turn: T, sameScene?: (encounterId: string) => boolean): StoryBeat[] {
+  const scene = sceneTurnsOf(turns, turn, sameScene)
+  const before = turns.filter((t) => (t.order ?? 0) < (turn.order ?? 0) && !scene.includes(t))
+  return [...before.flatMap((t) => t.story.filter((b) => b.kind === "line" && b.text.split(" ").filter(Boolean).length > 3)), ...scene.flatMap((t) => t.story)]
+}
+
+/** What an NPC has done and seen in the scene before its turn, and with these heroes before the scene, for its prompt. */
 export function npcSceneSoFar(
   turns: SceneRow[],
   turn: SceneRow & { sceneFacts?: Turn["sceneFacts"] },
   npc: TurnCharacter,
   characters: TurnCharacter[],
-  sameScene?: (encounterId: string) => boolean
+  { sameScene, placeOf }: Pick<DmEncounterContext, "sameScene" | "placeOf"> = {}
 ) {
   const hiddenIds = new Set(characters.filter((c) => c.id !== npc.id && (isHidden(c) || hiddenFrom(npc, characters).some((h) => h.id === c.id))).map((c) => c.id))
   return {
+    replay: npcReplay(npc, characters, { turns, turn, sameScene, placeOf }),
     earlier: npcEarlierTurns(turns, turn, npc.id, sameScene),
     previousRound: npcPreviousRound(turns, turn, npc.id, sameScene),
     sceneState: sceneStateNote({ sceneTurns: sceneTurnsOf(turns, turn, sameScene), characters, sceneFacts: turn.sceneFacts, viewer: npc.id, hiddenIds }),
@@ -489,6 +507,7 @@ export function createNpcTurnService(ports: GmPorts) {
     adventureOverview,
     knowledge,
     strangers,
+    replay,
     earlier,
     previousRound,
     worldState,
@@ -508,6 +527,8 @@ export function createNpcTurnService(ports: GmPorts) {
     knowledge?: KnownFact[]
     // The adventure's heroes start as strangers: the NPC is told whose names it has not heard.
     strangers?: boolean
+    // What passed between the NPC and the heroes here in earlier scenes (../story/replay).
+    replay?: string
     // The NPC's own turns in the scene's earlier rounds.
     earlier?: string
     // The immediately preceding round of this scene as this NPC saw it.
@@ -561,6 +582,7 @@ export function createNpcTurnService(ports: GmPorts) {
       adventureOverview,
       knowledge,
       strangers,
+      replay,
       earlier,
       previousRound,
       worldState,
@@ -784,7 +806,7 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview: context.adventureOverview,
           knowledge: adventure.knowledge,
           strangers: context.strangers,
-          ...npcSceneSoFar(allTurns, turn, npc, characters, context.sameScene),
+          ...npcSceneSoFar(allTurns, turn, npc, characters, context),
           worldState: adventure.worldState,
           rules: context.rules,
           answering: heroId,
@@ -815,8 +837,8 @@ export function createNpcTurnService(ports: GmPorts) {
         console.error("[LLM] Scoped NPC answer failed:", npc.name, error)
         return
       }
-      const earlierBeats = sceneTurnsOf(allTurns, turn, context.sameScene).flatMap((t) => (t._id === turn._id ? t.story.filter((b) => !b.by.for || b.by.for === heroId) : t.story))
-      const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const answered = { ...turn, story: turn.story.filter((b) => !b.by.for || b.by.for === heroId) }
+      const fresh = withoutSaidAgain(result.beatsToAppend, saidBefore(allTurns, answered, context.sameScene))
       const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story, heroId) : undefined
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)
@@ -911,7 +933,7 @@ export function createNpcTurnService(ports: GmPorts) {
       )
     )
 
-    const { encounterContext, sectionContext, sceneContext, adventureOverview, sectionTitle, sceneTitle, rules, strangers, sameScene } = await resolveDmContext(
+    const { encounterContext, sectionContext, sceneContext, adventureOverview, sectionTitle, sceneTitle, rules, strangers, sameScene, placeOf } = await resolveDmContext(
       adventure.settingId,
       adventure.planId,
       turn.encounterId,
@@ -1230,7 +1252,7 @@ export function createNpcTurnService(ports: GmPorts) {
           adventureOverview,
           knowledge: adventure.knowledge,
           strangers,
-          ...npcSceneSoFar(allTurns, turn, npc, characters, sameScene),
+          ...npcSceneSoFar(allTurns, turn, npc, characters, { sameScene, placeOf }),
           worldState: adventure.worldState,
           rules,
           resume,
@@ -1274,8 +1296,7 @@ export function createNpcTurnService(ports: GmPorts) {
       )
 
       // The NPC's turn is over: a Legendary creature may act on it, told after the turn's own story (../sheet/legendary-actions).
-      const earlierBeats = sceneTurnsOf(allTurns, turn, sameScene).flatMap((t) => t.story)
-      const fresh = withoutSaidAgain(result.beatsToAppend, earlierBeats)
+      const fresh = withoutSaidAgain(result.beatsToAppend, saidBefore(allTurns, turn, sameScene))
       const sitter = turn.encounterId === CROSSING && npc.id === BORINA ? readingFor(turn.story) : undefined
       const freshBeats = sitter ? deliverReading(sitter, fresh) : fresh
       const ended = result.updatedCharacters.map(afterHarm)

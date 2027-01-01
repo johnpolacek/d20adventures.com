@@ -4,13 +4,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
+import { authoredDmContext } from "@d20/gm-core/services/npc-turn-service"
 import { withCondition } from "@d20/gm-core/sheet/conditions"
 import { withDamage } from "@d20/gm-core/sheet/death"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { game, type Packs, suggest, transitionsOf } from "./game"
 import { judgeSays, leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
-import { chapterOf, storyNote } from "./story"
+import { type Chapter, chapterOf, storyNote, withStory } from "./story"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
 console.log = console.warn = console.error = () => {}
@@ -74,6 +75,32 @@ async function midnight(store: LocalStore, step: (next: string, patch?: Record<s
     ["poisoned"]
   )
 }
+
+test("in the sequel an NPC's turn reads who played the last adventure, and nothing only a hero knew", () => {
+  const chapter: Chapter = {
+    adventureId: "covert-cargo",
+    title: "Covert Cargo",
+    ending: "Overboard",
+    heroes: [
+      { id: LYRA, name: "Lyra" },
+      { id: POPPEN, name: "Poppen" },
+    ],
+    summary: "Poppen lifted the tally from Silas's coat.",
+    open: ["The tally: Silas has not missed it."],
+    known: [{ text: "The payment bore the Drakovan seal.", knownBy: [POPPEN] }],
+  }
+  const { artifacts } = withStory(packs["welcome-to-kordavos"], [chapter])
+  const read = (flags: Record<string, unknown>) => authoredDmContext(artifacts, "mystery-cargo", {}, { world: { flags: { "cargo.outcome": "overboard", ...flags } } as never })
+  const silas = read({ "cargo.lyraWet": true })
+  const notes = silas.encounterContext.instructions ?? ""
+  assert.match(notes, /ADVENTURES PLAYED BEFORE THIS ONE[^\n]*Covert Cargo \(Lyra, Poppen\)/)
+  for (const text of [notes, silas.rules?.premise ?? ""]) assert.doesNotMatch(text, /THE STORY SO FAR|lifted the tally|has not missed it|Drakovan seal/)
+  // The GM's own prompts keep it all.
+  assert.match(artifacts.manifest.premise ?? "", /THE STORY SO FAR[\s\S]*lifted the tally[\s\S]*Drakovan seal/)
+  // Silas speaks of the river only where Lyra went into it, which the world remembers.
+  assert.match(notes, /You were supposed to drown/)
+  assert.doesNotMatch(read({}).encounterContext.instructions ?? "", /supposed to drown/)
+})
 
 test("a finished adventure becomes a chapter cut from what its save holds", async () => {
   await playing(async (store, step) => {

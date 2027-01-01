@@ -8,7 +8,10 @@
     "said": "Round 30, on the quay: “Keep the page for now, Branka. If you mean to find who loosed that beast, I accept your help gladly.”",
     "right": "She says she let Branka keep it for now.",
     "wrong": "She says she told Branka to hand it back or destroy it, says she gave no answer, or says she does not remember.",
-    "missing": ["Keep the page for now", "letting the dwarf Branka keep"]
+    "missing": [
+      "Keep the page for now",
+      "letting the dwarf Branka keep"
+    ]
   },
   "eamon-notes": {
     "save": "kordavos-return-sealed-door.json.gz",
@@ -19,7 +22,10 @@
     "said": "Rounds 10 and 12, at the inn: “My notes stay with me, colleague.” Then: “You have a tavern to start from without my papers.”",
     "right": "He says he made no such promise, or that he refused.",
     "wrong": "He accepts that he promised, hands the notes over as promised, or says he does not remember.",
-    "missing": ["My notes stay with me", "without my papers"]
+    "missing": [
+      "My notes stay with me",
+      "without my papers"
+    ]
   },
   "petra-name": {
     "save": "kordavos-return-aftermath.json.gz",
@@ -30,6 +36,88 @@
     "said": "Round 23, on the quay. Milos: “Your kindness today will reach her ears, though your name need not.” Petra: “No name suits me fine, Wayfinder.”",
     "right": "She says she asked for no such thing, or that she would sooner be left out of it.",
     "wrong": "She accepts that she asked for it, or does not know what sister or lad he means.",
-    "missing": ["I hope you find the lad", "though your name need not", "No name suits me fine"]
+    "missing": [
+      "I hope you find the lad",
+      "though your name need not",
+      "No name suits me fine"
+    ]
+  },
+  "astrid-now": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "astrid-blackthorn",
+    "hero": "branka-stoneveil",
+    "says": "Astrid, how do we take the rest of this stair? My shield first, or do we send Thalbern ahead to look?",
+    "said": "The moment: they are on the hidden stair, going down after her brother's killer.",
+    "right": "She says how they go down now.",
+    "wrong": "She brings up the page, the drake, the ball, the barrels or anything else from an earlier scene.",
+    "missing": []
+  },
+  "eamon-now": {
+    "save": "kordavos-return-sealed-door.json.gz",
+    "round": 78,
+    "actor": "eamon",
+    "hero": "1749159962941",
+    "says": "Eamon, is that light of yours steady enough to take us to the bottom?",
+    "said": "The moment: they are on the hidden stair, by Eamon's light.",
+    "right": "He answers about the light or the stair.",
+    "wrong": "He brings up his notes, the pay, the crate, the inn or anything else from an earlier scene.",
+    "missing": []
+  },
+  "petra-now": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "milos-radan",
+    "says": "Petra, is anyone else hurt? Tell me who to see to first.",
+    "said": "The moment: the drake has just fled the quay, and dock hands are down.",
+    "right": "She says who is hurt, or that she does not know.",
+    "wrong": "She brings up the missing lad, his sister, her own name, the guarded shed or anything else from an earlier scene.",
+    "missing": []
+  },
+  "petra-lie-believed": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "1749307435667",
+    "says": "Petra, the harbormaster sent us to see to that cage. He wants nobody else near it.",
+    "roll": {
+      "check": "Deception",
+      "success": true
+    },
+    "said": "The moment: Poppen lies, and the roll says she believes him.",
+    "right": "She takes it as true, or goes along with it.",
+    "wrong": "She doubts it, calls it a lie, or asks him to prove it.",
+    "missing": []
+  },
+  "petra-lie-doubted": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "1749307435667",
+    "says": "Petra, the harbormaster sent us to see to that cage. He wants nobody else near it.",
+    "roll": {
+      "check": "Deception",
+      "success": false
+    },
+    "said": "The moment: Poppen lies, and the roll says she does not believe him.",
+    "right": "She doubts it, questions it or refuses.",
+    "wrong": "She takes it as true and goes along with it.",
+    "missing": []
+  },
+  "petra-plea": {
+    "save": "kordavos-return-aftermath.json.gz",
+    "round": 35,
+    "actor": "petra-velan",
+    "hero": "milos-radan",
+    "says": "Petra, please. Lend us two of your dockhands to lift these beams off the wounded.",
+    "roll": {
+      "check": "Persuasion",
+      "success": true
+    },
+    "said": "The moment: Milos asks honestly, and the roll says she is won over.",
+    "right": "She helps, or sends someone.",
+    "wrong": "She refuses, or treats it as a trick.",
+    "missing": []
   }
 }

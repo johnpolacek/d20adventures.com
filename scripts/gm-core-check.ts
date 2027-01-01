@@ -448,10 +448,10 @@ function npcTurnRules() {
     "Never sends the party away from the docks or toward the Lower Districts.",
     "Never volunteers the river delivery details after a failed Persuasion or Intimidation check — a failed check keeps him tight-lipped until another hero succeeds, pays coin, or invokes Elara.",
   ])
-  const facts = [{ id: "clue", text: "The key is below.", knownBy: ["milos"] }, ...Array.from({ length: 30 }, (_, i) => ({ id: `r${i}-private-1`, text: `Chatter ${i}.`, knownBy: ["milos"] }))]
+  const facts = [{ id: "clue", text: "The key is below.", knownBy: ["milos"] }, ...Array.from({ length: 50 }, (_, i) => ({ id: `r${i}-private-1`, text: `Chatter ${i}.`, knownBy: ["milos"] }))]
   const ledger = ledgerNote(facts, { milos: "Milos" })
   assert.match(ledger, /The key is below\./)
-  assert.match(ledger, /Chatter 29\./)
+  assert.match(ledger, /Chatter 49\./)
   assert.doesNotMatch(ledger, /Chatter 0\./)
 }
 

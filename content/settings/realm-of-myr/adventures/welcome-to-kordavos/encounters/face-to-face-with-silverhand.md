@@ -118,7 +118,7 @@ Kazimir wishes to avoid any direct confrontation with the Covenant. His instinct
 
 **A hero he owes.** If a hero came to Kordavos to collect coin Silverhand owes them, he remembers it as an old job and does not deny the debt. He pays nothing tonight. He offers to clear it in full for word of Lev, and says so once.
 
-**A hero who watched the pier.** If the story so far puts a hero at the Mordava pier, Silverhand wants to hear how the Blackthorns brought their crate in, and asks once. A hero who tells it well, Poppen above all, gets an offer of work with his crew after the Festival. He says so once and asks no answer tonight.
+**A hero who watched the pier.** A hero who played Covert Cargo was at the Mordava pier. If one is here, Silverhand wants to hear how the Blackthorns brought their crate in, and asks once. A hero who tells it well, Poppen above all, gets an offer of work with his crew after the Festival. He says so once and asks no answer tonight.
 
 **Deal.** For useful news of the Cowl or a credible agreement to bring word of Lev, set `silverhand.deal` to `allied`. He lowers his voice before they go. "You've been followed since the auction. Look up when you leave. Those aren't my people." A threat, grab, or fight leaves him `hostile`. Otherwise set `neutral`. He neither arranged the ambush nor can he call it off. No escort beyond the door.
 

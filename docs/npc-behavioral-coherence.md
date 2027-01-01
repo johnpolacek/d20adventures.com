@@ -74,6 +74,8 @@ pnpm --dir apps/desktop scene:judge <save.sqlite> --rounds 1-4 --coherence
 
 Before introducing new database fields for per-NPC situational memory, we tested whether structured `StoryBeat`s + `sceneFacts` + `worldState` (`attitudes`, `npcGoals`, `approval`) + deterministic `npcSituationalAwareness` + `sameSetPredicate` already carry sufficient memory. Across 20/20 micro-probes (3 runs each) and multi-round playtests (`cargo-coherence-ai` 4.90/5, `road-coherence-parallel` 4.90/5, Restraint & Clarity 5/5 in `cargo-coherence-primary`), deterministic derivation from authoritative beats eliminated roll+turn pile-ups, cross-scene amnesia, and redundant chatter with zero schema migration, zero stale-state divergence, and zero risk of leaking global GM notes into per-NPC state. Persistent LLM-written per-NPC state is therefore deferred unless future multi-encounter arcs expose multi-hour memory gaps that `sceneFacts` and `worldState.npcGoals` cannot cover.
 
+**Since January 1, 2027:** earlier scenes did turn out to be a gap. An NPC's prompt held nothing said before the current scene. `packages/gm-core/src/story/replay.ts` now derives it from the saved beats, so there is still no stored per-NPC state. Why, and how it was tested: `plans/character-memory.md`.
+
 ---
 
 ## 5. Stage Presentation Recommendations (Separate From GM Logic)

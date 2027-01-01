@@ -71,7 +71,14 @@ variants:
         - alive: "npcs-1749181492795"
     intro: |
       {speaker: Silas, delivery: quiet} Well. I know a face here.
-    gmNotes: "**Old enemies (active world state):** Silas and Reinhard know Lyra on sight, and any other hero who fought them or showed himself at the pier. They do not know one who stayed hidden. A hero who was there knows them too. If Lyra is here and the story so far has her going into the river, Silas tells her early on: “You were supposed to drown.” She is a witness who can tie House Blackthorn to the stone, so both men go for her first and no bluff about who she is works on them. Alaric knows none of this and is not happy to hear it. If Lyra is not here, never mention her drowning."
+    gmNotes: "**Old enemies (active world state):** Silas and Reinhard know Lyra on sight, and any other hero who fought them or showed himself at the pier. They do not know one who stayed hidden. A hero who was there knows them too. Lyra is a witness who can tie House Blackthorn to the stone, so both men go for her first and no bluff about who she is works on them. Alaric knows none of this and is not happy to hear it."
+  - when:
+      all:
+        - not:
+            flag: { id: "oathStone.reachedKordavos", equals: false }
+        - flag: "cargo.lyraWet"
+        - alive: "npcs-1749181492795"
+    gmNotes: "**Lyra went into the river (active world state):** If Lyra is here, Silas tells her early on: “You were supposed to drown.” If she is not here, never mention her drowning."
   - when:
       not:
         flag: "cargo.outcome"

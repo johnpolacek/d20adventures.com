@@ -130,12 +130,18 @@ export function storyNote(story: Chapter[] | undefined, hero?: string): string {
 // The adventure's premise with the story so far added, which is how every prompt that carries one gets the other.
 export const premiseWithStory = (premise: string | undefined, story: Chapter[] | undefined, hero?: string) => [premise?.trim(), storyNote(story, hero)].filter(Boolean).join("\n\n") || undefined
 
+// What an NPC's turn reads in place of the story so far: who played each adventure, for the notes that turn on it. The
+// rest is what the heroes lived, some of it in private. Silas once read what Lyra had learned behind his back.
+const playedNote = (story: readonly Chapter[]) =>
+  `ADVENTURES PLAYED BEFORE THIS ONE, with the heroes who played them: ${story.map((c) => `${c.title} (${c.heroes.map((h) => h.name).join(", ") || "none here"})`).join(", ")}. This is for reading the notes by. An NPC knows of it only what the notes say they know, or what the story shows them being told.`
+
 export function withStory(pack: Pack, story: Chapter[] | undefined, partyName?: string): Pack {
   if (!story?.length) return pack
   const relationships = mergeRelationships(pack.artifacts.manifest.relationships, carriedCompanionRelationships(story, partyName))
   const manifest = {
     ...pack.artifacts.manifest,
     premise: premiseWithStory(pack.artifacts.manifest.premise, story),
+    npcPremise: [pack.artifacts.manifest.premise?.trim(), playedNote(story)].filter(Boolean).join("\n\n"),
     ...(relationships?.length ? { relationships } : {}),
   }
   return { ...pack, artifacts: { ...pack.artifacts, manifest } }

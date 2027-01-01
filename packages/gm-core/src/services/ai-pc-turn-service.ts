@@ -14,7 +14,7 @@ import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import type { StoryBeat, StoryOutput } from "../story/beats"
 import { diffCharacters } from "../story/merge-turn"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
-import { type KnownFact, knowledgeNote } from "../story/knowledge"
+import { type KnownFact, knowledgeNote, PLAYED } from "../story/knowledge"
 import type { CrimeRuntimeState } from "../story/crime-state"
 import type { WorldState } from "../story/world-state"
 import type { EncounterHazards, HazardRuntimeState } from "../sheet/hazards-state"
@@ -23,6 +23,7 @@ import { type NamesHeard, namesHeard, unheardNote } from "../story/names"
 import { type RelationshipDecl, relationshipsNote, relationshipTag } from "../story/relationships"
 import { ENDS_RULE, endsField, storyRules } from "../story/prompt"
 import { characterStory, privateTo, scriptLine, storyNames } from "../story/render"
+import { heroReplay, npcReplay, placesOf } from "../story/replay"
 import { sceneStateNote, sceneTurnsOf } from "../story/scene-state"
 import { characterScript, sceneFor, storyOutputObject, storyProse, withShortWalk } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
@@ -71,7 +72,8 @@ function buildAiPcIntentPrompt(
   exploration = false,
   sceneState = "",
   relationships?: readonly RelationshipDecl[],
-  allCharacters?: readonly TurnCharacter[]
+  allCharacters?: readonly TurnCharacter[],
+  replay = ""
 ): string {
   const paceRule = exploration
     ? "- This is an exploration scene outside combat, and a human player leads the party. Take a back seat: respond briefly and directly to whoever spoke to or called on you, assist with what they asked, and stay concise (one brief action or one short line). Do not take over the conversation, interrogate NPCs on your own, poke at unrelated objects, or push the scene forward ahead of the human players."
@@ -111,7 +113,7 @@ RIGHT: "He raises his blade and lunges forward with a powerful overhead strike."
 Character:
 ${characterSheet(character)}
 Others present in the scene: ${sceneRoster || "None"}
-${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${relationships && allCharacters && relationshipsNote(relationships, character, allCharacters) ? `\n${relationshipsNote(relationships, character, allCharacters)}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character)}${sceneState ? `\n${sceneState}\n` : ""}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
+${idleSpells ? `${idleSpells}\n` : ""}${bound ? `\nBound by a Spell: ${bound}\n` : ""}${unheard ? `\n${unheard}\n` : ""}${relationships && allCharacters && relationshipsNote(relationships, character, allCharacters) ? `\n${relationshipsNote(relationships, character, allCharacters)}\n` : ""}${premiseBlock(premise)}${knownBlock(knowledge, character, PLAYED)}${replay ? `\n${replay}\n` : ""}${sceneState ? `\n${sceneState}\n` : ""}${led.length ? `\nWhat the heroes played by a person said and did in earlier rounds, most recent last. Any side they took there is the party's:\n${led.map((m) => `- ${m}`).join("\n")}\n` : ""}${lately.length ? `\nWhat ${character.name} did and said in earlier rounds, most recent last. Do something different now unless this moment truly calls for the same again, and ask no question already asked there:\n${lately.map((m) => `- ${m}`).join("\n")}\n` : ""}
 Recent Narrative:
 ${narrative}
 
@@ -123,7 +125,10 @@ Respond as JSON: { "beats": [...] }`
 // The premise ends with a blank line, or is nothing, so a prompt without one reads as it did before. So do the
 // character's own facts.
 const premiseBlock = (premise?: string) => (premiseNote(premise) ? `\n${premiseNote(premise)}\n` : "")
-const knownBlock = (knowledge: KnownFact[] | undefined, character: TurnCharacter) => (knowledgeNote(knowledge, character) ? `\n${knowledgeNote(knowledge, character)}\n` : "")
+const knownBlock = (knowledge: KnownFact[] | undefined, character: TurnCharacter, most?: number) => {
+  const note = knowledgeNote(knowledge, character, most)
+  return note ? `\n${note}\n` : ""
+}
 
 // The others in the scene. With `heard`, a hero whose name the character has not heard is marked so.
 function buildSceneRoster(characters: TurnCharacter[], selfId: string, heard?: NamesHeard, relationships?: readonly RelationshipDecl[]): string {
@@ -314,11 +319,11 @@ export function createAiPcTurnService(ports: GmPorts) {
   // Where the companion stands and the foes it faces. Other heroes are left out: in Covert Cargo three strangers watch
   // the pier unaware of each other, and the companion learns of the others only as the story shows them. AI Thalbern
   // with no positions shot at Reinhard through the aft cabin, then charged him with a sword from 43 feet.
-  const encounterArtifact = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean }> => {
+  const encounterArtifact = async (settingId: string, planId: string, encounterId: string): Promise<{ lighting?: Lighting; encounter?: EncounterHazards; judged?: boolean; placeOf?: (encounterId: string) => string | undefined }> => {
     if (!ports.content.isWikiAdventure(settingId, planId)) return {}
     const runtime = await ports.content.loadWikiRuntime(settingId, planId).catch(() => undefined)
     const entry = runtime?.artifacts.encounters[encounterId]
-    return { lighting: entry?.lighting, encounter: entry, judged: !!entry?.judge }
+    return { lighting: entry?.lighting, encounter: entry, judged: !!entry?.judge, placeOf: runtime && placesOf(runtime.artifacts) }
   }
   const companionStanding = async (
     characters: TurnCharacter[],
@@ -370,6 +375,8 @@ export function createAiPcTurnService(ports: GmPorts) {
     premise?: string
     lately?: string[]
     knowledge?: KnownFact[]
+    // What passed between the heroes and the NPCs here in earlier scenes, in this one's hearing (../story/replay).
+    replay?: string
     heard?: NamesHeard
     led?: string[]
     // Where the companion and those it can see stand, in the engine's words (standingWords).
@@ -391,7 +398,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     const bound = boundWords(args.character, args.allCharacters)
     const idle = noOneToWorkOnNote(args.character, args.allCharacters)
     const placed = !!args.judged && !!args.scene.places?.length
-    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}${placed ? `\n${ENDS_RULE}` : ""}`
+    const prompt = `${buildAiPcIntentPrompt(args.character, args.narrative, roster, args.scene, args.premise, args.lately, args.knowledge, unheard, args.led, bound, idle, args.exploration, args.sceneState, args.relationships, args.allCharacters, args.replay)}${args.standing ? `\n\n${args.standing}\nWhat ${args.character.name} does fits where they stand: a target out of sight cannot be shot, and one farther than they can walk this turn cannot be reached in melee.` : ""}${args.refused ? `\n\n${args.character.name} was about to do this, and has not done it: ${args.refused.plan}\nThe rules do not allow it this turn: ${args.refused.why}\nTell a different turn that ${args.character.name} can take now, in place of that one, and do not mention the plan they gave up.` : ""}${placed ? `\n${ENDS_RULE}` : ""}`
     const object: { beats: StoryOutput; ends?: string } = (await generateObject({ prompt, schema: placed ? storyOutputObject.extend(endsField) : storyOutputObject, viewer: args.character.id })).object
     const beats = cleanStoryMetered(object.beats, args.scene, { step: "reply", character: args.character.id }, ports.meter)
     // Outside a fight one with nothing to do or say keeps quiet. In a fight a turn given to nothing is asked for again.
@@ -487,7 +494,7 @@ export function createAiPcTurnService(ports: GmPorts) {
     // A dying companion's turn is its Death Saving Throw, asked for as the round began: the engine rolls it below.
     const needsRollResolution = initialSlot?.phase === "awaiting_roll"
     const plan = await loadAdventurePlanForRuntime(adventure.settingId, adventure.planId)
-    const { lighting, encounter, judged } = await encounterArtifact(adventure.settingId, adventure.planId, turn.encounterId)
+    const { lighting, encounter, judged, placeOf } = await encounterArtifact(adventure.settingId, adventure.planId, turn.encounterId)
 
     const allTurns = await ports.store.getTurns({ adventureId: turn.adventureId })
     if (!needsRollResolution) {
@@ -500,6 +507,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         premise: (await ports.content.heroPremise?.(adventure.settingId, adventure.planId, characterId)) ?? plan?.premise,
         lately: await earlierMoves(turn, characterId),
         knowledge: adventure.knowledge,
+        replay: heroReplay(character, turn.characters as TurnCharacter[], { turns: allTurns, turn, placeOf }),
         heard: plan?.strangers ? namesHeard(adventure.knowledge, turn) : undefined,
         led: await leadsEarlier(turn as typeof turn & { characters: TurnCharacter[] }, characterId),
         standing: await companionStanding(turn.characters as TurnCharacter[], character, turn, lighting, {
@@ -613,6 +621,7 @@ export function createAiPcTurnService(ports: GmPorts) {
       const currentSlot = character ? slotOf(character) : null
       if (!character || currentSlot?.phase !== "awaiting_roll") break
       console.log("[AI PC]", character.name, "rolls for", currentSlot.required.rollType)
+      const rolled = turn
       const rollResolution = await resolvePlayerRollNarrativeAndCharacters({
         turn: {
           _id: turn._id,
@@ -628,6 +637,7 @@ export function createAiPcTurnService(ports: GmPorts) {
           drift: turn.drift,
         },
         sceneTurns: sceneTurnsOf(allTurns, turn),
+        replayFor: (npc) => npcReplay(npc, rolled.characters as TurnCharacter[], { turns: allTurns, turn: rolled, placeOf }),
         character: character as TurnCharacter & { rollRequired: RequiredRoll },
         characterId,
         encounterInstructions,
