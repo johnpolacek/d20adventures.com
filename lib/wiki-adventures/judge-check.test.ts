@@ -125,6 +125,13 @@ test("a flag the scene sets for itself is checked as any other", () => {
   only(sets("stolen", "4").found, /sets flag "stolen" to invalid value 4/)
 })
 
+test("a flag reopens only an answer the judge gives", () => {
+  const sets = (reopens: string) => compile({ judge: `judge:\n  questions:\n${QUESTION}  sets:\n    - when: { judged: { id: verdict, equals: fake } }\n      setFlags: { stolen: true }\n      reopens: ${reopens}\n` }).found
+  assert.deepEqual(sets("{ id: verdict, equals: magic }"), [])
+  only(sets("{ id: verdict, equals: sold }"), /judge\.sets\.0 reopens "sold" of "verdict", which is no answer/)
+  only(sets("{ id: price, equals: magic }"), /reopens "magic" of "price"/)
+})
+
 test("a block with a slip in it is a finding, not a crash", () => {
   const { judge, found } = compile({ judge: `judge:\n  questions:\n    - id: verdict\n      ask: "What?"\n` })
   assert.equal(judge, undefined)

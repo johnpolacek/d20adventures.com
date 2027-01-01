@@ -18,6 +18,7 @@ import {
   needsBoat,
   perHero,
   picksOf,
+  reopened,
   type RuntimeJudge,
   sceneHolds,
   type SceneRecord,
@@ -355,7 +356,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     }
 
     const setFlags: Record<string, FlagValue> = {}
-    if (final) for (const effect of judge.sets ?? []) if (sceneHolds(effect.when, record, now.answers, true)) Object.assign(setFlags, effect.setFlags)
+    const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, now.answers, true)) : []
+    for (const effect of holding) Object.assign(setFlags, effect.setFlags)
     const { way } = wayTaken(ways, record, now.answers, true)
     if (way) return { way, judged: now.answers, setFlags }
     if (now.improvised) {
@@ -363,6 +365,6 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       if (improvised.accepted) return { way: improvised.destinationId, improvised, judged: now.answers, setFlags }
       console.warn(`[judge] Unbacked improvised way out of ${encounter.id}: ${improvised.reason}`)
     }
-    return { judged: now.answers, setFlags }
+    return { judged: reopened(holding.filter((effect) => unset.includes(effect)), now.answers), setFlags }
   }
 }

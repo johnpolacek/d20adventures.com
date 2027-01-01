@@ -59,6 +59,10 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
   for (const ref of encounter.npcRefs) for (const condition of Object.values(ref.searches ?? {})) reads.push([`npc(${ref.id}).searches`, condition])
   const questions = new Map(judge.questions.map((question) => [question.id, question]))
   if (questions.size < judge.questions.length) wrong("Two questions of the judge have one id.")
+  for (const [i, { reopens }] of (judge.sets ?? []).entries()) {
+    const question = reopens && questions.get(reopens.id)
+    if (reopens && (!question || !answersOf(question).includes(reopens.equals))) wrong(`judge.sets.${i} reopens "${reopens.equals}" of "${reopens.id}", which is no answer the judge gives.`)
+  }
   const asked = new Map<string, Set<string>>()
   for (const [label, condition] of reads) {
     const refs = sceneConditionRefs(condition)

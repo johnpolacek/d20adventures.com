@@ -12,7 +12,7 @@ export function pierMemory(id: string, flags: WorldState["flags"] = {}) {
   const wet = flags["cargo.lyraWet"]
   if (id === "1749159962941") {
     if (wet === true || flags["cargo.outcome"] === "overboard") return "You went overboard. The pages of your spellbook are still wet."
-    if (wet === false || flags["cargo.outcome"] === "escaped" || flags["cargo.outcome"] === "held-boat") return "You came away from the pier on foot, your spellbook dry."
+    if (wet === false || flags["cargo.outcome"] === "escaped" || flags["cargo.outcome"] === "held-boat") return "You came away from the pier with your spellbook dry."
     return ""
   }
   if (id !== "1749307435667" && id !== "thalbern") return ""

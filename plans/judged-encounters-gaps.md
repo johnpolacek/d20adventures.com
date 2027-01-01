@@ -58,6 +58,10 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 
 9. **Sail the captured tug to Kordavos (The Crate).** The notes expect it, and say to warn them that it hands the stone back. If they go anyway, none of the three answers describes it, and the judge may pick a wrong one.
    - Outcome: a fourth answer, leading to Down the Mordava with an opening of its own and the stone marked as arrived. Kordavos already plays that.
+   - **Built January 1.** John chose that they get one plain warning and can still sail. The answer is `sail`. The judge is asked whether they have heard that Blackthorn's men wait for the boat (`dockWarned`), and whoever had chosen to sail before that chooses again (`reopens`), so a hero who thinks better of it is not held to it.
+   - They go over the rail as the tug comes in (`cargo.sailedIn`), and the stone is Blackthorn's again, unless they sank it or gave it to Wollandora first. An unpaid scrollcase stays with the heroes (`cargo.caseStolen`).
+   - **The stowaways' opening had a slip.** They swam to the Eastern Quay, and Welcome to Kordavos opens as the barge that brought them leaves. Both now go over the rail into a passing barge. The journal and the epilogues no longer put those who came in on the tug on the bank.
+   - Left for gap 10: with Silas and Reinhard both dead and the stone in Kordavos, Alaric guards Warehouse 14 alone, and he surrenders once alone. Only sailing in can lead there. No model has been asked yet.
 10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
     - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
 11. **The party cannot agree (Overboard, The Crate, The Escape).** The question waits until every hero settles on one place. Three strangers may well not. **Seen in play on December 31:** one who never says held The Crate for 13 rounds.
@@ -81,6 +85,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - **Someone the story sends away and the record keeps (The Transaction, seen in all three of Luna's games).** Aelar walks into the woods, and the record has him on the boat for one to three rounds more. The men waited for him to be gone. **Fixed:** the judge is asked, only while the record still has him there.
     - Outcome: make the shove do what the notes say, and have the telling and the record agree on where it leaves her. A fix to the game, not a question. Still open.
 
+19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
+    - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
+
 ## Closed on Purpose
 
 Players will try these, and the notes already say no. Leave them.
@@ -97,8 +104,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 18 | Two questions reused, three new, six openings, no new scene |
-| Next | 9, 10 | One new answer, one flag |
+| Done | 3, 4, 5, 6, 7, 8, 9, 18 | Two questions reused, four new, one new answer, seven openings, no new scene |
+| Next | 10, 19 | One flag, one new answer |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.

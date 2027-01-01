@@ -67,6 +67,7 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
 - `roundAtLeast: 3` means three rounds of the scene have been played out, so it comes true as the third ends. Counted from the start of a round, it would end the third after its first actor.
 - **Changed: these kinds work only in `takenWhen` and the judge's own `sets`.** Loot, variants and hotspots are read where there is no round to look at, so they keep `WorldCondition`.
 - An outcome is more than an exit. `sets` sets a flag when its condition holds, whether or not the scene ends. The game master can no longer set that flag in the scene.
+  - **Added for the captured tug:** `reopens: { id, equals }` beside `setFlags` takes back that answer, from whoever gave it, as the flag is first set. An answer stands until another is given, so without it a hero who hears a warning and hesitates would be held to what they said before.
 - **Exits use conditions, never a total score.** With a score, four of five could open the gate with no one in the book.
 - Two ways out true at once: the first in `transitionRules` wins, so order them.
 - A question marked `canChange` is asked again after it is answered, since Silas can agree to pay and then refuse.

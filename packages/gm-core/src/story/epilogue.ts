@@ -284,6 +284,9 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   },
 }
 
+/** Whether the party came into Kordavos on Blackthorn's tug, hidden aboard or at its tiller, and not along the bank. */
+const rodeTheTug = ({ worldState }: EndingContext) => worldState?.flags?.["cargo.allAboard"] === true || worldState?.flags?.["cargo.sailedIn"] === true
+
 function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: string; text: string } {
   const first = firstNameOf(hero.name)
   const role = roleLabel(hero)
@@ -309,7 +312,7 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
     case "down-the-mordava":
       return {
         epithet: `Unlisted Arrival${level}`,
-        text: `Keeping off the Marquis Road, ${hero.name} follows the Mordava bank trail and steps ashore at Kordavos's foggy eastern quay uncounted and ready for what waits inside the walls.`,
+        text: `${rodeTheTug(ctx) ? `Off Blackthorn’s own tug and into a passing barge, ${hero.name}` : `Keeping off the Marquis Road, ${hero.name} follows the Mordava bank trail and`} steps ashore at Kordavos's foggy eastern quay uncounted and ready for what waits inside the walls.`,
       }
     case "the-end":
       return {
@@ -359,14 +362,16 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
   const first = firstNameOf(hero.name)
   if (ctx.planId === "covert-cargo") {
     if (hero.id === LYRA && flags["cargo.lyraWet"] === true) return " She lays the damp leaves of her spellbook out to dry."
-    if (hero.id === LYRA && flags["cargo.outcome"] === "escaped") return " There are pine needles in her shoes from the dash up the bank."
-    if (hero.id === POPPEN && flags["cargo.caseStolen"] === true) return " He wonders how long it took Silas to miss that case."
+    if (hero.id === LYRA && flags["cargo.outcome"] === "escaped" && !rodeTheTug(ctx)) return " There are pine needles in her shoes from the dash up the bank."
+    // Sailed in, the case may have come off Silas beaten, who never missed it.
+    if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && flags["cargo.sailedIn"] !== true) return " He wonders how long it took Silas to miss that case."
     if (hero.id === THALBERN) {
       const custody = flags["oathStone.custody"]
       if (custody === "taken-upriver") return " He keeps a steady hand on the river pole as the captured tug glides upstream."
       if (custody === "hidden-sunk") return " He marks the quiet bend where the Oath Stone lies hidden beneath the silt."
       if (custody === "returned-wollandora") return " He heads upriver with the Oath Stone bound back for Wollandora's keeping."
       if (custody === "left-at-pier" || (!custody && flags["oathStone.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
+      if (rodeTheTug(ctx)) return " He marks the quay where Blackthorn’s men make their tug fast."
       if (custody === "blackthorn-tug" || (!custody && flags["oathStone.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."
     }
   }

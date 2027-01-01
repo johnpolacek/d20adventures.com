@@ -35,13 +35,28 @@ variants:
     opening: |
       {place: ships} Kordavos's pale sea walls rise out of the morning mist. The tug noses in toward Blackthorn's own quay, where men stand waiting for the crate.
 
-      {place: quay} Before a line is thrown, the stowaways are over the far rail. They come up out of the cold water at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
+      {place: quay} Before a line is thrown, the stowaways are over the far rail and into a passing barge, unmarked and bleached by salt. The ferryman asks no name. He sets them down at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
+
+      Faint across the water carries the fiddle music of the Harvest Festival.
+  # They sailed the captured tug in, and were told who waits for it.
+  - when:
+      flag: "cargo.sailedIn"
+    opening: |
+      {place: ships} Kordavos’s pale sea walls rise out of the morning mist. The tug rides the current in under its black-tree pennant, and armed men on Blackthorn’s quay look for Silas at the tiller.
+
+      {place: quay} They find strangers there, and a shout goes up. The heroes go over the far rail and into a passing barge, unmarked and bleached by salt. The ferryman asks no name. He sets them down at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
 
       Faint across the water carries the fiddle music of the Harvest Festival.
   - when:
       all:
+        - flag: "cargo.sailedIn"
+        - flag: "oathStone.reachedKordavos"
+    intro: "Across the harbor, Blackthorn’s men have their boat back, and the crate with it."
+  - when:
+      all:
         - flag: "oathStone.reachedKordavos"
         - notFlag: "cargo.allAboard"
+        - notFlag: "cargo.sailedIn"
     intro: "Somewhere ahead in the harbor haze, Blackthorn's tug has already made port."
 lands:
   unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, and finds the others as their barge comes in at the Eastern Quay."
@@ -62,4 +77,4 @@ Where the river widens past the south ramparts into the harbor, an unmarked salt
 
 ## GM Notes
 
-The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, or rode in hidden aboard the tug (`cargo.allAboard`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.
+The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, rode in hidden aboard the tug (`cargo.allAboard`), or sailed the captured tug in themselves (`cargo.sailedIn`) and left it to Blackthorn's men, instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.

@@ -463,3 +463,34 @@ test("the exit check ends a judged round on the game's own pick, and holds one t
   assert.equal((await met({ verdict: none, noticed: none })).met, false)
   assert.equal((await met({ verdict: { beat: 1, answer: "magic" }, noticed: none }, true)).met, false)
 })
+
+test("a flag that reopens an answer puts that one back to be given again, once, and leaves the others", async () => {
+  const warned = { id: "warned", ask: "Have they been told?", from: "x" }
+  const rapids = {
+    ...(scene as object),
+    judge: {
+      questions: [wayOn, warned],
+      ways: [{ to: "deal", when: says("wayOn", "road") }, { to: "fake", when: { all: [says("wayOn", "river"), { flag: "warned" }] } }],
+      sets: [{ when: { judged: "warned" }, setFlags: { warned: true }, reopens: { id: "wayOn", equals: "river" } }],
+    },
+  } as never
+  const at = (story: StoryBeat[], judged = {}, flags = {}, final = true) => ({ encounter: rapids, turn: turnOf(story, { characters: three(), judged }), worldState: { flags } as never, open, final })
+  const [river, yes] = [{ beat: 1, answer: "river" }, { beat: 1, answer: "yes" }]
+  const all = { wayOn_lyra: river, wayOn_poppen: river, wayOn_thalbern: river }
+  // Nobody has told them yet, so what they chose stands and the scene waits to be told.
+  const untold = await court({ ...all, warned: none }).judged(at([line("The river.")]))
+  assert.deepEqual([untold?.way, untold?.judged.wayOn, untold?.setFlags], [undefined, "river", {}])
+  const told = await court({ ...all, wayOn_poppen: { beat: 1, answer: "road" }, warned: yes }).judged(at([line("The river. There are rapids.")]))
+  assert.deepEqual(told?.setFlags, { warned: true })
+  assert.deepEqual(told?.judged, { wayOn_poppen: "road", warned: "yes" }, "the road stands, and the river is to be chosen again")
+  const early = await court({ ...all, warned: yes }).judged(at([line("The river. There are rapids.")], {}, {}, false))
+  assert.deepEqual([early?.way, early?.judged.wayOn], [undefined, "river"], "nothing is set before the round ends")
+  // Told, they hesitate, and nothing holds them to what they said before.
+  const flags = { warned: true }
+  const unsure = { wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none }
+  const both = await court({ ...all, warned: yes }).judged(at([line("The river. There are rapids.")]))
+  assert.equal((await court(unsure).judged(at([line("Let me think.")], both?.judged, flags)))?.way, undefined)
+  assert.equal((await court(all).judged(at([line("The river all the same.")], both?.judged, flags)))?.way, "fake")
+  const kept = await court({ ...all, wayOn_thalbern: none }).judged(at([line("The river.")], both?.judged, flags))
+  assert.deepEqual([kept?.judged.wayOn_lyra, kept?.judged.wayOn_thalbern], ["river", undefined], "it reopens nothing once the flag stands")
+})

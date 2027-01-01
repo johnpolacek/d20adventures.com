@@ -257,6 +257,7 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   [6, "Silas is charmed and refuses, and Lyra stays aboard once he has told her to go", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], flags: { "cargo.lyraWarned": true }, answers: { silasDecides: "refuse" } }, "battle-on-the-boat"],
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
+  [9, "the heroes sail the captured tug to Kordavos, warned and all the same", "the-crate", { flags: { "cargo.dockWarned": true }, answers: { wayOn: "sail" } }, "down-the-mordava"],
 ]
 test("the dead ends are the ones written down", () => {
   for (const [gap, what, scene, told, way] of DEAD_ENDS) assert.equal(wayOf(scene, told), way, `gap ${gap}, ${scene}: ${what}`)
@@ -314,6 +315,64 @@ test("a player clicks the way the others chose, and the party sets out with nobo
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+for (const stone of [undefined, "sunk"] as const)
+  test(`the heroes sail the captured tug to Kordavos once they are warned and still mean to, with the stone ${stone ? "sunk" : "aboard"}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-sail-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const prompts: string[] = []
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        prompts.push(prompt)
+        const nextEncounterId = prompt.includes("the story goes on to 'down-the-mordava'") ? "down-the-mordava" : "the-crate"
+        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const answers: Record<string, string> = { wayOn: "sail", ...(stone ? { stone } : {}) }
+    const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+    const flags = () => store.state!.adventure.worldState!.flags
+    const round = async () => {
+      const turn = store.current()
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes talk of the river." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      prompts.length = 0
+      await play({ kind: "continue", turnId: turn._id })
+      return store.current().encounterId
+    }
+    const warnedNote = () => prompts.some((prompt) => prompt.includes("They have been warned"))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
+      assert.equal(await round(), "the-crate", "nobody has told them who waits there")
+      assert.ok(!flags()["cargo.dockWarned"])
+      answers.dockWarned = "yes"
+      assert.equal(await round(), "the-crate", "told as this round ends, so the next is theirs")
+      assert.equal(flags()["cargo.dockWarned"], true)
+      assert.ok(!warnedNote())
+      assert.deepEqual(Object.keys(store.current().judged ?? {}).filter((id) => id.startsWith("wayOn")), [], "and they choose afresh")
+      assert.deepEqual(offersIn(store.state, packs), {})
+      delete answers.wayOn
+      assert.equal(await round(), "the-crate", "they think it over")
+      assert.ok(warnedNote())
+      assert.ok(!flags()["cargo.sailedIn"])
+      answers.wayOn = "sail"
+      assert.equal(await round(), "down-the-mordava")
+      const told = JSON.stringify(store.current().story)
+      assert.match(told, /look for Silas at the tiller/)
+      assert.doesNotMatch(told, /follow the reed-lined|already made port|still tied to the hidden pier/)
+      assert.equal(/the crate with it/.test(told), !stone)
+      assert.equal(/rests hidden in the silt/.test(told), !!stone)
+      assert.deepEqual(
+        ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "oathStone.reachedKordavos", "oathStone.custody", "road.approach"].map((flag) => flags()[flag]),
+        [true, "held-boat", true, !stone, stone ? "hidden-sunk" : "blackthorn-tug", "river-bank"]
+      )
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 
 // What the reader and the writer may make of the same words, as Haiku and then GPT-6 Luna did in play.
 const DEED = "Poppen creeps down to the gangway and onto the deck, quiet as he can."

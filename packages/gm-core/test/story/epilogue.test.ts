@@ -115,6 +115,17 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
   }
 
+  // Those who came in on Blackthorn's tug were not on the bank to watch it go.
+  for (const flags of [{ "cargo.allAboard": true, "cargo.outcome": "escaped" }, { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "cargo.caseStolen": true }]) {
+    const rode = heroEpiloguesOf({
+      planId: "covert-cargo", endingEncounterId: "down-the-mordava", characters: [LYRA, THALBERN, POPPEN, CUSTOM],
+      worldState: { flags: { ...flags, "oathStone.reachedKordavos": true, "oathStone.custody": "blackthorn-tug" } as never },
+    }).map(h => h.text)
+    assert.doesNotMatch(rode.join("\n"), /pine needles|tug disappear|bank trail|miss that case/)
+    assert.match(rode[1], /make their tug fast/)
+    assert.match(rode[3], /into a passing barge, .* steps ashore/)
+  }
+
   // MS-2 & RK-3: back-home honors refusal without reversing it; river approach does not assume silver paid over rowing
   const homeThalbern = heroEpiloguesOf({ planId: "the-midnight-summons", endingEncounterId: "back-home", characters: [THALBERN] })[0]
   assert.doesNotMatch(homeThalbern.text, /by nightfall|sets out down the Mordava/i)

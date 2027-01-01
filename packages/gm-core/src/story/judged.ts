@@ -73,8 +73,11 @@ export type SceneCondition =
   | { all: SceneCondition[] }
   | { any: SceneCondition[] }
 
-/** Flags the game sets by itself once their condition holds, whether or not the scene ends. */
-export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue> }
+/**
+ * Flags the game sets by itself once their condition holds, whether or not the scene ends. `reopens` names an answer
+ * that stands no longer once they are set, for a warning that lands after someone has chosen: they must choose again.
+ */
+export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string } }
 
 /** As an author writes it. The compiler adds `ways` from the encounter's transition rules. */
 export type JudgeBlock = { questions: JudgeQuestion[]; sets?: JudgedEffect[] }
@@ -147,7 +150,17 @@ export const judgeBlockSchema = z
         .strict()
         .refine((question) => !(question.eachHero && question.eachRider), "a question is asked of each hero or of each rider, not both")
     ),
-    sets: z.array(z.object({ when: sceneConditionSchema, setFlags: z.record(z.string(), flagValueSchema) }).strict()).optional(),
+    sets: z
+      .array(
+        z
+          .object({
+            when: sceneConditionSchema,
+            setFlags: z.record(z.string(), flagValueSchema),
+            reopens: z.object({ id: idSchema, equals: idSchema }).strict().optional(),
+          })
+          .strict()
+      )
+      .optional(),
   })
   .strict()
 
@@ -171,6 +184,14 @@ export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { i
   const each = new Map(questions.filter((question) => question.eachHero).map(({ id }) => [id, new Set(heroes.map((hero) => answers[heroAnswer(id, hero.id)]))]))
   const kept = Object.entries(answers).filter(([id]) => !each.has(id))
   return Object.fromEntries([...kept, ...[...each].flatMap(([id, given]) => ([...given].length === 1 && [...given][0] ? [[id, [...given][0]!]] : []))])
+}
+
+/** The answers without those an effect reopens, whoever gave them. */
+export function reopened(effects: readonly JudgedEffect[], answers: JudgedAnswers): JudgedAnswers {
+  const gone = effects.flatMap(({ reopens }) => (reopens ? [reopens] : []))
+  // A hero's own answer is kept under the question's id and theirs.
+  const of = (key: string, id: string) => key === id || key.startsWith(heroAnswer(id, ""))
+  return gone.length ? Object.fromEntries(Object.entries(answers).filter(([key, answer]) => !gone.some(({ id, equals }) => of(key, id) && answer === equals))) : answers
 }
 
 /**
