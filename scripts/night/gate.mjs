@@ -21,11 +21,17 @@ const QUIET_MS = 10 * 60_000
 const POLL_MS = 60_000
 const WAIT_MS = 110 * 60_000
 const WEEK_MS = 7 * 24 * 3600_000
-// How far behind an even pace the week's usage must be, and where each window is left alone for John's own work.
-const BEHIND = 0.03
+// The night may spend up to where an even pace puts the week at 6am, or at the reset if that is sooner, since what is
+// unused then is lost. The least spare share worth a job, and where each window is left alone for John's own work.
+const MIN_SPARE = 0.01
 const WEEK_CAP = 0.95
 const FIVE_HOUR_CAP = 0.7
 const JOBS_A_NIGHT = 6
+// A playtest may take half of what is spare, within these. Claude reports whole percents and no tokens, so a percent's
+// tokens are an estimate: five jobs, two of them playtests of 1M each, moved the week from 81% to 83% on 2027-01-01.
+const TOKENS_A_PERCENT = 1_000_000
+const PLAYTEST_MIN = 1_000_000
+const PLAYTEST_MAX = 3_000_000
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../..")
 const STATE = join(ROOT, ".night/state.json")
@@ -36,14 +42,28 @@ const PERSONAS = ["tactician", "munchkin", "faithful", "sneak", "staller"]
 
 export const isOpen = (now) => now.getHours() >= OPENS && now.getHours() < CLOSES
 
+function nextClose(now) {
+  const close = new Date(now)
+  close.setHours(CLOSES, 0, 0, 0)
+  if (close <= now) close.setDate(close.getDate() + 1)
+  return close.getTime()
+}
+
+/** The token cap for a playtest, from the share of the week that is spare. */
+export const playtestBudget = (spare) => Math.round(Math.min(PLAYTEST_MAX, Math.max(PLAYTEST_MIN, (spare * 100 * TOKENS_A_PERCENT) / 2)))
+
 /** What the plan's usage allows: "go", "on-pace", or "wait" for the five-hour window to clear. */
 export function pace(limit, now) {
   const week = limit?.unifiedWindows?.seven_day
   const five = limit?.unifiedWindows?.five_hour
   if (typeof week?.utilization !== "number" || !week.resetsAt || typeof five?.utilization !== "number") throw new Error("Claude did not report its usage windows")
-  const elapsed = Math.min(1, Math.max(0, 1 - (week.resetsAt * 1000 - now.getTime()) / WEEK_MS))
-  const facts = { weekUsed: week.utilization, weekGone: Math.round(elapsed * 100) / 100, fiveHourUsed: five.utilization }
-  if (limit.isUsingOverage || week.utilization >= WEEK_CAP || elapsed - week.utilization < BEHIND) return { state: "on-pace", ...facts }
+  const resets = week.resetsAt * 1000
+  const goneAt = (at) => Math.min(1, Math.max(0, 1 - (resets - at) / WEEK_MS))
+  const round = (share) => Math.round(share * 1000) / 1000
+  const target = Math.min(WEEK_CAP, goneAt(Math.min(nextClose(now), resets)))
+  const spare = round(Math.max(0, target - week.utilization))
+  const facts = { weekUsed: week.utilization, weekGone: round(goneAt(now.getTime())), target: round(target), spare, resetsAt: new Date(resets).toISOString(), fiveHourUsed: five.utilization }
+  if (limit.isUsingOverage || spare < MIN_SPARE) return { state: "on-pace", ...facts }
   return { state: five.utilization >= FIVE_HOUR_CAP ? "wait" : "go", ...facts }
 }
 
@@ -113,7 +133,8 @@ function check(ignore, anyHour) {
   if (heavyJob()) return { state: "wait", why: "a heavy job holds the lock" }
   const plan = pace(usage(), now)
   if (plan.state !== "go") return { ...plan, ...(plan.state === "wait" ? { why: "the five-hour window is nearly used" } : {}) }
-  return { ...plan, ...nextJob(state, git("rev-parse", "HEAD")) }
+  const next = nextJob(state, git("rev-parse", "HEAD"))
+  return { ...plan, ...next, ...(next.job === "playtester" ? { budget: playtestBudget(plan.spare) } : {}) }
 }
 
 function started(job) {
