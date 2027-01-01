@@ -145,6 +145,27 @@ test("Aid raises three creatures' hit point maximum and hit points by 5, and 5 m
   assert.deepEqual([hitPointMaximumFromSpells(find(aided.characters, "branka")), find(aided.characters, "branka").hitPoints], [10, 13])
 })
 
+test("Aid cast again on one who has it does not stack, and the stronger casting stays", () => {
+  const aid = (characters: Character[], level: number) => castSpell({ characters, casterId: "milos", spell: spell("aid"), targets: ["branka"], level, d20: falls(), roll: falls() }).characters
+  const stands = (characters: Character[]) => [hitPointMaximumFromSpells(find(characters, "branka")), find(characters, "branka").hitPoints]
+  // Branka at 3 of 14. Aid at level 2 takes her to 8 of 19, and the same again gives nothing more.
+  const once = aid([milos, { ...branka, hitPoints: 3 }], 2)
+  assert.deepEqual([stands(once), stands(aid(once, 2))], [[5, 8], [5, 8]])
+  // At level 4 it gives 15 in place of the 5: 10 more. A weaker casting after it takes nothing away.
+  const more = aid(once, 4)
+  assert.deepEqual([stands(more), stands(aid(more, 2))], [[15, 18], [15, 18]])
+})
+
+test("Aid raises hit points on one who cannot regain them, since it is no healing", () => {
+  // Chill Touch keeps its target from regaining Hit Points. Branka at 3 of 14 still goes to 8, and from 0 to 5.
+  const chilled = (hitPoints: number): Character => ({ ...branka, hitPoints, spellEffects: [{ spell: "chill-touch", by: "lyra", turns: 1 }] })
+  const aided = (hitPoints: number) => find(castSpell({ characters: [milos, chilled(hitPoints)], casterId: "milos", spell: spell("aid"), targets: ["branka"], d20: falls(), roll: falls() }).characters, "branka")
+  assert.deepEqual([aided(3).hitPoints, aided(0).hitPoints], [8, 5])
+  // Cure Wounds still gives her nothing.
+  const cured = castSpell({ characters: [milos, chilled(3)], casterId: "milos", spell: spell("cure-wounds"), targets: ["branka"], d20: falls(), roll: () => 4 })
+  assert.equal(find(cured.characters, "branka").hitPoints, 3)
+})
+
 test("Barkskin, Haste and Slow change Armor Class, and Haste and Slow a Dexterity save", () => {
   // Thalbern's 15: Barkskin raises it to 17, and Haste adds 2.
   const bark = castSpell({ characters: [thalbern], casterId: "thalbern", spell: spell("barkskin"), targets: ["thalbern"], d20: falls(), roll: falls() })

@@ -176,6 +176,18 @@ export function withHealing<T extends Mortal>(character: T, amount: number): T {
   const healing = Math.max(0, Math.round(amount))
   if (isDead(character) || healing === 0) return character
   if (isHealingBlocked(character) || cannotHealBySpell(character) || character.spellEffects?.some((e) => e.spell === "item:sword-of-wounding")) return character
+  return withHitPointsRaised(character, healing)
+}
+
+/**
+ * Hit points that rise and are not regained, as Aid's do with the maximum: what bars healing (Chill Touch) does not bar
+ * them. A hero at 0 who is not dead comes back conscious, as by healing. The dead stay dead.
+ */
+export function withHitPointsRaised<T extends Mortal>(character: T, amount: number): T {
+  const hitPoints = hitPointsOf(character)
+  if (!hitPoints) throw new Error(`${character.name ?? "A character"} has no sheet or stat block, so no hit points`)
+  const healing = Math.max(0, Math.round(amount))
+  if (isDead(character) || healing === 0) return character
   if (hitPoints.current > 0) return at(character, hitPoints.current + healing)
   // A dying hero's turn this round was their Death Saving Throw, asked for as it began. Healed before it, they are not
   // dying and owe no save, and take their turn as anyone does: Milos's Healing Word brought Lyra up in the warehouse,
