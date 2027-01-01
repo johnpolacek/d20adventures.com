@@ -89,6 +89,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - **Closed January 1, in the prose.** John: Lyra is a player's hero, so the rule is not about her. It now says any NPC aboard. What she spots is hers to use, and if she tells Silas, he has noticed.
 16. **Sink the tug during the fight (Battle on the Boat).** Rare. Overboard and The Escape would still say the stone reached Kordavos.
     - Outcome: leave it to improvised play for now.
+    - **Closed January 1, in the prose.** John: it takes too long for a fight. By the SRD a keelboat has 100 Hit Points and a Damage Threshold of 10. The game master says so before a hero spends an action on the hull or the stone. The Crate already lets the party sink either one. No model has played it yet.
 
 17. **The telling and the record disagree (Battle on the Boat, seen in a saved game).** Reinhard shoves Lyra from across the cabin. The game moves her five feet and she is still inside. The game master tells her out of the window and into the river. The notes say a failed save always puts her out.
     - The old way goes by the telling. The new way goes by the record, so the fight goes on with her aboard. One of the six saved games with a shove did this.
