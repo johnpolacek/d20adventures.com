@@ -201,7 +201,8 @@ The shape is that of an old D&D module, *Rahasia*. Elves beg for help, their gua
 
 **Proposed.** Everything from here to adventure 5 is open.
 
-- **The way in.** All four Kordavos endings send the party north to Aeron, and that road passes the Valkarr Forest. A red squirrel brings Thalbern one word in Wollandora's hand: “Come.” A party without him can hear it from Aelindor, the bard of Faelendar who sang at the ball, if he lives. Thalbern's closing lines in The New Dawn already send him to her, and need to change.
+- **The way in.** All four Kordavos endings send the party north to Aeron, and that road passes the Valkarr Forest. A red squirrel brings Thalbern a note from Wollandora: “My kin are not themselves, and I cannot save them alone. Come to Faelendar.” In The New Dawn it reaches him in his closing lines. For the other endings, open with it.
+- **Any party can play this** (John, January 1, 2027). It must work without Thalbern, and for a party of custom heroes only, with or without Kordavos behind them. His note is an extra, never the way in. No scene may need him, his elven friends or his pledge. New heroes can guard a supply wagon bound for the fort, as Kingsgrave had them do. How the plea reaches everyone else is open.
 - **The trouble.** Each day another elf puts on a smooth black stone and turns cold, pale and quiet. The elders see calm and call it grace. A friend bars the gate with a drawn bow, weeping, and his hands will not stop.
 - **Nobody here has to die.** Take off the stone, talk someone down, slip past, or knock them out. The game does not have the SRD's Knocking Out a Creature yet, and needs it first.
 - **Sides to deal with.** Elders who would seal the vaults with everyone inside, sellers who believe in the trade, and the few who stand with Wollandora.

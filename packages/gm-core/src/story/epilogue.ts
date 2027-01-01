@@ -205,7 +205,7 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
     },
     [THALBERN]: {
       epithet: "Relic-Keeper of the Free March",
-      text: "Thalbern stands at the edge of the cheering square, already listening for the quiet of the Valkarr pines. The city has changed hands. The elves who emptied the vaults are still out there. By dusk he is on the road to Wollandora.",
+      text: "Thalbern stands at the edge of the cheering square, already listening for the quiet of the Valkarr pines. The city has changed hands. The elves who robbed the vaults are still out there. At dusk a red squirrel climbs his pack with a note from Wollandora. “My kin are not themselves, and I cannot save them alone. Come to Faelendar.”",
     },
     [LYRA]: {
       epithet: "Archivist of the Unsealed Covenant",
