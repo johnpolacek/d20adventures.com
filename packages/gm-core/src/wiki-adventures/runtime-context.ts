@@ -20,6 +20,7 @@ import { partyNameNote, PARTY_NAME_LIMIT } from "../story/party-name"
 import { activeVariants, applyIntroVariants, evaluateCondition, type WorldState, worldStateNote, worldStatePatchPromptNote } from "../story/world-state"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { CONTINUITY_RULE, KNOWLEDGE_RULE } from "../utils/narrative-utils"
+import { openingOf } from "./active-encounter"
 import type { ContentRef } from "./content-ref"
 import { allHeroesDown, allowsNonRescueWhenDown, gmNotesWithRules, pendingRescue } from "./player-safety"
 import type { RuntimeArtifacts, RuntimeEncounter, RuntimeEntityRecord, RuntimeTransition } from "./types"
@@ -260,7 +261,7 @@ export function assembleGameplayContextPacket(args: {
       sections: currentEncounter.sections,
       intro: authoredText(
         applyIntroVariants(
-          withArrivals(currentEncounter.sections.intro ?? currentEncounter.sections.body ?? "", currentEncounter.id === args.artifacts.manifest.startEncounterId ? args.session.arrivals : undefined),
+          withArrivals(openingOf(currentEncounter, args.session.worldState) ?? currentEncounter.sections.body ?? "", currentEncounter.id === args.artifacts.manifest.startEncounterId ? args.session.arrivals : undefined),
           matchedVariants.intro
         ),
         names
@@ -374,13 +375,13 @@ export function assembleGameplayContextPacket(args: {
       legalTransitions,
       heldTransitions,
       nextEncounterIntros: Object.fromEntries(
-        legalTransitions.map((transition) => [transition.toEncounterId, authoredText(args.artifacts.encounters[transition.toEncounterId]?.sections.intro ?? "", names).trim()])
+        legalTransitions.map((transition) => [transition.toEncounterId, authoredText(openingOf(args.artifacts.encounters[transition.toEncounterId], args.session.worldState) ?? "", names).trim()])
       ),
       ...(rescue
         ? {
             rescue: {
               transition: rescue,
-              intro: authoredText(args.artifacts.encounters[rescue.toEncounterId]?.sections.intro ?? "", { ...npcNames, ...names }).trim(),
+              intro: authoredText(openingOf(args.artifacts.encounters[rescue.toEncounterId], args.session.worldState) ?? "", { ...npcNames, ...names }).trim(),
               ...(rescueForced ? { forced: true as const } : {}),
             },
           }
@@ -539,18 +540,19 @@ Whatever you decide, any rescue the GM notes describe is that intro. Tell none o
 /**
  * What a judged scene has settled about where the story goes, before the game master is asked: the way out taken, or
  * none. `held` is one that waits for the whole party first. `improvised` says how a solution nobody wrote took it.
+ * `opens` is what the next scene opens on, as the world stands once the way is taken.
  */
-export type DecidedWay = { way?: string; held: boolean; improvised?: string }
+export type DecidedWay = { way?: string; held: boolean; improvised?: string; opens?: string }
 
 // The round end's word on where a judged scene goes, in place of the options a game master weighs elsewhere.
-function decidedText({ graph, currentEncounter }: LlmGameplayContextPacket, { way: taken, held, improvised }: DecidedWay): string {
+function decidedText({ graph, currentEncounter }: LlmGameplayContextPacket, { way: taken, held, improvised, opens }: DecidedWay): string {
   const ways = [...graph.legalTransitions, ...(graph.heldTransitions ?? [])]
   const way = ways.find((each) => each.toEncounterId === taken)
   if (way && !held)
     return `Where the Story Goes, which the game has settled:
 This scene is over, and the story goes on to '${way.toEncounterId}'. ${improvised ? `The heroes found a way of their own: ${improvised}` : `What took it there: ${way.condition}`}
 Intro players read straight after your narrative. It has not happened yet:
-${graph.nextEncounterIntros[way.toEncounterId] ?? ""}`
+${opens ?? graph.nextEncounterIntros[way.toEncounterId] ?? ""}`
   const waits = way ? `The way to '${way.toEncounterId}' is open, and the game takes it once the whole party has gathered for it. ` : ""
   return `Where the Story Goes, which the game has settled:
 This scene goes on in '${currentEncounter.id}' for another round. ${waits}The game itself takes a way out once what it waits on has happened. ${ways.length ? `None has yet:

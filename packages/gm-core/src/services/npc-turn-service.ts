@@ -50,6 +50,7 @@ import { rollD20 } from "../utils/game-utils"
 import { areEnemies } from "../sheet/sides"
 import { between } from "../sheet/space"
 import { hasFled, isAiControlledPc, isDead, isDown, isDying, isHumanOwnedSummon, playsForMaster, takesTurn } from "../utils/turn-actors"
+import { openingOf } from "../wiki-adventures/active-encounter"
 import { gmNotesWithRules, type SafetyRules } from "../wiki-adventures/player-safety"
 import type { RuntimeArtifacts } from "../wiki-adventures/types"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
@@ -277,7 +278,7 @@ export function authoredDmContext(
   { difficulty, partyName, world }: { difficulty?: DifficultyMode; partyName?: string; world?: Partial<WorldState> } = {}
 ): DmEncounterContext {
   const encounter = artifacts.encounters[encounterId]
-  const introSource = encounter?.sections.intro ?? encounter?.sections.body ?? ""
+  const introSource = openingOf(encounter, world) ?? encounter?.sections.body ?? ""
   // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
   const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
   const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)

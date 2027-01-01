@@ -117,6 +117,7 @@ export type EncounterLeaveEffect = WorldStateEffects & {
 
 export type EncounterVariant = {
   when: WorldCondition
+  opening?: string
   intro?: string
   gmNotes?: string
   skipNpcs?: string[]
@@ -237,6 +238,9 @@ export const worldConditionSchema: z.ZodType<WorldCondition> = z.lazy(() =>
 
 export const encounterVariantSchema = z.object({
   when: worldConditionSchema,
+  // Read in place of the encounter's own intro, where that would tell what is not so (../wiki-adventures/active-encounter `openingOf`).
+  opening: z.string().optional(),
+  // Read after the intro.
   intro: z.string().optional(),
   gmNotes: z.string().optional(),
   skipNpcs: z.array(z.string().min(1)).optional(),

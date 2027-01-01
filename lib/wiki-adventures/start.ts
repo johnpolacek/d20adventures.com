@@ -1,5 +1,5 @@
 import { activeHotspots } from "@d20/gm-core/sheet/encounter-mode"
-import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
+import { openingEncounter, openingOf } from "@d20/gm-core/wiki-adventures/active-encounter"
 import { playableHero, withArrival } from "@d20/gm-core/character/hero-draft"
 import { carryHostedHeroCharacters } from "@d20/gm-core/host/continuation"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
@@ -69,7 +69,7 @@ export async function startWikiAdventure(
     ...(firstEncounter.mode ? { mode: firstEncounter.mode } : {}),
     ...(hotspots.length ? { hotspots } : {}),
     ...introTurn(
-      applyIntroVariants(withArrivals(firstEncounter.sections.intro ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
+      applyIntroVariants(withArrivals(openingOf(firstEncounter, initialWorldState) ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
       { cast: characters, places: floor?.places, staged: floor?.cast }
     ),
     characters,

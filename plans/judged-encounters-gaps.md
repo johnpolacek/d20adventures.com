@@ -26,6 +26,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 3. **Lyra gets away while another hero is aboard (The Disturbance, The Fake, The Transaction, proven in each).** The escape waits until no hero is aboard. Poppen creeping aboard as Lyra runs is a likely play.
    - Outcome: Battle on the Boat, once the men find him. It needs an opening of its own, since today's speaks to Lyra in the cabin. A flag, no new scene.
    - If they never find him, see 5.
+   - **Built December 31, for The Shipment too.** John chose that the men sail with him aboard. A new opening is read in place of the one that speaks to Lyra (a variant's `opening`), with the flag `cargo.lyraAway`. Found aboard, he is shoved for the river. Hidden, he is not known of, and the choice is his. Off the tug leads to The Escape. The Disturbance now pays the elves in a hurry when she runs, as The Shipment does, and in The Fake they leave unpaid. No model has been asked yet.
 4. **Aelar has gone, and Lyra is on the pier (The Transaction, proven).** The men can turn on her only aboard.
    - Outcome: Battle on the Boat with the same new opening, on the pier.
 5. **A hero hides aboard and rides the tug to Kordavos (Battle on the Boat, proven).** With Lyra in the river and Poppen hidden, the fight never ends. Overboard's notes put him back on the bank, which undoes the player's choice.

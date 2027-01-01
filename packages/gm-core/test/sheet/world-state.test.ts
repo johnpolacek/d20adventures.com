@@ -21,6 +21,7 @@ import {
   worldStateNote,
   worldStatePatchPromptNote,
 } from "../../src/story/world-state"
+import { openingOf } from "../../src/wiki-adventures/active-encounter"
 import { adventurePatchSchema } from "../../src/wiki-adventures/adventure-patch"
 import { buildLocalWikiTurnCharacters } from "../../src/wiki-adventures/characters"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
@@ -160,6 +161,10 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
   assert.deepEqual(vars.intro, ["No sign of Silas on the pier."])
   assert.equal(applyIntroVariants("Base intro.", vars.intro), "Base intro.\n\nNo sign of Silas on the pier.")
   assert.equal(applyIntroVariants("Base intro.", []), "Base intro.")
+
+  const scene = { sections: { intro: "Silas waits." }, variants: [{ when: { dead: "silas" }, opening: "The pier is empty." }] }
+  assert.equal(openingOf(scene, ws), "The pier is empty.")
+  assert.equal(openingOf(scene), "Silas waits.")
 
   const carried = carryWorldState(ws, {
     "oathStone.reachedKordavos": { type: "boolean", carryToNext: true },

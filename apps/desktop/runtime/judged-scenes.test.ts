@@ -87,10 +87,62 @@ test("Silas cannot gamble on the crate with a case he no longer has", () => {
   assert.equal(wayOf("the-disturbance", gamble), "battle-on-the-boat")
 })
 
+test("with Lyra away, the fight is over once the last hero is off the boat", () => {
+  const away = { "cargo.lyraAway": true }
+  assert.equal(wayOf("battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], flags: away }), undefined, "one is still aboard")
+  assert.equal(wayOf("battle-on-the-boat", { aboard: [SILAS, REINHARD], flags: away }), "the-escape")
+  assert.equal(wayOf("battle-on-the-boat", { aboard: [SILAS, REINHARD] }), undefined, "she may still be theirs to catch")
+  assert.equal(wayOf("battle-on-the-boat", { aboard: ["heroes"], out: [SILAS, REINHARD], flags: away }), "the-crate")
+})
+
+for (const from of ["the-shipment", "the-disturbance", "the-fake", "the-transaction"])
+  test(`Lyra gets away from ${from} with Poppen aboard, and the fight opens on him and not on her`, async () => {
+    const POPPEN = "1749307435667"
+    const dir = mkdtempSync(join(tmpdir(), "d20-away-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const ends: string[] = []
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const over = prompt.includes("the story goes on to 'battle-on-the-boat'")
+        if (over) ends.push(prompt)
+        const parsed = schema.safeParse({ nextEncounterId: over ? "battle-on-the-boat" : from, beats: [{ kind: "narration", text: "The trees close behind her." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const play = (command: object) => game(store, packs, judgeSays({ lyraFled: "yes" }, teller), { dropIn: true })(commandSchema.parse(command))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: from } })
+      const turn = store.current()
+      const floor = (await encounterFloor(from))!
+      const [trail, foredeck] = ["trail", "foredeck"].map((id) => floor.places.find((place) => place.id === id)!.at)
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "Lyra is gone into the trees." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true }, c.id === LYRA ? { position: trail } : c.id === POPPEN ? { position: foredeck } : {})
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
+      const fight = store.current()
+      assert.equal(fight.encounterId, "battle-on-the-boat")
+      const told = JSON.stringify(fight.story)
+      for (const text of [told, ends.at(-1)!]) {
+        assert.match(text, /Let her run\. Cast off before she brings company\./)
+        assert.doesNotMatch(text, /Your service here is done/)
+      }
+      const { flags } = store.state!.adventure.worldState!
+      assert.equal(flags["cargo.lyraAway"], true)
+      assert.equal(!!flags["cargo.paid"], from !== "the-fake")
+      const at = (id: string) => fight.characters.find((c) => c.id === id)!.position!
+      assert.ok(Math.hypot(at(LYRA).x - trail.x, at(LYRA).y - trail.y) < 6, "she is where she ran to")
+      assert.ok(Math.hypot(at(POPPEN).x - foredeck.x, at(POPPEN).y - foredeck.y) < 6, "and he is still aboard")
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
 // Where a player can take a scene and nothing follows, by its number in plans/judged-encounters-gaps.md. One that is given
 // an outcome changes here from `undefined` to the scene it leads to, so an edit that closes it again is seen.
 const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typeof wayOf>[1], way: string | undefined][] = [
-  ...["the-disturbance", "the-fake", "the-transaction"].map((scene): (typeof DEAD_ENDS)[number] => [3, "Lyra gets away while another hero is aboard", scene, { aboard: ["heroes"], answers: { lyraFled: "yes" } }, undefined]),
+  ...["the-shipment", "the-disturbance", "the-fake", "the-transaction"].map((scene): (typeof DEAD_ENDS)[number] => [3, "Lyra gets away while another hero is aboard", scene, { aboard: ["heroes"], answers: { lyraFled: "yes" } }, "battle-on-the-boat"]),
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, undefined],
   [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, undefined],
   [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],

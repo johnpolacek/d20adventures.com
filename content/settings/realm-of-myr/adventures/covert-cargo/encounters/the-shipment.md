@@ -48,6 +48,16 @@ transitionRules:
     sets:
       setFlags:
         cargo.paid: true
+  # The same, with another hero still aboard for the men to deal with.
+  - to: "battle-on-the-boat"
+    takenWhen:
+      all:
+        - aboard: "heroes"
+        - judged: "lyraFled"
+    sets:
+      setFlags:
+        cargo.paid: true
+        cargo.lyraAway: true
 judge:
   questions:
     - id: "lyraVerdict"
@@ -199,7 +209,7 @@ The crate sits inside the tug's lamplit main cabin, bound in heavy iron chains s
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.
 
-If Silas still has the case, he pays only on Lyra's word. Until she gives her verdict or someone steals the case, it stays in his hands and the elves stay aboard. He pays without it in two cases. One is when his last count runs out. The other is if she runs. Once she is clean away into the trees, a witness is loose and he will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If he reaches for a missing case, go straight to The Disturbance. Once she gives her verdict, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
+If Silas still has the case, he pays only on Lyra's word. Until she gives her verdict or someone steals the case, it stays in his hands and the elves stay aboard. He pays without it in two cases. One is when his last count runs out. The other is if she runs. Once she is clean away into the trees, a witness is loose and he will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If another hero is still aboard when she gets away, tell it here in a line or two, until the elves have left, and go to Battle on the Boat. If he reaches for a missing case, go straight to The Disturbance. Once she gives her verdict, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
 
 Aelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.
 
@@ -222,4 +232,5 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 - To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas, or when his last count runs out without a verdict and he says he will pay all the same, and Silas still has the payment.
 - To [[encounter:the-fake]] when Lyra says the shipment is fake or has no magical properties, whether or not it is true. Take this at once: Silas weighs her word in The Fake, not here.
 - To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
-- To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods.
+- To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods, and no other hero is aboard.
+- To [[encounter:battle-on-the-boat]] when Lyra gets away into the dark woods before giving a verdict and another hero is still aboard.

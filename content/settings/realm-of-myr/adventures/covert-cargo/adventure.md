@@ -58,6 +58,8 @@ worldFlags:
     carryToNext: true
   cargo.earlyAmbush:
     type: "boolean"
+  cargo.lyraAway:
+    type: "boolean"
   cargo.adrift:
     type: "boolean"
   cargo.tally:

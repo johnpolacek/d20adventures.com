@@ -1,5 +1,5 @@
 import { CROSSING, roadDeparture } from "../story/road"
-import { activeEncounter } from "../wiki-adventures/active-encounter"
+import { activeEncounter, openingOf } from "../wiki-adventures/active-encounter"
 import { z } from "zod"
 import { createAdventureAccess } from "../access"
 import type { AdventureRecord, GmPorts } from "../ports"
@@ -41,7 +41,7 @@ import { roundTurns } from "../sheet/spell-rounds"
 import { expireSummonsOnLongRest } from "../sheet/summoned"
 import { advanceClock, advanceRestClock, advanceRoundClock, advanceTransitionClock, expireTimedSpellEffects, SECONDS_PER_HOUR } from "../sheet/time"
 import { advanceWorldObjectsTime, worldObjectsPromptLines } from "../sheet/world-objects"
-import { authoredStory } from "../story/authored"
+import { authoredStory, authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
 import { cleanStory, cleanStoryMetered, withoutSaidAgain } from "../story/clean"
 import { cleanLearned, learnedField, privateFacts } from "../story/knowledge"
@@ -252,7 +252,12 @@ export async function roundEndAsk<T>(
           onAsk,
         })
       : undefined
-  const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason }
+  // The flags this scene has just set may change what the next one opens on, which the game master is to stop short of.
+  const taken = verdict?.way ? legalTransitions.find((way) => way.toEncounterId === verdict.way) : undefined
+  const after = taken && applyWorldEffects(applyWorldEffects(adventure.worldState, { setFlags: verdict?.setFlags }), taken.sets)
+  const opening = taken && openingOf(artifacts.encounters[taken.toEncounterId], after)
+  const opens = opening && opening !== openingOf(artifacts.encounters[taken.toEncounterId], adventure.worldState) ? authoredText(opening, storyNames(turn.characters)).trim() : undefined
+  const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason, opens }
   await guessing
   const goesOn = decided && !decided.way && !decided.improvised ? guess : undefined
   return {
@@ -673,7 +678,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // before does not read it again: they know the place, and the round's own story has brought them back.
       const nextScene = isTransition ? await sceneFor(ports, { encounterId: nextEncounter.id, characters: opening }) : scene
       const deadIntroIds = new Set(Object.keys(nextWorldState.deadNpcs))
-      const introText = applyIntroVariants(nextEncounter.sections.intro ?? "", nextVariants?.intro)
+      const introText = applyIntroVariants(openingOf(nextEncounter, nextWorldState) ?? "", nextVariants?.intro)
       const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), { ...nextScene, staged: floor?.cast.filter((c) => !deadIntroIds.has(c.id)) }, { step: "intro" }) : []
       const intro = rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the

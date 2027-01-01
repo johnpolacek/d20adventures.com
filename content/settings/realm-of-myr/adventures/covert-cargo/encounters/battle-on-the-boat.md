@@ -2,7 +2,7 @@
 moduleOrder: 4
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
-objective: "Fight off the two men turning on Lyra in the cabin."
+objective: "Fight off Silas and Reinhard, who want no witnesses."
 id: "battle-on-the-boat"
 type: "encounter"
 title: "Battle on the Boat"
@@ -51,7 +51,9 @@ transitionRules:
     takenWhen:
       all:
         - not: { aboard: "heroes" }
-        - judged: "lyraClear"
+        - any:
+            - flag: "cargo.lyraAway"
+            - judged: "lyraClear"
 judge:
   questions:
     - id: "lyraClear"
@@ -78,8 +80,20 @@ variants:
   - when:
       notFlag: "cargo.paid"
     gmNotes: "The trade broke down before payment. The elves withdrew into the woods empty-handed. Unless already stolen (`cargo.caseStolen`), Silas still carries the Blackthorn sealed scrollcase inside his coat (`silas-scrollcase` is pickpocketable here or lootable in `the-crate`)."
+  # She ran for the trees and got away, and another hero is still aboard.
   - when:
-      flag: "cargo.earlyAmbush"
+      flag: "cargo.lyraAway"
+    opening: |
+      {actor: Silas, target: 1749159962941, ready: blade} Silas watches the dark trees where Lyra vanished, then draws his blade.
+
+      {speaker: Silas, to: Reinhard, delivery: flat} Let her run. Cast off before she brings company.
+
+      {actor: Reinhard} Reinhard takes up his mace and makes for the deck.
+    gmNotes: "**Lyra got away.** She is in the trees, and neither man goes after her. She can still act from there, or come back. Nothing here about barring the door, seizing her or throwing her over applies unless she comes back aboard. Both men only want the tug gone. If they know a hero is aboard, Reinhard tries to shove him into the river while Silas makes for the mooring line. If he is still hidden, they do not know, and Silas goes to the line all the same. The hero can fight, jump ashore or stay hidden."
+  - when:
+      all:
+        - flag: "cargo.earlyAmbush"
+        - notFlag: "cargo.lyraAway"
     gmNotes: "**Early ambush.** Because a hero attacked before the elves finished leaving, Silas already knows there are hostiles on the bank. Do not have him waste Round 1 barring the cabin door — he goes straight to the bow mooring line at the start of the fight, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts the line on his next turn."
 npcs:
   - id: "npcs-1749163978757"

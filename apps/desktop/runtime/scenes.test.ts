@@ -142,7 +142,7 @@ test("every label in an intro names someone or somewhere in its scene, and every
       const characters = buildLocalWikiTurnCharacters({ artifacts, encounter, players })
       const scene = { cast: characters, places: scenePlaces(encounter.id), staged: (await encounterFloor(encounter.id))?.cast }
       const intro = encounter.sections.intro ?? ""
-      for (const text of [intro, ...(encounter.variants ?? []).map((v) => applyIntroVariants(intro, [v.intro].flatMap((i) => i ?? [])))]) {
+      for (const text of [intro, ...(encounter.variants ?? []).map((v) => applyIntroVariants(v.opening ?? intro, [v.intro].flatMap((i) => i ?? [])))]) {
         const { beats, stats } = cleanStoryWithStats(authoredStory(text, scene), scene, { step: "intro" })
         for (const drop of stats.drops ?? []) wrong.push(`${plan}/${encounter.id}: ${drop}`)
         for (const b of beats) {

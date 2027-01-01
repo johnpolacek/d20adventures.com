@@ -1,4 +1,4 @@
-import { activeEncounter } from "../wiki-adventures/active-encounter"
+import { activeEncounter, openingOf } from "../wiki-adventures/active-encounter"
 import { spellById } from "@d20/srd/spells"
 import type { GmPorts } from "../ports"
 import { diffCharacters } from "../story/merge-turn"
@@ -72,7 +72,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       const baseNotes = encounter.sections.gmNotes ?? ""
       const encounterInstructions = variants.gmNotes.length ? [baseNotes, ...variants.gmNotes].filter(Boolean).join("\n\n") : baseNotes
       return {
-        encounterIntro: authoredText(encounter.sections.intro ?? encounter.sections.body ?? "", names),
+        encounterIntro: authoredText(openingOf(encounter, worldState) ?? encounter.sections.body ?? "", names),
         encounterInstructions,
         ...(hotspots.length ? { hotspots } : {}),
         ...(encounter.lighting ? { lighting: encounter.lighting } : {}),

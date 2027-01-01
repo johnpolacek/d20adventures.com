@@ -28,6 +28,10 @@ transitionRules:
             - judged: { id: "silasDecides", equals: "refuse" }
             - aboard: "1749159962941"
             - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+        # She is away, and the men are left with another hero aboard.
+        - all:
+            - aboard: "heroes"
+            - judged: "lyraFled"
   - to: "the-escape"
     takenWhen:
       all:
@@ -67,6 +71,11 @@ judge:
               judged: { id: "silasDecides", equals: "refuse" }
       setFlags:
         cargo.paid: true
+    # The fight opens without her (battle-on-the-boat).
+    - when:
+        judged: "lyraFled"
+      setFlags:
+        cargo.lyraAway: true
 variants:
   - when:
       flag: "cargo.caseStolen"
@@ -141,6 +150,8 @@ Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Per
   - If Silas **is** charmed by Lyra (friendly, not a servant) — or if Lyra bolts off the boat during the standoff — a charmed Silas spares her and lets her step ashore unharmed while Reinhard insists on hauling the suspect crate back to Warehouse 14 for Lady Astrid to inspect herself. Once no hero contests the tug, they cast off downriver with both the crate and the scrollcase (`the-escape`). If Poppen or Thalbern leaps aboard or attacks while they cast off, go to `battle-on-the-boat` instead (where a charmed Silas still will not harm Lyra).
 - **If Lyra fails her Deception or Persuasion check, or walks back her claim:** Silas calls her bluff (or decides House Blackthorn wants the stone regardless) and agrees to hand over the scrollcase if he still holds it. Once Silas says he will pay, end the scene on his word: the handover and the elves' departure play out in `the-transaction`, so do not narrate them here.
 
+**If Lyra gets away with another hero still aboard.** The elves back off the gangway into the woods unpaid. Tell that in a line or two and go to Battle on the Boat.
+
 **Attacked before he is paid.** If a fight breaks out while Silas still has the scrollcase, Aelar will not leave without it. He holds out his hand and demands it on the spot. Silas shoves it at him to be rid of him, since all he wants now is to get the boat away. Tell this in a line or two as the scene closes, unless it has already been told, and have the elves leave with it. If Aelar is down, his spearman takes it. The elves do not stay to fight, chase an attacker or help Silas. Set `cargo.paid` to true in `flagChanges` in the same reply that ends the scene. Never set it for a promise to pay, or when the elves have already gone without the case. If the case was already stolen, nothing changes hands: Aelar curses Silas for a cheat and goes unpaid.
 
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
@@ -153,6 +164,6 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase).
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase), OR Lyra gets away into the dark woods with another hero still aboard.
 - To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods, OR a charmed Silas lets her walk ashore after the broken deal and the tug casts off uncontested.
 - To [[encounter:the-transaction]] when Lyra fails to convince Silas (or walks back her claim) and Silas decides to pay Aelar with the scrollcase.

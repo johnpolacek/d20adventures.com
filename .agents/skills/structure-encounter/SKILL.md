@@ -84,7 +84,7 @@ Do this once the block holds. What a player can do that nothing follows from is 
 
 1. Read the scene as a stubborn player would: leave early, refuse to answer, stay behind, hide, charm or spare someone, split the party.
 2. Work out the way each of those takes with `wayOf` in `apps/desktop/runtime/judged-scenes.test.ts`. It needs no model.
-3. Where none is taken, say whether the scene should simply go on. If not, propose the cheapest outcome that is fair to the player: a scene that exists, then a flag that changes the next opening, then a new scene.
+3. Where none is taken, say whether the scene should simply go on. If not, propose the cheapest outcome that is fair to the player: a scene that exists, then a flag that changes the next opening (a variant's `opening` is read in place of the intro, its `intro` after it), then a new scene.
 4. Stop, and show the author one at a time. Write only what they approve.
 5. Keep each in `DEAD_ENDS` in that test, with the scene it leads to once it has one.
 

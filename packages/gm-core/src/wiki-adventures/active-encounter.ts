@@ -1,4 +1,4 @@
-import { evaluateCondition, type WorldState } from "../story/world-state"
+import { activeVariants, evaluateCondition, type WorldState } from "../story/world-state"
 import type { RuntimeArtifacts, RuntimeEncounter } from "./types"
 
 // Locks attached to absent objects and pockets whose world condition is unmet are removed cleanly.
@@ -22,6 +22,11 @@ export function activeEncounter(encounter: RuntimeEncounter, world?: Partial<Wor
     ...(locksChanged ? { locks } : {}),
     ...(pocketsChanged ? { pockets } : {}),
   }
+}
+
+/** What an encounter opens on: its own intro, or the opening a variant puts in its place. */
+export function openingOf(encounter: Pick<RuntimeEncounter, "sections" | "variants"> | undefined, world?: Partial<WorldState>): string | undefined {
+  return activeVariants(world, encounter?.variants).matched.find((variant) => variant.opening?.trim())?.opening ?? encounter?.sections.intro
 }
 
 // Select the opening before building the first floor, cast, journal or lobby preview.

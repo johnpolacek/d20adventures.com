@@ -25,6 +25,10 @@ transitionRules:
                 - judged: "caseMissed"
                 - judged: { id: "lyraVerdict", equals: "magic" }
                 - judged: "paysAnyway"
+        # She is away, and the men are left with another hero aboard.
+        - all:
+            - aboard: "heroes"
+            - judged: "lyraFled"
     sets:
       setFlags:
         cargo.paid: true
@@ -44,6 +48,9 @@ transitionRules:
       all:
         - not: { aboard: "heroes" }
         - judged: "lyraFled"
+    sets:
+      setFlags:
+        cargo.paid: true
 judge:
   questions:
     - id: "lyraVerdict"
@@ -61,6 +68,12 @@ judge:
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
       from: "when the characters flee off the boat and pier."
+  sets:
+    # The fight opens without her (battle-on-the-boat).
+    - when:
+        judged: "lyraFled"
+      setFlags:
+        cargo.lyraAway: true
 variants:
   - when:
       flag: "cargo.caseStolen"
@@ -150,6 +163,8 @@ The guard means to drive a found watcher off, not to kill him. He threatens with
 
 Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the line in this scene. If the case is missing, Silas turns on Lyra and the elves withdraw unpaid. Go to Battle on the Boat. When the elven guard searches and finds no one because a watcher hid successfully, the guard returns wary to the stern rail and Silas snaps sharply at Lyra for her verdict rather than paying unverified. Silas only pays on Lyra's confirmation, with one exception. If he gives her a direct ultimatum and she still gives no verdict, he gambles on the crate and says he will pay. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' departure play out in The Transaction, so do not tell them here.
 
+**If Lyra runs.** Once she is clean away into the trees, a witness is loose and Silas will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If another hero is still aboard when she gets away, tell it here in a line or two, until the elves have left, and go to Battle on the Boat.
+
 If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
 Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to Battle on the Boat.
@@ -171,4 +186,4 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 - To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas, or when Lyra gives no verdict after an ultimatum and Silas says he will pay all the same.
 - To [[encounter:the-fake]] when Lyra says the shipment has no magical properties.
 - To [[encounter:the-escape]] when the characters flee off the boat and pier.
-- To [[encounter:battle-on-the-boat]] when anyone attacks or Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid.
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid, or Lyra gets away into the trees with another hero still aboard.

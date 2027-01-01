@@ -1,4 +1,4 @@
-import { openingEncounter } from "@d20/gm-core/wiki-adventures/active-encounter"
+import { openingEncounter, openingOf } from "@d20/gm-core/wiki-adventures/active-encounter"
 import { randomUUID } from "node:crypto"
 import { expandedCharacterOptions } from "@d20/gm-core/character/hero-make"
 import { type Content, createGmCore, type GmMeter, type Llm } from "@d20/gm-core"
@@ -498,7 +498,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             mode: encounter.mode ?? modeOf({ characters }),
             ...(startHotspots.length ? { hotspots: startHotspots } : {}),
             ...introTurn(
-              applyIntroVariants(withArrivals(encounter.sections.intro ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
+              applyIntroVariants(withArrivals(openingOf(encounter, initialWorldState) ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
               { cast: characters, places: scenePlaces(encounter.id), staged: floor?.cast }
             ),
             characters,
