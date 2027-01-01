@@ -10,7 +10,7 @@ import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { type JumpKind, resolveJump } from "./jump"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
-import { areEnemies, sameSide } from "./sides"
+import { areEnemies, makesWay } from "./sides"
 import { blindsightReaches, type Lighting, lightAt, seesThrough, type SightCreature } from "./sight"
 import { movesThroughLarger } from "./species-traits"
 import {
@@ -413,7 +413,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
   const crowd = (except?: string): Crowd[] =>
     args.others.flatMap((other) =>
       other.position && !isAway(other) && !isDead(other) && other.id !== except
-        ? [{ at: other.position, size: sizeOf(other), ally: sameSide(args.mover, other), incapacitated: isIncapacitated(other) || isDown(other) }]
+        ? [{ at: other.position, size: sizeOf(other), ally: makesWay(other, args.mover), incapacitated: isIncapacitated(other) || isDown(other) }]
         : []
     )
   const walker = { size: sizeOf(args.mover), nimble: movesThroughLarger(args.mover) }

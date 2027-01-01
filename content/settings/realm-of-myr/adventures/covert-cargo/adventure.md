@@ -74,6 +74,10 @@ worldFlags:
     type: "boolean"
   cargo.lyraOut:
     type: "boolean"
+  cargo.lyraWarned:
+    type: "boolean"
+  cargo.silasCharmed:
+    type: "boolean"
   cargo.tally:
     type: "boolean"
     carryToNext: true

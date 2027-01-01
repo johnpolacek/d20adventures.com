@@ -11,7 +11,7 @@ import { itemIgnoresDifficultTerrain } from "./item-effects"
 import { spellIgnoresDifficultTerrain } from "./late-rules"
 import type { Place } from "./placement"
 import { canReact, opportunityWeapon } from "./reactions"
-import { areEnemies, sameSide, type Sided } from "./sides"
+import { areEnemies, makesWay, type Sided } from "./sides"
 import { canSee, type Lighting } from "./sight"
 import { movesThroughLarger } from "./species-traits"
 import {
@@ -281,7 +281,7 @@ function buildMoveContext(floor: Floor, mover: FloorMover, creatures: readonly F
   const walker = { size: sizeOf(mover), nimble: movesThroughLarger(mover) }
   const crowd: Crowd[] = others.flatMap((other) =>
     other.position
-      ? [{ at: other.position, size: sizeOf(other), ally: sameSide(mover, other), incapacitated: isIncapacitated(other) || isDown(other) }]
+      ? [{ at: other.position, size: sizeOf(other), ally: makesWay(other, mover), incapacitated: isIncapacitated(other) || isDown(other) }]
       : []
   )
   const ground = crowdGround(walker, crowd)

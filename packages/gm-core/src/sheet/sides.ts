@@ -36,6 +36,18 @@ export function sameSide(a: Sided, b: Sided): boolean {
   return one !== "none" && one === sideOf(b)
 }
 
+/** The spells whose Charmed target is Friendly to the caster as well, by SRD id (SRD 5.2.1). */
+const BEFRIENDS = ["charm-person", "charm-monster"]
+
+/**
+ * Whether one makes way for a walker, as an ally does: of their side, or made Friendly to them by a charm of theirs. The
+ * walker passes through their space, and is not barred from a door by them. They fight the walker's friends all the same.
+ */
+export function makesWay(other: Sided & { conditions?: readonly { id: string; source?: string; spell?: string }[] }, walker: Sided): boolean {
+  if (sameSide(walker, other)) return true
+  return !!walker.id && !!other.conditions?.some((entry) => entry.id === "charmed" && entry.source === walker.id && !!entry.spell && BEFRIENDS.includes(entry.spell))
+}
+
 /**
  * An NPC's mark in a word or two, beside their name in a list of who is here: "with the party", "a bystander". None for
  * a hero or a foe, unless a spell has bound them to another side: "with the foes".

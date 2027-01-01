@@ -10,7 +10,7 @@ import {
   secretStatusOf,
 } from "./hazards-state"
 import type { EncounterFloor } from "./placement"
-import { areEnemies, type Sided } from "./sides"
+import { areEnemies, makesWay, type Sided } from "./sides"
 import {
   between,
   between2D,
@@ -495,13 +495,13 @@ export type GuardBlocker = Standing &
     fled?: true
     hitPoints?: number
     healthPercent?: number
-    conditions?: readonly { id: string }[]
+    conditions?: readonly { id: string; source?: string; spell?: string }[]
   }
 
 /**
  * Returns the enemy currently barring a `guardBlockable` link (standing within 3.5 ft of its midpoint or endpoints),
  * if any. Applies even against Halfling Nimbleness when the encounter/link marks `guardBlockable: true` (e.g., Silas
- * barring the main cabin doorway on Battle on the Boat).
+ * barring the main cabin doorway on Battle on the Boat). One who makes way for the mover (./sides) bars nothing.
  */
 export function linkGuardBlocker(
   link: TraversalLink,
@@ -519,7 +519,7 @@ export function linkGuardBlocker(
     if (!other.position || other.id === mover.id || isDead(other) || hasFled(other) || isAway(other) || isDown(other) || isIncapacitated(other)) {
       return false
     }
-    if (!areEnemies(other, mover)) return false
+    if (!areEnemies(other, mover) || makesWay(other, mover)) return false
     return between(other.position, mid) <= threshold || between(other.position, link.from) <= 2.5 || between(other.position, link.to) <= 2.5
   })
 }

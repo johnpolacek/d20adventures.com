@@ -64,6 +64,16 @@ judge:
         aboard: "1749159962941"
       setFlags:
         cargo.lyraAshore: false
+    # Whether the fight would find Silas on her side.
+    - when: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: true
+    - when:
+        all:
+          - flag: "cargo.silasCharmed"
+          - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: false
 onEnter:
   setFlags:
     cargo.paid: true

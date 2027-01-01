@@ -228,6 +228,18 @@ test("6. Battle on the Boat: explicit cabin door route is barred by Silas (even 
   assert.ok(clearPoppen.usedLinkIds.includes("door-1") || clearPoppen.path.length >= 2)
 })
 
+test("6b. Battle on the Boat: Silas, Charmed by Lyra, bars the cabin door to others and not to her", () => {
+  const { floor, lyra, poppen, silas, reinhard } = loadBattleOnTheBoat()
+  const charmed: TraversalCreature = { ...silas, conditions: [{ id: "charmed", source: lyra.id, spell: "charm-person" }] }
+  const foredeck = { x: feetOf(4.6), y: feetOf(4.4) }
+  const through = (mover: TraversalMover, others: TraversalCreature[], destination: { x: number; y: number }) =>
+    solveTraversal({ floor, mover, others, destination, stopShort: 5, constraint: { viaKind: "door", routeIntent: "explicit" } })
+  assert.match(through(lyra, [poppen, silas, reinhard], foredeck).reason ?? "", /Silas.*barring|shove/i)
+  const out = through(lyra, [poppen, charmed, reinhard], foredeck)
+  assert.equal(out.ok, true, out.reason)
+  assert.match(through({ ...poppen, position: foredeck }, [lyra, charmed, reinhard], reinhard.position!).reason ?? "", /Silas.*barring|shove/i)
+})
+
 test("7. Battle on the Boat: closed or barred window rejects explicit climb cleanly without detouring", () => {
   const { floor, lyra, poppen, silas, reinhard } = loadBattleOnTheBoat()
   const shutteredFloor = {

@@ -38,6 +38,10 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - Reinhard searches if Silas is out of the fight. With a man still fighting on the bank, nobody searches yet. No model has been asked yet.
 6. **Silas is charmed, and Lyra stays aboard (The Fake, proven).** He spares her, she does not leave, and nothing moves.
    - Outcome: Reinhard casts off after one more round. Anyone still aboard then is in Battle on the Boat, where a charmed Silas already will not harm her.
+   - **Built January 1.** John chose that Silas tells her to go ashore, and that Reinhard goes for her alone if she is still aboard a round later. The judge is asked whether he has told her (`lyraWarned`), only while he is charmed, so the round she gets starts once she has heard it. If she goes with another hero still aboard, the fight opens on that hero.
+   - The fight has two openings for a charmed Silas, one with her aboard and one with her ashore. The game keeps whether he is charmed as each round ends (`cargo.silasCharmed`), so they serve a fight out of The Disturbance and The Transaction too, and his side of it changes if the charm ends. In those two scenes she gets no warning first.
+   - A creature made Friendly by *Charm Person* or *Charm Monster* now makes way for its charmer in every fight (`makesWay` in `packages/gm-core/src/sheet/sides.ts`). Silas stands in the cabin door as the fight opens, and had barred it to her all the same.
+   - Left as it is: with both men charmed, the scene waits for her to go. No model has been asked yet.
 7. **Lyra never gives a verdict (The Shipment, The Disturbance).** Silas may pay all the same, which only The Disturbance asks about. If he calls the deal off, neither scene goes anywhere.
    - Outcome: one question in both scenes with two answers, he pays all the same or he calls it off. It takes the place of `paysAnyway`. A deal called off goes the way of a refusal in The Fake: the elves leave unpaid, and the men turn on the witness.
    - **Built December 31, more simply.** John chose that Silas always gambles and pays once his last count runs out, in both scenes, so `paysAnyway` stays and The Shipment asks it too. Its words now cover silence as well as a refusal. None of the labelled rounds has a yes for it, so no model has been tested on one.
@@ -93,8 +97,8 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 7, 8, 18 | Two questions reused, two new, four openings, no new scene |
-| Next | 6, 9, 10 | One new answer, two flags |
+| Done | 3, 4, 5, 6, 7, 8, 18 | Two questions reused, three new, six openings, no new scene |
+| Next | 9, 10 | One new answer, one flag |
 | Later | 12, 13, 14, 15, 16 | One question, one flag, wording |
 
 No scene goes over six questions. The Shipment comes closest, with five.

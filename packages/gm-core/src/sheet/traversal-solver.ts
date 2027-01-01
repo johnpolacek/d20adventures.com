@@ -12,7 +12,7 @@ import { jumpDistances } from "./jump"
 import { type Leap, leapTo, type NoLeap, STRETCH_DC, windowAt } from "./leap"
 import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { canReact, opportunityWeapon } from "./reactions"
-import { areEnemies, sameSide, type Sided } from "./sides"
+import { areEnemies, makesWay, type Sided } from "./sides"
 import { canSee, type Lighting } from "./sight"
 import { movesThroughLarger } from "./species-traits"
 import {
@@ -576,7 +576,7 @@ function buildSolverEnv(args: TraversalSolveOptions): SolverEnv {
   const walker = { size: moverSize, nimble: movesThroughLarger(args.mover) }
   const crowd: Crowd[] = activeOthers.flatMap((other) =>
     other.position && other.id !== args.targetId
-      ? [{ at: other.position, size: sizeOf(other), ally: sameSide(args.mover, other), incapacitated: isIncapacitated(other) || isDown(other) }]
+      ? [{ at: other.position, size: sizeOf(other), ally: makesWay(other, args.mover), incapacitated: isIncapacitated(other) || isDown(other) }]
       : []
   )
   const ground = crowdGround(walker, crowd)

@@ -6,7 +6,7 @@ import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import { isJudged } from "@d20/gm-core/services/scene-judge-service"
 import { type JudgedAnswers, needsBoat, sceneConditionRefs, type SceneRecord, wayTaken } from "@d20/gm-core/story/judged"
-import { evaluateCondition } from "@d20/gm-core/story/world-state"
+import { activeVariants, evaluateCondition } from "@d20/gm-core/story/world-state"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, offersIn, type Packs, transitionsOf } from "./game"
 import { judgeSays } from "./judged-way"
@@ -79,6 +79,18 @@ test("once Silas refuses, the men turn on Lyra wherever she is, and the tug leav
   assert.equal(wayOf("the-fake", { ...refused, charmed: [SILAS] }), "the-escape")
 })
 
+test("charmed, Silas tells Lyra to go, and she has one round to do it before Reinhard comes for her", () => {
+  const fake = (told: Parameters<typeof wayOf>[1]) => wayOf("the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], ...told })
+  const warned = { flags: { "cargo.lyraWarned": true }, answers: { silasDecides: "refuse", lyraWarned: "yes" } }
+  assert.equal(fake({ answers: { silasDecides: "refuse", lyraWarned: "yes" } }), undefined, "told as this round ends, so the next is hers")
+  assert.equal(fake(warned), "battle-on-the-boat")
+  assert.equal(fake({ ...warned, aboard: [] }), "the-escape", "she goes, and the tug leaves")
+  assert.equal(fake({ ...warned, aboard: ["heroes"] }), "battle-on-the-boat", "she goes, with another hero still aboard")
+  assert.equal(fake({ aboard: ["heroes"], answers: { silasDecides: "refuse" } }), "battle-on-the-boat", "she was ashore already, and another hero is aboard")
+  assert.equal(fake({ ...warned, charmed: [SILAS, REINHARD] }), undefined, "neither will lay a hand on her")
+  assert.equal(fake({ ...warned, answers: { silasDecides: "pay", lyraWarned: "yes" } }), "the-transaction", "he was talked round")
+})
+
 test("the men turn on Lyra once Aelar is gone, by the record or by the story", () => {
   const AELAR = "npcs-1749184389465"
   assert.equal(wayOf("the-transaction", { aboard: ["heroes", LYRA] }), undefined, "he is still on the trail")
@@ -149,8 +161,8 @@ test("the tug goes without Reinhard, and the fight with him ashore is finished f
 
 const POPPEN = "1749307435667"
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 6
-/** Ends a round of a scene with the judge's answers and heroes at the places named, and gives the fight it leads to. */
-async function fightAfter(from: string, answers: Record<string, string>, stand: { lyra?: string; poppen?: string }) {
+/** Ends a round of a scene, or as many as are named, with the judge's answers and heroes at the places named, and gives the fight it leads to. */
+async function fightAfter(from: string, answers: Record<string, string>, stand: { lyra?: string; poppen?: string; charmed?: boolean }, rounds = 1) {
   const dir = mkdtempSync(join(tmpdir(), "d20-fight-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   let asked = ""
@@ -166,15 +178,19 @@ async function fightAfter(from: string, answers: Record<string, string>, stand: 
   const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
   try {
     await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: from } })
-    const turn = store.current()
     const places = Object.fromEntries((await encounterFloor(from))!.places.map((place) => [place.id, place.at]))
-    turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The moment passes." })
-    for (const c of turn.characters) {
-      const place = c.id === LYRA ? stand.lyra : c.id === POPPEN ? stand.poppen : undefined
-      Object.assign(c, { hasReplied: true, isComplete: true }, place ? { position: places[place] } : {})
+    for (let n = 1; n <= rounds; n++) {
+      const turn = store.current()
+      assert.equal(turn.encounterId, from, `still there for round ${n}`)
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The moment passes." })
+      for (const c of turn.characters) {
+        const place = c.id === LYRA ? stand.lyra : c.id === POPPEN ? stand.poppen : undefined
+        const charmed = stand.charmed && c.id === SILAS ? { conditions: [{ id: "charmed", source: LYRA, spell: "charm-person" }] } : {}
+        Object.assign(c, { hasReplied: true, isComplete: true, ...charmed }, place ? { position: places[place] } : {})
+      }
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
     }
-    store.save()
-    await play({ kind: "continue", turnId: turn._id })
     const fight = store.current()
     assert.equal(fight.encounterId, "battle-on-the-boat")
     const at = (id: string) => fight.characters.find((c) => c.id === id)!.position!
@@ -211,6 +227,26 @@ for (const [from, answers] of [["the-transaction", { aelarGone: "yes" }], ["the-
       if (lyra) assert.ok(near(at(LYRA), places.pier), "she is where she stood")
     })
 
+for (const [from, answers, rounds] of [["the-transaction", { aelarGone: "yes" }, 1], ["the-fake", { silasDecides: "refuse", lyraWarned: "yes" }, 2]] as const)
+  test(`with Silas charmed, the fight out of ${from} is Reinhard's alone`, async () => {
+    const { told, prompt, flags } = await fightAfter(from, answers, { charmed: true }, rounds)
+    for (const text of [told, prompt]) {
+      assert.match(text, /You have gone soft on her, Silas/)
+      assert.doesNotMatch(text, /No loose ends/)
+    }
+    assert.equal(flags["cargo.silasCharmed"], true)
+    const notes = activeVariants({ flags }, packs["covert-cargo"].artifacts.encounters["battle-on-the-boat"].variants).gmNotes.join("\n")
+    assert.match(notes, /Silas is charmed/)
+    assert.doesNotMatch(notes, /Lyra is ashore|Silas lets Lyra go/)
+  })
+
+test("with Silas charmed and Lyra ashore, neither man goes after her, and the fight opens on the hero aboard", async () => {
+  const { told, flags } = await fightAfter("the-fake", { silasDecides: "refuse" }, { lyra: "pier", poppen: "foredeck", charmed: true })
+  assert.match(told, /She is off the boat, and that will do/)
+  assert.doesNotMatch(told, /Your service here is done|No loose ends/)
+  assert.deepEqual([flags["cargo.silasCharmed"], flags["cargo.lyraAshore"]], [true, true])
+})
+
 // Where a player can take a scene and nothing follows, by its number in plans/judged-encounters-gaps.md. One that is given
 // an outcome changes here from `undefined` to the scene it leads to, so an edit that closes it again is seen.
 const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typeof wayOf>[1], way: string | undefined][] = [
@@ -218,7 +254,7 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, "battle-on-the-boat"],
   [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], ashore: ["heroes"], hidden: ["heroes"], searched: [SILAS], adriftFor: 2, flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, "overboard"],
   [18, "the tug leaves Reinhard ashore, and he is beaten there", "battle-on-the-boat", { aboard: [SILAS], ashore: ["heroes", LYRA, REINHARD], out: [REINHARD], flags: { "cargo.adrift": true } }, "the-escape"],
-  [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],
+  [6, "Silas is charmed and refuses, and Lyra stays aboard once he has told her to go", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], flags: { "cargo.lyraWarned": true }, answers: { silasDecides: "refuse" } }, "battle-on-the-boat"],
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
 ]

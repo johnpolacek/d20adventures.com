@@ -34,6 +34,16 @@ transitionRules:
                       - has: { id: "1749159962941", condition: "invisible" }
                       - judged: "lyraFled"
             - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+        # Charmed, Silas lets her go. Told to and still aboard a round later, she has Reinhard to deal with.
+        - all:
+            - judged: { id: "silasDecides", equals: "refuse" }
+            - has: { id: "npcs-1749181492795", condition: "charmed" }
+            - aboard: "heroes"
+            - any:
+                - not: { aboard: "1749159962941" }
+                - all:
+                    - flag: "cargo.lyraWarned"
+                    - not: { has: { id: "npcs-1749163978757", condition: "charmed" } }
         # She is away, and the men are left with another hero aboard.
         - all:
             - aboard: "heroes"
@@ -67,6 +77,10 @@ judge:
     - id: "lyraFled"
       ask: "Has Lyra left the boat and the pier by her own doing and got away into the trees? Running for them is not there yet."
       from: "when Lyra slips off the boat and flees into the dark woods"
+    # Asked only while Silas is charmed.
+    - id: "lyraWarned"
+      ask: "Has Silas told Lyra to go ashore or get off the boat? Telling her she will come to no harm is not that."
+      from: "he tells her in the same breath to go ashore, and that Reinhard will not wait"
   sets:
     # Attacked before he is paid, Aelar demands the case and Silas shoves it at him.
     - when:
@@ -91,13 +105,32 @@ judge:
         aboard: "1749159962941"
       setFlags:
         cargo.lyraAshore: false
+    # Her one warning, which gives her the next round to go.
+    - when:
+        all:
+          - judged: { id: "silasDecides", equals: "refuse" }
+          - has: { id: "npcs-1749181492795", condition: "charmed" }
+          - aboard: "1749159962941"
+          - judged: "lyraWarned"
+      setFlags:
+        cargo.lyraWarned: true
+    # Whether the fight would find Silas on her side.
+    - when: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: true
+    - when:
+        all:
+          - flag: "cargo.silasCharmed"
+          - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: false
 variants:
   - when:
       flag: "cargo.caseStolen"
     gmNotes: "The payment is missing. Silas cannot pay, even on a nod or at the deadline. He discovers the loss when he reaches for the case. Aelar refuses credit and withdraws with his guard when the men turn on Lyra. The thief keeps the case. Never repeat the theft or handover."
 npcs:
   - id: "npcs-1749163978757"
-    behavior: "Reinhard will follow Silas’s lead and orders."
+    behavior: "Reinhard will follow Silas’s lead and orders. If Silas is charmed and goes easy on Lyra, he sees it, says so and watches her, but does not touch her here."
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749181492795"
@@ -163,6 +196,7 @@ Unless charmed, Silas tests whether Lyra is lying (opposing her Deception or Per
 - **If Lyra succeeds on Deception or Persuasion (DC 14) to convince Silas the crate is worthless, or casts *Charm Person* on Silas:** Silas pockets the scrollcase unpaid (`cargo.paid` stays unset) and refuses to pay unless Aelar unseals the crate. Aelar refuses to open the crate under crossbow point, denounces Silas as a cheat, and backs off the gangway into the woods **empty-handed** with his spearman (two elves cannot haul a 500-pound crate up a wooded bank under weapons).
   - If Silas is **not** charmed and Lyra stays aboard, even a sour deal leaves her a witness to Blackthorn dealings at a secret pier: Silas thanks her coldly for saving his employers' seal, signals Reinhard to shut the cabin door, and moves to silence her. If she is only out on the pier, they go after her there (`battle-on-the-boat`, with Aelar gone unpaid and Silas still carrying the scrollcase).
   - If Silas **is** charmed by Lyra (friendly, not a servant) — or if Lyra bolts off the boat during the standoff — a charmed Silas spares her and lets her step ashore unharmed while Reinhard insists on hauling the suspect crate back to Warehouse 14 for Lady Astrid to inspect herself. Once no hero contests the tug, they cast off downriver with both the crate and the scrollcase (`the-escape`). If Poppen or Thalbern leaps aboard or attacks while they cast off, go to `battle-on-the-boat` instead (where a charmed Silas still will not harm Lyra).
+  - If a charmed Silas refuses to pay with Lyra still aboard, he tells her in the same breath to go ashore, and that Reinhard will not wait. If he has refused and has not told her yet, he tells her now. This is her one warning, so make it plain to her player. Reinhard does not touch her while it stands. If she is still aboard at the end of the next round, Reinhard goes for her alone, in `battle-on-the-boat`. Do not start that here: the game opens it.
 - **If Lyra fails her Deception or Persuasion check, or walks back her claim:** Silas calls her bluff (or decides House Blackthorn wants the stone regardless) and agrees to hand over the scrollcase if he still holds it. Once Silas says he will pay, end the scene on his word: the handover and the elves' departure play out in `the-transaction`, so do not narrate them here.
 
 **If Lyra gets away with another hero still aboard.** The elves back off the gangway into the woods unpaid. Tell that in a line or two and go to Battle on the Boat.
@@ -179,6 +213,6 @@ Aelar and his guard are here only to trade the crate. Once Silas hands over the 
 
 ## Transitions
 
-- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase), OR Lyra gets away into the dark woods with another hero still aboard.
+- To [[encounter:battle-on-the-boat]] when anyone attacks, Silas discovers the stolen payment, OR Lyra convinces an uncharmed Silas the crate is fake so Aelar leaves unpaid and Silas turns on Lyra to leave no witness (still carrying the scrollcase), OR a charmed Silas has refused to pay and told Lyra to go ashore and she is still aboard a round later, OR a charmed Silas has let her go ashore with another hero still aboard, OR Lyra gets away into the dark woods with another hero still aboard.
 - To [[encounter:the-escape]] when Lyra slips off the boat and flees into the dark woods, OR a charmed Silas lets her walk ashore after the broken deal and the tug casts off uncontested.
 - To [[encounter:the-transaction]] when Lyra fails to convince Silas (or walks back her claim) and Silas decides to pay Aelar with the scrollcase.

@@ -172,6 +172,16 @@ judge:
               - judged: "lyraHeaved"
       setFlags:
         cargo.lyraWet: true
+    # Cast on him in the fight, or ended in it.
+    - when: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: true
+    - when:
+        all:
+          - flag: "cargo.silasCharmed"
+          - not: { has: { id: "npcs-1749181492795", condition: "charmed" } }
+      setFlags:
+        cargo.silasCharmed: false
 variants:
   - when:
       all:
@@ -196,6 +206,7 @@ variants:
       all:
         - flag: "cargo.lyraAshore"
         - notFlag: "cargo.lyraAway"
+        - notFlag: "cargo.silasCharmed"
     opening: |
       {actor: Reinhard, target: 1749159962941} Reinhard looks ashore at Lyra, smiling coldly.
 
@@ -205,6 +216,36 @@ variants:
 
       {speaker: Silas, delivery: flat} No loose ends.
     gmNotes: "**Lyra is ashore.** Reinhard goes after her, to throw her off the pier into the river. Silas keeps the gangway, and cuts the line once she is in the water and Reinhard is back aboard. If Reinhard is held or brought down ashore, Silas leaves him. She can fight, run for the trees or jump. Getting away with the crate matters more to them than she does. Once Poppen or Thalbern attacks, or if one already has, both men give her up: Reinhard goes back aboard, and Silas goes to the mooring line, stands over it a turn, and cuts it on the next. Nothing here about the cabin door or the windows applies unless she comes back aboard."
+  # Silas is charmed, and she is still aboard.
+  - when:
+      all:
+        - flag: "cargo.silasCharmed"
+        - notFlag: "cargo.lyraAshore"
+        - notFlag: "cargo.lyraAway"
+    opening: |
+      {actor: Reinhard, target: 1749159962941} Reinhard turns on Lyra, smiling coldly.
+
+      {speaker: Reinhard, to: Silas, delivery: flat} You have gone soft on her, Silas. We have our orders.
+
+      {actor: Reinhard, target: 1749159962941} He steps closer.
+
+      {actor: Silas, target: 1749159962941} Silas leaves his blade sheathed, and does not bar the door.
+
+      {speaker: Silas, to: 1749159962941, delivery: low and urgent} Go. I will not lay a hand on you, but I will not stop him.
+    gmNotes: "**Silas is charmed.** Reinhard is alone in this, and means to put Lyra over the side. Silas will not touch her, bar the door to her or help him, and he does not fight his partner for her. He goes to the mooring line, stands over it a turn, and cuts it on the next, whoever is still aboard, since he wants the crate away as much as ever. The way out is open to her. To any other hero he is as dangerous as before. Only harm from Lyra or her allies ends the charm early. He then knows what she did to him, and turns on her as well."
+  # The same, with her off the boat as he wanted.
+  - when:
+      all:
+        - flag: "cargo.silasCharmed"
+        - flag: "cargo.lyraAshore"
+        - notFlag: "cargo.lyraAway"
+    opening: |
+      {actor: Reinhard, target: 1749159962941} Reinhard looks ashore at Lyra, a hand on his mace.
+
+      {speaker: Reinhard, to: Silas, delivery: flat} She has seen everything.
+
+      {speaker: Silas, to: Reinhard, delivery: quiet and controlled} She is off the boat, and that will do. Cast off.
+    gmNotes: "**Silas lets Lyra go.** She is ashore, he is charmed by her, and he will not have her chased. Reinhard obeys with a bad grace. Nothing here about barring the door, seizing her or throwing her over applies unless she comes back aboard. Then Reinhard goes for her alone, and Silas stands aside. Both men only want the tug gone. Silas goes to the mooring line, stands over it a turn, and cuts it on the next. If they know another hero is aboard, Reinhard tries to shove him into the river. If he is still hidden, they do not know."
   - when:
       all:
         - flag: "cargo.earlyAmbush"
@@ -216,7 +257,7 @@ variants:
     gmNotes: "**The quiet ride.** The boat has been searched, and whoever hides aboard was not found. Silas and Reinhard, whichever of them is still aboard, believe nobody else is. They do not search again or look for a fight. There is low talk at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. A hidden hero can listen, or reach the crate while they watch the river. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* Going over the side and swimming ashore takes no check. A hero who shows themselves has the men to fight again. Do not tell the tug coming in to Kordavos: the game opens that scene."
 npcs:
   - id: "npcs-1749163978757"
-    behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him. Left ashore once the tug has gone, he is done with Lyra, and fights only to get clear and run for the trees."
+    behavior: "Means to be rid of Lyra without leaving a body aboard. Fights to seize her, drag her out on deck and throw her over the side into the river. Uses his grip and his weight before his mace. Once Poppen or Thalbern attacks or is found aboard, stops trying to grab her and uses his whole action each turn to Shove her out of the nearest open window into the river. Turns on another hero only if that hero physically stops him. Leaves her be while she is ashore and Silas is charmed by her. Left ashore once the tug has gone, he is done with Lyra, and fights only to get clear and run for the trees."
     initialInitiative: 0
     # Silas makes the one search of the boat. Reinhard makes it if Silas cannot.
     searches:
@@ -232,7 +273,7 @@ npcs:
           - adriftFor: 2
           - hiddenAboard: "heroes"
   - id: "npcs-1749181492795"
-    behavior: "Bars the door until Reinhard has hold of Lyra, then opens it for him, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard (or if the fight began from an early ambush), he leaves the door at once, makes for the mooring line, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts it on his next turn, whoever is still aboard and whoever is left ashore, Reinhard too. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door."
+    behavior: "Bars the door until Reinhard has hold of Lyra, then opens it for him, and cuts the one mooring line once she is in the river. If Poppen or Thalbern attacks or is found aboard (or if the fight began from an early ambush), he leaves the door at once, makes for the mooring line, takes the Dodge action crouched behind the bow rail with his blade poised on the rope, and cuts it on his next turn, whoever is still aboard and whoever is left ashore, Reinhard too. He wants to get away with the crate, not to win a fight. Strikes only at someone who keeps him from the line or from casting off, or at Lyra if she tries to slip past him at the door. While he is charmed by Lyra he does none of that to her: he never touches her or bars the door to her, and goes straight to the mooring line."
     limits:
       - "Never cuts the mooring line on the turn he reaches it. He stands over it with his blade on the rope first, in plain view, taking the Dodge action while he waits, and cutting it takes his action on a later turn."
       - "While barring the doorway, no one passes through his space without shoving him aside first."
