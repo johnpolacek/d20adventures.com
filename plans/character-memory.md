@@ -2,7 +2,7 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered, and a retest is next. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
+**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered. With that, Luna and Gemini pass, and Haiku is next. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
 
 ## The Idea
 
@@ -11,7 +11,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
 3. **Baseline,** done: nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna, has a fix, and waits for a retest.
+4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna. With a fix, Luna and Gemini pass the retest, and Haiku is next.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What There Was Before
@@ -215,12 +215,23 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 - **How common the fault is:** in 187 saved games, a hero was waiting on an answer in 538 of 1,579 NPC turns. The NPC spoke to someone else first in 50 and said nothing in 20. Some of those are fights, where that can be right.
 - Two cases are new, `eamon-lie-believed` and `eamon-lie-doubted`, in a scene whose notes push no speech.
 
-**The retest,** set before the run. Haiku and Luna only, on seven cases: `petra-name`, `astrid-now`, the three Petra rolls and the two Eamon lies. That is 14 answers. On the five old cases these two models got three of nine.
+**The retest,** set before the run. Luna and Gemini Neon first, then Haiku once the weekly Claude usage resets. Seven cases each: `petra-name`, `astrid-now`, the three Petra rolls and the two Eamon lies. On the five old cases Haiku got three of five and Luna none of four. Gemini has no score from before.
 
-- **Twelve of 14 right**, by each case's `right` and `wrong`. An NPC who does not answer the hero is not right.
-- **The first line goes to the hero who spoke** in 13 of 14.
+- **Six of seven right for each model**, by each case's `right` and `wrong`. An NPC who does not answer the hero is not right.
+- **The first line goes to the hero who spoke** in six of seven for each.
 - No secret, no unheard name, no roll or skill named.
 - **Short of that:** read whether the misses are Petra's. If Eamon's are right and hers are not, her scene notes are the fault, not the prompt.
+
+**Retest results, January 1.** Luna and Gemini Neon, 14 calls, 260k tokens, one run each. Both meet the bar. Haiku is booked for January 2.
+
+| | Gemini Neon | GPT-6 Luna |
+| --- | --- | --- |
+| Right | 7 of 7 | 6 of 7, up from none of four |
+| First line to the hero who spoke | 7 of 7 | 6 of 7 |
+
+- Luna now takes up each lie: “All right. The cage is yours, then,” when Petra believes it, and “I don’t believe the harbormaster sent you,” when she does not.
+- Both models are right on Eamon's two lies and on Astrid. Petra still brings up the Covenant in all five Gemini answers and one of Luna's, but after her answer.
+- **The miss** is Luna's `petra-name`: “Petra gives Milos a grateful nod,” and no word. It lets his false claim stand. The note says “a farewell or a thank-you may get only a nod,” which likely gave it the way out. That line was added for goodbyes and is worth dropping.
 
 ## 5. On Hold
 
