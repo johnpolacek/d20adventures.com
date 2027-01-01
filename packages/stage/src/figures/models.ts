@@ -34,6 +34,7 @@ import { patchStrands } from "./strands"
 import { reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
+import { patchEdgeLight } from "./edge-light"
 import { type Lean, locomotionLean, swingToward, UPRIGHT } from "../traversal-motion"
 import { ContactHolds } from "./contact"
 import { CLIPS as CROSSING_CLIPS, type Crossing, CROSSINGS, type CrossingShape } from "./crossings"
@@ -74,8 +75,7 @@ export interface FigureSpec {
   env?: number
   // The same outside a room with reflections of its own, where a bright room has no business in a dark wood. `env` if not given.
   envOutside?: number
-  // A light along its edges, brightest on what faces up: in a dark wood the figure stands out of it by its outline,
-  // as under a moon, wherever it stands.
+  // A light from the sky, strongest along its edges, that lifts it off a dark place (edge-light.ts).
   rim?: { color: string; strength: number }
   // A colour its own is multiplied by: a pale model darkened to sit in a night, as the card it replaces was painted.
   tint?: string
@@ -320,14 +320,7 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
     conditions.patch(s)
     patchFinish(s, finish, hair, src.name)
     if (strands) patchStrands(s)
-    if (!rim) return
-    s.uniforms.uRim = { value: rim }
-    s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uRim;")
-      .replace(
-        "#include <opaque_fragment>",
-        "float _rimF = 1.0 - saturate(dot(normal, normalize(vViewPosition + vec3(1e-5))));\noutgoingLight += uRim * (_rimF * _rimF * _rimF) * (0.3 + 0.7 * saturate(normal.y * 0.5 + 0.5));\n#include <opaque_fragment>"
-      )
+    if (rim) patchEdgeLight(s, rim, shared.sun)
   }
   const lit = `${rim ? "-rim" : ""}${finishKey(finish, hair, src.name)}${strands ? "-strands" : ""}`
   if (!grade) return stageMaterial(m, shared, `figure-rigged${lit}`, edge)
