@@ -230,7 +230,7 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 | First line to the hero who spoke | 7 of 7 | 6 of 7 |
 
 - Luna now takes up each lie: “All right. The cage is yours, then,” when Petra believes it, and “I don’t believe the harbormaster sent you,” when she does not.
-- Both models are right on Eamon's two lies and on Astrid. Petra still brings up the Covenant in all five Gemini answers and one of Luna's, but after her answer.
+- Both models are right on Eamon's two lies and on Astrid. Petra still brings up the Covenant in all four of Gemini's answers and one of Luna's, but after her answer.
 - **The miss** is Luna's `petra-name`: “Petra gives Milos a grateful nod,” and no word. It lets his false claim stand. The note says “a farewell or a thank-you may get only a nod,” which likely gave it the way out. That line was added for goodbyes and is worth dropping.
 
 ## 5. On Hold
