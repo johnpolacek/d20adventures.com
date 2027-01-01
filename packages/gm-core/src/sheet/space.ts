@@ -786,32 +786,42 @@ export function spanThrough(solid: Solid, from: Point, to: Point): readonly [num
   return leave - enter > EDGE ? [enter, leave] : undefined
 }
 
-// Each ring's bounds, kept with the ring, so a river of hundreds of points is measured once and not for every leg.
-type Bounds = { x0: number; x1: number; y0: number; y1: number }
-const ringBounds = new WeakMap<readonly Point[], Bounds>()
-const boundsOf = (ring: readonly Point[]): Bounds => {
-  let found = ringBounds.get(ring)
+// What is kept with each ring, so a river of hundreds of points is measured once and not for every leg: its bounds, and
+// its edges sorted into rows by their height on the floor, so a point or a leg asks only those level with it. An edge is
+// known by the point it runs to, and is in every row it touches.
+type Ring = { x0: number; x1: number; y0: number; y1: number; rows: number[][]; tall: number }
+const rings = new WeakMap<readonly Point[], Ring>()
+const rowOf = ({ y0, rows, tall }: Ring, y: number): number => Math.max(0, Math.min(rows.length - 1, Math.floor((y - y0) / tall)))
+const pointBefore = (ring: readonly Point[], index: number): Point => ring[index ? index - 1 : ring.length - 1]
+const sortedRing = (ring: readonly Point[]): Ring => {
+  let found = rings.get(ring)
   if (!found) {
-    found = { x0: Number.POSITIVE_INFINITY, x1: Number.NEGATIVE_INFINITY, y0: Number.POSITIVE_INFINITY, y1: Number.NEGATIVE_INFINITY }
+    found = { x0: Number.POSITIVE_INFINITY, x1: Number.NEGATIVE_INFINITY, y0: Number.POSITIVE_INFINITY, y1: Number.NEGATIVE_INFINITY, rows: [], tall: 1 }
     for (const point of ring) {
       found.x0 = Math.min(found.x0, point.x)
       found.x1 = Math.max(found.x1, point.x)
       found.y0 = Math.min(found.y0, point.y)
       found.y1 = Math.max(found.y1, point.y)
     }
-    ringBounds.set(ring, found)
+    found.rows = Array.from({ length: Math.max(1, Math.min(128, Math.ceil(ring.length / 4))) }, () => [])
+    found.tall = (found.y1 - found.y0) / found.rows.length || 1
+    for (let index = 0; index < ring.length; index++) {
+      const [a, b] = [ring[index].y, pointBefore(ring, index).y]
+      for (let row = rowOf(found, Math.min(a, b)); row <= rowOf(found, Math.max(a, b)); row++) found.rows[row].push(index)
+    }
+    rings.set(ring, found)
   }
   return found
 }
 
 const ringHolds = (ring: readonly Point[], point: Point): boolean => {
   // Above or below the whole ring, no edge is level with the point.
-  const { y0, y1 } = boundsOf(ring)
-  if (point.y < y0 || point.y > y1) return false
+  const sorted = sortedRing(ring)
+  if (point.y < sorted.y0 || point.y > sorted.y1) return false
   let inside = false
-  for (let index = 0, last = ring.length - 1; index < ring.length; last = index++) {
+  for (const index of sorted.rows[rowOf(sorted, point.y)]) {
     const a = ring[index]
-    const b = ring[last]
+    const b = pointBefore(ring, index)
     if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
   }
   return inside
@@ -829,21 +839,31 @@ export function waterSpans(water: Water, from: Point, to: Point): [number, numbe
   const dx = to.x - from.x
   const dy = to.y - from.y
   const marks = [0, 1]
+  // Wider than the path by a hair, so rounding never leaves out an edge it just touches.
+  const HAIR = 1e-6
+  const left = Math.min(from.x, to.x) - HAIR
+  const right = Math.max(from.x, to.x) + HAIR
+  const low = Math.min(from.y, to.y) - HAIR
+  const high = Math.max(from.y, to.y) + HAIR
   for (const ring of water) {
     // A ring wholly to one side of the path has no edge on it.
-    const box = boundsOf(ring)
-    if (box.x1 < Math.min(from.x, to.x) || box.x0 > Math.max(from.x, to.x)) continue
-    if (box.y1 < Math.min(from.y, to.y) || box.y0 > Math.max(from.y, to.y)) continue
-    for (let index = 0, last = ring.length - 1; index < ring.length; last = index++) {
-      const a = ring[last]
-      const ex = ring[index].x - a.x
-      const ey = ring[index].y - a.y
-      const run = dx * ey - dy * ex
-      if (run === 0) continue
-      const along = ((a.x - from.x) * ey - (a.y - from.y) * ex) / run
-      const across = ((a.x - from.x) * dy - (a.y - from.y) * dx) / run
-      if (along > 0 && along < 1 && across >= 0 && across <= 1) marks.push(along)
-    }
+    const sorted = sortedRing(ring)
+    if (sorted.x1 < left || sorted.x0 > right || sorted.y1 < low || sorted.y0 > high) continue
+    const lowest = rowOf(sorted, low)
+    for (let row = lowest; row <= rowOf(sorted, high); row++)
+      for (const index of sorted.rows[row]) {
+        const a = pointBefore(ring, index)
+        const b = ring[index]
+        // Nor does an edge to one side of it. One in several of these rows is read in the first.
+        if ((a.x < left && b.x < left) || (a.x > right && b.x > right) || (row > lowest && rowOf(sorted, Math.min(a.y, b.y)) < row)) continue
+        const ex = b.x - a.x
+        const ey = b.y - a.y
+        const run = dx * ey - dy * ex
+        if (run === 0) continue
+        const along = ((a.x - from.x) * ey - (a.y - from.y) * ex) / run
+        const across = ((a.x - from.x) * dy - (a.y - from.y) * dx) / run
+        if (along > 0 && along < 1 && across >= 0 && across <= 1) marks.push(along)
+      }
   }
   marks.sort((x, y) => x - y)
   const spans: [number, number][] = []
@@ -896,6 +916,12 @@ function openWaterSpans(swim: Swim, from: Point, to: Point): [number, number][] 
   }
   return spans
 }
+
+/**
+ * Whether water lies between two points whichever way one goes, as between a boat adrift and the bank: a ring holds one
+ * and not the other, and there is no crossing its edge dry. Told at once, where a route would try every way first.
+ */
+const parted = (swim: Swim, from: Point, to: Point): boolean => !swim.frozen?.length && swim.water.some((ring) => ringHolds(ring, from) !== ringHolds(ring, to))
 
 // How far short of water's edge a walker who may not enter it stops, so that they stand on dry ground.
 const BANK = 0.1
@@ -1151,6 +1177,7 @@ export function routeThrough(
   const water = swim?.water.length && (swim.shut || !swim.speed) ? swim.water : undefined
   const wet = (a: Point, b: Point) => (water && swim ? openWaterSpans(swim, a, b) : [])
   const shut = !!swim?.shut
+  if (swim?.shut && parted(swim, from, to)) return undefined
   const barred = (a: Point, b: Point) => shut && wet(a, b).length > 0
   // Straight there when nothing at all stands between. Over something climbed, or through water they swim, the way
   // round may cost less.

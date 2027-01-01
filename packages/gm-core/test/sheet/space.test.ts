@@ -421,6 +421,40 @@ test("water is read by the even-odd rule, and a path's stretch in it by where it
   assert.deepEqual(waterSpans(water, { x: 0, y: 60 }, { x: 30, y: 60 }), [])
 })
 
+test("a river drawn in hundreds of points reads as the same river drawn in four", () => {
+  // Straight banks at x = 10 and x = 20, from y = -50 to 50, drawn once by their corners and once by a point every half foot.
+  const plain = [[at(10, -50), at(20, -50), at(20, 50), at(10, 50)]]
+  const bank = (x: number, up: boolean) => Array.from({ length: 201 }, (_, index) => at(x, up ? -50 + index / 2 : 50 - index / 2))
+  const drawn = [[...bank(20, true), ...bank(10, false)]]
+  assert.equal(drawn[0].length, 402)
+  const places = [-60.3, -50, -33.1, -12.25, 0, 7.5, 26.8, 49.9, 61].flatMap((y) => [3, 10.4, 15, 19.7, 27].map((x) => at(x, y)))
+  for (const from of places) {
+    assert.equal(inWater(drawn, from), inWater(plain, from), `(${from.x}, ${from.y})`)
+    for (const to of places) {
+      const [one, other] = [waterSpans(drawn, from, to), waterSpans(plain, from, to)]
+      assert.equal(one.length, other.length, `(${from.x}, ${from.y}) to (${to.x}, ${to.y})`)
+      one.flat().forEach((share, index) => close(share, other.flat()[index]))
+    }
+  }
+})
+
+test("no dry way leads from a boat in midriver to the bank, unless the water is frozen or they swim", () => {
+  // A boat from (12, -10) to (18, 10) in a river from x = 10 to x = 20, and a crate in the middle of its deck.
+  const river = [at(10, -50), at(20, -50), at(20, 50), at(10, 50)]
+  const boat = [at(12, -10), at(18, -10), at(18, 10), at(12, 10)]
+  const crate: Solid = { kind: "rect", x: 15, y: 0, halfWidth: 1, halfDepth: 1, turn: 0 }
+  const floor: Floor = { solids: [crate], doors: [], water: [river, boat] }
+  const water = [river, boat]
+  assert.equal(routeThrough(floor, at(15, 5), at(0, 0), undefined, { water, shut: true }), undefined)
+  // Nor to a goal in the water. About the deck, round the crate, there is one, and so there is along the bank.
+  assert.equal(routeThrough(floor, at(15, 5), at(11, 0), undefined, { water, shut: true }), undefined)
+  assert.deepEqual(routeThrough(floor, at(15, 5), at(15, -5), undefined, { water, shut: true })?.at(-1), at(15, -5))
+  assert.deepEqual(routeThrough(floor, at(0, 5), at(0, -5), undefined, { water, shut: true }), [at(0, -5)])
+  const ice: Solid = { kind: "rect", x: 11, y: 5, halfWidth: 2, halfDepth: 3, turn: 0 }
+  assert.deepEqual(routeThrough(floor, at(15, 5), at(0, 5), undefined, { water, shut: true, frozen: [ice] }), [at(0, 5)])
+  assert.deepEqual(routeThrough(floor, at(15, 5), at(0, 5), undefined, { water }), [at(0, 5)])
+})
+
 test("a walk over water stops at its edge, or swims it for 1 extra foot a foot unless there is a Swim Speed", () => {
   const floor: Floor = {
     solids: [],

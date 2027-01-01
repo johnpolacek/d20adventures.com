@@ -849,6 +849,9 @@ function resolveApproachGoals(
   return candidates.length ? candidates : [{ x: direct.x, y: direct.y, ...(destZ > 0.01 ? { z: destZ } : {}) }]
 }
 
+// A ledge dropped from at 10 feet or more, which is a fall that hurts.
+const hurtsToDrop = (link: TraversalLink): boolean => link.kind === "ledge" && link.methods.includes("drop") && heightAt(link.from) - heightAt(link.to) >= 10
+
 /**
  * Graph Dijkstra across `start`, usable `TraversalLink` endpoints, and `goals` (handles multi-level stairs/ladders/ropes,
  * windows, doors, crawlspaces, gaps, water crossings, and continuous obstacle routing between portals).
@@ -945,9 +948,7 @@ function findShortestGraphRoute(args: {
   const usableLinks = env.allLinks.filter((link) => {
     if (args.forbiddenLinkIds?.has(link.id)) return false
     if (args.skipWindowShortcuts && link.kind === "window") return false
-    if (args.skipDamagingDrops && !args.flying && link.kind === "ledge" && link.methods.includes("drop") && heightAt(link.from) - heightAt(link.to) >= 10) {
-      return false
-    }
+    if (args.skipDamagingDrops && !args.flying && hurtsToDrop(link)) return false
     if (linkUnavailableReason(link, mover, others as readonly GuardBlocker[], {
       hasItem: (id) => moverHasItem(mover, id, args.hasItem),
       hasAbility,
@@ -1894,8 +1895,8 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     preferLinksOverRawClimb: false,
     skipDamagingDrops: avoidDrops,
   })
-  // If no safe non-dropping route exists, allow ledge drops as a fallback.
-  if (!planned && avoidDrops) {
+  // If no safe non-dropping route exists, allow ledge drops as a fallback. With none here the answer would be the same.
+  if (!planned && avoidDrops && env.allLinks.some(hurtsToDrop)) {
     planned = findShortestGraphRoute({
       env,
       mover: args.mover,
