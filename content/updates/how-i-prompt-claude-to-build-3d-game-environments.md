@@ -6,9 +6,13 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-29-2026/k
 draft: true
 ---
 
-[D20 Adventures](https://d20adventures.com) is my free, open source platform for playing D&D with an AI game master. The scenes play out in 3D places, like a [forest trail](https://d20adventures.com/settings/realm-of-myr/assets/places/valkarr-forest-trail?view=stage), a [tavern](https://d20adventures.com/settings/realm-of-myr/assets/places/dragonbone-inn?view=stage) or a [city waterfront](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-waterfront?view=stage). There are 42 of them so far, and AI builds them in code. Most of that is Claude.
+AI has gotten pretty good at making a single 3D thing. I can give [Hi3D](https://hi3d.ai) a painting of a character and get a model back. A whole place is a lot harder. You have to be able to walk around in it, it has to look good from every camera, and it still has to run in a browser.
 
-The first version usually comes out pretty rough, and a longer prompt doesn’t fix it. I gave Claude a full page of instructions for a [harvest market](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-harvest-square?view=stage), and its first pass averaged 5.5 out of 10.
+In November I tried generating places for [my game](https://d20adventures.com) as Gaussian splats, and none of them made it in. What works is having a coding model write the place in Three.js.
+
+The models are getting better at that really quick. In December I had Claude judge three versions of the same [harvest market](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-harvest-square?view=stage), with the names hidden. My original got 2.9 out of 10, GPT-6.3 Astra’s got 4.4, and Claude Opus 5.6’s got 7.3.
+
+It didn’t start out at 7.3 though. I gave Opus a full page of instructions, and the first pass still came out pretty rough.
 
 So I changed how I prompt Claude. Now I ask for a place in one line, and a skill in my repo handles the rest:
 
@@ -17,7 +21,7 @@ So I changed how I prompt Claude. Now I ask for a place in one line, and a skill
 - Claude keeps improving the build to match the painting.
 - A separate Claude judges every round, and the ones that look worse get undone.
 
-Here’s the waterfront before and after four rounds of that:
+Here’s the [Kordavos Waterfront](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-waterfront?view=stage) before and after four rounds of that:
 
 <img src="https://d1dkwd3w4hheqw.cloudfront.net/images/updates/how-i-prompt-claude-to-build-3d-game-environments/waterfront-before-after.webp" alt="The same waterfront street twice, pale and foggy on the left, darker on the right with lamplight in the wet stones" width="1808" height="600" />
 
