@@ -108,6 +108,7 @@ npcs:
     initialInitiative: 0
   - id: "npcs-1749181492795"
     behavior: "Silas will look outside for any threats but will not engage. If a fight breaks out and Aelar demands the scrollcase, he hands it over at once to be rid of him."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"

@@ -31,7 +31,8 @@ const WAYS: Record<string, Record<string, Way>> = {
   "battle-on-the-boat": {
     "the-crate": {
       record: (characters) => {
-        for (const c of characters) if (c.type === "npc" && !c.dead) c.yielded = true
+        // Beaten, and killed where they never yield.
+        for (const c of characters) if (c.type === "npc" && !c.dead) Object.assign(c, c.neverYields ? { hitPoints: 0, healthPercent: 0, dead: true } : { yielded: true })
       },
     },
     overboard: { record: lyraAt(RIVER) },

@@ -42,6 +42,15 @@ test("a yielded NPC who comes into the next encounter is still no one's foe", ()
   assert.equal(sideOf(next!), "none")
 })
 
+test("never yielding is the encounter's own mark, and is not carried into one without it", () => {
+  const stubborn = { ...bandit, yielded: undefined, neverYields: true } as unknown as TurnCharacter
+  const cast = (npcRefs: RuntimeEncounter["npcRefs"]) =>
+    buildLocalWikiTurnCharacters({ artifacts, encounter: { id: "yard", npcRefs } as unknown as RuntimeEncounter, players: [], existingPlayerCharacters: [lyra], existingNpcs: [stubborn] }).find((c) => c.id === "bandit")
+  const marked = (c?: TurnCharacter) => c?.type === "npc" && c.neverYields
+  assert.equal(marked(cast([{ id: "bandit", neverYields: true }])), true)
+  assert.equal(marked(cast([{ id: "bandit" }])), undefined)
+})
+
 test("an NPC bound by a spell that goes on comes into the next encounter still bound", () => {
   const next = built({ spell: "dominate-monster" }).find((c) => c.id === "ogre")
   assert.deepEqual(next?.master, { id: "lyra", side: "party", spell: "dominate-monster" })

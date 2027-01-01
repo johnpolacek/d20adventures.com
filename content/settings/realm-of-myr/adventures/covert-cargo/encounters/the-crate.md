@@ -94,12 +94,14 @@ judge:
       setFlags:
         oathStone.reachedKordavos: true
         oathStone.custody: "blackthorn-tug"
-    # Kordavos takes an unpaid case for one Silas brought home, if the boat came in and nobody says otherwise.
+    # Kordavos takes an unpaid case for one Silas brought home, if the boat came in and nobody says otherwise. Dead,
+    # he left it with the heroes. Alive, he got away with it, and does bring it home.
     - when:
         all:
           - judged: { id: "wayOn", equals: "sail" }
           - flag: "cargo.dockWarned"
           - notFlag: "cargo.paid"
+          - dead: "npcs-1749181492795"
       setFlags:
         cargo.caseStolen: true
 onEnter:
@@ -111,6 +113,7 @@ loot:
   - on: "enter"
     when:
       all:
+        - dead: "npcs-1749181492795"
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
     packEntry:
@@ -120,8 +123,19 @@ loot:
       description: "A waxed black scrollcase stamped with the mark of the Blackthorn clan — recovered from Silas before he paid the Circle. Breaking the wax reveals a heavy iron signet stamped with two clasped hands."
       valueCp: 5000
 variants:
+  # He never surrenders, so not dead means away.
+  - when:
+      alive: "npcs-1749181492795"
+    gmNotes: "**Silas got away.** He is not here, alive or dead, and does not come back in this scene. There is no body of his to search or speak with, and nobody can catch him now. He fled without the crate, and knows what House Blackthorn does to a man who loses one."
   - when:
       all:
+        - alive: "npcs-1749181492795"
+        - notFlag: "cargo.paid"
+        - notFlag: "cargo.caseStolen"
+    gmNotes: "He took the unpaid Blackthorn scrollcase with him. Nobody finds it aboard."
+  - when:
+      all:
+        - dead: "npcs-1749181492795"
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
     gmNotes: "**Unpaid Scrollcase Recovered:** Because Silas never paid Aelar and the case was not lifted earlier, the waxed Blackthorn sealed scrollcase is recovered from Silas's coat aboard the tug (already placed in a hero's pack). Record `cargo.caseStolen: true` in `flagChanges` if the party keeps it. Breaking the black wax reveals a heavy iron signet stamped with two clasped hands (Detect Magic shows a faint old enchantment; nothing here reveals Drakovan or the six-seal ritual)."

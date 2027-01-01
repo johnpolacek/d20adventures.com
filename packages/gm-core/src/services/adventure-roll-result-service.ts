@@ -1096,7 +1096,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
           .join("\n\n")
       : ""
     const canYield = social && numbers.success
-      ? turnCharacters.filter((c) => c.type === "npc" && sideOf(c) === "foe" && !isDown(c) && !hasFled(c))
+      ? turnCharacters.filter((c) => c.type === "npc" && !c.neverYields && sideOf(c) === "foe" && !isDown(c) && !hasFled(c))
       : []
     const rollOutcomePrompt = buildRollOutcomePrompt({
       narrativeContext,

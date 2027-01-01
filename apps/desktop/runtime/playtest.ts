@@ -205,7 +205,7 @@ function formatEncounterForJudge(artifacts: RuntimeArtifacts, encounterId: strin
   const cast = e.npcRefs
     .map((n) => {
       const name = artifacts.characterSheets.npcs[n.id]?.sheet?.name ?? nameOf({}, n.id)
-      const extras = [...(n.silent ? ["Silent (never speaks)."] : []), ...(n.limits ?? [])]
+      const extras = [...(n.silent ? ["Silent (never speaks)."] : []), ...(n.neverYields ? ["Never surrenders."] : []), ...(n.limits ?? [])]
       return `- ${name}: ${[n.behavior ?? "", ...extras].filter(Boolean).join(" ")}`
     })
     .join("\n")

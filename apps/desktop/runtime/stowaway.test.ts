@@ -35,12 +35,14 @@ async function table(stand: Record<string, { at: string; hides?: number }>, flag
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   const prompts: string[] = []
   const answers: Record<string, string> = {}
+  // Whom the end of a round tells giving up.
+  const yields: string[] = []
   const teller: Llm = {
     generateText: async () => ({ text: "", usage: undefined }) as never,
     generateObject: async ({ schema, prompt }) => {
       const to = /the story goes on to '([\w-]+)'/.exec(prompt)?.[1] ?? store.current().encounterId
       const beats = [{ kind: "narration", text: "The water slides by." }]
-      for (const reply of [{ actionSummary: "Waits.", beats, actionType: "pass" }, { actionSummary: "Looks about.", beats, actionType: "search" }, { nextEncounterId: to, beats, adventurePatch: {} }, { check: "none", difficulty: "very-easy" }, { beats, effects: [] }, {}]) {
+      for (const reply of [{ actionSummary: "Waits.", beats, actionType: "pass" }, { actionSummary: "Looks about.", beats, actionType: "search" }, { nextEncounterId: to, beats, adventurePatch: {}, yields }, { check: "none", difficulty: "very-easy" }, { beats, effects: [] }, {}]) {
         const parsed = schema.safeParse(reply)
         if (parsed.success) return { object: parsed.data }
       }
@@ -67,7 +69,7 @@ async function table(stand: Record<string, { at: string; hides?: number }>, flag
   store.save()
   const who = (id: string) => store.current().characters.find((c) => c.id === id) as TurnCharacter
   return {
-    store, prompts, answers, play, who,
+    store, prompts, answers, yields, play, who,
     flags: () => store.state!.adventure.worldState!.flags,
     /** Everyone has had their say, and the round plays out to the next. */
     async round() {
@@ -140,7 +142,7 @@ test("a hero Silas finds is hidden no more, and the fight goes on", () =>
 
 test("with Silas out of the fight, Reinhard makes the search", () =>
   at({ ...ashore, [POPPEN]: { at: "foredeck", hides: 40 } }, async ({ store, round, who }) => {
-    Object.assign(who(SILAS), { yielded: true })
+    Object.assign(who(SILAS), { hitPoints: 0, healthPercent: 0, dead: true })
     store.save()
     assert.deepEqual(searches(await round()), [REINHARD])
     assert.equal(store.current().encounterId, "the-escape", "Lyra is dry on the bank")
@@ -159,6 +161,17 @@ test("Silas leaves Reinhard on the bank, and once he yields there the story goes
     assert.equal(flags()["cargo.reinhardTaken"], true)
     const notes = activeVariants(store.state!.adventure.worldState, packs["covert-cargo"].artifacts.encounters["the-escape"].variants).gmNotes.join("\n")
     assert.match(notes, /Reinhard was left behind/)
+  }))
+
+test("a round told as both men giving up takes Reinhard's surrender, and never Silas's", () =>
+  at({ [LYRA]: { at: "pier", hides: 40 }, thalbern: { at: "bank", hides: 40 }, [POPPEN]: { at: "reeds", hides: 40 }, [REINHARD]: { at: "pier" } }, async ({ store, prompts, yields, round, who }) => {
+    yields.push(SILAS, REINHARD)
+    await round()
+    assert.equal(store.current().encounterId, FIGHT)
+    assert.deepEqual([SILAS, REINHARD].map((id) => who(id).yielded), [undefined, true])
+    // His own turn is told so, and so is whoever tells the end of the round.
+    assert.ok(prompts.some((prompt) => /Silas never surrenders, drops/.test(prompt)))
+    assert.ok(prompts.some((prompt) => /- Silas: Never surrenders/.test(prompt)))
   }))
 
 test("killed on the bank, or away into the trees, Reinhard is not told as taken", async () => {

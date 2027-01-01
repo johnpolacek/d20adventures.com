@@ -135,6 +135,7 @@ npcs:
     initialInitiative: 0
   - id: "npcs-1749181492795"
     behavior: "Silas weighs whether Lyra or Aelar is lying. He avoids attacking the elves under crossbow point, preferring to keep the scrollcase if convinced the crate is worthless. If Lyra persuades him it is a fake or charms him, he pockets the scrollcase unpaid and lets Aelar back off empty-handed; if he sees through a bluff or decides Blackthorn wants the crate regardless, he pays only if he still has the case. If a fight breaks out while Aelar is still aboard and unpaid, he gives up the argument and hands the case over at once to be rid of him."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"

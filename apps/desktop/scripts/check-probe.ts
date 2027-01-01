@@ -604,7 +604,7 @@ async function runNpcTurnProbe(probe: Probe, prepared: Awaited<ReturnType<typeof
     relationships: rules?.relationships,
   })
   const { generateNpcAction } = createNpcTurnGenerationService({ llm: inPlay(llm, prepared.everyone) } as GmPorts)
-  const action = await generateNpcAction(prompt, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat")
+  const action = await generateNpcAction(prompt, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat", npc.type === "npc" && !!npc.neverYields)
   return { action, scene, turn, npc }
 }
 

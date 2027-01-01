@@ -4,6 +4,7 @@ import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationSer
 import { actingUnseenByNpc, currentOpenBeat, npcPreviousRound } from "../../src/services/npc-turn-service"
 import { npcShouldAct } from "../../src/sheet/encounter-mode"
 import type { StoryBeat } from "../../src/story/beats"
+import { castLimitsNote } from "../../src/story/limits"
 import { cleanSceneFacts, encounterHands, firstHitRoundOf, MAX_SCENE_FACTS, mergeSceneFacts, sceneStateNote, sceneTurnsOf } from "../../src/story/scene-state"
 import type { Turn, TurnCharacter } from "../../src/types/adventure"
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
@@ -301,4 +302,28 @@ test("in a fight an NPC may not choose to die of its wounds, and in a story scen
   await generateNpcAction("", "drake", undefined, true, false)
   await generateNpcAction("", "drake")
   assert.deepEqual(taken, [false, false, true, true])
+})
+
+test("an NPC who never yields is told so, and may not choose to surrender", async () => {
+  const lyra = pc("lyra", "Lyra")
+  const ask = (extra: Partial<TurnCharacter>) =>
+    buildNpcActionPrompt({ contextString: "", npcDetails: "", npc: npc("silas", "Silas", extra), alivePlayerCharacters: [lyra], deadPlayerCharacters: [], scene: { cast: [{ id: "silas", name: "Silas", type: "npc" }] } })
+  assert.match(ask({}), /set actionType to "yield"/)
+  assert.match(ask({ neverYields: true }), /Silas never surrenders/)
+  assert.doesNotMatch(ask({ neverYields: true }), /"yield"/)
+  const taken: boolean[] = []
+  const { generateNpcAction } = createNpcTurnGenerationService({
+    llm: {
+      generateObject: async ({ schema }: { schema: { safeParse: (value: unknown) => { success: boolean } } }) => {
+        taken.push(schema.safeParse({ actionSummary: "He drops his blade.", beats: [], actionType: "yield" }).success)
+        return { object: {} }
+      },
+    },
+  } as never)
+  await generateNpcAction("", "silas")
+  await generateNpcAction("", "silas", undefined, false, true, true)
+  await generateNpcAction("", "silas", undefined, false, false, true)
+  assert.deepEqual(taken, [true, false, false])
+  // What is told of him on anyone else's turn is bound by the same rule.
+  assert.match(castLimitsNote([npc("silas", "Silas", { neverYields: true })]), /Silas: Never surrenders/)
 })

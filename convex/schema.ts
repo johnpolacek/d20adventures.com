@@ -467,6 +467,8 @@ export default defineSchema({
         side: v.optional(v.union(v.literal("party"), v.literal("none"))),
         // Encounter-scoped NPC constraints: silent drops spoken lines in code; limits are passed directly to prompts.
         silent: v.optional(v.literal(true)),
+        // Never surrenders: code takes no surrender from them.
+        neverYields: v.optional(v.literal(true)),
         // Waits to be spoken to or gone to before it takes a turn (a festival vendor).
         waits: v.optional(v.literal(true)),
         // Acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).

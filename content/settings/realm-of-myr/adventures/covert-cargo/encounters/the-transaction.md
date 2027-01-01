@@ -84,6 +84,7 @@ npcs:
     initialInitiative: 0
   - id: "npcs-1749181492795"
     behavior: "Silas is pleased, the mission is almost over. As the elves step off the boat, he lingers near the cabin doorway watching Lyra, ready to shut it behind them."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"

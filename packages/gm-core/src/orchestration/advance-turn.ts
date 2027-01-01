@@ -78,7 +78,7 @@ const encounterProgressionSchema = z.object({
 const focusField = { focus: z.string().optional().catch(undefined) }
 
 // `yields`: the NPCs the round end tells surrendering, as the GM notes call for at that moment (Alaric at the crash in
-// Mystery Cargo). The engine marks each yielded: out of the fight and no one's foe (../sheet/sides).
+// Mystery Cargo). The engine marks each yielded: out of the fight and no one's foe (../sheet/sides), but for one who `neverYields`.
 export const wikiEncounterProgressionSchema = z.object({
   nextEncounterId: z.string(),
   ...beatsField,
@@ -527,7 +527,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const nextJudged = !isTransition && verdict && Object.keys(verdict.judged).length ? verdict.judged : undefined
       const yields = new Set("yields" in llmResult ? (llmResult.yields ?? []) : [])
       const marked = (characters: TurnCharacter[]): TurnCharacter[] =>
-        yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
+        yields.size ? characters.map((character) => (character.type === "npc" && yields.has(character.id) && !character.neverYields && !isDead(character) ? { ...character, yielded: true as const } : character)) : characters
       const cameOff = isTransition
         ? buildLocalWikiTurnCharacters({
             artifacts,

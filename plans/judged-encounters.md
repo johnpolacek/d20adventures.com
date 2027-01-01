@@ -80,6 +80,7 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
 - **Added for the stowaway: a hero can ride apart from the others.** An encounter with a `stowaways` block opens as a boat leaves, and a hero hidden aboard goes with it. They have no place on the floor, which is how the game knows (`isApart` in `utils/turn-actors.ts`), so no saved field is new. `sheet/stowaways.ts` has who rides, who comes back and what they read.
   - A question marked `eachRider` asks of each, as the round ends, whether they have left the boat. A yes puts them back with the others.
   - An NPC's `searches` gives its turn to the Search action on a condition, so no model chooses when a boat is searched, or searches it twice.
+- **Added for Silas: an NPC marked `neverYields` is never marked yielded,** whoever tells it. It is saved on the NPC, so hosted games need it in Convex first, with `judged` and `pick`.
 - **Added after Haiku's games: AI companions go where the players go.** They are not asked while a player's hero can answer, so a quiet companion holds nobody.
 
 ### 2. Who Decides

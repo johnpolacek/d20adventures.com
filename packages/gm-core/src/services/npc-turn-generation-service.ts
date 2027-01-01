@@ -377,7 +377,9 @@ If the NPC is away from the heroes and does nothing they could see or hear this 
 ${
   args.npc.yielded
     ? `${args.npc.name} has yielded and is out of the fight: they attack no one and take up no weapon again. They may speak, answer, plead or do as they are told. They do not run off unless the Encounter Instructions say they slip away.\n\n`
-    : `If the NPC surrenders or yields this turn, and its behavior or the Encounter Instructions say it may, set actionType to "yield" and narrate it giving up: dropping its weapon, raising its hands. It is then out of the fight. It stays in the scene, attacks no one, and is no one's foe.\n\n`
+    : args.npc.type === "npc" && args.npc.neverYields
+      ? `${args.npc.name} never surrenders, drops their weapon or raises their hands, whatever the odds.\n\n`
+      : `If the NPC surrenders or yields this turn, and its behavior or the Encounter Instructions say it may, set actionType to "yield" and narrate it giving up: dropping its weapon, raising its hands. It is then out of the fight. It stays in the scene, attacks no one, and is no one's foe.\n\n`
 }If the NPC runs away and leaves the scene for good, set actionType to "flee" and narrate them going. They are then out of the encounter and take no further turns. Use it only when they actually get away this turn, not for backing off or taking cover.
 
 ${
@@ -415,7 +417,7 @@ Respond as JSON. The 'beats' and 'actionSummary' fields must describe the action
 {
   actionSummary: string, // e.g., "Faelar strums a tune on his lute to lighten the mood."
   beats: [...], // e.g., [{"kind": "action", "who": "faelar", "text": "Faelar notices the tension and pulls out his lute."}, {"kind": "line", "who": "faelar", "delivery": "jesting", "text": "A somber crowd for a festival!"}]
-  actionType: "attack" | "skill" | ${hidden ? '"search" | ' : ""}"skip" | "pass" | "flee" | "leave" | ${args.npc.yielded ? "" : '"yield" | '}${args.fight ? "" : '"die" | '}"other",${args.ways ? "\n  moveTo?: string," : ""}
+  actionType: "attack" | "skill" | ${hidden ? '"search" | ' : ""}"skip" | "pass" | "flee" | "leave" | ${args.npc.yielded || (args.npc.type === "npc" && args.npc.neverYields) ? "" : '"yield" | '}${args.fight ? "" : '"die" | '}"other",${args.ways ? "\n  moveTo?: string," : ""}
   effects?: [ { targetId: string, equipmentToAdd?: [{name: string, description?: string}] } ]
 }`
 }
@@ -518,10 +520,11 @@ Respond as JSON:
 export function createNpcTurnGenerationService(ports: GmPorts) {
   const generateObject = ports.llm.generateObject.bind(ports.llm)
   // `viewer` is the NPC the prompt plays.
-  // `ways` are the ids its move may name (`npcWays`), a menu where the NPC is on a floor. In a `fight` it may not choose to die.
+  // `ways` are the ids its move may name (`npcWays`), a menu where the NPC is on a floor. In a `fight` it may not choose to die,
+  // and one who `neverYields` may not choose to surrender.
   // With `searches` "only", the encounter gives this turn to a search, so there is nothing to choose.
-  async function generateNpcAction(prompt: string, viewer?: string, ways?: string[], searches?: boolean | "only", fight?: boolean): Promise<NpcAction> {
-    const actions = searches === "only" ? (["search"] as const) : [...NPC_ACTIONS.filter((action) => !fight || action !== "die"), ...(searches ? ["search" as const] : [])]
+  async function generateNpcAction(prompt: string, viewer?: string, ways?: string[], searches?: boolean | "only", fight?: boolean, neverYields?: boolean): Promise<NpcAction> {
+    const actions = searches === "only" ? (["search"] as const) : [...NPC_ACTIONS.filter((action) => !(fight && action === "die") && !(neverYields && action === "yield")), ...(searches ? ["search" as const] : [])]
     const schema = npcActionSchema.extend({
       ...(ways?.length
         ? {
@@ -538,7 +541,7 @@ export function createNpcTurnGenerationService(ports: GmPorts) {
         : {}),
       actionType: z.enum(actions as unknown as [string, ...string[]]).default(searches === "only" ? "search" : "other"),
     }) as unknown as typeof npcActionSchema
-    return (await generateObject({ prompt, schema: ways?.length || searches || fight ? schema : npcActionSchema, viewer })).object
+    return (await generateObject({ prompt, schema: ways?.length || searches || fight || neverYields ? schema : npcActionSchema, viewer })).object
   }
 
   async function generateNpcOutcome(prompt: string, viewer?: string) {

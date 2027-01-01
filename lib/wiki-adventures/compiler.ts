@@ -89,6 +89,8 @@ const commonFrontmatterSchema = z.object({
           behavior: z.string().optional(),
           // True when this NPC never speaks aloud in this encounter. Enforced in code (story/clean.ts) and prompts.
           silent: z.boolean().optional(),
+          // True when this NPC never surrenders here: no roll, turn or round end marks them yielded, so they die or get away.
+          neverYields: z.literal(true).optional(),
           // True when this NPC takes a turn only once a hero speaks to it, acts on it or goes to it (services/npc-turn-service.ts).
           waits: z.boolean().optional(),
           // True when this NPC acts on its own during exploration even when unaddressed (e.g. a sentry or ticking clock).

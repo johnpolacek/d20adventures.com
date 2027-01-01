@@ -186,6 +186,8 @@ export const npcSchema = baseCharacterSchema.extend({
   side: z.enum(SIDES).optional(),
   // True when the encounter marks this NPC as never speaking aloud. Code drops any dialogue beat given to them.
   silent: z.literal(true).optional(),
+  // True when the encounter has this NPC never surrender. Code takes no surrender from them (`yielded`), whoever tells it.
+  neverYields: z.literal(true).optional(),
   // The SRD species id, where a rule asks it of an NPC: an elf does not sleep (../sheet/spell-mechanics/sleep). `race` is
   // the story's word for it.
   species: z.string().optional(),

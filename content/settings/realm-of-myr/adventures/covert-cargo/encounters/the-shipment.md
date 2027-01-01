@@ -87,6 +87,7 @@ npcs:
     initialInitiative: 0
   - id: "npcs-1749181492795"
     behavior: "Silas is the brains of the mission and is tasked to make sure everything goes as planned."
+    neverYields: true
     side: "none"
     initialInitiative: 0
   - id: "npcs-1749184389465"

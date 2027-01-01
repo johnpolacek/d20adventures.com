@@ -300,18 +300,18 @@ test("a player keeps a failed throw or spends Heroic Inspiration on it, and the 
 
 test("a successful social roll can take a surrender before the next hero leaves reach", async () => {
   const ports = { llm: { generateObject: async ({ schema }: { schema: { parse(value: unknown): unknown } }) =>
-    ({ object: schema.parse({ beats: [], yields: ["thug", "branka", "ally"] }) }) }, content: {}, sleep: async () => {} } as unknown as GmPorts
+    ({ object: schema.parse({ beats: [], yields: ["thug", "silas", "branka", "ally"] }) }) }, content: {}, sleep: async () => {} } as unknown as GmPorts
   const actor = { ...own(hero("fighter", 1, "branka")), isComplete: false, hasReplied: true,
     rollRequired: { check: { kind: "skill", skill: "intimidation" }, rollType: "Intimidation", difficulty: 15, modifier: 0, mode: "normal" },
   } as unknown as TurnCharacter & { rollRequired: never }
   for (const die of [20, 1]) {
-    const characters = [actor, npc("thug", "bandit", 11), { ...npc("ally", "bandit", 11), side: "party" }] as TurnCharacter[]
+    const characters = [actor, npc("thug", "bandit", 11), { ...npc("silas", "bandit", 11), neverYields: true }, { ...npc("ally", "bandit", 11), side: "party" }] as TurnCharacter[]
     const done = await createAdventureRollResultService(ports).resolvePlayerRollNarrativeAndCharacters({
       turn: { _id: "turn", encounterId: "here", title: "Here", story: [], characters, adventureId: "adventure" },
       character: actor, characterId: actor.id, dice: [die], encounterInstructions: "",
     })
     assert.deepEqual(done.characters.filter((c) => c.yielded).map((c) => c.id), die === 20 ? ["thug"] : [])
-    const attacks = opportunityAttacks({ mover: actor, from: { x: 0, y: 0 }, to: { x: -10, y: 0 }, everyone: done.characters })
+    const attacks = opportunityAttacks({ mover: actor, from: { x: 0, y: 0 }, to: { x: -10, y: 0 }, everyone: done.characters.filter((c) => c.id !== "silas") })
     assert.equal(attacks.length, die === 20 ? 0 : 1)
   }
 })

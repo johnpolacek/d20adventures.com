@@ -102,7 +102,7 @@ async function askNpc(probe: Case, llm: GmPorts["llm"]) {
   const { generateNpcAction } = createNpcTurnGenerationService({ llm: inPlay } as GmPorts)
   if (rule && prompt.split(ANSWERS).length !== 2) throw new Error("The NPC prompt has no one place for --rule")
   const asked = rule ? prompt.replace(ANSWERS, () => `${rule}\n${ANSWERS}`) : prompt
-  return generateNpcAction(asked, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat")
+  return generateNpcAction(asked, npc.id, ways?.ids, hiders.length > 0, turn.mode === "combat", npc.type === "npc" && !!npc.neverYields)
 }
 
 /** What the model is sent, word for word, with none called. */

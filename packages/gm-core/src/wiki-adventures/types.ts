@@ -207,8 +207,8 @@ export type RuntimeEncounter = {
   // What the party is about here, one player-facing sentence for the journal. Never a secret (../story/journal-book).
   objective?: string
   // `side`: the NPC's side in this encounter, "party" or "none" (a bystander). None is a foe (../sheet/sides).
-  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts. `searches`: when the NPC's turn goes to the Search action, and when it does not choose one.
-  npcRefs: Array<{ id: string; behavior?: string; silent?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; searches?: SearchRule; initialInitiative?: number; side?: Side }>
+  // `focus`: speaking to or acting on it pulls the whole party in (../sheet/focus). `silent`: never speaks aloud in this encounter (enforced in code). `neverYields`: never surrenders here, so a fight with them ends with them dead or gone (enforced in code). `proactive`: acts during exploration even when unaddressed. `leavesInIntro`: present only for the intro beats, then marked departed (`fled`). `limits`: hard rules passed directly to prompts. `searches`: when the NPC's turn goes to the Search action, and when it does not choose one.
+  npcRefs: Array<{ id: string; behavior?: string; silent?: true; neverYields?: true; waits?: true; proactive?: true; readsHeroes?: true; focus?: true; leavesInIntro?: true; retreatOnDefeat?: true; deathWard?: true; limits?: string[]; searches?: SearchRule; initialInitiative?: number; side?: Side }>
   sections: Record<string, string>
   summary?: string
   typedLinks: RuntimeLink[]

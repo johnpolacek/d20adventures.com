@@ -73,6 +73,7 @@ Never ask the judge what the first two can answer. All of those about a boat or 
 - `sets` gives a flag its value whenever its condition holds as a round ends. Use it when the notes tell the game master to set a flag on something the game or the judge can see. The game master can then no longer set that flag here.
 - Where the notes warn the players off a choice and let them make it all the same, ask whether they have heard the warning, and set a flag on a yes. The way out waits for that flag, so the round after is theirs. Add `reopens: { id, equals }` beside the `setFlags`, which takes back the choice they made before they knew. The Crate has one.
 - An NPC's `searches` has a `when`, which gives its turn to looking for whoever hides, and a `never`, while which it does not choose to look. Neither may wait on the judge.
+- Give an NPC who would never surrender `neverYields: true`, in every encounter they are in. Then no roll, turn or round end marks them yielded, and `out` means dead, gone or down. In the next scene, `alive` means they got away, and so did whatever they carried.
 
 ## 5. Check each question against its sentence
 

@@ -316,8 +316,8 @@ test("a player clicks the way the others chose, and the party sets out with nobo
   }
 })
 
-for (const stone of [undefined, "sunk"] as const)
-  test(`the heroes sail the captured tug to Kordavos once they are warned and still mean to, with the stone ${stone ? "sunk" : "aboard"}`, async () => {
+for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
+  test(`the heroes sail the captured tug to Kordavos once they are warned and still mean to, with the stone ${stone ? "sunk" : "aboard"} and Silas ${dead ? "dead" : "away"}`, async () => {
     const dir = mkdtempSync(join(tmpdir(), "d20-sail-"))
     const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
     const prompts: string[] = []
@@ -345,7 +345,13 @@ for (const stone of [undefined, "sunk"] as const)
     const warnedNote = () => prompts.some((prompt) => prompt.includes("They have been warned"))
     try {
       await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
+      if (dead) {
+        store.state!.adventure.worldState = { ...store.state!.adventure.worldState, deadNpcs: { [SILAS]: { atEncounterId: "battle-on-the-boat", round: 9 } } } as never
+        store.save()
+      }
       assert.equal(await round(), "the-crate", "nobody has told them who waits there")
+      const notes = (words: string) => prompts.some((prompt) => prompt.includes(words))
+      assert.deepEqual([notes("Silas got away"), notes("He took the unpaid Blackthorn scrollcase"), notes("Unpaid Scrollcase Recovered")], [!dead, !dead, dead])
       assert.ok(!flags()["cargo.dockWarned"])
       answers.dockWarned = "yes"
       assert.equal(await round(), "the-crate", "told as this round ends, so the next is theirs")
@@ -366,7 +372,8 @@ for (const stone of [undefined, "sunk"] as const)
       assert.equal(/rests hidden in the silt/.test(told), !!stone)
       assert.deepEqual(
         ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "oathStone.reachedKordavos", "oathStone.custody", "road.approach"].map((flag) => flags()[flag]),
-        [true, "held-boat", true, !stone, stone ? "hidden-sunk" : "blackthorn-tug", "river-bank"]
+        // Alive, he got home with an unpaid case, as Kordavos supposes.
+        [true, "held-boat", dead || undefined, !stone, stone ? "hidden-sunk" : "blackthorn-tug", "river-bank"]
       )
     } finally {
       store.close()

@@ -137,8 +137,8 @@ export function buildLocalWikiTurnCharacters(args: {
     // their lasting conditions, the spells that outlast a minute, and what they have spent, as a hero does.
     const was = args.existingNpcs?.find((npc) => npc.id === sheet.id)
     if (was && isDead(was)) continue
-    // Its side, silent, waits, proactive flags, and limits belong to this encounter alone.
-    const { side: _, silent: _s, waits: _w, proactive: _p, limits: _l, difficulty: _d, honourBoss: _h, retreatOnDefeat: _r, ...unsided } = sheet
+    // Its side, silent, neverYields, waits, proactive flags, and limits belong to this encounter alone.
+    const { side: _, silent: _s, neverYields: _n, waits: _w, proactive: _p, limits: _l, difficulty: _d, honourBoss: _h, retreatOnDefeat: _r, ...unsided } = sheet
     const candidateNpc = {
       ...unsided,
       id: sheet.id,
@@ -147,6 +147,7 @@ export function buildLocalWikiTurnCharacters(args: {
       ...(npcRef.retreatOnDefeat ? { retreatOnDefeat: true as const } : {}),
       ...(npcRef.deathWard ? { spellEffects: [{ spell: "death-ward", by: sheet.id }] } : {}),
       ...(npcRef.silent ? { silent: true as const } : {}),
+      ...(npcRef.neverYields ? { neverYields: true as const } : {}),
       ...(npcRef.waits ? { waits: true as const } : {}),
       ...(npcRef.proactive ? { proactive: true as const } : {}),
       ...(npcRef.limits?.length ? { limits: npcRef.limits } : {}),
