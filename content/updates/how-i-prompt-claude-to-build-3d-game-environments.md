@@ -6,9 +6,9 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/updates/update-12-29-2026/k
 draft: true
 ---
 
-AI has gotten pretty good at making a single 3D thing. I can give [Hi3D](https://hi3d.ai) a painting of a character and get a model back. A whole place is a lot harder. You have to be able to walk around in it, it has to look good from every camera, and it still has to run in a browser.
+We’re at the point where you can ask Claude for a 3D place and get one you can walk around in, right in the browser. It just won’t look very good on the first try.
 
-In November I tried generating places for [my game](https://d20adventures.com) as Gaussian splats, and none of them made it in. What works is having a coding model write the place in Three.js.
+Back in November I tried generating places for [my game](https://d20adventures.com) as Gaussian splats, and none of them made it in. What works is having a coding model write the place in Three.js.
 
 The models are getting better at that really quick. In December I had Claude judge three versions of the same [harvest market](https://d20adventures.com/settings/realm-of-myr/assets/places/kordavos-harvest-square?view=stage), with the names hidden. My original got 2.9 out of 10, GPT-6.3 Astra’s got 4.4, and Claude Opus 5.6’s got 7.3.
 
