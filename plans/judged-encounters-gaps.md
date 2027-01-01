@@ -99,7 +99,11 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - **Seen in play on December 31, in two of Haiku's first three games:** Poppen's feet ran out on the bank and the story put him on the deck. The game left for Overboard as if nobody were aboard, which was so. The story now says where his feet ran out.
     - **That fix holds on Haiku and not on GPT-6 Luna.** Luna read the walk as ending at the gangway, or read no walk, so nothing fell short. It happened in all three of its games. The writer of his words now names the place too. In Luna's next three games that put one right, the reader got one right by itself, and one failed as before (“The Verdict” in `plans/judged-encounters.md`). **Fixed after that:** in a judged fight the game itself says a hero bound for the boat is still ashore, whatever either model read.
     - **Someone the story sends away and the record keeps (The Transaction, seen in all three of Luna's games).** Aelar walks into the woods, and the record has him on the boat for one to three rounds more. The men waited for him to be gone. **Fixed:** the judge is asked, only while the record still has him there.
-    - Outcome: make the shove do what the notes say, and have the telling and the record agree on where it leaves her. A fix to the game, not a question. Still open.
+    - Outcome: make the shove do what the notes say, and have the telling and the record agree on where it leaves her. A fix to the game, not a question.
+    - **Built January 1.** John: he means to shove her overboard. If he is not placed for that, he grabs her and moves her, or kills her if that is faster. The game now plans his turns against her (`throwsOverboard`, `packages/gm-core/src/sheet/throw-overboard.ts`), and the model is asked only to tell them, once in place of three times.
+    - **Two causes, both fixed.** He shoved from the window's side of her, which pushes her inboard, so he now steps round her first. And nothing put anyone over the rail out on deck, so a shove there now does (`shoveOver`). Heroes can shove the men over it too.
+    - From where the fight opens he can shove her out at once in 97 of 106 places she could stand aboard. In the rest he mostly strikes: with 6 hit points she is down and over the side in about 3.1 turns, against 3.6 by grabbing her.
+    - He chooses for himself when he is Bloodied, charmed by her, cannot see her or reach her, or Silas is out of the fight. No model has played it yet.
 
 19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
     - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
@@ -120,9 +124,11 @@ Players will try these, and the notes already say no. Leave them.
 | When | Gaps | What it takes |
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
-| Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
 | Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 18, 19 | Two questions reused, six new, one new answer, one answer dropped, nine openings, no new scene |
-| Next | 15, 16 | Wording |
+| Done | 11 | One rule from John |
+| Done | 15, 16 | Wording |
+| Done | 17 | The game plans Reinhard's turns against Lyra |
+| Next | The new outcomes | Label rounds for the new questions, then play them with a model once John agrees to the cost |
 
 No scene goes over six questions. Four come closest, with five: The Shipment, The Crate, Overboard and The Escape.
 

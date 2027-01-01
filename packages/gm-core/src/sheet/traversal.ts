@@ -200,7 +200,7 @@ export function normalizeFloorLinks(floor: Pick<Floor, "doors" | "connectors" | 
 
 export type EffectiveFloorContext = {
   encounterId?: string
-  encounter?: EncounterHazards & { traversal?: readonly EncounterTraversalRule[]; waterRecovery?: true }
+  encounter?: EncounterHazards & { traversal?: readonly EncounterTraversalRule[]; waterRecovery?: true; shoveOver?: string }
   characters?: readonly (Standing & { id?: string; spellEffects?: readonly import("./turn-effect").SpellEffect[] })[]
   hazards?: Partial<HazardRuntimeState>
   worldObjects?: WorldObjectsState
@@ -448,6 +448,7 @@ export function effectiveFloor<F extends Floor>(floor: F, ctx: EffectiveFloorCon
     links,
     ...(drops ? { drops } : {}),
     ...(ctx.encounter?.waterRecovery ? { waterRecovery: true as const } : {}),
+    ...(ctx.encounter?.shoveOver ? { shoveOver: ctx.encounter.shoveOver } : {}),
   }
 }
 

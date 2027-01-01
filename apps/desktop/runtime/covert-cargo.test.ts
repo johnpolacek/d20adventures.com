@@ -160,16 +160,21 @@ function stubLlm(
   })
 }
 
-async function inTheBattle(run: (store: LocalStore, play: (llm: Llm) => Promise<unknown>) => Promise<void>) {
+// The adventure with no one's turns planned for them, so Reinhard does what the stand-in model says (see
+// thrown-overboard.test.ts for the turns the game plans him).
+const choosing: Packs = structuredClone(packs)
+for (const ref of choosing["covert-cargo"].artifacts.encounters["battle-on-the-boat"].npcRefs) delete ref.throwsOverboard
+
+async function inTheBattle(run: (store: LocalStore, play: (llm: Llm) => Promise<unknown>) => Promise<void>, played = packs) {
   const dir = mkdtempSync(join(tmpdir(), "d20-cargo-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   const done = (ids: (c: { type: string }) => boolean) => {
     for (const c of store.current().characters) if (ids(c)) c.hasReplied = c.isComplete = true
     store.save()
   }
-  const play = (llm: Llm) => game(store, packs, llm)({ kind: "continue", turnId: store.current()._id })
+  const play = (llm: Llm) => game(store, played, llm)({ kind: "continue", turnId: store.current()._id })
   try {
-    await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    await game(store, played, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
     for (const next of ["the-fake", "battle-on-the-boat"]) {
       done(() => true)
       await play(leadingTo(store, next, stubLlm(() => ({ nextEncounterId: next, beats: [{ kind: "narration", text: `On to ${next}.` }], adventurePatch: {} }))))
@@ -279,7 +284,7 @@ test("a hero is offered a reaction, the round waits, and the answer plays the NP
     assert.ok(store.current().reaction)
     assert.equal(store.current().story.length, was.story)
     // She takes it. His turn is played on with the same reading: she strikes, he walks on, and she has reacted.
-    await game(store, packs, walksOff())({ kind: "react", turnId: store.current()._id, characterId: lyra(store).id, take: true })
+    await game(store, choosing, walksOff())({ kind: "react", turnId: store.current()._id, characterId: lyra(store).id, take: true })
     assert.equal(store.current().reaction, undefined)
     const told = store.current().story.slice(was.story)
     assert.deepEqual(
@@ -290,7 +295,7 @@ test("a hero is offered a reaction, the round waits, and the answer plays the NP
     assert.notDeepEqual(reinhard().position, was.at)
     assert.equal(reinhard().isComplete, true)
     assert.ok(lyra(store).turnEffects?.some((effect) => effect.id === "reacted"))
-  })
+  }, choosing)
 })
 
 test("a hero who walks out of an NPC's reach is struck at, and one who Disengages is not", async () => {
@@ -354,7 +359,7 @@ test("an offer no one answers follows the hero's standing order when it runs out
         .filter((beat) => beat.kind === "feature" && beat.name === "Opportunity Attack").length,
       1
     )
-  })
+  }, choosing)
   // Told never to take one, she is not asked, and he walks off untroubled.
   await inTheBattle(async (store, play) => {
     const reinhard = () => store.current().characters.find((c) => c.name === "Reinhard")!
@@ -362,7 +367,7 @@ test("an offer no one answers follows the hero's standing order when it runs out
     lyra(store).position = { x: reinhard().position!.x, y: reinhard().position!.y + 5 }
     silas().hasReplied = silas().isComplete = true
     store.save()
-    await game(store, packs, walksOff())({ kind: "orders", turnId: store.current()._id, characterId: lyra(store).id, orders: { "opportunity-attack": "never" } })
+    await game(store, choosing, walksOff())({ kind: "orders", turnId: store.current()._id, characterId: lyra(store).id, orders: { "opportunity-attack": "never" } })
     const was = store.current().story.length
     await play(walksOff())
     assert.equal(store.current().reaction, undefined)
@@ -374,7 +379,7 @@ test("an offer no one answers follows the hero's standing order when it runs out
         .filter((beat) => beat.kind === "feature").length,
       0
     )
-  })
+  }, choosing)
 })
 
 // The host's worker on a hosted game, with the local save as the website's store. It claims `jobs`, then a Continue it
@@ -398,7 +403,7 @@ async function hostRun(store: LocalStore, jobs: HostJob[], llm: Llm, waits = 1, 
     adventureId: store.state!.adventure._id,
     post,
     store,
-    packs,
+    packs: choosing,
     llm,
     emit: () => {},
     stopped: () => left <= 0,
@@ -439,7 +444,7 @@ test("hosted: the worker waits on an offer, a guest's answer plays the turn on, 
     assert.equal(round(store, id).reaction, undefined)
     assert.equal(round(store, id).characters.find((c) => c.name === "Reinhard")!.isComplete, true)
     assert.equal(struck(store, id, was), 0)
-  })
+  }, choosing)
   // No one answers. Once the wait runs out the idle worker queues one Continue, and her standing order strikes.
   await inTheBattle(async (store, play) => {
     await offerLyra(store, play)
@@ -452,7 +457,7 @@ test("hosted: the worker waits on an offer, a guest's answer plays the turn on, 
     assert.equal(finished[0].error, undefined)
     assert.equal(round(store, id).reaction, undefined)
     assert.equal(struck(store, id, was), 1)
-  })
+  }, choosing)
 })
 
 test("the stage walks Aelar onto the bank trail when paid, leaves his exit to the engine, sends his spearman off, and lays out the fight's losers", () => {

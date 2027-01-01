@@ -6,6 +6,7 @@ import { type Check, checkBonus, type Roller } from "./check"
 import type { ConditionEntry } from "./condition-entry"
 import { conditionName, saveFailedBy, withCondition } from "./conditions"
 import { afterHarm } from "./death"
+import { hullAt, RAIL, type Vessel } from "./drift"
 import { type Faller, shoveConsequences } from "./falling"
 import { shovedTo } from "./floor-areas"
 import type { ConditionChange, Harm } from "./harm"
@@ -13,9 +14,8 @@ import { heldWith, strengthAndProficiency } from "./hit-riders"
 import { legendaryResistanceWords, withLegendaryResistanceSpent } from "./legendary-resistance"
 import { rescueWords, withRescueSpent } from "./save-rules"
 import { shapeOf } from "./shape"
-import { dropAt, type Floor, inWater, type Point, sizeOf, solidAt, spaceOf, walkOver } from "./space"
+import { dropAt, type Floor, inWater, type Point, pointInPolygon, sizeOf, solidAt, solidWallBetween, spaceOf, walkOver } from "./space"
 import { type Cast, type Castee, rollSave, type SaveRoll } from "./spells"
-import type { TraversalLink } from "./traversal-types"
 
 /**
  * The Grapple and the Shove of an Unarmed Strike, the options that take the place of its damage (SRD 5.2.1, Unarmed
@@ -61,8 +61,8 @@ export function holdBarred(
   return undefined
 }
 
-// The save a target makes, since it chooses: the better of its Strength and Dexterity, one not failed outright first.
-function bestSave(target: Castee): AbilityId {
+/** The save a target makes, since it chooses: the better of its Strength and Dexterity, one not failed outright first. */
+export function bestSave(target: Roller): AbilityId {
   const abilities: AbilityId[] = ["str", "dex"]
   const open = abilities.filter((ability) => !saveFailedBy(target, { kind: "save", ability }))
   const bonus = (ability: AbilityId) => checkBonus(target, { kind: "save", ability } satisfies Check)
@@ -72,32 +72,66 @@ function bestSave(target: Castee): AbilityId {
 // How far past an opening a creature shoved through it may come down, in feet.
 const PAST_OPENING = 5
 
+const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+// Where one put out past `beyond`, going on from `near`, comes down in the water, or none where there is no water there.
+function splashAt(floor: Floor, near: Point, beyond: Point): Point | undefined {
+  const across = far(near, beyond)
+  if (across === 0) return undefined
+  const steps = Array.from({ length: PAST_OPENING * 2 + 1 }, (_, step) => step / 2)
+    .map((past) => ({ x: beyond.x + ((beyond.x - near.x) * past) / across, y: beyond.y + ((beyond.y - near.y) * past) / across }))
+    .filter((point) => !solidAt(floor.solids, point))
+  return steps.find((point) => inWater(floor.water, point)) ?? steps.find((point) => dropAt(floor.drops, point)?.water)
+}
+
+// How far round toward the rail a shover may stand and still put someone over it, as a cosine: a side deck is so narrow
+// that they stand fore or aft of each other on it. A window takes one on its far side.
+const BESIDE = -0.25
+
+type WayOut = { at: Point; way: string; feet: number; toward: Point; beside?: true }
+
 /**
- * The open window a shove puts its target out of, and where in the water they come down. Only an opening the adventure
- * marks (./traversal-types `shoveThrough`) counts, with its sill within 5 feet of the target's space, nothing solid
- * between them, water beyond it, and the shover not on the window's side of them.
+ * Every way a shove could put one who stands here out into the water, the nearest first: an open window the adventure
+ * marks (./traversal-types `shoveThrough`), or the low rail of a boat's open deck where it says so (./space
+ * `shoveOver`). Either is within 5 feet of their space, with nothing solid between and water beyond.
  */
-export function shovedOut(floor: Floor | undefined, target: { position?: Point; size?: Size }, shover: Point): { link: TraversalLink; at: Point } | undefined {
+export function waysOut(floor: (Floor & { vessel?: Vessel }) | undefined, target: { position?: Point; size?: Size }): WayOut[] {
   const from = target.position
-  if (!floor || !from) return undefined
-  const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-  const ways = (floor.links ?? []).flatMap((link) => {
+  if (!floor || !from) return []
+  const reach = PUSH_FEET + spaceOf(target.size) / 2
+  const windows = (floor.links ?? []).flatMap((link): WayOut[] => {
     if (!link.shoveThrough || (link.state !== "open" && link.state !== "broken")) return []
     const [near, beyond] = far(from, link.to) <= far(from, link.from) ? [link.to, link.from] : [link.from, link.to]
     const sill = { x: (near.x + beyond.x) / 2, y: (near.y + beyond.y) / 2 }
     const feet = far(from, sill)
-    if (feet > PUSH_FEET + spaceOf(target.size) / 2) return []
-    if ((from.x - shover.x) * (sill.x - from.x) + (from.y - shover.y) * (sill.y - from.y) <= 0) return []
-    if (walkOver(floor.solids, from, near, far(from, near)).blocked) return []
-    const across = far(near, beyond)
-    if (across === 0) return []
-    const steps = Array.from({ length: PAST_OPENING * 2 + 1 }, (_, step) => step / 2)
-      .map((past) => ({ x: beyond.x + ((beyond.x - near.x) * past) / across, y: beyond.y + ((beyond.y - near.y) * past) / across }))
-      .filter((point) => !solidAt(floor.solids, point))
-    const at = steps.find((point) => inWater(floor.water, point)) ?? steps.find((point) => dropAt(floor.drops, point)?.water)
-    return at ? [{ link, at, feet }] : []
+    if (feet > reach || walkOver(floor.solids, from, near, far(from, near)).blocked) return []
+    const at = splashAt(floor, near, beyond)
+    return at ? [{ at, way: `out through ${link.label}, ${link.shoveThrough}`, feet, toward: sill }] : []
   })
-  return ways.sort((a, b) => a.feet - b.feet)[0]
+  const over = (): WayOut[] => {
+    const { vessel, shoveOver } = floor
+    if (!vessel || !shoveOver || !pointInPolygon(vessel.outline, from)) return []
+    const { edge, feet } = hullAt(vessel, from)
+    if (feet > reach) return []
+    // The rail stands on the boat's edge, so a wall short of it is a cabin's, and keeps in whoever is inside.
+    const inboard = Math.max(0, 1 - RAIL / feet)
+    if (solidWallBetween(floor.solids, from, { x: from.x + (edge.x - from.x) * inboard, y: from.y + (edge.y - from.y) * inboard })) return []
+    const at = splashAt(floor, from, edge)
+    return at ? [{ at, way: shoveOver, feet, toward: edge, beside: true }] : []
+  }
+  return [...windows, ...over()].sort((a, b) => a.feet - b.feet)
+}
+
+/** The way out a shove puts its target through, and where in the water they come down: one the shover is not on the side of. */
+export function shovedOut(floor: Parameters<typeof waysOut>[0], target: { position?: Point; size?: Size }, shover: Point): WayOut | undefined {
+  const from = target.position
+  if (!from) return undefined
+  return waysOut(floor, target).find(({ toward, feet, beside }) => {
+    const away = far(from, shover)
+    if (!away || !feet) return false
+    const turned = ((from.x - shover.x) * (toward.x - from.x) + (from.y - shover.y) * (toward.y - from.y)) / (away * feet)
+    return beside ? turned > BESIDE : turned > 0
+  })
 }
 
 /**
@@ -175,7 +209,7 @@ export function resolveHold<T extends Holding>(args: {
     const at = out?.at ?? shovedTo(args.floor, characters, from, actor.position, PUSH_FEET)
     const feet = Math.round(Math.hypot(at.x - from.x, at.y - from.y))
     put({ ...now, position: at })
-    if (out) facts.push(`${verdict}, and is pushed out through ${out.link.label}, ${out.link.shoveThrough}.`)
+    if (out) facts.push(`${verdict}, and is pushed ${out.way}.`)
     else facts.push(`${verdict}, and is pushed ${feet === 0 ? "no distance, for something stands in the way" : `${feet} feet`} away.`)
     if (feet > 0 && args.floor && (args.floor.drops?.length || args.floor.water?.length)) {
       const consequence = shoveConsequences({

@@ -20,6 +20,7 @@ import { answeredSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rule
 import { checkAdds, settleConcentration } from "../sheet/spell-effects"
 import { areasForced } from "../sheet/spell-rounds"
 import { castAgain, castCost, castSpell, isEngineSpell, spellById, withCastSpent } from "../sheet/spells"
+import type { EncounterFloor } from "../sheet/placement"
 import { effectiveFloor } from "../sheet/traversal"
 import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import { applySlotEvent } from "../sheet/turn-slot"
@@ -102,6 +103,10 @@ export function handleSkipPassNpcTurn(args: { turn: Turn; npc: TurnCharacter; ac
 
 const npcStep = (npc: TurnCharacter): StoryBy => ({ step: "npc", character: npc.id })
 
+/** A floor with the scene's own word on its windows and its boat's rail, which a shove may put someone over (../sheet/holds `shovedOut`). */
+export const shoveFloor = <F extends EncounterFloor>(floor: F, scene: { traversal?: EncounterTraversalRule[]; waterRecovery?: true; shoveOver?: string } = {}): F =>
+  effectiveFloor(floor, { encounter: { traversal: scene.traversal, waterRecovery: scene.waterRecovery, shoveOver: scene.shoveOver } })
+
 export function createNpcTurnBranchService(ports: GmPorts) {
   const { generateNpcOutcome } = createNpcTurnGenerationService(ports)
   const { readAction } = createRollRequirementService(ports)
@@ -109,7 +114,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     turn: Turn
     npc: TurnCharacter
     actionResult: NpcActionResult
-    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true }
+    encounterContext?: { intro?: string; instructions?: string; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true; shoveOver?: string }
     npcActionContext: {
       contextString: string
       npcDetails: string
@@ -577,8 +582,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         d20: dice.d20,
         roll: dice.roll,
         rules: args.rules,
-        // With the scene's own word on its windows, which a shove may put someone out of (../sheet/holds `shovedOut`).
-        floor: floor && effectiveFloor(floor, { encounter: { traversal: args.encounterContext?.traversal, ...(args.encounterContext?.waterRecovery ? { waterRecovery: true as const } : {}) } }),
+        floor: floor && shoveFloor(floor, args.encounterContext),
       })
       const kept = settleConcentration({
         before: args.turn.characters,

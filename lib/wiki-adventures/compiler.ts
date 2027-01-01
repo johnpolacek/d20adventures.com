@@ -9,7 +9,7 @@ import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { landsSchema, stowawaysSchema } from "@d20/gm-core/sheet/stowaways"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
-import { sceneConditionRefs, searchRuleSchema } from "@d20/gm-core/story/judged"
+import { sceneConditionRefs, searchRuleSchema, throwRuleSchema } from "@d20/gm-core/story/judged"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
@@ -27,7 +27,7 @@ import { isVoice, VOICE_IDS } from "@d20/ui/sound/voices"
 import { z } from "zod"
 import { npcSchema, pcTemplateSchema } from "@/types/character"
 import { hashJson } from "./hash"
-import { checkJudge, compileJudge } from "./judge-check"
+import { checkJudge, compileJudge, npcConditions } from "./judge-check"
 import { parseMarkdownFile } from "./markdown"
 import { isAllowedS3Url } from "./s3-keys"
 import type { ParsedMarkdownFile, RuntimeArtifacts, RuntimeEncounter, RuntimeEntityRecord, RuntimeTransition, SourceFile, ValidationFinding, ValidationMode } from "./types"
@@ -108,6 +108,8 @@ const commonFrontmatterSchema = z.object({
           limits: z.array(z.string().min(1)).optional(),
           // When this NPC's turn goes to the Search action, whatever its model would choose, and when it does not choose one.
           searches: searchRuleSchema.optional(),
+          // Whom this NPC means to put overboard, and while what holds. The engine then plans its turns.
+          throwsOverboard: throwRuleSchema.optional(),
           initialInitiative: z.number().optional(),
           // "party" for one who fights beside the heroes here, "none" for a bystander. Unmarked is a foe.
           side: z.enum(SIDES).optional(),
@@ -194,6 +196,8 @@ const commonFrontmatterSchema = z.object({
   traversal: z.array(z.unknown()).optional(),
   // Scene rule: anyone in the water must spend their next turn swimming to shore or climbing back aboard, and cannot cast or attack while in water.
   waterRecovery: z.boolean().optional(),
+  // Scene rule: a shove puts someone on the boat's open deck over its low rail. The words end "is pushed ...".
+  shoveOver: z.string().min(1).optional(),
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends.
   drift: driftRuleSchema.optional(),
   // A hero who stayed hidden aboard the boat as it left: how they play on, and how they leave it where the ride is over.
@@ -402,6 +406,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.pockets?.length ? { pockets: frontmatter.pockets.flatMap((entry) => pocketItemDefSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.traversal?.length ? { traversal: frontmatter.traversal.flatMap((entry) => encounterTraversalRuleSchema.safeParse(entry).data ?? []) } : {}),
       ...(frontmatter.waterRecovery ? { waterRecovery: true as const } : {}),
+      ...(frontmatter.shoveOver ? { shoveOver: frontmatter.shoveOver } : {}),
       ...(frontmatter.drift ? { drift: frontmatter.drift } : {}),
       ...(frontmatter.stowaways ? { stowaways: frontmatter.stowaways } : {}),
       ...(frontmatter.lands ? { lands: frontmatter.lands } : {}),
@@ -1116,7 +1121,7 @@ function validateWorldStateReferences(
       pushError(encounter, `stowaways sets undeclared world flag "${encounter.stowaways.flag}". Declare it in adventure.md worldFlags.`)
     }
     for (const ref of encounter.npcRefs) {
-      for (const condition of Object.values(ref.searches ?? {})) for (const read of sceneConditionRefs(condition).world) checkCondition(encounter, read, `npc(${ref.id}).searches`)
+      for (const [label, condition] of npcConditions(ref)) for (const read of sceneConditionRefs(condition).world) checkCondition(encounter, read, label)
     }
     for (const factionId of encounter.factionEffects ?? []) {
       if (!declaredFactions.has(factionId)) {

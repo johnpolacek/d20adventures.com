@@ -149,6 +149,10 @@ export const searchRuleSchema = z
   .strict()
 export type SearchRule = z.infer<typeof searchRuleSchema>
 
+/** Whom an NPC means to put overboard, and while what holds. Its turns then go to that, as the engine plans them (../sheet/throw-overboard). */
+export const throwRuleSchema = z.object({ who: idSchema, when: sceneConditionSchema }).strict()
+export type ThrowRule = z.infer<typeof throwRuleSchema>
+
 export const judgeBlockSchema = z
   .object({
     questions: z.array(

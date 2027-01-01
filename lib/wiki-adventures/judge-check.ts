@@ -38,11 +38,19 @@ export function compileJudge(
 
 const squeezed = (text: string) => text.replace(/\s+/g, " ").trim()
 
+/** Each condition an NPC's own turns wait on in an encounter, with what to call it in a finding. */
+export const npcConditions = ({ id, searches, throwsOverboard }: RuntimeEncounter["npcRefs"][number]): [label: string, condition: SceneCondition][] => [
+  ...Object.values(searches ?? {}).map((condition): [string, SceneCondition] => [`npc(${id}).searches`, condition]),
+  ...(throwsOverboard ? [[`npc(${id}).throwsOverboard`, throwsOverboard.when] as [string, SceneCondition]] : []),
+]
+
 /** Every slip in a judged encounter that would leave it asking for nothing, waiting for ever, or reading a wrong name. */
 export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile, known: { characters: ReadonlySet<string>; gmCall: readonly string[]; goesOn: ReadonlySet<string> }, findings: ValidationFinding[]) {
   const wrong = (message: string, more?: Partial<ValidationFinding>) => report(findings, file, encounter.id, message, more)
   const { judge } = encounter
   if (encounter.stowaways && !judge?.questions.some((question) => question.eachRider)) wrong("Nothing tells when a stowaway has left the boat. Ask the judge a question marked eachRider.")
+  for (const { id, throwsOverboard } of encounter.npcRefs)
+    if (throwsOverboard && !known.characters.has(throwsOverboard.who)) wrong(`npc(${id}).throwsOverboard names "${throwsOverboard.who}", who is neither in this encounter nor one of the adventure's heroes.`)
   if (!judge) return
   if (encounter.jail) wrong("A watchhouse is not judged yet: the game adds a way out of its own to one.")
   for (const to of known.gmCall) wrong(`The way to "${to}" is the GM's call, which a judged encounter does not have. Give it a takenWhen.`)
@@ -56,7 +64,8 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     ...judge.ways.map(({ to, when }): [string, SceneCondition] => [`transitionRules(${to}).takenWhen`, when]),
     ...(judge.sets ?? []).map(({ when }, i): [string, SceneCondition] => [`judge.sets.${i}.when`, when]),
   ]
-  for (const ref of encounter.npcRefs) for (const condition of Object.values(ref.searches ?? {})) reads.push([`npc(${ref.id}).searches`, condition])
+  const turns = encounter.npcRefs.flatMap(npcConditions)
+  reads.push(...turns)
   const questions = new Map(judge.questions.map((question) => [question.id, question]))
   if (questions.size < judge.questions.length) wrong("Two questions of the judge have one id.")
   for (const [i, { reopens }] of (judge.sets ?? []).entries()) {
@@ -66,7 +75,7 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
   const asked = new Map<string, Set<string>>()
   for (const [label, condition] of reads) {
     const refs = sceneConditionRefs(condition)
-    if (refs.judged.length && label.endsWith("searches")) wrong(`${label} waits on the judge, who is not asked before an NPC's turn.`)
+    if (refs.judged.length && turns.some(([turn]) => turn === label)) wrong(`${label} waits on the judge, who is not asked before an NPC's turn.`)
     for (const { id, equals } of refs.judged) {
       const question = questions.get(id)
       if (!question) wrong(`${label} reads the answer to "${id}", which the judge is not asked.`)

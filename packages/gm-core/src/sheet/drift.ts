@@ -37,7 +37,7 @@ type Afloat = Floor & { vessel?: Vessel; drift?: Drift; places?: readonly Place[
 /** The bank a set draws runs out in the end, so a boat drifts no farther than this many rounds. */
 export const ROUNDS_ADRIFT = 12
 // A rail or a sill stands on the hull's edge, so what lies this near it, in feet, is aboard too.
-const RAIL = 1
+export const RAIL = 1
 
 const tenth = (n: number) => Math.round(n * 10) / 10 || 0
 
@@ -54,17 +54,24 @@ export function driftOn(rule: DriftRule, vessel: Vessel, drift?: Drift): Drift {
   }
 }
 
-const toEdge = (ring: readonly Point[], at: Point): number => {
-  let near = Number.POSITIVE_INFINITY
+function edgeOf(ring: readonly Point[], at: Point): { edge: Point; feet: number } {
+  let near = { edge: at, feet: Number.POSITIVE_INFINITY }
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [a, b] = [ring[j], ring[i]]
     const [dx, dy] = [b.x - a.x, b.y - a.y]
     const along = dx * dx + dy * dy
     const t = along ? Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.y - a.y) * dy) / along)) : 0
-    near = Math.min(near, Math.hypot(at.x - a.x - t * dx, at.y - a.y - t * dy))
+    const edge = { x: a.x + t * dx, y: a.y + t * dy }
+    const feet = Math.hypot(at.x - edge.x, at.y - edge.y)
+    if (feet < near.feet) near = { edge, feet }
   }
   return near
 }
+
+const toEdge = (ring: readonly Point[], at: Point): number => edgeOf(ring, at).feet
+
+/** The point of the boat's edge nearest to one on or off it, and how far off it is, in feet. */
+export const hullAt = (vessel: Vessel, at: Point): { edge: Point; feet: number } => edgeOf(vessel.outline, at)
 
 /** How far a point is from the boat's edge, in feet. */
 export const toHull = (vessel: Vessel, at: Point): number => toEdge(vessel.outline, at)

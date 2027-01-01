@@ -1,5 +1,6 @@
 import { BORINA, CROSSING, deliverReading, readingFor } from "../story/road"
 import type { AdventureRecord, GmPorts } from "../ports"
+import type { InScene } from "../sheet/attack-roll"
 import { conditionWords, isHidden } from "../sheet/conditions"
 import { afterHarm } from "../sheet/death"
 import { type DifficultyMode, difficultyTacticalNote, isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
@@ -34,9 +35,10 @@ import { type Lighting, lightingWords } from "../sheet/sight"
 import { reactionPhaseOf } from "../sheet/reaction-state"
 import { ordered, type PendingReaction, REACTION_WAIT } from "../sheet/reactions"
 import { ruledReading } from "../sheet/ruled-turns"
+import { type Overboard, throwOverboard } from "../sheet/throw-overboard"
 import { applySlotEvent, slotOf } from "../sheet/turn-slot"
 import { type StoryScene, withoutSaidAgain } from "../story/clean"
-import { type SceneCondition, sceneHolds, type SearchRule } from "../story/judged"
+import { type SceneCondition, sceneHolds, type SearchRule, type ThrowRule } from "../story/judged"
 import { activeVariants, type WorldState } from "../story/world-state"
 import { authoredText } from "../story/authored"
 import type { StoryBeat } from "../story/beats"
@@ -57,7 +59,7 @@ import type { RuntimeArtifacts } from "../wiki-adventures/types"
 import { createAiPcTurnService } from "./ai-pc-turn-service"
 import { createExitCheck } from "./exit-check-service"
 import { legendaryAfterTurn } from "./legendary-action-service"
-import { createNpcTurnBranchService, handleSkipPassNpcTurn, leavesForGood, type NpcRollInfo, type NpcTurnBranchResult } from "./npc-turn-branch-service"
+import { createNpcTurnBranchService, handleSkipPassNpcTurn, leavesForGood, type NpcRollInfo, type NpcTurnBranchResult, shoveFloor } from "./npc-turn-branch-service"
 import { buildDeadCharacterCompletion } from "./npc-turn-effects-service"
 import { partyNameNote } from "../story/party-name"
 import { buildNpcActionContext, buildNpcActionPrompt, createNpcTurnGenerationService, isNpcOwnBeat, npcWays } from "./npc-turn-generation-service"
@@ -70,7 +72,7 @@ import { sceneRecord } from "./scene-judge-service"
 // The encounter's intro as the GM reads it, private paragraphs marked, and its authored source, which each NPC reads as
 // it knows it.
 // `readers`: the NPCs the encounter marks `readsHeroes`, by id, who are told each hero's past and errand.
-type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true; searches?: Record<string, SearchRule> }
+type EncounterContext = { intro?: string; introSource?: string; instructions?: string; readers?: string[]; lighting?: Lighting; traversal?: EncounterTraversalRule[]; waterRecovery?: true; shoveOver?: string; searches?: Record<string, SearchRule>; throws?: Record<string, ThrowRule> }
 type DmEncounterContext = {
   encounterContext: EncounterContext
   sectionContext?: { title?: string; summary?: string }
@@ -284,6 +286,7 @@ export function authoredDmContext(
   // An NPC on the turn goes by its sheet's id, which may differ from the id the encounter lists it under.
   const readers = (encounter?.npcRefs ?? []).filter((ref) => ref.readsHeroes).flatMap((ref) => [ref.id, artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id])
   const searches = (encounter?.npcRefs ?? []).flatMap((ref) => (ref.searches ? [[artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id, ref.searches] as const] : []))
+  const throws = (encounter?.npcRefs ?? []).flatMap((ref) => (ref.throwsOverboard ? [[artifacts.characterSheets.npcs[ref.id]?.sheet.id ?? ref.id, ref.throwsOverboard] as const] : []))
   const resolvedDeath = resolveDeathRules(artifacts.manifest.playerDeath, difficulty)
   const tacticalNote = difficultyTacticalNote(difficulty)
   const baseInstructions = encounter ? gmNotesWithRules({ ...artifacts.manifest, playerDeath: resolvedDeath.playerDeath }, encounter.sections.gmNotes) : undefined
@@ -298,7 +301,9 @@ export function authoredDmContext(
           ...(encounter.lighting ? { lighting: encounter.lighting } : {}),
           ...(encounter.traversal?.length ? { traversal: encounter.traversal } : {}),
           ...(encounter.waterRecovery ? { waterRecovery: true as const } : {}),
+          ...(encounter.shoveOver ? { shoveOver: encounter.shoveOver } : {}),
           ...(searches.length ? { searches: Object.fromEntries(searches) } : {}),
+          ...(throws.length ? { throws: Object.fromEntries(throws) } : {}),
         }
       : {},
     adventureOverview: artifacts.manifest.summary || undefined,
@@ -416,6 +421,19 @@ export function looksNow(args: { turn: Turn; npc: TurnCharacter; searches?: Sear
   const deck = (c: TurnCharacter) => !!floor?.vessel && !!c.position && aboard(floor.vessel, c.position)
   const near = holds(searches.when) ? hiddenFrom(npc, turn.characters as TurnCharacter[]).filter((other) => deck(other) === deck(npc)) : []
   return near.length ? near.map((other) => other.id) : holds(searches.never) ? [] : undefined
+}
+
+/**
+ * The turn of an NPC the encounter has put someone overboard (`throwsOverboard`), as the engine plans it over `floor`,
+ * the floor as it stands. Undefined where the rule does not hold, or there is nothing to do toward it: the NPC chooses.
+ */
+export function throwsNow(args: { turn: Turn; npc: TurnCharacter; context?: EncounterContext; worldState?: Partial<WorldState>; rawFloor?: EncounterFloor; floor?: EncounterFloor }): Overboard | undefined {
+  const { turn, npc, context, worldState, rawFloor, floor } = args
+  const rule = context?.throws?.[npc.id]
+  const target = rule && (turn.characters as TurnCharacter[]).find((c) => c.id === rule.who)
+  if (!rule || !target || !floor || npc.yielded || isDead(target) || hasFled(target)) return undefined
+  if (sceneHolds(rule.when, sceneRecord({ turn, worldState, floor: rawFloor }), {}) !== true) return undefined
+  return throwOverboard({ npc: npc as InScene, target: target as InScene, present: turn.characters as InScene[], floor: shoveFloor(floor, context), lighting: context?.lighting })
 }
 
 export function createNpcTurnService(ports: GmPorts) {
@@ -552,10 +570,13 @@ export function createNpcTurnService(ports: GmPorts) {
 
     // A turn played again keeps what the NPC meant to do the first time. A turn a spell rules (Command's word, Fear's
     // flight) is the rule's, and the model is not asked (../sheet/ruled-turns).
+    // So is one the encounter has him give to putting someone overboard, as the engine plans it (../sheet/throw-overboard).
     const ruled = ruledReading(npc, turn.characters, floor)
+    const overboard = ruled || resume ? undefined : throwsNow({ turn, npc, context: encounterContext, worldState, rawFloor, floor })
+    const settled = ruled?.ruling.text ?? overboard?.summary
     const chosen =
       (resume?.action as Awaited<ReturnType<typeof generateNpcAction>> | undefined) ??
-      (ruled ? { actionSummary: ruled.ruling.text, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, among?.length ? "only" : !among && hiders.length > 0, turn.mode === "combat", npc.type === "npc" && !!npc.neverYields))
+      (settled ? { actionSummary: settled, beats: [], actionType: "other" as const, effects: [] } : await generateNpcAction(prompt1, npc.id, ways?.ids, among?.length ? "only" : !among && hiders.length > 0, turn.mode === "combat", npc.type === "npc" && !!npc.neverYields))
     // One that goes on its way on its first turn in the scene stays in it: the player gets a turn to answer it. One that
     // has yielded attacks no one, whatever the model chose: its turn passes with nothing told.
     const actionResult =
@@ -656,7 +677,7 @@ export function createNpcTurnService(ports: GmPorts) {
       scene,
       rules,
       resume: resume && { reading: resume.reading as TurnReading, dice: resume.dice, answers: resume.answers },
-      ...(seek ? { reading: { roll: seek } } : {}),
+      ...(seek ? { reading: { roll: seek } } : overboard ? { reading: overboard.reading } : {}),
       ...(seek && among?.length ? { among } : {}),
       own,
     }).catch((error) => {

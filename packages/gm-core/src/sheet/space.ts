@@ -523,6 +523,8 @@ export type Floor = {
   waterDepth?: number
   /** Scene rule: a creature in water must spend its turn swimming to shore or climbing back aboard, and cannot cast or attack while in water. */
   waterRecovery?: true
+  /** Scene rule: a shove puts someone on the boat's open deck over its low rail and into the water, and these words tell it (./holds `shovedOut`). */
+  shoveOver?: string
   drops?: readonly Drop[]
   hazards?: readonly SetHazard[]
   levels?: readonly FloorLevel[]

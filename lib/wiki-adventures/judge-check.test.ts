@@ -121,6 +121,14 @@ test("an NPC's search waits on what the game records, and on no judge", () => {
   only(searching("{ aboard: silus }"), /names "silus", who is neither/)
 })
 
+test("whom an NPC means to put overboard is someone here, and it waits on no judge", () => {
+  const throwing = (who: string, when: string) => compile({ extra: `    throwsOverboard: { who: ${who}, when: ${when} }\n` }).found
+  assert.deepEqual(throwing("silas", "{ aboard: silas }"), [])
+  only(throwing("silus", "{ aboard: silas }"), /npc\(silas\)\.throwsOverboard names "silus", who is neither/)
+  only(throwing("silas", "{ judged: { id: verdict, equals: fake } }"), /waits on the judge, who is not asked before an NPC's turn/)
+  only(throwing("silas", "{ flag: stollen }"), /npc\(silas\)\.throwsOverboard checks undeclared world flag "stollen"/)
+})
+
 test("a way offered to a player has words for every choice, on a question a hero's word settles", () => {
   const offered = (offer: string, marks = "      eachHero: true\n      byWord: true\n") =>
     compile({ judge: `judge:\n  questions:\n${QUESTION.replace(/      ask: "[^"]*"/, `${marks}      ask: "What has {hero} said?"`)}      offer: ${offer}\n` }).found
