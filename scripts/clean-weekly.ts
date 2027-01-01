@@ -1,4 +1,4 @@
-// pnpm clean:weekly: the cleanup that runs by itself on Sundays at 9am, after the chat pictures
+// pnpm clean:weekly: the cleanup that runs by itself on Sundays at 7am, after the chat pictures
 // (~/Library/LaunchAgents/com.johnpolacek.chats-media.plist, log in ~/Library/Logs/chats-media.log).
 // `pnpm clean:space` runs it too. --dry says what would go.
 //
