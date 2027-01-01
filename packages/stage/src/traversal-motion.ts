@@ -205,6 +205,12 @@ export function stridePlan(dist: number, cruise: number, enter = 0, leave = 0): 
   }
 }
 
+/** A leg of `dist` metres gone in so many seconds at one speed, for a way whose clip sets the time. */
+export function evenPlan(dist: number, seconds: number, leave = 0): StridePlan {
+  const speed = dist / seconds
+  return { dist, seconds, leave, at: (t) => ({ dist: speed * Math.min(seconds, Math.max(0, t)), speed }) }
+}
+
 type Ground = { x: number; z: number }
 
 /** The way someone faces going from one point to another, or null for points in the same place. */

@@ -12,9 +12,9 @@
     "totalEvaluatedItems": 316,
     "byStatus": {
       "adopted": 81,
-      "partially_adopted": 50,
+      "partially_adopted": 51,
       "superseded": 8,
-      "trialed": 6,
+      "trialed": 5,
       "parked": 38,
       "rejected": 116,
       "reference_only": 17
@@ -2073,6 +2073,55 @@
       }
     },
     {
+      "id": "ajian-motion",
+      "name": "Ajian Motion",
+      "aliases": [
+        "Ajian-Motion/ajian-motion"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "asset-pack",
+      "url": "https://github.com/Ajian-Motion/ajian-motion",
+      "repo": "Ajian-Motion/ajian-motion",
+      "license": "MIT (engine, models, motion data); Ajian character non-commercial",
+      "cost": "Free",
+      "status": "partially_adopted",
+      "firstEvaluated": "2027-01-01",
+      "lastEvaluated": "2027-01-01",
+      "summary": "Procedural human animation engine (Python, NumPy, SciPy) with 200 ready-made BVH and JSON body tracks on a 51-joint fingered skeleton at 60 fps.",
+      "verdict": "One vault taken, 2027-01-01. `flight/RailBrace` (commit f2fcfedcf6ab) retargets cleanly through retarget.ts once its BVH is read and its left and right are swapped. Thalbern plays it in a fight over a rail, a table or a barricade with nothing beside it. All 17 Ajian vaults swing the legs out about 1 m, so none fits a 62 cm window, and he climbs through those with Mesh2Motion's `climbup-1m-rm`. `climb/LadderWalk` adds only a step off at the top of a ladder. Its stair clips are not needed, since feet.ts already fits feet to the treads. No combat or spell moves. Never use the Ajian character or full kit.",
+      "adoptedParts": [
+        "Motion data of `flight/RailBrace`, as the `Vault` clip"
+      ],
+      "whereUsed": [
+        "asset-library/pipeline/crossings.ts",
+        "packages/stage/src/figures/crossings.ts"
+      ],
+      "tags": [
+        "animations",
+        "bvh",
+        "procedural",
+        "stairs",
+        "vault"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2027-01-01",
+          "sessionId": "87cc96b5-bfa9-46e3-87bc-9552bada0760",
+          "title": "Evaluate Ajian Motion"
+        }
+      ],
+      "credit": {
+        "author": "TY (ycwdjb599-hub)",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "Ajian Motion (MIT, Ajian Motion contributors)",
+        "updateCredit": "pending",
+        "creditedInUpdates": [],
+        "creditedOnLicenses": true
+      }
+    },
+    {
       "id": "anymachine",
       "name": "AnyMachine",
       "aliases": [
@@ -2392,50 +2441,6 @@
         "creditedInUpdates": [
           "update-12-14-2026"
         ],
-        "creditedOnLicenses": false
-      }
-    },
-    {
-      "id": "ajian-motion",
-      "name": "Ajian Motion",
-      "aliases": [
-        "Ajian-Motion/ajian-motion"
-      ],
-      "category": "3d-rigging-motion",
-      "kind": "asset-pack",
-      "url": "https://github.com/Ajian-Motion/ajian-motion",
-      "repo": "Ajian-Motion/ajian-motion",
-      "license": "MIT (engine, models, motion data); Ajian character non-commercial",
-      "cost": "Free",
-      "status": "trialed",
-      "firstEvaluated": "2027-01-01",
-      "lastEvaluated": "2027-01-01",
-      "summary": "Procedural human animation engine (Python, NumPy, SciPy) with 200 ready-made BVH and JSON body tracks on a 51-joint fingered skeleton at 60 fps.",
-      "verdict": "Trialed 2027-01-01 on Thalbern, beside our own clips, in a viewer outside the game. `flight/RailBrace` (commit f2fcfedcf6ab) retargets cleanly through retarget.ts once its BVH is read and its left and right are swapped, and plants both hands on a 1.02 m wall, 1.14 m at Thalbern's size. It is the one clip worth taking: a fast vault, which neither Quaternius nor Mesh2Motion has. Mesh2Motion's `climbup-1m-rm` already does for climbing over a sill at a walk, and `climb-ladder` for a ladder. `climb/LadderWalk` adds only a step off at the top. Its stair clips are not needed, since feet.ts already fits feet to the treads. Nothing ships yet: the stage plays the walk while it lifts a figure over a sill or up a ladder. No combat or spell moves. Never use the Ajian character or full kit.",
-      "adoptedParts": [],
-      "whereUsed": [],
-      "tags": [
-        "animations",
-        "bvh",
-        "procedural",
-        "stairs",
-        "vault"
-      ],
-      "sources": [
-        {
-          "cli": "claude",
-          "date": "2027-01-01",
-          "sessionId": "87cc96b5-bfa9-46e3-87bc-9552bada0760",
-          "title": "Evaluate Ajian Motion"
-        }
-      ],
-      "credit": {
-        "author": "TY (ycwdjb599-hub)",
-        "handle": null,
-        "discoveredVia": null,
-        "attribution": "Ajian Motion (MIT, Ajian Motion contributors)",
-        "updateCredit": "pending",
-        "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
     },

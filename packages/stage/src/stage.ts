@@ -32,6 +32,7 @@ import { Models } from "./figures/models"
 import { movesFor, UNARMED_MOVES, WEAPON_MOVES } from "./figures/uses"
 import { type CastMember, Standees } from "./figures/standees"
 import { contrasted, lampPools } from "./contrast"
+import { type CrossedLeg, type Crossing, crossingHeight, crossingOf, openBeside, topBetween } from "./figures/crossings"
 import { groundEdges } from "./ground-edges"
 import { type GroundScatter, scatterGround } from "./ground-scatter"
 import { CAMERA_NEAREST } from "./kit/camera"
@@ -66,6 +67,7 @@ import {
   bendAt,
   BRISK_PACE,
   cornerSpeed,
+  evenPlan,
   headingOf,
   isAirborneOrSwimTraversal,
   isLeap,
@@ -554,6 +556,8 @@ export class Stage {
       pace?: Pace
       creeps: boolean
       traversal?: StageTraversalLeg
+      // The clip that takes them over a sill or a rail, and the middle of the way, where it is played.
+      crossing?: { clip: Crossing; seconds: number; sy: number; ey: number; top: number; x: number; z: number }
       // Where the walk goes after this leg, and how far short of the corner it bends that way.
       next?: { x: number; z: number }
       bend: number
@@ -2495,7 +2499,9 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const veer = (from: number | null, to: number | null) => (from === null || to === null ? 1 : cornerSpeed(wrapAngle(to - from)))
     const enter = leaps ? effSpeed : on && delay <= 0 ? on.speed * (corner ? 1 : veer(c.ry, into)) : 0
     const leave = leaps ? effSpeed : next && out !== null ? Math.min(effSpeed, speedOf(onward?.traversal)) * veer(into, out) : 0
-    const plan = stridePlan(totalDist, effSpeed, enter, leave)
+    // Over a sill or a rail the figure's own clip sets the time, where it has one (figures/crossings.ts).
+    const crossing = this.crossing(c, { x: sx, z: sz }, p, { sy, ey: y ?? sy, top: traversal?.peakY, far: way.length, method: traversal?.animation ?? traversal?.method })
+    const plan = crossing ? evenPlan(totalDist, crossing.seconds, leave) : stridePlan(totalDist, effSpeed, enter, leave)
     // Someone standing turns before their first step.
     const hold = on || into === null ? 0 : turnHold(wrapAngle(into - (this.models.yaw(id) ?? c.ry)))
     const move = {
@@ -2508,6 +2514,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       tz: p.z,
       way,
       plan,
+      crossing: crossing && { ...crossing, x: (sx + p.x) / 2, z: (sz + p.z) / 2 },
       t: goesOn?.over ?? 0,
       wait: delay + hold,
       delay,
@@ -2550,6 +2557,16 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       })
     })
   }
+  private crossing(c: CastMember, from: { x: number; z: number }, to: { x: number; z: number }, leg: CrossedLeg) {
+    if (!c.figure || (leg.method !== "climb" && leg.method !== "vault")) return undefined
+    const solid = (x: number, y: number, z: number) => solidAt(this.sight, x, y, z)
+    const floor = Math.max(leg.sy, leg.ey)
+    const top = leg.top ?? topBetween((x, z) => this.floor?.sample(x, z, floor + c.height, 0, c.height)?.y, from, to, floor)
+    if (top === undefined) return undefined
+    const clip = crossingOf({ ...leg, top, open: openBeside(solid, from, to, top) }, c.height, this.models.guards(c.id))
+    const seconds = clip && this.models.crossingSeconds(c.id, clip)
+    return clip && seconds ? { clip, seconds, sy: leg.sy, ey: leg.ey, top } : undefined
+  }
   // Every walk in progress arrives at once (skipping a beat sequence), and so does a bank going by.
   finishMoves() {
     this.finishDrift()
@@ -2571,6 +2588,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
   private halt(c: CastMember) {
     c.walking = false
     c.lowMove = false
+    c.crossing = undefined
     c.going = undefined
     c.tread = undefined
   }
@@ -2859,7 +2877,8 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       let ny: number | undefined
       if (m.traversal || m.ty !== undefined) {
         const endY = m.ty ?? (c.figure && this.floor ? this.floor.follow(m.sx, m.sz, m.sy, m.tx, m.tz) : m.sy)
-        ny = traversalElevation({ sy: m.sy, ey: endY, t, height: c.height, traversal: m.traversal })
+        // One with a clip for it is carried over by the clip, and where they are goes straight from side to side.
+        ny = m.crossing ? THREE.MathUtils.lerp(m.sy, endY, t) : traversalElevation({ sy: m.sy, ey: endY, t, height: c.height, traversal: m.traversal })
       }
       this.stepTo(c, nx, nz, ny)
       // They look a little way into a bend before they are in it.
@@ -2868,13 +2887,16 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       m.going = going
       c.walking = true
       c.lowMove = isLowTraversal(m.traversal)
+      const sill = m.t >= m.wait ? m.crossing : undefined
+      const since = Math.min(m.t - m.wait, m.plan.seconds)
+      c.crossing = sill && { clip: sill.clip, t: since, x: sill.x, y: crossingHeight(sill.clip, since / sill.seconds, sill, c.height), z: sill.z }
       c.gait = m.speed
       c.going = going
       c.pace = m.pace ?? (m.creeps && this.isLow(id) ? "sneak" : undefined)
       c.tread = this.models.tread(id, m.speed, going, c.pace)
       // A footfall each time a foot of the figure's walk comes down, the first half a step in. One with no walk of
       // its own steps as someone of its height would: further for the tall and for the quick.
-      if (!isAirborneOrSwimTraversal(m.traversal)) {
+      if (!m.crossing && !isAirborneOrSwimTraversal(m.traversal)) {
         const every = this.models.stepSeconds(id, m.speed, c.pace, going) ?? (c.height * (0.16 + 0.18 * Math.min(m.speed, 3))) / m.speed
         const trod = (this.trod.get(id) ?? 0.5) + (going > 0.05 ? dt / every : 0)
         this.trod.set(id, trod % 1)

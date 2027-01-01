@@ -36,6 +36,7 @@ import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { type Lean, locomotionLean, swingToward, UPRIGHT } from "../traversal-motion"
 import { ContactHolds } from "./contact"
+import { type Crossing, CROSSINGS } from "./crossings"
 import type { MoveKind } from "./uses"
 
 // A cast member as a rigged, animated glTF figure in place of their standee (the `figures` flag, one figure so far: an
@@ -623,7 +624,7 @@ export class Models {
     const actions = new Map<string, THREE.AnimationAction>()
     // Every written move, for a rigged figure: its own fight moves pick among them, and a roar is asked for by name.
     // A figure with clips of its own has whichever of those names it brings.
-    for (const clip of [...Object.values(spec.moves ?? {}), ...MOVE_NAMES, "Stab", "Throw", "Sling", "Block", "Reel", "Sidestep"]) {
+    for (const clip of [...Object.values(spec.moves ?? {}), ...MOVE_NAMES, "Stab", "Throw", "Sling", "Block", "Reel", "Sidestep", ...CROSSINGS]) {
       const a = clip && !actions.has(clip) ? action(clip, true) : null
       if (clip && a) actions.set(clip, a)
     }
@@ -1069,6 +1070,16 @@ export class Models {
     if (on) this.guarding.add(id)
     else this.guarding.delete(id)
   }
+  // Whether they stand ready for a fight.
+  guards(id: string) {
+    return this.guarding.has(id)
+  }
+  // How long a figure's own clip over a sill or a rail is, in seconds, or null for one with none, or down, or unseen.
+  crossingSeconds(id: string, clip: Crossing) {
+    const m = this.on ? this.items.get(id) : undefined
+    const action = m?.actions.get(clip)
+    return action && !this.standees.down.has(id) && !this.standees.offstage.has(id) ? seconds(action) : null
+  }
   // A flash, and the hit clip unless a move it makes instead answers the blow.
   hit(id: string, color: string, strength = 1, flinch = true) {
     const m = this.items.get(id)
@@ -1174,6 +1185,13 @@ export class Models {
       } else m.hitT = null
       // A move runs once through, eased in and out, over whatever else the figure is doing. Falling ends it.
       let v = 0
+      // The stage keeps the time of a way over a sill, and the figure's clip follows it.
+      const over = motion && !down ? c.crossing : undefined
+      const overBy = over && m.actions.get(over.clip)
+      if (over && overBy) {
+        if (m.move?.action !== overBy) this.act(c.id, over.clip)
+        if (m.move) m.move.t = over.t - step
+      } else if (m.move && (CROSSINGS as string[]).includes(m.move.clip)) this.stopAction(c.id)
       const mv = m.move
       if (mv) {
         const d = mv.action.getClip().duration
@@ -1358,10 +1376,13 @@ export class Models {
       }
       if (c.back) m.root.position.set(c.x - Math.sin(m.yaw) * c.back, (c.y ?? 0) + m.lift, c.z - Math.cos(m.yaw) * c.back)
       m.root.rotation.set(m.fall ? 0 : -(m.fallT / length) * (Math.PI / 2 - 0.04), m.yaw, 0, "YXZ")
+      // Held to the middle of what they cross, as far as the clip has them. Its hips carry the body from there.
+      const held = over && overBy ? v * (1 - f) * (1 - h) : 0
+      if (over && held) m.root.position.lerp(this.foot.set(over.x, over.y + m.lift, over.z), held)
       // Someone on the move leans ahead and into their turns, about the ground they stand on. A long beast only banks,
       // since tipping it ahead would put its head in the ground.
       if (!down && m.fallT === 0 && motion) {
-        m.lean = locomotionLean(m.lean, { going: c.walking ? (c.going ?? 0) : 0, spin: m.spin }, dt)
+        m.lean = locomotionLean(m.lean, { going: c.walking && !held ? (c.going ?? 0) : 0, spin: m.spin }, dt)
         const pitch = c.body ? 0 : m.lean.pitch
         if (pitch || m.lean.roll) {
           m.root.rotation.x = pitch

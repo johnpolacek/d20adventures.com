@@ -20,7 +20,7 @@ test("the game and public history agree on Thalbern, while the workspace also ke
   assert.equal(current.previous, "thalbern-scabbard")
   const previous = versions.find((v) => v.id === current.previous)
   assert.ok(previous && !previous.trial)
-  assert.deepEqual(current.clips, previous.clips)
+  assert.deepEqual(current.clips, [...previous.clips, "Vault", "Climb Over"])
   assert.equal(previous.previous, "thalbern-skintokens")
   const skinTokens = versions.find((v) => v.id === previous.previous)
   assert.ok(skinTokens && !skinTokens.trial)

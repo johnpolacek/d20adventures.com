@@ -58,7 +58,11 @@ export default function LicensesPage() {
           <a href="https://github.com/Bingeljell/image-to-3dlab" target="_blank" rel="noopener noreferrer">
             AssetFurnace
           </a>{" "}
-          (Apache 2.0, Bingeljell), made with NVIDIA Kimodo.
+          (Apache 2.0, Bingeljell), made with NVIDIA Kimodo. The vault is adapted from{" "}
+          <a href="https://github.com/Ajian-Motion/ajian-motion" target="_blank" rel="noopener noreferrer">
+            Ajian Motion
+          </a>{" "}
+          (MIT, Ajian Motion contributors).
         </p>
         <p>
           Stage spell effects: Procedural shaders adapted from{" "}
