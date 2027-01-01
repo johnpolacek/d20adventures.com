@@ -33,7 +33,7 @@ import {
 } from "./class-rules"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
 import { attackModesFrom, checkModesFrom, conditionName, criticalWhenHit, d20Penalty, saveFailedBy, withCondition } from "./conditions"
-import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing } from "./death"
+import { afterHarm, type DeathRules, type DeathSaves, enduredWords, type Fate, wardedWords, withDamage, withHealing, withHitPointsRaised } from "./death"
 import { deriveSheet, highestSlotLevel, onSpellList, pickedFreeCasts, sheetCantripsOf, slotsAt } from "./derive"
 import { classLevelOf, classLevels, isMulticlass, multiclassSpellSlots } from "./multiclass"
 import { type DifficultyMode, foeAttackModifier, foeSaveDcModifier } from "./difficulty"
@@ -1525,6 +1525,12 @@ export function castSpell<T extends Castee>(args: {
       if (!target || target.dead) continue
       // Heroism's Temporary Hit Points are the caster's spellcasting ability modifier, at the start of each of the target's turns.
       const amount = healing?.temporary && healing.timing ? casting.modifier : effectAmount(spell, slot)
+      // Castings of one spell do not combine: a stronger Aid already on them stays, and a new one adds only what it has over it.
+      const had = spell.hitPointMaximum ? (target.spellEffects?.find((effect) => effect.spell === spell.id)?.amount ?? 0) : 0
+      if (amount && had > amount) {
+        facts.push(`A stronger ${spell.name} is already on ${target.name} and stays. Their hit points do not change.`)
+        continue
+      }
       put(
         withSpellEffect(target, {
           spell: spell.id,
@@ -1550,9 +1556,13 @@ export function castSpell<T extends Castee>(args: {
       )
       // Aid raises the current hit points with the maximum.
       if (spell.hitPointMaximum && amount) {
-        const raisedUp = withHealing(find(id) as T, amount)
+        const raisedUp = withHitPointsRaised(find(id) as T, amount - had)
         put(raisedUp)
-        facts.push(`${target.name}'s hit point maximum and hit points rise by ${amount}. ${standing(raisedUp, undefined)}`)
+        facts.push(
+          amount > had
+            ? `${target.name}'s hit point maximum and hit points rise by ${amount - had}. ${standing(raisedUp, undefined)}`
+            : `${target.name} had ${spell.name} already, so their hit points do not rise again.`
+        )
       }
     }
   }
