@@ -34,6 +34,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - Outcome: Reinhard casts off after one more round. Anyone still aboard then is in Battle on the Boat, where a charmed Silas already will not harm her.
 7. **Lyra never gives a verdict (The Shipment, The Disturbance).** Silas may pay all the same, which only The Disturbance asks about. If he calls the deal off, neither scene goes anywhere.
    - Outcome: one question in both scenes with two answers, he pays all the same or he calls it off. It takes the place of `paysAnyway`. A deal called off goes the way of a refusal in The Fake: the elves leave unpaid, and the men turn on the witness.
+   - **Built December 31, more simply.** John chose that Silas always gambles and pays once his last count runs out, in both scenes, so `paysAnyway` stays and The Shipment asks it too. Its words now cover silence as well as a refusal. None of the labelled rounds has a yes for it, so no model has been tested on one.
 8. **Lyra runs before her verdict (The Shipment, proven).** The notes expect it, since the men strike if she bolts. If she gets clean away, nothing follows.
    - Outcome: The Escape, with the `lyraFled` question three other scenes use.
    - **Built December 31.** John chose that Silas pays in a hurry and sails, since a witness is loose. With the case stolen the elves leave unpaid. No model has been asked yet.

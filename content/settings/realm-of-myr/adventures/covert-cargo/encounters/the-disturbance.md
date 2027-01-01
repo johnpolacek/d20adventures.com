@@ -53,8 +53,8 @@ judge:
         magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
     - id: "paysAnyway"
-      ask: "Has Lyra refused to answer after a direct ultimatum, and has Silas then said he will pay all the same?"
-      from: "if Lyra explicitly refuses to answer after a direct ultimatum and he decides to gamble on the crate anyway."
+      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay all the same?"
+      from: "If he gives her a direct ultimatum and she still gives no verdict, he gambles on the crate and says he will pay."
     - id: "caseMissed"
       ask: "Has Silas found out that his scrollcase is gone?"
       from: "If the case is missing, Silas turns on Lyra and the elves withdraw unpaid."
@@ -148,7 +148,7 @@ Aelar will order his guard to investigate. Everyone else will stay with the ship
 
 The guard means to drive a found watcher off, not to kill him. He threatens with his spear and strikes only if the watcher attacks or rushes the boat. One who goes back into the trees is let go. One who surrenders, or stops to tend someone hurt, is made to leave once he is done.
 
-Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the line in this scene. If the case is missing, Silas turns on Lyra and the elves withdraw unpaid. Go to Battle on the Boat. When the elven guard searches and finds no one because a watcher hid successfully, the guard returns wary to the stern rail and Silas snaps sharply at Lyra for her verdict rather than paying unverified. Silas only pays on Lyra's confirmation — or if Lyra explicitly refuses to answer after a direct ultimatum and he decides to gamble on the crate anyway. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' departure play out in The Transaction, so do not tell them here.
+Silas and Reinhard stay at the pier and wait on the trade. They do not cast off or cut the line in this scene. If the case is missing, Silas turns on Lyra and the elves withdraw unpaid. Go to Battle on the Boat. When the elven guard searches and finds no one because a watcher hid successfully, the guard returns wary to the stern rail and Silas snaps sharply at Lyra for her verdict rather than paying unverified. Silas only pays on Lyra's confirmation, with one exception. If he gives her a direct ultimatum and she still gives no verdict, he gambles on the crate and says he will pay. The payment is the sealed scrollcase, not coin. Once he means to pay, the scene ends there: the handover and the elves' departure play out in The Transaction, so do not tell them here.
 
 If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
@@ -168,7 +168,7 @@ Aelar and his guard are here only to trade the crate. A quarrel inside Silas's c
 
 ## Transitions
 
-- To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas, or when Lyra explicitly refuses an ultimatum and Silas decides to pay Aelar anyway.
+- To [[encounter:the-transaction]] when Lyra confirms the shipment's magic, in words or with a nod to Silas, or when Lyra gives no verdict after an ultimatum and Silas says he will pay all the same.
 - To [[encounter:the-fake]] when Lyra says the shipment has no magical properties.
 - To [[encounter:the-escape]] when the characters flee off the boat and pier.
 - To [[encounter:battle-on-the-boat]] when anyone attacks or Silas discovers the stolen payment and turns on Lyra as the elves withdraw unpaid.

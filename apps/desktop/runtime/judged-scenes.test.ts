@@ -6,6 +6,7 @@ import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import { isJudged } from "@d20/gm-core/services/scene-judge-service"
 import { type JudgedAnswers, needsBoat, sceneConditionRefs, type SceneRecord, wayTaken } from "@d20/gm-core/story/judged"
+import { evaluateCondition } from "@d20/gm-core/story/world-state"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, offersIn, type Packs, transitionsOf } from "./game"
 import { judgeSays } from "./judged-way"
@@ -48,7 +49,9 @@ function wayOf(id: string, told: { aboard?: string[]; out?: string[]; charmed?: 
     inWater: () => false,
     has: (who, condition) => condition === "charmed" && charmed.includes(who),
   }
-  return wayTaken(judged.find((encounter) => encounter.id === id)!.judge!.ways, record, answers, true).way
+  const { judge, transitions } = judged.find((encounter) => encounter.id === id)!
+  const open = transitions.filter((way) => evaluateCondition({ flags }, way.requires)).map((way) => way.toEncounterId)
+  return wayTaken(judge!.ways.filter((way) => open.includes(way.to)), record, answers, true).way
 }
 
 test("on the drifting tug, a man left behind is as beaten as one who is down", () => {
@@ -78,6 +81,12 @@ test("the men turn on Lyra once Aelar is gone, by the record or by the story", (
   assert.equal(wayOf("the-transaction", { answers: { aelarGone: "yes" } }), undefined, "she is not aboard to turn on")
 })
 
+test("Silas cannot gamble on the crate with a case he no longer has", () => {
+  const gamble = { aboard: ["heroes", LYRA], flags: { "cargo.caseStolen": true }, answers: { paysAnyway: "yes" } }
+  assert.equal(wayOf("the-shipment", gamble), "the-disturbance")
+  assert.equal(wayOf("the-disturbance", gamble), "battle-on-the-boat")
+})
+
 // Where a player can take a scene and nothing follows, by its number in plans/judged-encounters-gaps.md. One that is given
 // an outcome changes here from `undefined` to the scene it leads to, so an edit that closes it again is seen.
 const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typeof wayOf>[1], way: string | undefined][] = [
@@ -85,6 +94,7 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, undefined],
   [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, undefined],
   [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],
+  ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
 ]
 test("the dead ends are the ones written down", () => {

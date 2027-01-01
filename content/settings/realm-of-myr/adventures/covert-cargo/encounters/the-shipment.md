@@ -18,7 +18,9 @@ transitionRules:
       notFlag: "cargo.caseStolen"
     takenWhen:
       all:
-        - judged: { id: "lyraVerdict", equals: "magic" }
+        - any:
+            - judged: { id: "lyraVerdict", equals: "magic" }
+            - judged: "paysAnyway"
         - not: { attacked: "anyone" }
   - to: "the-fake"
     takenWhen:
@@ -30,12 +32,13 @@ transitionRules:
       any:
         - attacked: "anyone"
         - judged: "watcherNoticed"
-        # Her word is given, and Silas reaches for a case that is gone.
+        # He means to pay, and reaches for a case that is gone.
         - all:
             - flag: "cargo.caseStolen"
             - any:
                 - judged: "caseMissed"
                 - judged: { id: "lyraVerdict", equals: "magic" }
+                - judged: "paysAnyway"
   # She runs, and Silas pays in a hurry. Where the case was stolen first, cargo.caseStolen outranks this flag.
   - to: "the-escape"
     takenWhen:
@@ -53,6 +56,9 @@ judge:
       choices:
         magic: "She said the crate holds magic or is genuine, or she nodded to Silas, which is the signal they agreed on."
         fake: "She said it is fake or holds no magic, whether or not that is true."
+    - id: "paysAnyway"
+      ask: "Has Lyra given no verdict after a direct ultimatum, and has Silas then said he will pay all the same?"
+      from: "If the count runs out and she has said nothing, Silas gambles on the crate and says he will pay."
     - id: "watcherNoticed"
       ask: "Has Poppen or Thalbern made a distraction, or has Silas, Reinhard or one of the elves noticed either of them or turned toward a noise from the bank? The two of them noticing each other does not count, nor does creeping closer or coming aboard unseen."
       from: "A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen."
@@ -183,7 +189,7 @@ The crate stays shut. Lyra must judge it by magic alone.
 
 ## GM Notes
 
-If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatient and urge her to do what she was paid for. If Lyra tries to engage Aelar in conversation he will be evasive. If she continues to delay, then Silas will nod at Reinhard who will draw his mace and threaten her. Reinhard draws only on that nod, never on his own. If she still refuses to give a verdict after Reinhard has drawn and threatened her, Reinhard holds the mace ready without striking while Silas gives her one last count before calling off the deal, and Aelar warns that he will pull the crate back before dawn; they do not strike Lyra unless she attacks or tries to bolt.
+If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatient and urge her to do what she was paid for. If Lyra tries to engage Aelar in conversation he will be evasive. If she continues to delay, then Silas will nod at Reinhard who will draw his mace and threaten her. Reinhard draws only on that nod, never on his own. If she still refuses to give a verdict after Reinhard has drawn and threatened her, Reinhard holds the mace ready without striking while Silas gives her one last count, and Aelar warns that he will pull the crate back before dawn. If the count runs out and she has said nothing, Silas gambles on the crate and says he will pay. End the scene on his word: the handover is told in The Transaction. They do not strike Lyra unless she attacks or tries to bolt.
 
 Whatever Lyra says of the crate is her verdict, true or not. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. A nod to Silas is a verdict too: it is the signal he asked for, and it means the relic is genuine. No check stands between her words and the scene that follows: if she says it holds no magic, it is The Fake, and Silas weighs her word there.
 
@@ -193,7 +199,7 @@ The crate sits inside the tug's lamplit main cabin, bound in heavy iron chains s
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.
 
-If Silas still has the case, he pays only on Lyra's word. Until she gives her verdict or someone steals the case, it stays in his hands and the elves stay aboard. The one exception is if she runs. Once she is clean away into the trees, a witness is loose and he will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If he reaches for a missing case, go straight to The Disturbance. Once she gives her verdict, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
+If Silas still has the case, he pays only on Lyra's word. Until she gives her verdict or someone steals the case, it stays in his hands and the elves stay aboard. He pays without it in two cases. One is when his last count runs out. The other is if she runs. Once she is clean away into the trees, a witness is loose and he will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If he reaches for a missing case, go straight to The Disturbance. Once she gives her verdict, true or false, the scene ends on her word. For the rest of the round Silas, Reinhard and Aelar only take it in: no one pays, argues, draws or leaves. What they do about it is told in the next scene, so do not tell it here.
 
 Aelar's sentry, the spearman, keeps watch on deck from the stern. He is the one who may spot a watcher on the bank or at the rail, and if he does he turns his spear on him and calls a warning in Elvish. A watcher who creeps closer or comes aboard unseen stays unseen until he acts in the open or someone passes a check to spot him. A noise the sentries hear and turn toward is a disturbance, as much as a watcher seen.
 
@@ -213,7 +219,7 @@ Silas and Reinhard serve the Blackthorn family of Kordavos, who are buying the r
 
 ## Transitions
 
-- To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas and Silas still has the payment.
+- To [[encounter:the-transaction]] when Lyra confirms the magic by words or a silent nod to Silas, or when his last count runs out without a verdict and he says he will pay all the same, and Silas still has the payment.
 - To [[encounter:the-fake]] when Lyra says the shipment is fake or has no magical properties, whether or not it is true. Take this at once: Silas weighs her word in The Fake, not here.
 - To [[encounter:the-disturbance]] when Silas discovers the missing scrollcase, Poppen or Thalbern causes a distraction, anyone aboard notices either of them, or a sentry hears a noise from the bank and turns toward it, or Lyra attacks Silas, Reinhard or the elves
 - To [[encounter:the-escape]] when Lyra slips off the boat before giving a verdict and gets away into the dark woods.
