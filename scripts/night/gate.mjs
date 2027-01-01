@@ -21,17 +21,27 @@ const QUIET_MS = 10 * 60_000
 const POLL_MS = 60_000
 const WAIT_MS = 110 * 60_000
 const WEEK_MS = 7 * 24 * 3600_000
-// The night may spend up to where an even pace puts the week at 6am, or at the reset if that is sooner, since what is
-// unused then is lost. The least spare share worth a job, and where each window is left alone for John's own work.
+// The night may spend up to where an even pace puts the week at 6am. The least spare share worth a job, and where each
+// window is left alone for John's own work.
 const MIN_SPARE = 0.01
 const WEEK_CAP = 0.95
 const FIVE_HOUR_CAP = 0.7
 const JOBS_A_NIGHT = 6
-// A playtest may take half of what is spare, within these. Claude reports whole percents and no tokens, so a percent's
+// When the week resets before 6am, what is unused is lost, so the night spends it all first, in playtests while there is
+// this much to spend, and with no limit on jobs. The last percent stays, since calls past the plan are billed.
+const RESET_WEEK_CAP = 0.99
+const RESET_FIVE_HOUR_CAP = 0.9
+const SPEND_DOWN = 0.03
+// No job starts this close to the reset, or it would spend the new week.
+const RESET_MARGIN_MS = 10 * 60_000
+// A playtest may take half of what is spare, within these, and no more than it has time for before a reset. Claude reports whole percents and no tokens, so a percent's
 // tokens are an estimate: five jobs, two of them playtests of 1M each, moved the week from 81% to 83% on 2027-01-01.
 const TOKENS_A_PERCENT = 1_000_000
 const PLAYTEST_MIN = 1_000_000
-const PLAYTEST_MAX = 3_000_000
+const PLAYTEST_MAX = 5_000_000
+const PLAYTEST_TOKENS_A_MINUTE = 250_000
+// Steps that leave some of the budget for the judge: 28 steps of play alone took 1M.
+const TOKENS_A_STEP = 50_000
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "../..")
 const STATE = join(ROOT, ".night/state.json")
@@ -49,10 +59,14 @@ function nextClose(now) {
   return close.getTime()
 }
 
-/** The token cap for a playtest, from the share of the week that is spare. */
-export const playtestBudget = (spare) => Math.round(Math.min(PLAYTEST_MAX, Math.max(PLAYTEST_MIN, (spare * 100 * TOKENS_A_PERCENT) / 2)))
+/** The token cap and the steps for a playtest, from the share of the week that is spare and the minutes until a reset. */
+export function playtestSize(spare, minutes = Number.POSITIVE_INFINITY) {
+  const most = Math.min(PLAYTEST_MAX, (spare * 100 * TOKENS_A_PERCENT) / 2, minutes * PLAYTEST_TOKENS_A_MINUTE)
+  const budget = Math.round(Math.max(PLAYTEST_MIN, most))
+  return { budget, steps: Math.round(budget / TOKENS_A_STEP) }
+}
 
-/** What the plan's usage allows: "go", "on-pace", or "wait" for the five-hour window to clear. */
+/** What the plan's usage allows: "go", "on-pace", or "wait" for the five-hour window to clear or the week to reset. */
 export function pace(limit, now) {
   const week = limit?.unifiedWindows?.seven_day
   const five = limit?.unifiedWindows?.five_hour
@@ -60,21 +74,28 @@ export function pace(limit, now) {
   const resets = week.resetsAt * 1000
   const goneAt = (at) => Math.min(1, Math.max(0, 1 - (resets - at) / WEEK_MS))
   const round = (share) => Math.round(share * 1000) / 1000
-  const target = Math.min(WEEK_CAP, goneAt(Math.min(nextClose(now), resets)))
+  const close = nextClose(now)
+  const resetAhead = resets > now.getTime() && resets <= close
+  const resetBehind = resets - WEEK_MS >= close - (CLOSES - OPENS) * 3600_000
+  const target = resetAhead ? RESET_WEEK_CAP : Math.min(WEEK_CAP, goneAt(close))
   const spare = round(Math.max(0, target - week.utilization))
-  const facts = { weekUsed: week.utilization, weekGone: round(goneAt(now.getTime())), target: round(target), spare, resetsAt: new Date(resets).toISOString(), fiveHourUsed: five.utilization }
-  if (limit.isUsingOverage || spare < MIN_SPARE) return { state: "on-pace", ...facts }
-  return { state: five.utilization >= FIVE_HOUR_CAP ? "wait" : "go", ...facts }
+  const facts = { weekUsed: week.utilization, weekGone: round(goneAt(now.getTime())), target: round(target), spare, resetsAt: new Date(resets).toISOString(), resetNight: resetAhead || resetBehind, fiveHourUsed: five.utilization }
+  if (limit.isUsingOverage || spare < MIN_SPARE) return resetAhead ? { state: "wait", why: "the week is spent until it resets", ...facts } : { state: "on-pace", ...facts }
+  if (resetAhead && resets - now.getTime() < RESET_MARGIN_MS) return { state: "wait", why: "the week is about to reset", ...facts }
+  if (five.utilization >= (resetAhead ? RESET_FIVE_HOUR_CAP : FIVE_HOUR_CAP)) return { state: "wait", why: "the five-hour window is nearly used", ...facts }
+  return { state: "go", ...facts, ...(resetAhead ? { minutesToReset: Math.floor((resets - now.getTime()) / 60_000) } : {}) }
 }
 
-/** The job that has waited longest. The bug hunter only has work when there are commits it has not read. */
-export function nextJob(state, head) {
-  const jobs = ["bug-hunter", "playtester", "rules-auditor"].filter((job) => job !== "bug-hunter" || state.reviewed !== head)
+/** The job that has waited longest, or a playtest when there is a week to spend before it resets, since it spends the
+ * most. The bug hunter only has work when there are commits it has not read. */
+export function nextJob(state, head, plan = {}) {
+  const spendDown = plan.minutesToReset !== undefined && plan.spare >= SPEND_DOWN
+  const jobs = spendDown ? ["playtester"] : ["bug-hunter", "playtester", "rules-auditor"].filter((job) => job !== "bug-hunter" || state.reviewed !== head)
   const job = jobs.sort((a, b) => (state.last?.[a] ?? 0) - (state.last?.[b] ?? 0))[0]
   if (job === "bug-hunter") return { job, since: state.reviewed ?? null, head }
   if (job === "rules-auditor") return { job }
   const n = state.playtests ?? 0
-  return { job, adventure: ADVENTURES[n % ADVENTURES.length], persona: PERSONAS[n % PERSONAS.length] }
+  return { job, adventure: ADVENTURES[n % ADVENTURES.length], persona: PERSONAS[n % PERSONAS.length], ...playtestSize(plan.spare ?? 0, plan.minutesToReset) }
 }
 
 // A night ends at six, so its jobs all start on one date.
@@ -95,7 +116,13 @@ function busyThreads(ignore) {
       )
       .all(...ACTIVE, ignore)
       .map((row) => row.title)
-    const last = db.prepare("SELECT MAX(completed_at) AS at FROM orchestration_v2_projection_runs WHERE thread_id <> ?").get(ignore)?.at
+    // The shift's own jobs say nothing of whether John is at work.
+    const last = db
+      .prepare(
+        `SELECT MAX(r.completed_at) AS at FROM orchestration_v2_projection_runs r JOIN orchestration_v2_projection_threads t USING (thread_id)
+         WHERE r.thread_id <> ? AND t.title NOT LIKE 'Night: %'`
+      )
+      .get(ignore)?.at
     return { busy, quietMs: last ? Date.now() - Date.parse(last) : Number.POSITIVE_INFINITY }
   } finally {
     db.close()
@@ -126,15 +153,13 @@ function check(ignore, anyHour) {
   const now = new Date()
   if (!anyHour && !isOpen(now)) return { state: "closed" }
   const state = readState()
-  if (state.night === nightOf(now) && state.count >= JOBS_A_NIGHT) return { state: "done" }
   const { busy, quietMs } = busyThreads(ignore)
   if (busy.length) return { state: "wait", why: `busy: ${busy.join(", ")}` }
   if (quietMs < QUIET_MS) return { state: "wait", why: "a thread finished in the last 10 minutes" }
   if (heavyJob()) return { state: "wait", why: "a heavy job holds the lock" }
   const plan = pace(usage(), now)
-  if (plan.state !== "go") return { ...plan, ...(plan.state === "wait" ? { why: "the five-hour window is nearly used" } : {}) }
-  const next = nextJob(state, git("rev-parse", "HEAD"))
-  return { ...plan, ...next, ...(next.job === "playtester" ? { budget: playtestBudget(plan.spare) } : {}) }
+  if (!plan.resetNight && state.night === nightOf(now) && state.count >= JOBS_A_NIGHT) return { state: "done" }
+  return plan.state === "go" ? { ...plan, ...nextJob(state, git("rev-parse", "HEAD"), plan) } : plan
 }
 
 function started(job) {

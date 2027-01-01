@@ -2,7 +2,7 @@
 
 Agents that use the week's spare Claude usage while John sleeps. A T3 Code scheduled task starts the **night shift** at midnight. It waits for every thread to be idle, starts one job, waits for that to end, and goes round again. No job starts after 6am. One already running may finish.
 
-`scripts/night/gate.mjs` decides whether a job may start and which one. It reads how much of the week's usage is spent and when it resets, and lets the night spend up to where an even pace would be at 6am. With 20 hours left at 6am, that is 148 of 168 hours, or 88%. When the reset comes before 6am, what is unused would be lost, so the night may go up to the week's cap. Its limits are the constants at the top: the share of each usage window left for John, a playtest's least and most tokens, six jobs a night. There is no limit on open PRs. State and reports live in `.night/`, which git ignores because the repo is public.
+`scripts/night/gate.mjs` decides whether a job may start and which one. It reads how much of the week's usage is spent and when it resets, and lets the night spend up to where an even pace would be at 6am. With 20 hours left at 6am, that is 148 of 168 hours, or 88%. On a night when the week resets before 6am, what is unused would be lost, so the goal is to use it all first: up to 99%, with no limit on jobs, and playtests first. Past 100%, calls are billed. The gate then waits for the reset, and the rest of the night has its even share of the new week, such as 4 of 168 hours after a 2am reset. Its limits are the constants at the top: the share of each usage window left for John, a playtest's least and most tokens, six jobs a night. There is no limit on open PRs. State and reports live in `.night/`, which git ignores because the repo is public.
 
 John has approved, for these jobs only: worktrees, pushing `night/*` branches, opening PRs, and playtests with `--yes` inside the gate's `budget`. He merges. Nobody pushes `main`, deploys, posts, buys, or edits the main checkout.
 
@@ -38,9 +38,9 @@ Review the commits from `since` to `head` in the gate's line, or the last day's 
 
 Play the adventure and persona in the gate's line, then read what happened. You change no code and open no PR.
 
-`pnpm --dir apps/desktop playtest --adventure <adventure> --persona <persona> --judge --max 40 --budget <budget> --max-calls 250 --yes --out <main checkout>/.night/playtests/<date>-<adventure>-<persona>`
+`pnpm --dir apps/desktop playtest --adventure <adventure> --persona <persona> --judge --max <steps> --budget <budget> --max-calls 600 --yes --out <main checkout>/.night/playtests/<date>-<adventure>-<persona>`
 
-`<budget>` is the gate line's `budget`, in tokens: half of what is spare, from 1M to 3M. Run it in the background. Read `report.json` and then the transcript itself, since the detectors and the judge miss things. Report the faults a player would notice, each with its encounter, turn and a short quote, whether the cause is the engine, the content, the GM prompt or the staging, and the likely fix. Say which are already known in `plans/playtest-agents.md`. Never read `apps/desktop/scripts/holdout/`.
+`<steps>` and `<budget>` are the gate line's. The budget is in tokens: half of what is spare, from 1M to 5M. Run it in the background with a one hour timeout. Read `report.json` and then the transcript itself, since the detectors and the judge miss things. Report the faults a player would notice, each with its encounter, turn and a short quote, whether the cause is the engine, the content, the GM prompt or the staging, and the likely fix. Say which are already known in `plans/playtest-agents.md`. Never read `apps/desktop/scripts/holdout/`.
 
 ## rules-auditor
 

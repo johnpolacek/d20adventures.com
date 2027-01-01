@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { isOpen, nextJob, pace, playtestBudget } from "./gate.mjs"
+import { isOpen, nextJob, pace, playtestSize } from "./gate.mjs"
 
 const now = new Date(2027, 0, 5, 1)
 // The week is 60% gone, and 63% gone at 6am.
@@ -31,21 +31,36 @@ test("goes by the real week: 20 hours left at 6am is 88%", () => {
   assert.equal(stopped.state, "go")
   assert.equal(stopped.target, 0.881)
   assert.equal(stopped.spare, 0.051)
-  // The reset comes before 6am, so all but John's share may go.
-  assert.equal(at(new Date(2027, 0, 2, 0, 0), 0.83).target, 0.95)
-  assert.equal(at(new Date(2027, 0, 2, 0, 0), 0.95).state, "on-pace")
+  assert.equal(stopped.resetNight, false)
+})
+
+test("spends the whole week before a reset, then waits for the new one", () => {
+  const resetsAt = new Date(2027, 0, 2, 2).getTime() / 1000
+  const at = (hour, minute, week, five = 0.1) => pace({ unifiedWindows: { seven_day: { utilization: week, resetsAt }, five_hour: { utilization: five } } }, new Date(2027, 0, 2, hour, minute))
+  const start = at(0, 0, 0.84)
+  assert.deepEqual([start.state, start.spare, start.minutesToReset, start.resetNight], ["go", 0.15, 120, true])
+  assert.equal(at(0, 0, 0.84, 0.8).state, "go")
+  assert.equal(at(0, 0, 0.84, 0.9).state, "wait")
+  assert.equal(at(1, 0, 0.98).state, "go")
+  assert.equal(at(1, 0, 0.99).state, "wait")
+  assert.equal(at(1, 55, 0.9).state, "wait")
+  // The most expensive job goes first while there is much to spend, even out of its turn.
+  const justPlayed = { last: { playtester: 5 } }
+  assert.equal(nextJob(justPlayed, "a", start).job, "playtester")
+  assert.equal(nextJob(justPlayed, "a", at(1, 0, 0.97)).job, "bug-hunter")
 })
 
 test("starts a new week with little to spend", () => {
   const resetsAt = new Date(2027, 0, 9, 2).getTime() / 1000
   const fresh = pace({ unifiedWindows: { seven_day: { utilization: 0, resetsAt }, five_hour: { utilization: 0 } } }, new Date(2027, 0, 2, 2, 5))
-  assert.equal(fresh.target, 0.024)
+  assert.deepEqual([fresh.state, fresh.target, fresh.resetNight, fresh.minutesToReset], ["go", 0.024, true, undefined])
 })
 
 test("sizes a playtest by what is spare", () => {
-  assert.equal(playtestBudget(0.01), 1_000_000)
-  assert.equal(playtestBudget(0.051), 2_550_000)
-  assert.equal(playtestBudget(0.12), 3_000_000)
+  assert.deepEqual(playtestSize(0.01), { budget: 1_000_000, steps: 20 })
+  assert.deepEqual(playtestSize(0.051), { budget: 2_550_000, steps: 51 })
+  assert.deepEqual(playtestSize(0.15), { budget: 5_000_000, steps: 100 })
+  assert.deepEqual(playtestSize(0.15, 12), { budget: 3_000_000, steps: 60 })
 })
 
 test("waits for the five-hour window, and refuses to guess at usage", () => {
@@ -57,5 +72,5 @@ test("takes turns, and hunts bugs only in new commits", () => {
   assert.equal(nextJob({}, "a").job, "bug-hunter")
   assert.equal(nextJob({ reviewed: "a" }, "a").job, "playtester")
   assert.equal(nextJob({ reviewed: "a", last: { playtester: 5 } }, "a").job, "rules-auditor")
-  assert.deepEqual(nextJob({ reviewed: "a", playtests: 4, last: { "rules-auditor": 5 } }, "a"), { job: "playtester", adventure: "welcome-to-kordavos", persona: "staller" })
+  assert.deepEqual(nextJob({ reviewed: "a", playtests: 4, last: { "rules-auditor": 5 } }, "a"), { job: "playtester", adventure: "welcome-to-kordavos", persona: "staller", budget: 1_000_000, steps: 20 })
 })
