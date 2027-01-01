@@ -196,7 +196,8 @@ export function answeringNote(turn: Pick<Turn, "story" | "characters">, npc: Tur
  * say. `answering` keeps it to the one hero this turn answers. Words said to two are answered once either has spoken, so
  * Beric does not say again what Eamon just did. In a fight a deed is answer enough. `met` is
  * whether the prompt shows earlier scenes with these heroes, which what they claim is held against: told she had asked
- * for her name to be passed on, Petra thanked Milos for it. Nothing for an NPC that never speaks here.
+ * for her name to be passed on, Petra thanked Milos for it. Whom the NPC is told to ignore still goes unanswered:
+ * Borina, there to whisper to Lyra alone, refused Thalbern aloud first. Nothing for an NPC that never speaks here.
  */
 export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">, npc: TurnCharacter, answering?: string, met = false): string {
   if (npc.type === "npc" && npc.silent) return ""
@@ -227,7 +228,7 @@ export function unansweredNote(turn: Pick<Turn, "story" | "characters" | "mode">
     : ""
   return `SAID TO ${npc.name.toUpperCase()} THIS ROUND, AND NOT ANSWERED YET:
 ${said}
-${how} It may refuse, doubt, lie, or say it does not know, but it does not pass over them.${claims} Anything else it has to say or show comes after. An NPC its Behavior keeps silent, and a creature with no speech, answer in what they do.`
+${how} It may refuse, doubt, lie, or say it does not know, but it does not pass over them.${claims} Anything else it has to say or show comes after. One thing comes before all this: where its goal, NPC Behavior or the Encounter Instructions have ${npc.name} ignore someone, keep silent or not answer them, it does just that, and gives them no line. A creature with no speech answers in what it does.`
 }
 
 // What an NPC's turn reads. The round and the intro are as the NPC knows them: without the private beats and

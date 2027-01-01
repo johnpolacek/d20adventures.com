@@ -243,6 +243,10 @@ describe("what heroes said to an NPC that has had no word back", () => {
     assert.doesNotMatch(buildNpcActionContext({ turn, npc: astrid }).unanswered, /earlier scenes/)
   })
 
+  it("gives way to a goal, a behavior or notes that have the NPC ignore someone", () => {
+    assert.match(note([ask]), /comes before all this: where its goal, NPC Behavior or the Encounter Instructions have Astrid ignore someone, keep silent or not answer them/)
+  })
+
   it("lets a deed answer in a fight", () => {
     assert.match(unansweredNote({ story: [ask], characters: cast, mode: "combat" }, astrid), /answers this in the fight, with what it does or with its first line/)
   })

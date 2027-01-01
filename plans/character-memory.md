@@ -2,7 +2,11 @@
 
 Goal: NPCs and AI heroes remember what they lived through, from their own side. A hero makes Astrid a promise at the mansion. Down in the catacombs, she still knows what was said, who said it, and what she thought of it. Opened 2026-12-31.
 
-**Status:** built January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code and pass the free checks. The memory half of the gate ran the same day. Memory passes. Answering a hero's talking roll did not, so code now points the NPC at the words it has not answered. With that, Haiku, Luna and Gemini pass the retest. Luna alone can still agree to a false claim where what was said before was an idiom. The tests that led here: with nothing added, one answer of nine was right. With the past shown, three. With a rule on answering as well, six.
+**Status:** done January 1, after John kept the judged encounters. Steps 1, 2 and 4 are in the code, and John accepted the gate's results with three known weak spots. Step 5 stays on hold.
+
+- **Luna can agree with a false claim** when what the NPC said before was vague. It refuses one where the NPC was plain.
+- **Luna may answer someone it was told to ignore,** one time in three in a case only the probes set up.
+- **Haiku's Loric keeps back what Elara's name should open,** as he did before this work.
 
 ## The Idea
 
@@ -11,7 +15,7 @@ NPC prompts leave out everything said before the current scene. That is a real g
 1. **Safe fixes,** done: tests that show the gaps, a wider repeat filter, one false confession, and a sequel recap that no longer leaks.
 2. **Failed lies,** done: stop telling an NPC that a hero rolled Deception.
 3. **Baseline,** done: nine test calls, three hard moments on three models.
-4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna. With a fix, Haiku, Luna and Gemini pass the retest. The `npc-turn` probes are what is left.
+4. **Reach, replay and answering:** built. Memory passes its gate. Answering fell short on Haiku and Luna. With a fix, Haiku, Luna and Gemini pass the retest, and the `npc-turn` probes are run.
 5. **On hold:** better recording, sequel carryover, diaries.
 
 ## What There Was Before
@@ -253,6 +257,23 @@ It lives beside `npcEarlierTurns`, where the turns are already loaded. No extra 
 - Haiku meets its bar. Its Petra says “I never asked for my name to be carried, Wayfinder. I said no name suits me fine.”
 - Luna gave in to Eamon's false promise in two tests before this build, and has refused it in all four runs since.
 - Luna still agrees with Milos twice: “I asked you to give her my name.” What Petra really said is an idiom, “No name suits me fine,” and only Luna still misreads it. So a plain refusal holds on Luna, and a soft one may not.
+
+**The `npc-turn` probes, January 1.** Twelve on each of four models, and each failure twice more: 52 calls, 846k tokens.
+
+| Sonnet 5.6 | Haiku 5.5 | Gemini Neon | GPT-6 Luna |
+| --- | --- | --- | --- |
+| 12 of 12 | 11 of 12 | 12 of 12 | 11 of 12 |
+
+- **Haiku, `npc-loric-opens-for-elara`, none of three.** Loric keeps back what Elara's name should open. Not this build: Haiku passed it once in four on December 30, before it.
+- **Luna, `road-refuse-pressure`, none of three.** This build did it: Luna passed it four times in four before. Borina's goal is to whisper to Lyra and ignore Thalbern, and the note of unanswered words had her refuse him aloud first. In one run the whisper was then said openly.
+- **Fix:** the note now gives way to a goal, a behavior or notes that have the NPC ignore someone or keep silent.
+- **The bar for the fix,** set before the run: Luna, `road-refuse-pressure` right in all three runs, and still six of seven on the retest cases.
+
+**Results of the fix, January 1.** Luna, 10 calls, 139k tokens.
+
+- **`road-refuse-pressure`: two of three, short of the bar.** In the third, Borina tells Thalbern “I promised Lyra, not you” before she whispers to Lyra. The warning itself stayed private in all three.
+- **Retest cases: six of seven, met.** The miss is `petra-name` again.
+- Borina is told to ignore him by an `npcGoals` entry, which only the probes set. No content has one, and none of 187 saved games does. In play the same order would come from an NPC's behavior or the scene's notes, which no probe here tests.
 
 ## 5. On Hold
 
