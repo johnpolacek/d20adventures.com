@@ -32,7 +32,12 @@ Open the original post. Verify the date, handle, request, response context and p
 
 ## Deliver
 
-Put the best action first. For each lead give the permalink, who asked, why it fits, a reply in John's voice and, when showing D20 work, one verified link to the matching D20 work (an Asset Library deep link, an `/updates` post or d20bench.com) whenever it directly fits, instead of an image attachment. Answer a question directly from [lessons.md](lessons.md) and John's actual results — no forced follow-up question when someone is asking for help. When replying to a peer WIP or demo, any question John asks should seek something he could use to improve D20, asked plainly as “Any tips for ___?” about his own problem, and the brief should say what. Leave a link out rather than stretch the fit. Disclose authorship when recommending it. Verify product claims, destination links and any promised asset. Distinguish the free browser solo demo from desktop hosting. Never invent personal experience or imply a planned feature works.
+Put the best action first. For each lead give the permalink, who asked, why it fits, three reply versions in John's voice and, when showing D20 work, one verified link to the matching D20 work (an Asset Library deep link, an `/updates` post or d20bench.com) whenever it directly fits, instead of an image attachment:
+1. **Question** — ends with a plain question seeking something John could use to improve D20, asked as “Any tips for ___?” about his own problem (and the brief says what).
+2. **Tips** — offers concrete tips or a takeaway from [lessons.md](lessons.md) and John's actual results building D20 Adventures or D20 Bench.
+3. **Best** — simply the best possible natural reply for that post without forcing a specific direction.
+
+Leave a link out rather than stretch the fit. Disclose authorship when recommending it. Verify product claims, destination links and any promised asset. Distinguish the free browser solo demo from desktop hosting. Never invent personal experience or imply a planned feature works.
 
 If Reddit is in scope, include at most one ready-to-paste creator contribution with its destination and rules source. Use the space for a real question instead if promotion isn't welcome. Report missing access and return fewer leads when necessary.
 

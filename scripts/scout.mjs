@@ -73,10 +73,29 @@ export function parseRun(raw, events, now) {
     const reply = kind === "reply"
     if (created > now || now - created > maxAge({ kind, builder })) { drop(url, "too_old_or_future"); continue }
     const why = clean(item.why)
-    const draft = reply ? clean(item.draft) : ""
-    if (!why || (reply && (!draft || xLength(draft) >= 250))) { drop(url, "bad_why_or_draft"); continue }
+    let draft = ""
+    let drafts
+    if (reply) {
+      if (item.drafts && typeof item.drafts === "object" && !Array.isArray(item.drafts)) {
+        const question = clean(item.drafts.question)
+        const tips = clean(item.drafts.tips)
+        const best = clean(item.drafts.best)
+        if (!question || !tips || !best || [question, tips, best].some(d => xLength(d) >= 250)) {
+          drop(url, "bad_why_or_draft"); continue
+        }
+        drafts = { question, tips, best }
+      } else {
+        draft = clean(item.draft)
+        if (!draft || xLength(draft) >= 250) { drop(url, "bad_why_or_draft"); continue }
+      }
+    }
+    if (!why) { drop(url, "bad_why_or_draft"); continue }
     if (leads.filter(l => l.kind === kind).length >= (reply ? 5 : 3)) { drop(url, "over_cap"); continue }
-    leads.push({ kind, name, url, created, followers, likes, replies, why, draft, ...(builder ? { builder } : {}) })
+    leads.push({
+      kind, name, url, created, followers, likes, replies, why, draft,
+      ...(drafts ? { drafts } : {}),
+      ...(builder ? { builder } : {})
+    })
     handles.add(handle)
     ids.add(id)
   }
@@ -195,9 +214,13 @@ export function brief(scan, events, now) {
   for (const l of open) {
     if (l.earlier && !earlier) out.push("## Still open from earlier")
     earlier = l.earlier
-    out.push(`## ${l.draft ? "Reply" : "Watch"} [@${l.name}](https://x.com/${l.name}), ${l.followers.toLocaleString("en-US")} followers · #${l.number}`,
+    out.push(`## ${l.drafts || l.draft ? "Reply" : "Watch"} [@${l.name}](https://x.com/${l.name}), ${l.followers.toLocaleString("en-US")} followers · #${l.number}`,
       `[Post from ${chicago(l.created)}](${l.url}), ${l.likes} likes, ${l.replies} replies. ${l.why}`)
-    if (l.draft) out.push(`> ${l.draft}`)
+    if (l.drafts) {
+      out.push(`**Question:**\n> ${l.drafts.question}`, `**Tips:**\n> ${l.drafts.tips}`, `**Best:**\n> ${l.drafts.best}`)
+    } else if (l.draft) {
+      out.push(`> ${l.draft}`)
+    }
   }
   if (open.length) out.push(`Mark @${open[0].name} done with \`pnpm scout done\`. For a specific result use \`pnpm scout done NUMBER\`.`)
   if (scan.limits) out.push(scan.limits.length <= 200 ? scan.limits : "See history.jsonl for search details.")

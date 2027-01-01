@@ -75,6 +75,33 @@ test("reply drafts count URLs as 23 characters on X", () => {
   assert.equal(parseRun(log([{ ...lead, draft: tooLong }]), [], now).leads.length, 0)
 })
 
+test("supports three reply versions (question, tips, best) and renders all three in brief", () => {
+  const assetUrl = "https://d20adventures.com/updates/training-an-ai-game-master-on-5e-rules"
+  const drafts = {
+    question: "I keep dice and HP in code so the story stays honest. Any tips for stopping drift?",
+    tips: `Splitting rules into TypeScript and narration into Claude fixed drift for me: ${assetUrl}`,
+    best: "Love seeing more solo RPG engines. Keeping rules deterministic saved me a ton of headaches."
+  }
+  const multi = { kind: "reply", url: url("Maker", day), followers: 1000, replies: 4, likes: 10, why: "Vibe coded RPG", drafts }
+  const scan = parseRun(log([multi]), [], now)
+  assert.equal(scan.leads.length, 1)
+  assert.deepEqual(scan.leads[0].drafts, drafts)
+  const md = brief(scan, [], now)
+  assert.match(md, /## Reply \[@Maker\]/)
+  assert.match(md, /\*\*Question:\*\*\n> I keep dice/)
+  assert.match(md, /\*\*Tips:\*\*\n> Splitting rules/)
+  assert.match(md, /\*\*Best:\*\*\n> Love seeing/)
+  // Missing or over-limit draft in any slot is rejected.
+  const badVariants = [
+    { ...drafts, best: "" },
+    { ...drafts, tips: `${"a".repeat(226)} ${assetUrl}` },
+    { question: drafts.question, tips: drafts.tips }
+  ]
+  for (const bad of badVariants) {
+    assert.equal(parseRun(log([{ ...multi, drafts: bad }]), [], now).leads.length, 0)
+  }
+})
+
 test("recent update context includes credited creators, verified links and 14-day credits", () => {
   const updates = recentUpdates(now)
   assert.equal(updates.length, 2)
