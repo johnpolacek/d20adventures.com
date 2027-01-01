@@ -9,19 +9,19 @@
     "codexSessionsScanned": 499,
     "totalSessionsScanned": 1788,
     "repoDocsScanned": true,
-    "totalEvaluatedItems": 315,
+    "totalEvaluatedItems": 316,
     "byStatus": {
       "adopted": 81,
       "partially_adopted": 50,
       "superseded": 8,
       "trialed": 5,
-      "parked": 38,
+      "parked": 39,
       "rejected": 116,
       "reference_only": 17
     },
     "byCategory": {
       "3d-generation": 21,
-      "3d-rigging-motion": 45,
+      "3d-rigging-motion": 46,
       "3d-mesh-retopo-uv": 23,
       "3d-blender-authoring": 34,
       "3d-rendering-vfx-stage": 32,
@@ -2392,6 +2392,50 @@
         "creditedInUpdates": [
           "update-12-14-2026"
         ],
+        "creditedOnLicenses": false
+      }
+    },
+    {
+      "id": "ajian-motion",
+      "name": "Ajian Motion",
+      "aliases": [
+        "Ajian-Motion/ajian-motion"
+      ],
+      "category": "3d-rigging-motion",
+      "kind": "asset-pack",
+      "url": "https://github.com/Ajian-Motion/ajian-motion",
+      "repo": "Ajian-Motion/ajian-motion",
+      "license": "MIT (engine, models, motion data); Ajian character non-commercial",
+      "cost": "Free",
+      "status": "parked",
+      "firstEvaluated": "2027-01-01",
+      "lastEvaluated": "2027-01-01",
+      "summary": "Procedural human animation engine (Python, NumPy, SciPy) with 200 ready-made BVH and JSON body tracks on a 51-joint fingered skeleton at 60 fps.",
+      "verdict": "Parked. Has no combat or spell moves, and overlaps Mesh2Motion on walks, sitting, doors, ladders and carrying. Its stair and vault clips are a real gap in our library, but the stage moves figures over stairs and sills by path alone and does not yet play the climbing clips we own. Tracks are long one-off takes that would need cutting, a BVH reader and a bone map. Reopen when traversal clips are wired: try `stairFlow/ArmDownFree`, `stairFlow/ArmFlowFree` and `flight/RailDash` first. Motion quality was not viewed. Never use the Ajian character or full kit.",
+      "adoptedParts": [],
+      "whereUsed": [],
+      "tags": [
+        "animations",
+        "bvh",
+        "procedural",
+        "stairs",
+        "vault"
+      ],
+      "sources": [
+        {
+          "cli": "claude",
+          "date": "2027-01-01",
+          "sessionId": "87cc96b5-bfa9-46e3-87bc-9552bada0760",
+          "title": "Evaluate Ajian Motion"
+        }
+      ],
+      "credit": {
+        "author": "TY (ycwdjb599-hub)",
+        "handle": null,
+        "discoveredVia": null,
+        "attribution": "Ajian Motion (MIT, Ajian Motion contributors)",
+        "updateCredit": "not_applicable",
+        "creditedInUpdates": [],
         "creditedOnLicenses": false
       }
     },
