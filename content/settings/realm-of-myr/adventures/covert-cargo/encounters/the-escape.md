@@ -12,6 +12,7 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
+settableFlags: ["cargo.elvesTracked"]
 transitionRules:
   - to: "return-to-the-city"
     takenWhen:
@@ -25,7 +26,7 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "Let the party decide cleanly without forcing their route."
@@ -44,6 +45,20 @@ judge:
     - id: "foundSlip"
       ask: "Has a hero aboard the tug read the slip tucked under the wax seal of the crate, which names Warehouse 14? Looking the crate over and finding nothing is not that."
       from: "Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal"
+    - id: "elvesWarned"
+      ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
+      eachHero: true
+      from: "a voice in the trees says to turn back or be shot"
+    - id: "elvesFollowed"
+      ask: "Has {hero} gone on north all the same, after the elves or toward the bowmen? Turning back, staying put or calling out to them is not that."
+      eachHero: true
+      from: "A hero who goes on after it is shot dead by the end of the round"
+  # Warned once, a hero who still goes after the elves is shot, though no hero dies any other way in this adventure.
+  deaths:
+    - warned: "elvesWarned"
+      goesOn: "elvesFollowed"
+      told: "{hero} goes on between the trees. No voice calls out this time. Arrows come from three sides at once, and {hero} falls among the ferns, dead."
+      heard: "A cry comes from the woods to the north, and is cut short. {hero} does not come back."
   sets:
     - when:
         all:
@@ -71,7 +86,7 @@ variants:
     gmNotes: "**Unpaid Escape:** The deal broke down before payment — Aelar departed into the woods empty-handed, and Silas cast off downstream still carrying House Blackthorn's sealed scrollcase alongside the crate."
   - when:
       flag: "cargo.lineCut"
-    gmNotes: "**The tug was cut loose.** The mooring line was cut, and the current took the tug with the crate and both men. Any elf still aboard is put ashore far down the bank and does not come back here."
+    gmNotes: "**The tug was cut loose.** The mooring line was cut, and the current took the tug with the crate and both men. Any elf still aboard is put ashore far down the bank, does not come back here, and leaves no tracks here to follow."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters/the-escape/26311198-03c5-4f40-9a79-e75e9c48c524.png?t=1749675141542"
 hotspots:
   - id: "bank"
@@ -122,6 +137,10 @@ hotspots:
 Describe the circumstances of the escape. This encounter happens if the PCs have successfully fled the scene of the river boat. The tug casts off downstream for Kordavos with the crate, does not come back, and cannot be caught on foot or along the riverbank once it departs. Running alone does not erase an earlier meeting. If the watchers arranged a meeting place or a signal, let each decide whether to keep it. A hero who finds a stranger here knows only what they saw or heard, with no name until they hear it.
 
 Kordavos lies three miles west where Blackthorn's dock watch controls the private quays, and with the tug gone downstream there is no boat left at this pier. The ridge trail west joins the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail lets them slip downstream to hail an unmarked river barge onto Kordavos's Eastern Quay unseen (`down-the-mordava`, bypassing the gate toll and Watch ledger), and the deeper Valkarr pines let the heroes walk away from the whole business on their own terms (`the-end`). Let the party decide cleanly without forcing their route.
+
+**Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
+
+**Going on after them is death.** Bowmen of the Circle guard the woods past the stream. A hero who goes on north all the same gets one plain warning, by a Dexterity (Stealth) check, DC 15. On a failure they are noticed, and a voice in the trees says to turn back or be shot. On a success they see the bowmen in the trees first, more than anyone could fight or slip past, and know that going on is death. Nobody is shot in the round of the warning. A hero who goes on after it is shot dead by the end of the round, with no check, and the game tells it: tell only that they go on between the trees. One who was shot there is dead and does not come back, whatever is said elsewhere of heroes not dying. The bowmen keep to cover and do not come out to fight or talk.
 
 **Approaches (Talk / Sneak / Fight):** **Talk:** Coordinate quietly with any hero who escaped alongside you to decide whether to head for Kordavos or strike out on your own. **Sneak:** Mask your tracks through the wet pine needles above the bank (Stealth DC 12) so no pursuit from the river follows. **Fight:** No foes remain in the treeline unless a hero doubles back toward the pier; drawing weapons here serves only as a rear guard.
 

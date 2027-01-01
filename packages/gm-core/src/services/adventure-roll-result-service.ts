@@ -1103,7 +1103,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       ...(previousRound ? { previousRound } : {}),
       ...(upcomingNpcs.length ? { upcomingNpcs } : {}),
       ...(isSocialCheck ? { isSocialCheck: true } : {}),
-      encounterInstructions: gmNotesWithRules(args, args.encounterInstructions) ?? "",
+      encounterInstructions: gmNotesWithRules(args, args.encounterInstructions, turnCharacters) ?? "",
       presentNpcs,
       cast: castLimitsNote(args.turn.characters),
       dead: deadNames,

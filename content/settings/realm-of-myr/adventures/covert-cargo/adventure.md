@@ -84,6 +84,10 @@ worldFlags:
     type: "boolean"
     journal:
       "true": "You sailed the captured tug to Kordavos, and House Blackthorn’s men took it back at their own quay."
+  cargo.elvesTracked:
+    type: "boolean"
+    journal:
+      "true": "You tracked the elves who brought the crate north, toward Faelendar, until their trail went into a stream."
   cargo.tally:
     type: "boolean"
     carryToNext: true

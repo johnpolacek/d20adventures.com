@@ -1,4 +1,4 @@
-import { answersOf, judgeBlockSchema, NOT_YET, type RuntimeJudge, type SceneCondition, sceneConditionRefs, sceneConditionSchema } from "@d20/gm-core/story/judged"
+import { answersOf, judgeBlockSchema, NOT_YET, type RuntimeJudge, type SceneCondition, sceneConditionRefs, sceneConditionSchema, YES } from "@d20/gm-core/story/judged"
 import { conditionIds } from "@d20/srd"
 import type { ParsedMarkdownFile, RuntimeEncounter, ValidationFinding } from "./types"
 
@@ -76,6 +76,17 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     for (const id of refs.characters) if (!known.characters.has(id)) wrong(`${label} names "${id}", who is neither in this encounter nor one of the adventure's heroes.`)
     for (const id of refs.conditions) if (!(conditionIds as readonly string[]).includes(id)) wrong(`${label} names the condition "${id}", which the rules do not have.`)
   }
+
+  for (const [i, { warned, goesOn, told, heard }] of (judge.deaths ?? []).entries()) {
+    for (const id of new Set([warned, goesOn])) {
+      const question = questions.get(id)
+      if (!question?.eachHero || question.choices) wrong(`judge.deaths.${i} goes by "${id}", which is not a yes or no question asked of each hero.`)
+      if (asked.has(id)) wrong(`"${id}" is asked about a death in judge.deaths.${i}, so nothing else may read its answer.`)
+    }
+    if (warned === goesOn) wrong(`judge.deaths.${i} kills a hero for being warned. Ask whether they went on in a question of its own.`)
+    for (const [label, text] of Object.entries({ told, heard })) if (!text.includes("{hero}")) wrong(`judge.deaths.${i}.${label} does not name {hero}.`)
+  }
+  for (const { warned, goesOn } of judge.deaths ?? []) for (const id of [warned, goesOn]) asked.set(id, new Set([YES]))
 
   const body = squeezed([file.body, ...(encounter.variants ?? []).map((variant) => variant.gmNotes ?? "")].join("\n"))
   for (const question of judge.questions) {

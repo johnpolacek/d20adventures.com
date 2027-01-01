@@ -221,7 +221,7 @@ export function assembleGameplayContextPacket(args: {
       ? legalTransitions.find((transition) => transition.gmCall)
       : undefined
   const matchedVariants = activeVariants(args.session.worldState, currentEncounter.variants)
-  const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes)
+  const baseGmNotes = gmNotesWithRules(args.artifacts.manifest, currentEncounter.sections.gmNotes, args.session.currentTurn.characters)
   const jailReturnNote =
     jailReturnId && jailReturnEncounter
       ? `WATCHHOUSE RETURN: The watch lets this party out at '${jailReturnId}' (${jailReturnEncounter.title}). When they pay bail, talk or bribe their way free, or unlock the cell door and slip out, transition to '${jailReturnId}' rather than jumping back to an earlier act.`

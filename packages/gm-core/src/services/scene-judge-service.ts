@@ -10,6 +10,7 @@ import type { StoryBeat } from "../story/beats"
 import {
   agreed,
   answersOf,
+  deathsAsked,
   heroAnswer,
   type JudgedAnswers,
   judgedBeats,
@@ -22,6 +23,8 @@ import {
   type RuntimeJudge,
   sceneHolds,
   type SceneRecord,
+  type Slain,
+  slainOf,
   waitsOn,
   wayTaken,
   YES,
@@ -80,6 +83,8 @@ export type SceneVerdict = {
   judged: JudgedAnswers
   /** The flags whose condition holds as the round ends. */
   setFlags: Record<string, FlagValue>
+  /** Heroes who walked into a death they had been warned of. The scene goes on for another round, so the others hear of it. */
+  slain?: Slain[]
 }
 
 /** Whether a scene is judged where it is played. One that asks who is aboard is not where there is no boat to ask of. */
@@ -320,8 +325,12 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const forRiders = final && riders.length ? judge.questions.filter((question) => question.eachRider).map((question) => question.id) : []
     const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : []), ...forRiders].filter((id) => !now.asked.has(id)))
     // A round nobody has acted in yet has nothing to answer from.
-    const asking = judgedBeats(turn.story).round.length ? judge.questions.filter((question) => waiting.has(question.id)) : []
-    const questions = perHero(asking, heroes, riders).filter((question) => !(question.id in picks))
+    const acted = judgedBeats(turn.story).round.length > 0
+    const asking = acted ? judge.questions.filter((question) => waiting.has(question.id)) : []
+    // A death a hero is warned of is settled as the round ends, by what stood as it opened (../story/judged).
+    const before = args.turn.judged ?? {}
+    const ofDeaths = final && acted ? deathsAsked(judge, heroes, before).filter((question) => !now.asked.has(question.id)) : []
+    const questions = [...perHero(asking, heroes, riders).filter((question) => !(question.id in picks)), ...ofDeaths]
 
     // A solution nobody wrote needs an objective, and a roll, a spell or a flag behind it. It is asked about beside the
     // questions, or by itself as a round ends that settled something new.
@@ -343,7 +352,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       }
       const given = answersIn(reply, questions, ask.beats)
       now.answers = agreed(judge.questions, heroes, { ...now.answers, ...given })
-      for (const question of asking) now.asked.add(question.id)
+      for (const question of [...asking, ...ofDeaths]) now.asked.add(question.id)
       if (improvising) {
         now.askedToImprovise = true
         now.improvised = reply.improvised as ImprovisedResolutionCandidate | undefined
@@ -359,6 +368,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const setFlags: Record<string, FlagValue> = {}
     const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, now.answers, true)) : []
     for (const effect of holding) Object.assign(setFlags, effect.setFlags)
+    const slain = final ? slainOf(judge, heroes, before, now.answers) : []
+    if (slain.length) return { judged: now.answers, setFlags, slain }
     const { way } = wayTaken(ways, record, now.answers, true)
     if (way) return { way, judged: now.answers, setFlags }
     if (now.improvised) {

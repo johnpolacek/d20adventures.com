@@ -81,6 +81,7 @@ The kinds, shortened from two scenes. The real blocks are in Covert Cargo's enco
   - A question marked `eachRider` asks of each, as the round ends, whether they have left the boat. A yes puts them back with the others.
   - An NPC's `searches` gives its turn to the Search action on a condition, so no model chooses when a boat is searched, or searches it twice.
 - **Added for Silas and Reinhard: an NPC marked `neverYields` is never marked yielded,** whoever tells it. It is saved on the NPC, so hosted games need it in Convex first, with `judged` and `pick`.
+- **Added for the elves' bowmen: a death a hero is warned of.** `deaths` in a judge block names two questions asked of each hero as a round ends: whether they have been warned, and whether they went on. Going on counts only from the round after the warning. The game then kills that hero with no roll, even in an adventure with `playerDeath: false`, and tells it: `told` to that hero, `heard` to the rest. No way out is taken that round, so the others can act on it. No saved field is new.
 - **Added after Haiku's games: AI companions go where the players go.** They are not asked while a player's hero can answer, so a quiet companion holds nobody.
 
 ### 2. Who Decides

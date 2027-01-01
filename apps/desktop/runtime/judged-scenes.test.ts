@@ -459,6 +459,65 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
     }
   })
 
+const THALBERN = "thalbern"
+for (const { what, scene, then, dead } of [
+  { what: "one hero who goes on after the elves is shot dead, and the others set out without them", scene: "the-escape", then: { [`elvesFollowed_${THALBERN}`]: "yes" }, dead: [THALBERN] },
+  { what: "a hero who turns back from the elves lives", scene: "the-crate", then: {}, dead: [] },
+  { what: "when every hero goes on after the elves, the story ends there", scene: "overboard", then: { elvesFollowed: "yes" }, dead: [LYRA, POPPEN, THALBERN] },
+] as { what: string; scene: string; then: Record<string, string>; dead: string[] }[])
+  test(`warned in the round before, ${what}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-elves-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const prompts: string[] = []
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        prompts.push(prompt)
+        const nextEncounterId = prompt.includes("the story goes on to 'return-to-the-city'") ? "return-to-the-city" : scene
+        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const all = dead.length === 3
+    // They go on in the very round they are warned in, which kills nobody.
+    const answers: Record<string, string> = all ? { elvesWarned: "yes", ...then } : { [`elvesWarned_${THALBERN}`]: "yes", ...then }
+    const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+    const heroes = () => store.current().characters.filter((c) => c.type === "pc")
+    const fallen = () => heroes().flatMap((c) => (c.dead ? [c.id] : []))
+    const round = async () => {
+      const turn = store.current()
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "Someone goes north between the trees." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      prompts.length = 0
+      await play({ kind: "continue", turnId: turn._id })
+      return store.current().encounterId
+    }
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, THALBERN].map((id) => ({ id, ai: false })), dropIn: { encounter: scene } })
+      assert.equal(await round(), scene)
+      assert.deepEqual(fallen(), [], "warned as this round ends, so the next is theirs")
+      assert.equal(await round(), scene)
+      assert.deepEqual(fallen().sort(), [...dead].sort())
+      const told = JSON.stringify(store.current().story)
+      assert.equal(/falls among the ferns, dead/.test(told), dead.length > 0)
+      assert.equal(/Thalbern does not come back/.test(told), dead.length > 0 && !all, "heard by whoever is left")
+      assert.equal(prompts.some((prompt) => /Killed as this round ends.*Thalbern/.test(prompt)), dead.length > 0)
+      assert.ok(heroes().every((c) => !c.dead || !c.position), "out in the woods, and not on the bank")
+      assert.equal(store.state!.adventure.status, all ? "completed" : "active")
+      if (all) return
+      answers.wayOn = "road"
+      assert.equal(await round(), "return-to-the-city")
+      const notes = (words: string) => prompts.some((prompt) => prompt.includes(words))
+      assert.deepEqual([notes("died in this adventure and will not come back"), notes("Player characters cannot die in this adventure")], [dead.length > 0, !dead.length])
+      assert.deepEqual(fallen(), dead, "still dead in the scene after")
+      assert.ok(heroes().every((c) => !!c.position !== !!c.dead), "and only the living are there")
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
 // What the reader and the writer may make of the same words, as Haiku and then GPT-6 Luna did in play.
 const DEED = "Poppen creeps down to the gangway and onto the deck, quiet as he can."
 const SHORT = "Poppen Quickfoot gets as far as the riverbank, still 27 feet from the tug's foredeck."

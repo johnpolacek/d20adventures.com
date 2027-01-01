@@ -82,8 +82,16 @@ export type SceneCondition =
  */
 export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string } }
 
+/**
+ * A death a hero is warned of and walks into: `warned` and `goesOn` are yes or no questions asked of each hero as a
+ * round ends. One who has gone on, in a later round than the one they were warned in, is killed, with no roll and in
+ * an adventure where heroes do not otherwise die. The game tells it: `told` to that hero, and `heard` to those left,
+ * with the hero's name for {hero}.
+ */
+export type JudgedDeath = { warned: string; goesOn: string; told: string; heard: string }
+
 /** As an author writes it. The compiler adds `ways` from the encounter's transition rules. */
-export type JudgeBlock = { questions: JudgeQuestion[]; sets?: JudgedEffect[] }
+export type JudgeBlock = { questions: JudgeQuestion[]; sets?: JudgedEffect[]; deaths?: JudgedDeath[] }
 
 export type RuntimeJudge = JudgeBlock & {
   /** Each way out and what takes it, in the order they are tried. */
@@ -165,6 +173,7 @@ export const judgeBlockSchema = z
           .strict()
       )
       .optional(),
+    deaths: z.array(z.object({ warned: idSchema, goesOn: idSchema, told: z.string().min(1), heard: z.string().min(1) }).strict()).optional(),
   })
   .strict()
 
@@ -197,6 +206,38 @@ export function reopened(effects: readonly JudgedEffect[], answers: JudgedAnswer
   const of = (key: string, id: string) => key === id || key.startsWith(heroAnswer(id, ""))
   return gone.length ? Object.fromEntries(Object.entries(answers).filter(([key, answer]) => !gone.some(({ id, equals }) => of(key, id) && answer === equals))) : answers
 }
+
+/**
+ * What is still to be asked of each hero about a death they can walk into: whether they have been warned, and from the
+ * round after that, whether they went on. `before` is what was settled as the round opened.
+ */
+export const deathsAsked = (judge: JudgeBlock, heroes: readonly Asked[], before: JudgedAnswers): JudgeQuestion[] =>
+  (judge.deaths ?? []).flatMap(({ warned, goesOn }) =>
+    heroes.flatMap((hero) => {
+      const id = before[heroAnswer(warned, hero.id)] === YES ? goesOn : warned
+      return perHero(judge.questions.filter((question) => question.id === id), [hero])
+    })
+  )
+
+/** Who a round has killed, by the death they were warned of. */
+export type Slain = { id: string; death: JudgedDeath }
+
+/** The heroes warned before this round who have gone on in it. */
+export const slainOf = (judge: JudgeBlock, heroes: readonly { id: string }[], before: JudgedAnswers, answers: JudgedAnswers): Slain[] =>
+  heroes.flatMap(({ id }) => {
+    const death = judge.deaths?.find(({ warned, goesOn }) => before[heroAnswer(warned, id)] === YES && answers[heroAnswer(goesOn, id)] === YES)
+    return death ? [{ id, death }] : []
+  })
+
+/** Each death as its hero reads it, and what the heroes still living hear, if any are. */
+export const slainBeats = (slain: readonly Slain[], characters: readonly { id: string; name: string }[], living: boolean): StoryBeat[] =>
+  slain.flatMap(({ id, death }): StoryBeat[] => {
+    const say = (text: string) => text.replaceAll("{hero}", characters.find((c) => c.id === id)?.name.split(" ")[0] ?? "")
+    return [
+      { kind: "action", by: { step: "round" }, actor: id, text: say(death.told), private: true },
+      ...(living ? [{ kind: "narration" as const, by: { step: "round" as const }, text: say(death.heard) }] : []),
+    ]
+  })
 
 /**
  * What heroes clicked this round, each under their own answer's id. A click is exact, so no judge is asked about it, and

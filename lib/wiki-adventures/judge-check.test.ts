@@ -101,6 +101,18 @@ test("a scene with stowaways asks when each has left the boat, yes or no", () =>
   only(compile({ extra: STOWED.replace("stolen", "stollen"), judge: rider() }).found, /stowaways sets undeclared world flag "stollen"/)
 })
 
+test("a death goes by two yes or no questions of each hero, a warning and what came after it, that nothing else reads", () => {
+  const each = (id: string, more = "") => `    - id: ${id}\n      ask: "Is {hero} ${id}?"\n      from: "A pier."\n      eachHero: true\n${more}`
+  const deadly = (death: string, questions = each("warned") + each("goesOn"), more = "") => compile({ judge: `judge:\n  questions:\n${QUESTION}${questions}${more}  deaths:\n    - ${death}\n` }).found
+  const DEATH = `{ warned: warned, goesOn: goesOn, told: "{hero} falls.", heard: "{hero} is gone." }`
+  assert.deepEqual(deadly(DEATH), [])
+  only(deadly(DEATH.replace("goesOn: goesOn", "goesOn: goneOn"), each("warned")), /goes by "goneOn", which is not a yes or no question asked of each hero/)
+  only(deadly(DEATH, each("warned") + each("goesOn", `      choices: { far: "Far.", near: "Near." }\n`)).filter((found) => found.startsWith("error")), /goes by "goesOn", which is not a yes or no/)
+  only(deadly(DEATH.replace("goesOn: goesOn", "goesOn: warned"), each("warned")), /kills a hero for being warned/)
+  only(deadly(DEATH.replace("{hero} is gone", "They are gone")), /judge\.deaths\.0\.heard does not name \{hero\}/)
+  only(deadly(DEATH, undefined, `  sets:\n    - when: { judged: warned }\n      setFlags: { stolen: true }\n`), /"warned" is asked about a death in judge\.deaths\.0, so nothing else may read its answer/)
+})
+
 test("an NPC's search waits on what the game records, and on no judge", () => {
   const searching = (when: string) => compile({ extra: `    searches: { when: ${when}, never: { hiddenAboard: heroes } }\n` }).found
   assert.deepEqual(searching("{ all: [{ adriftFor: 2 }, { hiddenAboard: heroes }, { notFlag: stolen }] }"), [])

@@ -13,6 +13,7 @@ landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
 revive: true
+settableFlags: ["cargo.elvesTracked"]
 transitionRules:
   - to: "return-to-the-city"
     takenWhen:
@@ -26,7 +27,7 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "Continue this encounter until the heroes settle on their own plan and set out."
@@ -45,6 +46,20 @@ judge:
     - id: "foundSlip"
       ask: "Has a hero aboard the tug read the slip tucked under the wax seal of the crate, which names Warehouse 14? Looking the crate over and finding nothing is not that."
       from: "Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal"
+    - id: "elvesWarned"
+      ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
+      eachHero: true
+      from: "a voice in the trees says to turn back or be shot"
+    - id: "elvesFollowed"
+      ask: "Has {hero} gone on north all the same, after the elves or toward the bowmen? Turning back, staying put or calling out to them is not that."
+      eachHero: true
+      from: "A hero who goes on after it is shot dead by the end of the round"
+  # Warned once, a hero who still goes after the elves is shot, though no hero dies any other way in this adventure.
+  deaths:
+    - warned: "elvesWarned"
+      goesOn: "elvesFollowed"
+      told: "{hero} goes on between the trees. No voice calls out this time. Arrows come from three sides at once, and {hero} falls among the ferns, dead."
+      heard: "A cry comes from the woods to the north, and is cut short. {hero} does not come back."
   sets:
     - when:
         all:
@@ -74,7 +89,7 @@ variants:
       {place: pierEnd} The pier lantern swings over empty water.
   - when:
       flag: "cargo.lineCut"
-    gmNotes: "**The tug was cut loose.** The mooring line was cut before the fight, and the current took the tug with the crate and both men. Any elf still aboard is put ashore far down the bank and does not come back here."
+    gmNotes: "**The tug was cut loose.** The mooring line was cut before the fight, and the current took the tug with the crate and both men. Any elf still aboard is put ashore far down the bank, does not come back here, and leaves no tracks here to follow."
   - when:
       flag: "cargo.stowaway"
     gmNotes: "**Gone with the tug.** A hero who was hidden aboard as the tug left was searched for and not found, and is still on it. Whatever these notes say of everyone being on the bank, that hero is not there. Nobody ashore can see, hear or reach them, and the others know only that they are not here. What happens aboard is told to that hero alone, in the same rounds. Silas and Reinhard, whichever of them is still aboard, believe nobody else is. There is low talk at the tiller: the crate goes to Warehouse 14 on Kordavos Quay, those are the Lady's orders, and nobody is to open it. Looking the crate over closely (Investigation or Perception, DC 14) finds a folded slip tucked under its wax seal: *'Warehouse 14, Kordavos Quay. Account of T.B. Do not open.'* One who would rather be ashore may go over the side at any time and swim back to the others, with no check. A hero who attacks or makes a noise is found out. The men close in to heave them over the rail, and a Strength (Athletics) or Dexterity (Acrobatics) check, DC 14, keeps them aboard and out of reach until the quay. On a failure they go into the river and swim back to the others. Do not tell the tug coming in to Kordavos: the game tells it."
@@ -141,6 +156,10 @@ Thalbern carries herbs and clean linen. Dressing a wound restores no hit points,
 Lyra knows what she learned from her own inspection, that the two men meant to silence her, and that the boat was bound for Kordavos. Thalbern knows a boat carrying relics from the elven vaults of the Valkarr woods has just gone downriver, and that Wollandora told him about them. Poppen knows only what he saw and overheard.
 
 Kordavos lies three miles west along the river, where Blackthorn's river watch already holds the private quays — and with the tug gone downstream into the mist, there is no boat left at this pier. The wooded ridge trail west climbs up to join the Marquis Road toward Kordavos's South Gate (`return-to-the-city`), the reed-lined Mordava bank trail downstream lets them hail an unmarked river barge to slip onto Kordavos's Eastern Quay without passing the Watch gate (`down-the-mordava`), and the deeper Valkarr woods offer cover if the heroes decide not to pursue (`the-end`). Continue this encounter until the heroes settle on their own plan and set out.
+
+**Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
+
+**Going on after them is death.** Bowmen of the Circle guard the woods past the stream. A hero who goes on north all the same gets one plain warning, by a Dexterity (Stealth) check, DC 15. On a failure they are noticed, and a voice in the trees says to turn back or be shot. On a success they see the bowmen in the trees first, more than anyone could fight or slip past, and know that going on is death. Nobody is shot in the round of the warning. A hero who goes on after it is shot dead by the end of the round, with no check, and the game tells it: tell only that they go on between the trees. One who was shot there is dead and does not come back, whatever is said elsewhere of heroes not dying. The bowmen keep to cover and do not come out to fight or talk.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the river otters, marsh frogs, or bank owls watching the water, they report that the tug floated straight down the quiet fork toward Kordavos's western docks — where a pale elven ship lies moored — while the two quiet elves slipped away north along the bank trail without leaving an ambush behind.
 

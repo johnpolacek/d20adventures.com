@@ -75,6 +75,10 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - If it is cut all the same, in any of the four scenes before the fight, the game master records it (`cargo.lineCut`), as it does in the fight, so no question is asked. One round is left to step across. Then the fight opens with the tug adrift, or The Escape if no hero is aboard. Lyra left ashore is not chased. The elves wait in the aft cabin and take no part. No model has played it yet.
 13. **Follow the elves (The Transaction, The Escape).** Thalbern came to track stolen relics, and they always vanish.
     - Outcome: a flag and a journal line for what a good track shows. No scene.
+    - **Built January 1.** John: a good track shows where they went and ends. One who keeps on is warned off by the elves if they notice him, and shot dead by others of theirs if he goes on all the same. In The Crate, Overboard and The Escape a Survival check, DC 14, shows the tracks going north to a stream (`cargo.elvesTracked`, in the journal). In The Transaction the trouble at the boat comes first, and the tracks keep.
+    - Past the stream there is one warning. A hero they notice hears it, and one they do not notice sees the bowmen first, so nobody is shot unwarned. The judge is asked of each hero whether they have been warned (`elvesWarned`), and from the round after that whether they went on (`elvesFollowed`).
+    - **The one way for a hero to die in Covert Cargo,** which has `playerDeath: false`. The game does it and tells it (`deaths` in the judge block), on every difficulty. The others hear a cry and have a round before they set out. With every hero dead the story ends. An AI companion is not asked while a player's hero can answer, so none dies of it.
+    - Left open: the party screen of Welcome to Kordavos still offers a hero who died here. No model has played it yet.
 14. **Go back to Wollandora with the stone lost (Overboard, The Escape).** This leads to The End, which reads as giving up. Thalbern may have pledged to report to her.
     - Outcome: an opening in The End for one who pledged.
 15. **Lyra spots a watcher herself (The Shipment).** “Anyone aboard” makes it a disturbance by the letter.
@@ -109,10 +113,10 @@ Players will try these, and the notes already say no. Leave them.
 | :-- | :-- | :-- |
 | Done | 1, 2 | Two conditions |
 | Before the other playthroughs | 11, 17 | One rule from John, and a fix to how a move is told |
-| Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 18, 19 | Two questions reused, four new, one new answer, nine openings, no new scene |
-| Next | 13, 14, 15, 16 | One flag, wording |
+| Done | 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 18, 19 | Two questions reused, six new, one new answer, nine openings, no new scene |
+| Next | 14, 15, 16 | One opening, wording |
 
-No scene goes over six questions. The Shipment comes closest, with five.
+No scene goes over six questions. Four come closest, with five: The Shipment, The Crate, Overboard and The Escape.
 
 ## How the Phase Runs, After the Verdict
 

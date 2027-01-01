@@ -736,7 +736,8 @@ export function DesktopGame() {
     return type === "working" ? "GM working" : type === "offline" ? "GM offline" : type === "stopped" ? "GM stopped" : "GM ready"
   })()
   const localTurn = !hosting && save ? (save.turns.find((t) => t._id === save.adventure.currentTurnId) ?? save.turns.at(-1)) : null
-  const localPcs = localTurn?.characters.filter((c) => c.type === "pc") ?? []
+  // A player whose own heroes are all dead only watches, as one who plays none does.
+  const localPcs = localTurn?.characters.filter((c) => c.type === "pc").filter((c) => !c.dead) ?? []
   const soloWatch = localPcs.length > 0 && localPcs.every((c) => c.controlledBy === "ai")
   // A hosted game's journal, asked for again as each turn comes or the world changes. This app's copy of the adventure
   // makes it, so the website is asked only for the game's turns.

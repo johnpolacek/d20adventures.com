@@ -6,7 +6,7 @@ import { answersIn, createSceneJudge, heroesAsked, judgeAsk, type JudgeTurn, sce
 import { wayOffers } from "../../src/services/way-offer"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { StoryBeat } from "../../src/story/beats"
-import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, waitsOn, wayTaken } from "../../src/story/judged"
+import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, needsBoat, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, slainBeats, waitsOn, wayTaken } from "../../src/story/judged"
 
 // A judged encounter (plans/judged-encounters.md): a judge says what has happened, and the game picks the way out.
 
@@ -240,6 +240,36 @@ test("what the record settles is not asked, and a way the world closes is not ta
   assert.equal(facts.asked.length, 0)
   const closed = court({ verdict: { beat: 1, answer: "magic" }, noticed: none })
   assert.equal((await closed.judged({ encounter: scene, turn: turnOf([line("It is real power.")]), open: ["fake", "brawl"] }))?.way, undefined)
+})
+
+test("a hero warned of a death in one round dies by going on in a later one, and nobody else does", async () => {
+  const asks = (id: string) => ({ id, ask: `Is {hero} ${id}?`, from: "x", eachHero: true as const })
+  const deadly = { ...judge, questions: [...judge.questions, asks("warned"), asks("goesOn")], deaths: [{ warned: "warned", goesOn: "goesOn", told: "{hero} falls.", heard: "{hero} is gone." }] }
+  const woods = { ...(scene as object), judge: deadly } as never
+  const characters = [person("lyra", "pc"), person("thalbern", "pc"), person("silas", "npc")] as never
+  const yes = { beat: 1, answer: "yes" }
+  const ask = async (turn: JudgeTurn, final: boolean, answers: object) => {
+    const { judged, asked } = court({ verdict: none, noticed: none, ...answers })
+    return { verdict: await judged({ encounter: woods, turn, open, final }), asked: asked[0].match(/^- (warned|goesOn)_\w+(?=:)/gm) }
+  }
+  const midRound = await ask(turnOf([line("North, then.", "thalbern")], { characters }), false, {})
+  assert.deepEqual([midRound.asked, midRound.verdict?.slain], [null, undefined], "asked only as a round ends")
+  const first = await ask(turnOf([line("North, then.", "thalbern")], { characters }), true, { warned_lyra: none, warned_thalbern: yes })
+  assert.deepEqual(first.asked, ["- warned_lyra", "- warned_thalbern"], "what comes after the warning waits a round")
+  assert.equal(first.verdict?.slain, undefined)
+  assert.equal(first.verdict?.judged.warned_thalbern, "yes")
+  const second = { characters, judged: first.verdict?.judged }
+  const turnedBack = await ask(turnOf([line("No further.", "thalbern")], second), true, { warned_lyra: yes, goesOn_thalbern: none })
+  assert.deepEqual(turnedBack.asked, ["- warned_lyra", "- goesOn_thalbern"])
+  assert.equal(turnedBack.verdict?.slain, undefined)
+  // The round would have ended the scene, and the others hear of the death first.
+  const goneOn = await ask(turnOf([line("I go on. It is magical.", "thalbern")], second), true, { verdict: { beat: 1, answer: "magic" }, warned_lyra: yes, goesOn_thalbern: yes })
+  assert.deepEqual(goneOn.verdict?.slain?.map(({ id }) => id), ["thalbern"])
+  assert.equal(goneOn.verdict?.way, undefined)
+  const named = [{ id: "thalbern", name: "Thalbern Wintersgale" }]
+  const beats = slainBeats(goneOn.verdict!.slain!, named, true)
+  assert.deepEqual(beats.map((beat) => [beat.kind, "text" in beat && beat.text, "private" in beat]), [["action", "Thalbern falls.", true], ["narration", "Thalbern is gone.", false]])
+  assert.equal(slainBeats(goneOn.verdict!.slain!, named, false).length, 1, "nobody is left to hear it")
 })
 
 test("a story already judged is not judged again, and what it settled holds as the round goes on", async () => {

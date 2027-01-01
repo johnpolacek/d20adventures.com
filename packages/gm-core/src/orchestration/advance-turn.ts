@@ -16,7 +16,7 @@ import {
   getSectionAndSceneContext,
 } from "../services/advance-turn-prompt-service"
 import { afterFight } from "../sheet/ammunition"
-import { atRoundStart, isStable, stable } from "../sheet/death"
+import { atRoundStart, isStable, killed, stable } from "../sheet/death"
 import { isPartyWiped, recordHonourWipe, resolveDeathRules } from "../sheet/difficulty"
 import { activeHotspots, hasActiveFoe, modeOf, nextModeContinuing } from "../sheet/encounter-mode"
 import { adrift, berthed, carried, carriedThings, driftOn } from "../sheet/drift"
@@ -50,7 +50,7 @@ import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } fro
 import { createSceneJudge, isJudged } from "../services/scene-judge-service"
 import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
-import { gmFlagsOf } from "../story/judged"
+import { gmFlagsOf, slainBeats } from "../story/judged"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
@@ -202,7 +202,7 @@ export async function roundEndAsk<T>(
   const held = new Set(heldTransitions.map((way) => way.toEncounterId))
   // The coins the heroes have to pay with. At the crossing the game takes the reading's price and the fare itself.
   const purses = turn.encounterId === CROSSING ? undefined : purseWords(turn.characters as TurnCharacter[], adventure.partyPack)
-  const askedOn = async (decided: DecidedWay | undefined): Promise<RoundEndAsked> => {
+  const askedOn = async (decided: DecidedWay | undefined, slain: readonly TurnCharacter[] = []): Promise<RoundEndAsked> => {
     const leaving = decided?.way && !decided.held ? decided.way : undefined
     // Where the telling leaves people, asked for in the same call, with the ways on that open where the party stands.
     const openings: Opening[] = []
@@ -221,7 +221,7 @@ export async function roundEndAsk<T>(
       ask: {
         prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}${
           stowed.length ? `\nStill hidden aboard as it goes: ${stowed.map((c) => c.name).join(" and ")}. Nobody knows. Say nothing of where they are or of what becomes of them: the game tells them alone.\n` : ""
-        }`,
+        }${slain.length ? `\nKilled as this round ends, by what the GM notes warned them of: ${slain.map((c) => c.name).join(" and ")}. Say nothing of them or of their death, and give them no move: the game tells it.\n` : ""}`,
         schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
       },
     }
@@ -264,7 +264,8 @@ export async function roundEndAsk<T>(
   const opens = opening && opening !== openingOf(artifacts.encounters[taken.toEncounterId], adventure.worldState) ? authoredText(opening, storyNames(turn.characters)).trim() : undefined
   const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason, opens }
   await guessing
-  const goesOn = decided && !decided.way && !decided.improvised ? guess : undefined
+  const slain = (turn.characters as TurnCharacter[]).filter((c) => verdict?.slain?.some(({ id }) => id === c.id))
+  const goesOn = decided && !decided.way && !decided.improvised && !slain.length ? guess : undefined
   return {
     packet,
     scene,
@@ -273,7 +274,7 @@ export async function roundEndAsk<T>(
     verdict,
     // Where a judged scene's game master is to say the story goes: on, or here for another round.
     tellsOf: decided && (decided.held ? turn.encounterId : (decided.way ?? turn.encounterId)),
-    ...(goesOn?.asked ?? (await askedOn(decided))),
+    ...(goesOn?.asked ?? (await askedOn(decided, slain))),
     // The answer asked for ahead, where the scene does go on.
     answered: goesOn?.answer,
   }
@@ -661,12 +662,16 @@ export function createAdvanceTurn(ports: GmPorts) {
             encounterId: turn.encounterId,
           })
       if (turned) nextWorldState = recordDeaths(nextWorldState, turned.characters, turn.encounterId, currentTurnOrder)
-      const settled = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
+      // One who walked into a death they were warned of (../story/judged) is dead whatever the adventure's rule on death,
+      // and keeps a place in the cast for the round it is told in.
+      const slain = new Set(verdict?.slain?.map(({ id }) => id))
+      const standingYet = turned ? turned.characters.filter((character) => !isDead(character) && !character.fled) : beforeRound
+      const settled = slain.size ? standingYet.map((character) => (slain.has(character.id) ? unplaced(killed(character)) : character)) : standingYet
       const rescued = rescuing ? rescuedCharacters(settled) : settled
       // Once no foe stands, each hero picks up what they threw and gathers half the ammunition they spent. Leaving the
       // encounter while foes still stand loses what lies there (../sheet/ammunition).
       // Who stands as the round ends: those the GM marked yielded, then what the lasting spells did as it turned.
-      const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => turned?.characters.find((after) => after.id === character.id) ?? character)
+      const roundEnded = marked(turn.characters as TurnCharacter[]).map((character) => (slain.has(character.id) ? settled : turned?.characters)?.find((after) => after.id === character.id) ?? character)
       const foesStand = roundEnded.some((character) => sideOf(character) === "foe" && !isDead(character) && !character.fled && !isDown(character))
       const nextFoesStand = hasActiveFoe(rescued)
       const stillFighting = !isTransition && nextModeContinuing(turn, roundEnded) === "combat"
@@ -685,7 +690,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         .map(atRoundStart)
         .map((character) => (character.sheet?.coated ? { ...character, sheet: expireCoatings(character.sheet, currentTurnOrder + 1) } : character))
       const fought = reopened.map((character): { character: TurnCharacter; told?: string } =>
-        character.type === "pc" && !stillFighting && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }
+        character.type === "pc" && !slain.has(character.id) && !stillFighting && (!foesStand || isTransition) ? afterFight(character, !foesStand) : { character }
       )
       const opening = fought.map((entry) => entry.character)
       const gathered: StoryBeat[] = fought.flatMap(({ character, told }) => (told ? [{ kind: "feature" as const, by: { step: "round" as const, character: character.id }, character: character.id, name: "Gathered", text: told }] : []))
@@ -803,6 +808,7 @@ export function createAdvanceTurn(ports: GmPorts) {
         ...roundEnd,
         ...paid.beats,
         ...(moved?.beats ?? []),
+        ...slainBeats(verdict?.slain ?? [], turn.characters, !heroes.every(isDead)),
         ...(fork && (fork.next === CROSSING || isTransition) ? fork.beats : []),
         ...(turned ? roundBeats(turned, storyNames(turn.characters)) : []),
         ...lootBeats("round", leaving),

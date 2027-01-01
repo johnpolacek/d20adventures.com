@@ -21,8 +21,6 @@ type Health = {
   deathSaves?: { successes: number; failures: number; stable?: true }
 }
 
-const NO_DEATH_NOTE = "Player characters cannot die in this adventure. One who falls to 0 hit points is unconscious and out of the fight, and lives. Never describe a player character as dead."
-
 // A trinket seller gave the Black Market's location in a scene whose notes make it atmosphere only, and Thaddeus
 // confessed to a murder no note let him confess.
 const NOTES_BIND =
@@ -36,12 +34,21 @@ export function premiseNote(premise?: string): string {
   return premise?.trim() ? `ADVENTURE PREMISE (true when the adventure starts, and it holds until the story shows it change):\n${premise.trim()}` : ""
 }
 
+// A hero can still die of what an encounter warned them of (../story/judged), and is not to be told as merely unconscious.
+const noDeathNote = (cast: readonly Health[]) => {
+  const fallen = cast.filter((c) => c.type === "pc" && isDead(c)).map((c) => c.name ?? "A hero")
+  const downed = "One who falls to 0 hit points is unconscious and out of the fight, and lives."
+  return fallen.length
+    ? `${fallen.join(" and ")} died in this adventure and will not come back. No other player character can die in it. ${downed} Never describe another player character as dead.`
+    : `Player characters cannot die in this adventure. ${downed} Never describe a player character as dead.`
+}
+
 /**
  * Adds the adventure's standing rules to an encounter's GM notes: that the notes bind, the premise, and that player
  * death is off, so the GM's prose does not kill a character the rules keep alive.
  */
-export function gmNotesWithRules(rules: SafetyRules | undefined, gmNotes?: string): string | undefined {
-  const added = [gmNotes?.trim() ? NOTES_BIND : "", rules?.playerDeath === false ? NO_DEATH_NOTE : "", premiseNote(rules?.premise)].filter(Boolean)
+export function gmNotesWithRules(rules: SafetyRules | undefined, gmNotes?: string, cast: readonly Health[] = []): string | undefined {
+  const added = [gmNotes?.trim() ? NOTES_BIND : "", rules?.playerDeath === false ? noDeathNote(cast) : "", premiseNote(rules?.premise)].filter(Boolean)
   return added.length ? [gmNotes, ...added].filter(Boolean).join("\n\n") : gmNotes
 }
 

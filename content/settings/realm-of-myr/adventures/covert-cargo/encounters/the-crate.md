@@ -12,7 +12,7 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
-settableFlags: ["oathStone.custody", "cargo.caseStolen"]
+settableFlags: ["oathStone.custody", "cargo.caseStolen", "cargo.elvesTracked"]
 transitionRules:
   - to: "return-to-the-city"
     takenWhen:
@@ -31,7 +31,7 @@ transitionRules:
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, or what another wants for {hero} is no choice."
       eachHero: true
       byWord: true
       from: "they have two clear ways into Kordavos"
@@ -56,6 +56,20 @@ judge:
         upriver: "They took it upriver on the tug, to hide it or for themselves."
         wollandora: "They are taking it back to Wollandora, or have arranged with her to fetch it."
         sunk: "They sank it in the river, or hid it by scuttling the tug."
+    - id: "elvesWarned"
+      ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
+      eachHero: true
+      from: "a voice in the trees says to turn back or be shot"
+    - id: "elvesFollowed"
+      ask: "Has {hero} gone on north all the same, after the elves or toward the bowmen? Turning back, staying put or calling out to them is not that."
+      eachHero: true
+      from: "A hero who goes on after it is shot dead by the end of the round"
+  # Warned once, a hero who still goes after the elves is shot, though no hero dies any other way in this adventure.
+  deaths:
+    - warned: "elvesWarned"
+      goesOn: "elvesFollowed"
+      told: "{hero} goes on between the trees. No voice calls out this time. Arrows come from three sides at once, and {hero} falls among the ferns, dead."
+      heard: "A cry comes from the woods to the north, and is cut short. {hero} does not come back."
   # Until then it is left at the pier, as the scene opens.
   sets:
     - when:
@@ -231,6 +245,10 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 - **Heading for Kordavos without the tug:** Once they secure, hide, or leave the Stone here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
 
 **Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
+
+**Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
+
+**Going on after them is death.** Bowmen of the Circle guard the woods past the stream. A hero who goes on north all the same gets one plain warning, by a Dexterity (Stealth) check, DC 15. On a failure they are noticed, and a voice in the trees says to turn back or be shot. On a success they see the bowmen in the trees first, more than anyone could fight or slip past, and know that going on is death. Nobody is shot in the round of the warning. A hero who goes on after it is shot dead by the end of the round, with no check, and the game tells it: tell only that they go on between the trees. One who was shot there is dead and does not come back, whatever is said elsewhere of heroes not dying. The bowmen keep to cover and do not come out to fight or talk.
 
 **Speak with Animals.** If a hero casts *Speak with Animals* and questions the roosting river heron or bank rats near the pilings, they chatter that *"the quiet pale man"* tucked a folded paper slip and clinking silver beneath the crate's black wax seal before chaining it down — pointing straight to the hidden shipping tally — and add that another strange vessel with *"pale carved timber"* docked at Kordavos's west piers last tide.
 
