@@ -4,6 +4,7 @@
 // mesh in the lighter levels (one-draw.ts).
 
 import * as THREE from "three"
+import type { Weapon } from "./weapons"
 
 type Side = "L" | "R"
 type Run = { index: THREE.BufferAttribute; start: number; whole: THREE.TypedArray }
@@ -17,6 +18,12 @@ interface Piece {
 export interface Modelled {
   // Leaves out what is modelled in these hands, and a bow worn on the back when `bow` is the one now held.
   clear: (hands: { L: boolean; R: boolean; bow: boolean }) => void
+}
+
+// The hands a weapon takes up: a bow, held in one and drawn by the other, both.
+export const takenBy = (weapon: Pick<Weapon, "what" | "hand"> | null) => {
+  const bow = weapon?.what === "bow"
+  return { L: bow || weapon?.hand === "L", R: bow || weapon?.hand === "R", bow }
 }
 
 const GEAR = "gear-"

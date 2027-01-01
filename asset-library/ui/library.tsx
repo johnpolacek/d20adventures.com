@@ -23,6 +23,7 @@ import { EXPRESSIONS, Face, type Expression } from "@d20/stage/figures/face"
 import { type Armed, arm } from "@d20/stage/figures/fight"
 import { carry, fingered, wield } from "@d20/stage/figures/hold"
 import { DEFAULT_IDLE_PACE, isIdleClip } from "@d20/stage/figures/idle"
+import { type Modelled, modelled, takenBy } from "@d20/stage/figures/modelled"
 import { rigFor, type Rig } from "@d20/stage/figures/ik"
 import { PoseTuner, type PoseRoom } from "./pose-tuner"
 import { Button } from "@d20/ui/button"
@@ -125,6 +126,8 @@ interface Room extends PoseRoom {
   carried: { follow?: (weight: number) => void; update: (weight?: number) => void; dispose: () => void } | null
   // Its weapons, and its arms put where a fight move needs them (packages/stage/src/figures/fight.ts), as the game does.
   armed: Armed | null
+  // What it was modelled holding, left out while a move puts a weapon in that hand, as the game does.
+  modelled: Modelled | null
   // Fire on what it holds, burned as the game burns it, once a figure with any is shown.
   burn: (dt: number) => void
   framed: boolean
@@ -135,6 +138,12 @@ interface Room extends PoseRoom {
   socketBaseline: { pos: THREE.Vector3; quat: THREE.Quaternion; scale: THREE.Vector3 } | null
   // The camera moved by the keys held, each frame.
   move?: (dt: number) => void
+}
+
+// The weapon a clip needs goes in its hand, in place of any it was modelled holding there.
+function takeUp(r: Room, clip: string) {
+  const weapon = r.armed?.show(clip) ?? null
+  r.modelled?.clear(takenBy(weapon))
 }
 
 function selectAnimation(r: Room, next: THREE.AnimationClip, cue: BodyCue, paused: boolean, at?: number) {
@@ -155,7 +164,7 @@ function selectAnimation(r: Room, next: THREE.AnimationClip, cue: BodyCue, pause
   // A newly chosen gesture should be visible even when playback is paused.
   action.time = Math.min(at ?? (paused && cue.gesture ? duration * 0.4 : 0), Math.max(0, duration - 1e-4))
   action.paused = paused
-  r.armed?.show(next.name)
+  takeUp(r, next.name)
 }
 
 function discard(root: THREE.Object3D) {
@@ -307,6 +316,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
       action: null,
       carried: null,
       armed: null,
+      modelled: null,
       framed: false,
       gizmo: null,
       socketObj: null,
@@ -462,6 +472,9 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         r.carried = isRigged(root) ? holdProps(root, box.min.y) : null
         r.armed?.dispose()
         r.armed = isRigged(root) ? arm(root, MOVE_NAMES, tall) : fingered(root) ? wield(root, undefined, figure.motion?.swingWeapon) : null
+        const meshes: THREE.Object3D[] = []
+        root.traverse((o) => void meshes.push(o))
+        r.modelled = r.armed && modelled(meshes, (mesh) => (mesh.material as THREE.Material).name)
         // A staff in a hand with fingers, stood after the weapons are seated: they want the hand as it was modelled.
         if (!isRigged(root) && fingered(root)) r.carried = carry(root, box.min.y)
         r.action = null
@@ -510,7 +523,11 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
     if (!r?.mixer || !next) return
     selectAnimation(r, next, cue, holding.current !== null)
     // Keep the tuned built-in weapon visible if Socket mode is actively editing it.
-    if (r.socketObj && !r.socketOwned) r.socketObj.visible = true
+    const tuned = [...(r.armed?.weapons.values() ?? [])].find((w) => w.group === r.socketObj)
+    if (tuned) {
+      tuned.group.visible = true
+      r.modelled?.clear(takenBy(tuned))
+    }
     if (holding.current !== null) setHeld(r.action?.time ?? 0)
   }, [clip, cue])
 
@@ -641,7 +658,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
 
     if (!socketOpen || !r.figure) {
       detachAll()
-      r.armed?.show(clip)
+      takeUp(r, clip)
       setSocketState(null)
       setSocketError(null)
       return
@@ -686,6 +703,7 @@ function FigureRoom({ figure, address, params, comparing, faceFrame, voice }: { 
         const weapon = r.armed?.weapons.get(name)
         if (!weapon) return setSocketError(`Weapon "${name}" is not available on this figure.`)
         weapon.group.visible = true
+        r.modelled?.clear(takenBy(weapon))
         bind(weapon.group, weapon.group.parent?.name || socketBone, false)
         return
       }

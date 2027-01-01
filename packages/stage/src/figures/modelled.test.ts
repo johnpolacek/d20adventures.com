@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as THREE from "three"
-import { modelled } from "./modelled"
+import { modelled, takenBy } from "./modelled"
 import { shadowBodies } from "./shadow-body"
 
 const none = { L: false, R: false, bow: false }
@@ -62,4 +62,10 @@ test("a lighter level, one mesh of every piece, leaves out the same pieces", () 
 test("a figure with nothing modelled in its hands is left alone", () => {
   const skeleton = new THREE.Skeleton(bones())
   assert.equal(modelled([piece(skeleton, 0, "person"), piece(skeleton, 0, "gear-quiver")], named), null)
+})
+
+test("a bow takes up both hands, a sword the one that has it, and no weapon neither", () => {
+  assert.deepEqual(takenBy({ what: "bow", hand: "L" }), { L: true, R: true, bow: true })
+  assert.deepEqual(takenBy({ what: "sword", hand: "R" }), { ...none, R: true })
+  assert.deepEqual(takenBy(null), none)
 })
