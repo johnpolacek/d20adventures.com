@@ -79,13 +79,13 @@ test("the men turn on Lyra once Aelar is gone, by the record or by the story", (
 })
 
 // Where a player can take a scene and nothing follows, by its number in plans/judged-encounters-gaps.md. One that is given
-// an outcome moves here from `undefined` to the scene it leads to, so an edit that closes it again is seen.
+// an outcome changes here from `undefined` to the scene it leads to, so an edit that closes it again is seen.
 const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typeof wayOf>[1], way: string | undefined][] = [
   ...["the-disturbance", "the-fake", "the-transaction"].map((scene): (typeof DEAD_ENDS)[number] => [3, "Lyra gets away while another hero is aboard", scene, { aboard: ["heroes"], answers: { lyraFled: "yes" } }, undefined]),
   [4, "Aelar has gone, and Lyra is on the pier", "the-transaction", { answers: { aelarGone: "yes" } }, undefined],
   [5, "a hero hides aboard as the tug drifts, with Lyra in the river", "battle-on-the-boat", { aboard: ["heroes", SILAS, REINHARD], flags: { "cargo.adrift": true, "cargo.lyraWet": true } }, undefined],
   [6, "Silas is charmed and refuses, and Lyra stays aboard", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], answers: { silasDecides: "refuse" } }, undefined],
-  [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, undefined],
+  [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
 ]
 test("the dead ends are the ones written down", () => {
   for (const [gap, what, scene, told, way] of DEAD_ENDS) assert.equal(wayOf(scene, told), way, `gap ${gap}, ${scene}: ${what}`)
