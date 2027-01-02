@@ -11,7 +11,7 @@ import { evaluateCondition, type FlagValue, isLeftFlag, leftFlag, type WorldCond
 export type Leaves = { when?: WorldCondition; by: string }[]
 export const leavesSchema = z.array(z.object({ when: worldConditionSchema.optional(), by: z.string().min(1) }).strict()).min(1)
 
-/** In an encounter an adventure opens on: what a hero who came each way alone reads after the intro, with their name for {hero}. */
+/** What a hero who came each way alone reads after an encounter's intro, the first time, with their name for {hero}. */
 export type Recalls = Record<string, string>
 export const recallsSchema = z.record(z.string().min(1), z.string().min(1))
 
@@ -43,10 +43,10 @@ export function allCameBy(ways: readonly string[], heroes: readonly string[], wo
 }
 
 /** What each hero remembers of their way here, for them alone to read. Whether the others hear of it is up to them. */
-export function recallBeats(recalls: Recalls | undefined, heroes: readonly { id: string; name: string; type: string }[], world: Partial<WorldState> | undefined): StoryBeat[] {
+export function recallBeats(recalls: Recalls | undefined, heroes: readonly { id: string; name: string; type: string; dead?: boolean }[], world: Partial<WorldState> | undefined): StoryBeat[] {
   return heroes.flatMap((hero): StoryBeat[] => {
     const way = world?.flags?.[leftFlag(hero.id)]
-    const text = hero.type === "pc" && typeof way === "string" ? recalls?.[way] : undefined
+    const text = hero.type === "pc" && !hero.dead && typeof way === "string" ? recalls?.[way] : undefined
     return text ? [{ kind: "action", by: { step: "intro" }, actor: hero.id, text: text.replaceAll("{hero}", hero.name.split(" ")[0]), private: true }] : []
   })
 }

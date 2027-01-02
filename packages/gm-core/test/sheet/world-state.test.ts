@@ -493,3 +493,17 @@ test("influenceModesForCheck applies SRD 5.2.1 Persuasion Advantage/Disadvantage
     )
   }
 })
+
+test("effects with cases apply each one whose condition holds, in order, after the plain ones", () => {
+  const effects = {
+    setFlags: { found: true },
+    cases: [
+      { when: { flag: "found" }, setFlags: { told: true } },
+      { when: { flag: "told" }, factions: { watch: 1 } },
+      { when: { flag: "never" }, setFlags: { wrong: true } },
+    ],
+  }
+  const world = applyWorldEffects(emptyWorldState(), effects)
+  assert.deepEqual(world.flags, { found: true, told: true })
+  assert.equal(world.factions.watch, 1)
+})

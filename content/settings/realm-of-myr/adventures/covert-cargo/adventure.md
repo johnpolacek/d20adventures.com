@@ -90,6 +90,7 @@ worldFlags:
     type: "boolean"
   cargo.waited:
     type: "boolean"
+    carryToNext: true
     journal:
       "true": "You waited at the hidden pier. At nightfall eight Blackthorn men came for the crate, and spoke of Warehouse 14."
   cargo.elvesTracked:

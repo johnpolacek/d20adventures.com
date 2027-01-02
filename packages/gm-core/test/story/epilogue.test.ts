@@ -134,7 +134,7 @@ test("Cargo separates the book, the boat and the path, including older saves", (
   // Silas, killed, never missed his case.
   const robbed = (deadNpcs: Record<string, { atEncounterId: string; round: number }>) => heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [POPPEN], worldState: { deadNpcs, flags: { "cargo.caseStolen": true } } })[0].text
   assert.match(robbed({}), /miss that case/)
-  assert.doesNotMatch(robbed({ "npcs-1749163978757": { atEncounterId: "battle-on-the-boat", round: 3 } }), /miss that case/)
+  assert.doesNotMatch(robbed({ "npcs-1749181492795": { atEncounterId: "battle-on-the-boat", round: 3 } }), /miss that case/)
 
   // One who parted from the others closes where their own choice led.
   const flags = { "cargo.outcome": "held-boat", "crate.reachedKordavos": false, "crate.custody": "left-at-pier", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }

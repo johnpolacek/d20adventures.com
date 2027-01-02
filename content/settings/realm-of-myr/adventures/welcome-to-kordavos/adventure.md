@@ -44,12 +44,13 @@ worldFlags:
     journal:
       south-gate: "You came into Kordavos by the South Gate."
       river-bank: "You came into Kordavos by the river."
+  # The journal says what the heroes did with the crate (`crate.custody`), and never that it has come in since.
   crate.reachedKordavos:
     type: "boolean"
     carryToNext: true
-    journal:
-      "true": "The river boat carried the sealed crate on downstream toward Kordavos."
-      "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
+  # Blackthorn's men fetched it from the pier, and it came in on the second morning.
+  crate.late:
+    type: "boolean"
   crate.custody:
     type: "enum"
     values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore", "returned-wollandora"]
@@ -65,6 +66,9 @@ worldFlags:
     type: "boolean"
     journal:
       "true": "The manifest in Warehouse 14 gives the word that opens the river crate: Verodyn."
+  cargo.waited:
+    type: "boolean"
+    carryToNext: true
   cargo.caseStolen:
     type: "boolean"
     carryToNext: true

@@ -1104,6 +1104,10 @@ function validateWorldStateReferences(
         pushError(encounter, `${label} references undeclared faction "${factionId}". Declare it in adventure.md factions.`)
       }
     }
+    for (const { when, ...more } of effects.cases ?? []) {
+      checkCondition(encounter, when, `${label}.cases.when`)
+      checkEffects(encounter, more, `${label}.cases`)
+    }
   }
 
   const checkCondition = (encounter: RuntimeEncounter, condition: WorldCondition | undefined, label: string) => {

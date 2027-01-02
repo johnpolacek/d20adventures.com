@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { authoredDmContext } from "@d20/gm-core/services/npc-turn-service"
 import { withCondition } from "@d20/gm-core/sheet/conditions"
 import { withDamage } from "@d20/gm-core/sheet/death"
+import { activeVariants, applyWorldEffects } from "@d20/gm-core/story/world-state"
 import { findCurrentActor } from "@d20/gm-core/utils/turn-actors"
 import { game, type Packs, suggest, transitionsOf } from "./game"
 import { judgeSays, leadingTo } from "./judged-way"
@@ -337,6 +338,25 @@ test("WorldState flags and dead NPCs carry directly from Covert Cargo into Welco
       prompts.some((p) => p.includes("Crate Lost Upriver (active world state)") && p.includes("crate.reachedKordavos=false")),
       "expected Welcome to Kordavos variant and WORLD STATE block in GM prompt"
     )
+
+    // Blackthorn's men went up the river for it that night, and it is in by the morning. The journal does not say so.
+    const flags = () => store.state!.adventure.worldState!.flags
+    assert.deepEqual([flags()["crate.reachedKordavos"], flags()["crate.late"], flags()["crate.custody"]], [true, true, "left-at-pier"])
+    for (const id of ["crate.reachedKordavos", "crate.late"]) assert.equal(packs["welcome-to-kordavos"].artifacts.manifest.worldFlags?.[id]?.journal, undefined)
+
+    // A hero who rode in hidden on the tug knows the shed, and the man at its door, and nobody else is told.
+    store.state!.adventure.worldState!.flags[`left.${LYRA}`] = "boat"
+    store.save()
+    const alone = () => store.current().story.flatMap((beat) => (beat.kind === "action" && beat.private ? [`${beat.actor}: ${beat.text}`] : []))
+    await step("the-silver-serpent-tavern")
+    await step("arrival-at-the-docks")
+    assert.match(alone().join("\n"), new RegExp(`^${LYRA}: Lyra has seen this quay before.*marked 14`))
+    await step("the-silver-serpent-tavern")
+    await step("arrival-at-the-docks")
+    assert.deepEqual(alone(), [], "once is enough")
+    await step("mystery-cargo")
+    assert.match(alone().join("\n"), new RegExp(`^${LYRA}: Lyra knows the tall man with the scar`))
+    assert.deepEqual(store.current().characters.filter((c) => c.type === "npc").map((c) => c.id).sort(), ["scarface-alaric", "warehouse-thug"], "both men died at the pier, so the house hired thugs")
   })
 })
 
@@ -398,3 +418,36 @@ async function hero(store: LocalStore) {
   })
   return store.heroes()[0].id
 }
+
+test("Warehouse 14 has the crate however the heroes left it, and men at its door", () => {
+  const { encounters } = packs["welcome-to-kordavos"].artifacts
+  const [reinhard, silas] = ["npcs-1749163978757", "npcs-1749181492795"]
+  const morning = (flags: Record<string, unknown>, dead: string[] = []) =>
+    applyWorldEffects({ flags, deadNpcs: Object.fromEntries(dead.map((id) => [id, { atEncounterId: "battle-on-the-boat", round: 3 }])) } as never, encounters["morning-at-the-dragonbone"].onEnter)
+  const notes = (world: ReturnType<typeof morning>, id: string) => activeVariants(world, encounters[id].variants).gmNotes.join("\n")
+  const left = { "crate.reachedKordavos": false, "cargo.outcome": "held-boat" }
+  for (const [custody, docks, shed] of [["left-at-pier", /a day late/, /still sealed/], ["hidden-sunk", /river water ran out/, /River weed/], ["hidden-ashore", /pine needles/, /one skid is split/]] as const) {
+    const world = morning({ ...left, "crate.custody": custody })
+    assert.equal(world.flags["crate.late"], true, custody)
+    assert.match(notes(world, "arrival-at-the-docks"), docks)
+    assert.match(notes(world, "mystery-cargo"), shed)
+    assert.match(notes(world, "thaddeus-blackthorns-private-chambers"), /Fetched from the pier, a day late/)
+    for (const id of ["arrival-at-the-docks", "mystery-cargo", "thaddeus-blackthorns-private-chambers"]) assert.doesNotMatch(notes(world, id), /Crate Lost Upriver/)
+  }
+  // Delivered on time, or lost for good in a game finished before, it is as it was.
+  for (const [flags, arrived] of [[{ "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" }, true], [{ ...left, "crate.custody": "taken-upriver" }, false], [left, false], [{}, undefined]] as const) {
+    const world = morning(flags)
+    assert.deepEqual([world.flags["crate.reachedKordavos"], world.flags["crate.late"]], [arrived, undefined])
+    assert.equal(/Crate Lost Upriver/.test(notes(world, "mystery-cargo")), arrived === false)
+  }
+  // Whoever lived stands at the door with Alaric, and the house hires thugs if neither did.
+  const custody = { ...left, "crate.custody": "left-at-pier" }
+  const hired = (dead: string[]) => !activeVariants(morning(custody, dead), encounters["mystery-cargo"].variants).skipNpcs.has("warehouse-thug")
+  assert.deepEqual([hired([]), hired([silas]), hired([reinhard]), hired([silas, reinhard])], [false, false, false, true])
+  const both = morning(custody, [silas, reinhard])
+  assert.match(activeVariants(both, encounters["mystery-cargo"].variants).intro.join("\n"), /three hired blades/)
+  assert.doesNotMatch(notes(both, "mystery-cargo"), /Old enemies|guard it with Alaric/)
+  // An unpaid seal came home with Silas, or not at all.
+  assert.match(notes(morning(custody), "thaddeus-blackthorns-private-chambers"), /returned to Blackthorn vault/)
+  assert.match(notes(morning(custody, [silas]), "thaddeus-blackthorns-private-chambers"), /Silas failed to return/)
+})

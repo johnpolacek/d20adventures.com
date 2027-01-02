@@ -68,16 +68,22 @@ variants:
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
         - flag: "crate.reachedKordavos"
+        - alive: "npcs-1749181492795"
     gmNotes: "The deal at the pier broke down unpaid before Aelar received the case, and Silas brought the seal back to Kordavos intact. Replace 'Paid with the old Drakovan seal' with 'Elves departed unpaid; Drakovan seal returned to Blackthorn vault.'"
   - when:
       all:
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
-        - flag: { id: "crate.reachedKordavos", equals: false }
+        - any:
+            - flag: { id: "crate.reachedKordavos", equals: false }
+            - dead: "npcs-1749181492795"
     gmNotes: "Silas never paid Aelar and never returned from the pier. Replace 'Paid with the old Drakovan seal' with 'Drakovan seal missing in transit. Silas failed to return.'"
   - when:
       flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Lost at the pier — shipment never arrived. Find it.' instead of 'No loose ends. S.'"
+  - when:
+      flag: "crate.late"
+    gmNotes: "**The crate came late (active world state):** In Thaddeus's black-leather ledger, the margin beside the Oath Stone entry reads: 'Fetched from the pier, a day late. Someone had it before us. Find out who.' instead of 'No loose ends. S.' It names nobody."
 traps:
   - id: "desk-lightning-ward"
     label: "Mahogany Desk Lightning Ward"
@@ -207,7 +213,7 @@ The records are precise, listing dates, shipments, and the exchange of valuable 
 
 Among the listed items, one particular entry stands out: "The Key of Ilmarin, acquired through negotiation, to be delivered in secret."
 
-A later entry reads: "The Oath Stone of the First Clans, bought of the Circle of Faelendar at the Mordava pier. Proven by an Asterian arcanist. Paid with the old Drakovan seal." If the payment case was stolen, replace “Paid with the old Drakovan seal” with “Drakovan seal missing in transit. Payment outstanding.” Beside it, in a different hand: "No loose ends. S." If the story so far says the crate was lost at the pier, that note reads instead: "Lost at the pier. Find it." If the story so far tells that Lyra proved the crate, the entry also reads: "Arcanist's fee paid in full." She was never paid. The Blackthorns believe she was, and Silas kept it.
+A later entry reads: "The Oath Stone of the First Clans, bought of the Circle of Faelendar at the Mordava pier. Proven by an Asterian arcanist. Paid with the old Drakovan seal." If the payment case was stolen, replace “Paid with the old Drakovan seal” with “Drakovan seal missing in transit. Payment outstanding.” Beside it, in a different hand: "No loose ends. S." Where the active world state gives that note other words, use those. If the story so far tells that Lyra proved the crate, the entry also reads: "Arcanist's fee paid in full." She was never paid. The Blackthorns believe she was, and Silas kept it.
 
 The ledger says nothing more of the Drakovan seal. Nothing in this scene tells what the seal is, why the elves wanted it, or who Drakovan was, and no one guesses at it aloud.
 

@@ -24,6 +24,14 @@ variants:
   - when:
       flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** The river tug never reached Kordavos. Override the opening offer above: Beric says the tug never came in from upriver and hires the party to learn what became of it. The reward is the same."
+  - when:
+      all:
+        - flag: { id: "crate.reachedKordavos", equals: false }
+        - any:
+            - flag: { id: "crate.custody", equals: "left-at-pier" }
+            - flag: { id: "crate.custody", equals: "hidden-sunk" }
+            - flag: { id: "crate.custody", equals: "hidden-ashore" }
+    gmNotes: "**Men have gone for it (active world state):** The heroes left the crate at the hidden pier, and eight Blackthorn men went up the river for it at dusk. Beric has heard only that the people he works for sent men up the Mordava tonight. Told where the crate lies, he says so, grunts that they may have it by morning, and still wants the work done: see that it comes in, and find where it is put and who holds it. Eamon agrees. Neither asks a hero to fetch it."
 hotspots:
   - id: "backroomDoor"
     kind: "place"
@@ -133,6 +141,7 @@ Eamon: "It holds old pieces, the kind that cause a stir in the wrong hands. Find
 - **Eamon Vellis** is a half-elf scholar, refined and calculating.
 - **Secret:** Both work for the Blackthorns, and neither will say so. The Blackthorns hired Eamon to prove the crate's contents genuine a second time once it reached the city, before Lord Thaddeus put it on display. Eamon knows the crate holds a carved stone seat of Old Valkara, and keeps it to himself. No roll makes him say it. A Persuasion or Insight check of DC 15 gets only "old Valkaran pieces, and valuable." Thaddeus kept the true destination off the main books. They suspect an inside theft and hire outsiders. Only if shown the pier tally do they learn Warehouse 14 was the intended destination. They still need confirmation of delivery. If the tug never came, replace every claim of unloading with the missed arrival. Asked outright, they deny any tie to the Blackthorns. Insight DC 15 shows Beric means a noble house when he says "the people I work for."
 - **A hero who was at the pier.** A hero who played Covert Cargo was at the Mordava pier. That hero knows this crate, and Beric and Eamon do not know it. A hero who tells them what they saw there, the tug, the Blackthorn men and the elves, earns ten gold more on the spot for the company (set `job.pierReport` true once). Told that the arcanist at the pier lived, or meeting her, Eamon goes pale: he was told she was paid and gone. He says nothing more of it.
+- **A hero who rode in on the tug.** That hero alone saw the crate go into the shed marked 14, and a tall man with a jagged scar set to guard it. Never say so for them, or hint that one of the company knows. Told of it, the two men believe it, and it earns the ten gold for a pier report. It does not earn the fee: that was at first light, and Eamon wants to know that the crate is still there, who holds it, and what is written of it. Beric says to start at the docks, then, and not at the tavern.
 
 **Bram's prices** from the common room still stand: a bed 2 silver a head with supper and breakfast, ale 2 copper. He does not haggle, and slides back short coin with the price said again.
 

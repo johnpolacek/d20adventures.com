@@ -59,6 +59,25 @@ variants:
   - when:
       flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** Loric has seen no river tug come down the Mordava; instead, Blackthorn men have been asking along the docks after a tug that never arrived."
+  - when:
+      flag: "crate.late"
+    gmNotes: "**The crate came this morning (active world state):** In place of first light yesterday and the two men who brought it, for the same check or coins, Loric says the tug was a day late. It came in before sunrise today, with eight Blackthorn men at the poles, filthy and swearing. They had been up the Mordava all night to fetch one chained crate. They took it to Warehouse 14 on a cart and went home to bed. He does not know who had it before them, and says he would not want to be that man."
+  - when:
+      all:
+        - flag: "crate.late"
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
+    gmNotes: "Loric adds that river water ran out of the crate all the way up the quay. The trail of it has not dried."
+  - when:
+      all:
+        - flag: "crate.late"
+        - flag: { id: "crate.custody", equals: "hidden-ashore" }
+    gmNotes: "Loric adds that there were pine needles and black forest mud all over the crate, as if it had been dragged through a wood."
+  - when:
+      flag: "cargo.waited"
+    gmNotes: "Eight Blackthorn men brought the river crate in, and not two. Loric names none of them."
+# A hero who rode in hidden on the tug has seen this quay before.
+recalls:
+  boat: "{hero} has seen this quay before, from behind a stack of cargo. The low grey shed set back from the others is the one marked 14. The sealed crate went in there."
 npcs:
   - id: "loric-windrider"
     side: "none"
@@ -109,7 +128,7 @@ He points a calloused finger toward an inconspicuous storage shed tucked away be
 - No watch patrols this end of the quay.
 - **Inspecting stacked crates on the pier.** The crates stacked openly on the quay hold ordinary Faelendar trade goods (bolts of silk, dried herbs, sealed wine casks) with unbroken wax seals and no sign of prying; the surviving cargo is already locked inside Warehouse 14.
 
-**Warehouse 14.** A few men in dockhand clothes idle by its door, too alert for dockhands. If the river crate was lost they are Alaric and his three hired blades. Otherwise they are Alaric and whichever of Silas and Reinhard lived to bring it in. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
+**Warehouse 14.** A few men in dockhand clothes idle by its door, too alert for dockhands. If the river crate was lost, or Silas and Reinhard both died at the pier, they are Alaric and his three hired blades. Otherwise they are Alaric and whichever of Silas and Reinhard lived. Nothing can be learned of the shed from outside. A hero who sneaks up or creates a distraction reaches the door with the rest of the party, and the watchers are met in the next scene. A hero who walks up to them openly, to talk or to threaten, brings the whole party to the door: close the scene at that round's end with no word from the watchers, who answer in the next scene.
 
 **Moving on early.** The street to the Lower Districts runs along this quay. A hero who heads for it, or for anywhere else, does not leave the docks in this scene. The press of porters slows them, and the others catch up. Loric and his crew never send the party away from the docks or toward the Lower Districts. A hero who turns away before Loric names the shed hears it from Petra as they pass: "Ask at Warehouse 14 first. Whatever you're after came through there."
 

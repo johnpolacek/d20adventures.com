@@ -46,10 +46,39 @@ variants:
   - when:
       not:
         flag: { id: "crate.reachedKordavos", equals: false }
-    gmNotes: "The chained crate arrived by river. Alaric and his men know the crew delivered it under orders to keep it shut. If asked by Speak with Dead, they can confirm delivery.
-
-      **Silas and Reinhard (active world state):** The Blackthorn men who brought the crate down the river guard it with Alaric, in place of his hired blades. Only those of the two in the scene's cast are here. If either died at the pier, he is gone and Alaric is short a man. No `warehouse-thug` is present. Wherever these notes speak of the thugs, hired muscle or hired blades, read these two."
+    gmNotes: "The chained crate arrived by river. Alaric and his men know the crew delivered it under orders to keep it shut. If asked by Speak with Dead, they can confirm delivery."
+  - when:
+      all:
+        - not:
+            flag: { id: "crate.reachedKordavos", equals: false }
+        - any:
+            - alive: "npcs-1749163978757"
+            - alive: "npcs-1749181492795"
+    gmNotes: "**Silas and Reinhard (active world state):** The Blackthorn men sent to the pier for the crate guard it with Alaric, in place of his hired blades. Only those of the two in the scene's cast are here. If either died at the pier, he is gone and Alaric is short a man. No `warehouse-thug` is present. Wherever these notes speak of the thugs, hired muscle or hired blades, read these two."
     skipNpcs: ["warehouse-thug"]
+  # Nobody came back from the pier, so the house has hired hands for the door.
+  - when:
+      all:
+        - not:
+            flag: { id: "crate.reachedKordavos", equals: false }
+        - dead: "npcs-1749163978757"
+        - dead: "npcs-1749181492795"
+    intro: |
+      His three hired blades spread out behind him, heavy iron-bound maces in their hands.
+    gmNotes: "**Silas and Reinhard are dead (active world state):** They died at the pier and are not here. Alaric's three hired thugs stand with him. He was told only that the two men who should have had this watch are not coming back."
+  - when:
+      flag: "crate.late"
+    gmNotes: "**The crate came late (active world state):** Blackthorn's men had to fetch it from the hidden pier, and it came in before sunrise today. It is here, chained and still sealed. Alaric knows that it was a day late, that eight men of the house cursed it all the way up the quay, and that someone had it before them. He was told to let nobody near it this time. A hero who was at the pier knows it on sight. Silas and Reinhard, if here, lost it there, and have been told what happens to them if they lose it again."
+  - when:
+      all:
+        - flag: "crate.late"
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
+    gmNotes: "The crate has been in the river. River weed hangs in its chains, silt lies in the joints of the oak, and a pool has spread under it. The water has done the lid and its lock no harm."
+  - when:
+      all:
+        - flag: "crate.late"
+        - flag: { id: "crate.custody", equals: "hidden-ashore" }
+    gmNotes: "The crate has been dragged through the woods. Black earth and pine needles are packed under its iron bands, and one skid is split."
   - when:
       all:
         - not:
@@ -72,7 +101,15 @@ variants:
         - alive: "npcs-1749181492795"
     intro: |
       {speaker: Silas, delivery: quiet} Well. I know a face here.
-    gmNotes: "**Old enemies (active world state):** Silas and Reinhard know Lyra on sight, and any other hero who fought them or showed himself at the pier. They do not know one who stayed hidden. A hero who was there knows them too. Lyra is a witness who can tie House Blackthorn to the stone, so both men go for her first and no bluff about who she is works on them. Alaric knows none of this and is not happy to hear it."
+  - when:
+      all:
+        - not:
+            flag: { id: "crate.reachedKordavos", equals: false }
+        - flag: "cargo.outcome"
+        - any:
+            - alive: "npcs-1749163978757"
+            - alive: "npcs-1749181492795"
+    gmNotes: "**Old enemies (active world state):** Whichever of Silas and Reinhard is here knows Lyra on sight, and any other hero who fought him or showed himself at the pier. He does not know one who stayed hidden. A hero who was there knows him too. Lyra is a witness who can tie House Blackthorn to the stone, so he goes for her first, and no bluff about who she is works on him. Alaric knows none of this and is not happy to hear it."
   - when:
       all:
         - not:
@@ -93,6 +130,9 @@ variants:
     intro: |
       His three hired blades spread out behind him, heavy iron-bound maces in their hands.
     gmNotes: "**Crate Lost Upriver (active world state):** Silas and Reinhard are not here. The chained Oath Stone crate is NOT in Warehouse 14. Alaric says the house is in a fury over a crate lost upriver rather than Silas bringing it in, and the manifest lists the Oath Stone as due by river and not yet delivered."
+# A hero who rode in hidden on the tug has seen him before. He never saw them.
+recalls:
+  boat: "{hero} knows the tall man with the scar. He stood guard over the crate the morning {hero} slipped off the tug. He has never seen {hero}."
 npcs:
   - id: "scarface-alaric"
     behavior: "Cautious and untrusting, fiercely protective of his crew and territory, has a sharp tongue and quick wit. Surrenders as soon as the men beside him are down or gone, or he is reduced to 5 hit points or fewer."
@@ -140,7 +180,7 @@ Following the directions from the quay, the adventurers find Warehouse 14, a she
 
 ## GM Notes
 
-This encounter is a combat-focused scene that transitions into a discovery phase. A hero who looks the watchers over sees, with no roll up close or Perception DC 15 from the dark, clean boots, no rope scars and sword calluses: these are no dockhands. Alaric and the men with him will fight if the players don't leave immediately. Who stands with him depends on whether the river crate arrived: Silas and Reinhard, who brought it, or his 3 hired thugs if it was lost.
+This encounter is a combat-focused scene that transitions into a discovery phase. A hero who looks the watchers over sees, with no roll up close or Perception DC 15 from the dark, clean boots, no rope scars and sword calluses: these are no dockhands. Alaric and the men with him will fight if the players don't leave immediately. Who stands with him is in the scene's cast: whichever of Silas and Reinhard lived, or his 3 hired thugs if the river crate was lost or both men died at the pier.
 
 ### The Warehouse Skirmish
 

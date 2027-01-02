@@ -1,6 +1,6 @@
 # Covert Cargo's Ending, and Opening Kordavos
 
-2027-01-01. Built: the sealed crate (`f46e62cb6`), what each action at the pier does (`74d88da41`), and step 1 below. No AI has played step 1 yet.
+2027-01-01. Built: the sealed crate (`f46e62cb6`), what each action at the pier does (`74d88da41`), and steps 1 and 2 below. An AI has played the grounding in step 1. None has played step 2.
 
 ## The Idea
 
@@ -47,6 +47,15 @@ The whole table shares one opening scene, and everyone brought to Kordavos start
 - A stowaway at the gate slipped back out to find a company, since Festival law lets nobody go about alone.
 - A save from before this has no `left` flags, and opens by `road.approach` as it did.
 
+## A Late Crate
+
+- A crate left at the pier, sunk or hidden ashore is fetched overnight by eight men.
+- It is in Warehouse 14 by the second morning. Entering `morning-at-the-dragonbone` sets `crate.reachedKordavos` and `crate.late`.
+- The journal does not say so, and the heroes learn it from Loric or at the shed.
+- Alaric guards it with whichever of Silas and Reinhard lives, or three hired thugs if neither does.
+- A stowaway remembers the shed at the docks and Alaric at his door, the first time each scene opens (`recalls`).
+- The Lost Upriver lines stay only for saves made when the tug could be sailed away.
+
 ## Nightfall at the Pier (New Scene)
 
 The pier at night, on the same set, with eight Blackthorn thugs who come down the trail on foot with lanterns. The heroes hear them first.
@@ -61,9 +70,7 @@ The pier at night, on the same set, with eight Blackthorn thugs who come down th
 ## Build Order
 
 1. **Built.** The grounded tug, the stowaway's landing, and the two openings.
-2. Warehouse 14: lines for a crate that came late and muddy, and for heroes who saw it arrive.
-   - The guards are Alaric, with Silas or Reinhard if they live, or hired thugs if neither does.
-   - Loric, Beric and Thaddeus's private book need lines for a late crate.
+2. **Built.** Warehouse 14 with a crate that came late, and for heroes who saw it arrive.
 3. Gear taken on arrest in Kordavos's cell scene, and given back.
    - It lies in a locked chest, and every way out passes it. Needs saved state, so check both hosts and `convex/schema.ts`.
 4. Nightfall at the Pier. Check that eight thugs on screen run smoothly.

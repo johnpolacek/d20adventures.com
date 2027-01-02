@@ -49,7 +49,7 @@ const LYRA = "1749159962941"
 const POPPEN = "1749307435667"
 const BRANKA = "branka-stoneveil"
 const MILOS = "milos-radan"
-const SILAS = "npcs-1749163978757"
+const SILAS = "npcs-1749181492795"
 
 type EndingContext = {
   planId: string

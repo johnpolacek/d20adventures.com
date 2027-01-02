@@ -50,7 +50,7 @@ import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } fro
 import { createSceneJudge, isJudged } from "../services/scene-judge-service"
 import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
-import { leftFlags } from "../story/leaving"
+import { leftFlags, recallBeats } from "../story/leaving"
 import { gmFlagsOf, partedBeats, partedFlag, slainBeats } from "../story/judged"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -711,7 +711,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       const introText = applyIntroVariants(openingOf(nextEncounter, nextWorldState) ?? "", nextVariants?.intro)
       const passage = isTransition && !returning ? cleanStory(authoredStory(introText, nextScene, deadIntroIds), { ...nextScene, staged: floor?.cast.filter((c) => !deadIntroIds.has(c.id)) }, { step: "intro" }) : []
       const ride = isTransition ? stowawayBeats(nextEncounter, riding, opening, turn.characters as TurnCharacter[]) : []
-      const intro = [...(rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage), ...ride]
+      const intro = [...(rescuing ? rescueIntro(passage, rescued.filter((hero, i) => hero !== settled[i])) : passage), ...ride, ...(isTransition && !returning ? recallBeats(nextEncounter.recalls, opening, nextWorldState) : [])]
       // The loot due as the party moves on, the first time: what the encounter left gives on leaving it, and what the
       // one entered gives on entering it (../sheet/loot). Each item goes to a hero by a plain rule, told as a fact
       // after the round for the one left and after the intro for the one entered.

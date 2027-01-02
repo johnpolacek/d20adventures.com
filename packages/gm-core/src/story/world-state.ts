@@ -113,6 +113,8 @@ export type WorldStateEffects = {
   setFlags?: Record<string, FlagValue>
   factions?: Record<string, number>
   attitudes?: Record<string, NpcAttitude>
+  /** More of the same, each only where its condition holds. They are read in order, after the effects above. */
+  cases?: ({ when: WorldCondition } & Omit<WorldStateEffects, "cases">)[]
 }
 
 export type EncounterLeaveEffect = WorldStateEffects & {
@@ -148,10 +150,13 @@ export const factionDeclSchema = z.object({
   name: z.string().min(1),
 })
 
-export const worldStateEffectsSchema = z.object({
+const plainEffectsSchema = z.object({
   setFlags: z.record(z.string(), flagValueSchema).optional(),
   factions: z.record(z.string(), z.number()).optional(),
   attitudes: z.record(z.string(), npcAttitudeSchema).optional(),
+})
+export const worldStateEffectsSchema = plainEffectsSchema.extend({
+  cases: z.array(plainEffectsSchema.extend({ when: z.lazy(() => worldConditionSchema) })).min(1).optional(),
 })
 
 export const encounterLeaveEffectSchema = worldStateEffectsSchema.extend({
@@ -456,7 +461,7 @@ export function applyWorldEffects(
       }
     }
   }
-  return next
+  return (effects.cases ?? []).reduce((state, { when, ...more }) => (evaluateCondition(state, when) ? applyWorldEffects(state, more) : state), next)
 }
 
 /**

@@ -11,6 +11,19 @@ adventureId: "welcome-to-kordavos"
 location: "dragonbone-inn"
 landmark: "kordavos/dragonbone-inn"
 mode: "exploration"
+# A crate the heroes left at the hidden pier came in overnight. House Blackthorn always gets it back.
+onEnter:
+  cases:
+    - when:
+        all:
+          - flag: { id: "crate.reachedKordavos", equals: false }
+          - any:
+              - flag: { id: "crate.custody", equals: "left-at-pier" }
+              - flag: { id: "crate.custody", equals: "hidden-sunk" }
+              - flag: { id: "crate.custody", equals: "hidden-ashore" }
+      setFlags:
+        crate.reachedKordavos: true
+        crate.late: true
 lighting: "bright"
 hotspots:
   - id: "frontDoor"
