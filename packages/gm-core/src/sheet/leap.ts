@@ -27,6 +27,8 @@ import type { TraversalLink } from "./traversal-types"
 /** How many feet past their own Long Jump a check lets one leap. */
 export const STRETCH = 5
 export const STRETCH_DC = 10
+/** How many feet of walking round a leap must save before one who did not ask to jump makes it all the same. */
+export const LONG_WAY = 30
 const RUN_UP = 10
 const SPELL_COST = 10
 /** Feet of movement no turn has: outside a fight no one counts them, and a move is given this many. */

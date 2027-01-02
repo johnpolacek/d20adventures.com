@@ -151,6 +151,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
         narrativeContext: script,
         present: args.turn.characters,
         floor,
+        hurries: args.actionResult.beats.some((beat) => beat.kind === "action" && beat.who === args.npc.id && (beat.pace === "hurry" || beat.pace === "sprint")),
         ...(lighting ? { lighting } : {}),
       }))
     // The Owlbear's turn told it padding along the trail to the ferns, and the read named no move: it walks there.

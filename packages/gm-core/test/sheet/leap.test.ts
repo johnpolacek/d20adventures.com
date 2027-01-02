@@ -139,3 +139,40 @@ test("naming only the window is enough: a jump lands inside it, a walk goes up t
   assert.ok(level.at.x < metres(0.6, 0).x, "on the bank")
   assert.ok(Math.abs(level.at.y - metres(0, -1.679).y) < 2.5, "level with the window")
 })
+
+// Thalbern and the elven spearman where a played game had them, before and after the elf came for him.
+const thalbern = { x: -3.44, y: -11.07 }
+const stern = { x: 17.06, y: -28.22 }
+const jumps = (moved: ReturnType<typeof takeMove>) => !!moved?.segments?.some((segment) => segment.method === "jump")
+
+test("a vault or a climb in at a window from across the river is a leap, and not a walk round by the gangway", () => {
+  const ways = [
+    { constraint: { viaLinkId: "port-window-1", method: "vault", routeIntent: "explicit" } },
+    { constraint: { viaKind: "window", method: "climb", routeIntent: "explicit" } },
+    { to: "port-window-1", constraint: { method: "vault", routeIntent: "explicit" } },
+  ] as const
+  for (const ask of ways) {
+    const moved = takeMove({ floor: { ...pier, links: boat.links }, mover: poppen(thalbern), others: [], ask, extra: 500 })
+    assert.ok(moved && jumps(moved), JSON.stringify(ask))
+    assert.ok(moved.feet <= 30, `${moved.feet} feet`)
+    assert.ok(moved.at.x > metres(3.4, 0).x, "in the cabin")
+  }
+  // From the side deck just outside it, a climb in is still a climb.
+  const window = boat.links!.find((link) => link.id === "port-window-1")!
+  const near = takeMove({ floor: { ...pier, links: boat.links }, mover: poppen(window.from), others: [], ask: ways[0], extra: 500 })
+  assert.ok(near && !jumps(near))
+})
+
+test("one in a hurry leaps from the boat to the bank, and one who is not goes by the gangway", () => {
+  const mark = poppen(thalbern, { id: "mark", name: "Mark" })
+  // Strength 13, as the elf has: from the side deck to the bank is past what Poppen clears with no roll.
+  const sheet = heroOf("thalbern")
+  const go = (leaps: boolean, from = stern) => takeMove({ floor: { ...pier, links: boat.links }, mover: poppen(from, { id: "spearman", sheet }), others: [mark], ask: { to: "mark" }, extra: 500, leaps })
+  const hurried = go(true)
+  assert.ok(hurried && jumps(hurried) && hurried.feet < 45, `${hurried?.feet} feet`)
+  assert.ok(Math.hypot(hurried.at.x - thalbern.x, hurried.at.y - thalbern.y) <= 7, "beside the one he went to")
+  const calm = go(false)
+  assert.ok(calm && !jumps(calm) && calm.feet > 90)
+  // Along the bank there is nothing to leap.
+  assert.ok(!jumps(go(true, { x: -3.94, y: 25 })))
+})

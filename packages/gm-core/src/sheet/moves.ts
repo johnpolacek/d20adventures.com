@@ -8,6 +8,7 @@ import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
 import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { type JumpKind, resolveJump } from "./jump"
+import { LONG_WAY } from "./leap"
 import type { EncounterFloor, Place } from "./placement"
 import { type RoomSpot, roomSpot } from "./room"
 import { areEnemies, makesWay } from "./sides"
@@ -275,7 +276,8 @@ export function takeMove(args: MoveArgs): Moved | undefined {
   // One who stands on a crate steps down off it as they go.
   const perched = heightAt(from) > 0 && !levelUnder(args.floor, from) && perch(args.floor.solids, from) !== undefined
   const mover = perched ? { ...args.mover, position: { x: from.x, y: from.y } } : args.mover
-  const taken = footing({ ...args, mover }, moveTaken({ ...args, mover }))
+  const walked = footing({ ...args, mover }, moveTaken({ ...args, mover }))
+  const taken = (args.leaps && walked && shortCut({ ...args, mover }, walked)) || walked
   // No one goes nearer to what they are Frightened of of their own will (./dread).
   const moved = taken && dreadCrossed(mover, args.others, taken.path) ? undefined : taken
   const { to, other } = args.ask ?? {}
@@ -283,6 +285,19 @@ export function takeMove(args: MoveArgs): Moved | undefined {
   const thing = args.floor.places.find((place) => place.id === to && !!solidAt(args.floor.solids, place.at))
   const faces = other ?? thing?.id
   return moved && faces ? { ...moved, faces } : moved
+}
+
+// The leap that gets one in a hurry where they walked to, when the way round is far longer and they clear it with no roll.
+// The elven spearman at the tug's stern, told to vault the rail at Thalbern on the bank below, went 111 feet round by the
+// gangway to him.
+function shortCut(args: MoveArgs, walked: Moved): Moved | undefined {
+  const { ask } = args
+  if (!ask?.to || ask.constraint || ask.jump || ask.away || ask.spot || ask.stance || ask.feet || ask.flying || ask.crawling || args.hide || walked.feet < LONG_WAY) return undefined
+  const jump: MoveArgs = { ...args, ask: { to: ask.to, jump: "long", constraint: { method: "jump", routeIntent: "flexible" } } }
+  const leapt = footing(jump, moveTaken(jump))
+  if (!leapt || leapt.checksRequired?.length || leapt.fellFeet || leapt.jumpSpell || walked.feet - leapt.feet < LONG_WAY) return undefined
+  // It must leave them where the walk would have: by the one or the thing they were going to, and not across a wall from it.
+  return between(leapt.at, walked.at) <= 2 * BASE_REACH && !inWater(args.floor.water, leapt.at) ? leapt : undefined
 }
 
 // The top of the low thing under a point, for one who stands on it or would: a crate, a table, a rail.
@@ -362,6 +377,8 @@ type MoveArgs = {
   close?: { target: string; reach: number }
   extra?: number
   hide?: { from: readonly string[] }
+  /** One in a hurry leaps a gap in the way when going round it is far longer (`shortCut`). */
+  leaps?: boolean
   lighting?: Lighting
   hazards?: Partial<HazardRuntimeState>
   encounterId?: string
@@ -508,6 +525,9 @@ function moveTaken(args: MoveArgs): Moved | undefined {
         dest = { ...dest, z: Math.max(0, ask.altitude) }
       }
       const targetInFire = toward?.position ? staticFires.some((fire) => pointInSurface(padFireSolid(fire), toward.position!)) : false
+      // "I vault in at the middle window" names the window as where they go, and it is also the way.
+      const crosses = ask.constraint?.method === "climb" || ask.constraint?.method === "vault"
+      const through = crosses && !ask.constraint?.viaLinkId && !ask.constraint?.viaKind && named?.id === ask.to ? floor.links?.find((link) => link.id === ask.to && link.kind === "window")?.id : undefined
       const solverMover: TraversalMover = { ...(args.mover as TraversalMover), id: args.mover.id ?? "mover" }
       const solved = solveTraversal({
         floor: targetInFire ? floor : walkFloor,
@@ -523,6 +543,7 @@ function moveTaken(args: MoveArgs): Moved | undefined {
           ? { routeIntent: "explicit", ...(named && !args.floor.places.includes(named) && !ask.constraint?.viaKind && ask.to === named.id ? { viaLinkId: named.id } : {}), ...ask.constraint, method: "jump", ...(args.dash ? { allowDash: true } : {}) }
           : ask.constraint
           ? {
+              ...(through ? { viaLinkId: through } : {}),
               ...ask.constraint,
               ...(args.dash ? { allowDash: true } : {}),
               ...(fleeing && ask.constraint.allowSwim === undefined && ask.constraint.method !== "swim" ? { allowSwim: false } : {}),

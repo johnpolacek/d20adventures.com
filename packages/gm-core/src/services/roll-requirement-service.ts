@@ -444,6 +444,8 @@ export function createRollRequirementService(ports: GmPorts) {
     target?: ReplyTarget
     // Engine-tracked 5e 2024 SRD NPC attitudes keyed by NPC id (applied to Persuasion/Influence checks).
     attitudes?: Record<string, NpcAttitude>
+    // The story has them hurry there, so they leap a gap in the way sooner than go far round it (../sheet/moves `leaps`).
+    hurries?: boolean
     // The encounter has a judge block (../story/judged), which reads the story for where everyone is.
     judged?: true
     // In one: the place the story's own words leave the roller at, which may still be in writing.
@@ -1719,7 +1721,7 @@ Action: "${action}"
                 sees: !!leap.sees,
                 lighting,
               })
-            : takeMove({ floor, mover: activeMover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), lighting, hazards: options?.hazards, encounterId: options?.encounterId })
+            : takeMove({ floor, mover: activeMover, others: onFloor, ask, dash, close, ...(extra ? { extra } : {}), ...(hide ? { hide } : {}), ...(outOfFight && options?.hurries ? { leaps: true } : {}), lighting, hazards: options?.hazards, encounterId: options?.encounterId })
           : undefined
       // One Frightened goes no nearer to what they fear (../sheet/dread). Where that is what kept them from going, or from
       // a blow or a touch that fell short, the refusal says so, and a hero has their turn back to do something else.

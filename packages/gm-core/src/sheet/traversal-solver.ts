@@ -9,7 +9,7 @@ import { floorAreas, floorInPlay, roughGround } from "./floor-areas"
 import type { HazardRuntimeState } from "./hazards-state"
 import { itemIgnoresDifficultTerrain } from "./item-effects"
 import { jumpDistances } from "./jump"
-import { type Leap, leapTo, type NoLeap, STRETCH_DC, windowAt } from "./leap"
+import { type Leap, leapTo, LONG_WAY, type NoLeap, STRETCH_DC, windowAt } from "./leap"
 import { spellIgnoresDifficultTerrain } from "./late-rules"
 import { canReact, opportunityWeapon } from "./reactions"
 import { areEnemies, makesWay, type Sided } from "./sides"
@@ -164,6 +164,8 @@ export type TraversalSolveOptions = {
   flying?: boolean
   /** A jump is made from standing, with no run-up. */
   standingJump?: boolean
+  /** Up to a window on foot, and never by a leap in at it from across a gap. */
+  afoot?: boolean
   /** Whether combat rules (Opportunity Attacks) apply. Defaults to true. */
   fight?: boolean
   /** Whether the mover has taken Disengage. */
@@ -1510,6 +1512,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
         ...args,
         constraint: { viaKind: kind, routeIntent: "explicit", allowSwim: true },
         skipAlternatives: true,
+        afoot: true,
       })
       if (!sub.blocked && sub.fullCost !== undefined) {
         const used = sub.plannedLinkIds[0] ? env.allLinks.find((l) => l.id === sub.plannedLinkIds[0]) : undefined
@@ -1535,6 +1538,19 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
   if (constraint.method === "jump" && !flying) {
     const jumped = solveJump()
     if (jumped) return jumped
+  }
+
+  // --- IN AT A WINDOW by any words but a jump: a vault or a climb from across a gap is the same leap, when they clear it
+  // with no roll and the way round to the window is far longer. Thalbern on the bank, said to rush the boat and vault in
+  // at a cabin window 15 feet off, walked 118 feet by the gangway to it.
+  const climbsIn = constraint.method === undefined || constraint.method === "climb" || constraint.method === "vault"
+  if (climbsIn && (constraint.viaLinkId || constraint.viaKind) && !args.afoot && !flying && !crawling) {
+    const leapt = solveJump()
+    if (leapt?.ok && !leapt.checksRequired.length && !leapt.fellFeet && !leapt.jumpSpell) {
+      // The whole way round, however many turns of it there are.
+      const round = solveTraversal({ ...args, budget: 1000, afoot: true, skipAlternatives: true })
+      if (!round.ok || round.swimming || round.straightFeet - leapt.straightFeet >= LONG_WAY) return leapt
+    }
   }
 
   // --- CONSTRAINED ROUTE SOLVER (viaLinkId or viaKind explicitly requested) ---
