@@ -10,13 +10,13 @@ import type { InventoryAction, SheetGearView } from "@d20/gm-core/sheet/inventor
 import type { ItemView } from "@d20/gm-core/sheet/items"
 import type { SheetBreakdown, SheetSpellcasting } from "@d20/gm-core/sheet/view"
 import type { NpcAttitude } from "@d20/gm-core/story/world-state"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { D20Icon } from "../icons"
 import { CoinsIcon, PackageIcon, StoreIcon } from "../pen-icons"
 import { Presence, Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, formatStatParts, onBrokenImage, type MotionProps } from "../utils"
-import { PanelClose } from "./frame"
+import { PanelClose, useOutsideDismiss } from "./frame"
 import { eyebrow, inset, panel, Pill } from "./hud"
 import { MagicItems } from "./magic-items"
 import { StandingOrders } from "./reaction-card"
@@ -91,8 +91,11 @@ export function CharacterCard({
   const canManage = Boolean(info.canManageGear && onInventory)
   const [failedPortrait, setFailedPortrait] = useState<string | null>(null)
   const portraitFailed = Boolean(info.portrait && failedPortrait === info.portrait)
+  const cardRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(cardRef, onClose, { toggle: "character" })
   return (
     <section
+      ref={cardRef}
       className={cn(
         panel,
         "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",

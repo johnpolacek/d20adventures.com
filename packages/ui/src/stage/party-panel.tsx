@@ -2,12 +2,12 @@
 
 import { PARTY_NAME_LIMIT } from "@d20/gm-core/story/party-name"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
-import { type ComponentProps, useState } from "react"
+import { type ComponentProps, useRef, useState } from "react"
 import { Button } from "../button"
 import { Input } from "../input"
 import { ChevronRight, PackageIcon, Pencil, UsersIcon } from "../pen-icons"
 import { cn, entrance, type MotionProps } from "../utils"
-import { ArmorBadge, HealthBar, healthOf, PanelClose, Portrait, TurnDie } from "./frame"
+import { ArmorBadge, HealthBar, healthOf, PanelClose, Portrait, TurnDie, useOutsideDismiss } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 import { PartyPackContents } from "./party-pack"
 import type { CardCharacter } from "./prompt-card"
@@ -95,8 +95,11 @@ export function PartyPanel({
   onClose: () => void
   compact?: boolean
 }) {
+  const panelRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(panelRef, onClose, { toggle: "party" })
   return (
     <section
+      ref={panelRef}
       aria-label="Party"
       className={cn(
         panel,

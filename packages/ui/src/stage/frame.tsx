@@ -5,7 +5,7 @@
 // looks behind them are in components/theme.css (`stage-frame`, `stage-portrait`, `brass-rule`), and the panel and dock
 // surfaces are in ./hud.
 
-import { type ReactNode, useRef, useState } from "react"
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "../button"
 import { D20_EDGES } from "../d20-edges"
 import { gsap, prefersReducedMotion, useGSAP } from "../motion"
@@ -141,4 +141,32 @@ export function PanelClose({ label, onClick, disabled }: { label: string; onClic
       <XIcon aria-hidden="true" className="size-3.5" />
     </Button>
   )
+}
+
+/**
+ * Calls `onClose` on a primary pointer press outside `ref`. Pass `toggle` to skip clicks on the matching
+ * `[data-stage-panel-toggle="<name>"]` trigger so its own `onClick` can close the panel without reopening it.
+ */
+export function useOutsideDismiss(ref: RefObject<HTMLElement | null>, onClose?: () => void, options?: { enabled?: boolean; toggle?: string }) {
+  const enabled = options?.enabled ?? Boolean(onClose)
+  const toggle = options?.toggle
+  const closeRef = useRef(onClose)
+  useLayoutEffect(() => {
+    closeRef.current = onClose
+  })
+  useEffect(() => {
+    if (!enabled) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return
+      const el = ref.current
+      if (!el) return
+      const target = e.target
+      if (target instanceof Node && (el.contains(target) || e.composedPath().includes(el))) return
+      const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null
+      if (toggle && element?.closest(`[data-stage-panel-toggle="${toggle}"]`)) return
+      closeRef.current?.()
+    }
+    document.addEventListener("pointerdown", onPointerDown, true)
+    return () => document.removeEventListener("pointerdown", onPointerDown, true)
+  }, [ref, enabled, toggle])
 }

@@ -61,7 +61,7 @@ import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
 import { useStageSound } from "@d20/ui/sound/use-stage-sound"
 import { EndingRating, FeedbackButton, FeedbackPanel, type FeedbackStart } from "@d20/ui/stage/feedback"
-import { Portrait } from "@d20/ui/stage/frame"
+import { Portrait, useOutsideDismiss } from "@d20/ui/stage/frame"
 import { IconButton, inset, JournalTrigger, Pill, panel, type StageHome, StageHud, useCompact, useMedia } from "@d20/ui/stage/hud"
 import { VolumeSlider } from "@d20/ui/stage/volume"
 import { type ChatLine, Journal, type JournalTab, type JournalTurn } from "@d20/ui/stage/journal"
@@ -3068,6 +3068,10 @@ export function StagePlay(props: {
   const humanCount = (turn?.characters ?? []).filter((c) => isHumanPc(c)).length
   // The play interface is up. Each part of it comes and goes on its own, so hiding it lets every part leave.
   const on = !hidden && !props.overlay && !gating
+  const settingsPanelRef = useRef<HTMLElement>(null)
+  const shortcutsPanelRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(settingsPanelRef, closePanel, { enabled: on && open === "settings", toggle: "settings" })
+  useOutsideDismiss(shortcutsPanelRef, closePanel, { enabled: on && open === "shortcuts" })
   const patients = mendKey ? mends.flatMap(m => {
     const c = shown?.characters.find(c => c.id === m.target)
     if (!c) return []
@@ -3787,7 +3791,7 @@ export function StagePlay(props: {
             </Pill>
           )}
           {compact && city && (
-            <Pill data-tour="map" onClick={() => setOpen(open === "map" ? null : "map")}>
+            <Pill data-tour="map" data-stage-panel-toggle="map" onClick={() => setOpen(open === "map" ? null : "map")}>
               Map
             </Pill>
           )}
@@ -3795,7 +3799,7 @@ export function StagePlay(props: {
             <Pill
               active={partyOpen || soloOpen}
               variant={packHasContents ? "primary" : "outline"}
-              data-character-card-toggle={roster.solo ? "" : undefined}
+              data-stage-panel-toggle={roster.solo ? "character" : "party"}
               onClick={() => {
                 if (roster.solo) {
                   setOpen(null)
@@ -3814,6 +3818,7 @@ export function StagePlay(props: {
           {props.onTrade && props.merchants && props.merchants.length > 0 && !liveFighting && !closingNow && (
             <Pill
               active={open === "merchant"}
+              data-stage-panel-toggle="merchant"
               onClick={() => {
                 if (open === "merchant") {
                   setOpen(null)
@@ -3827,11 +3832,11 @@ export function StagePlay(props: {
             </Pill>
           )}
           {props.onChat && (
-            <Pill variant={unread > 0 ? "primary" : "outline"} onClick={() => setOpen(open === "chat" ? null : "chat")}>
+            <Pill variant={unread > 0 ? "primary" : "outline"} data-stage-panel-toggle="journal" onClick={() => setOpen(open === "chat" ? null : "chat")}>
               Chat{unread > 0 ? ` · ${unread}` : ""}
             </Pill>
           )}
-          <IconButton data-tour="settings" label="Scene Settings" active={open === "settings"} onClick={() => setOpen(open === "settings" ? null : "settings")}>
+          <IconButton data-tour="settings" data-stage-panel-toggle="settings" label="Scene Settings" active={open === "settings"} onClick={() => setOpen(open === "settings" ? null : "settings")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
               <path d="M5 3v18M12 3v18M19 3v18" />
               <path d="M2 8h6M9 16h6M16 9h6" strokeWidth="3" />
@@ -4571,7 +4576,7 @@ export function StagePlay(props: {
             )}
           </Presence>
           <Presence show={on && open === "settings"} motion="drop" asChild>
-            <section className={`${panel} absolute right-10 top-24 z-panel max-h-[calc(100vh-7rem)] w-80 overflow-y-auto p-6`}>
+            <section ref={settingsPanelRef} className={`${panel} absolute right-10 top-24 z-panel max-h-[calc(100vh-7rem)] w-80 overflow-y-auto p-6`}>
               <Heading variant="h3" as="h2" className="mb-4 whitespace-nowrap">Scene Settings</Heading>
               {props.hostSettings}
               <Heading variant="h6" as="h3" className="mb-2 text-muted-foreground">Story speed</Heading>
@@ -4663,7 +4668,7 @@ export function StagePlay(props: {
             </section>
           </Presence>
           <Presence show={on && open === "shortcuts"} motion="drop" asChild>
-            <section className={`${panel} absolute right-10 top-24 z-panel w-80 p-6`} aria-label="Keyboard shortcuts">
+            <section ref={shortcutsPanelRef} className={`${panel} absolute right-10 top-24 z-panel w-80 p-6`} aria-label="Keyboard shortcuts">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <Heading variant="h2">Shortcuts</Heading>
                 <Pill onClick={closePanel}>Close</Pill>

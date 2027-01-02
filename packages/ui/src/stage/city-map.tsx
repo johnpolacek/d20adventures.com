@@ -9,7 +9,7 @@ import { Button } from "../button"
 import { Presence, Swap } from "../presence"
 import { prefersReducedMotion } from "../motion"
 import { cn, entrance, type MotionProps } from "../utils"
-import { PanelClose } from "./frame"
+import { PanelClose, useOutsideDismiss } from "./frame"
 import { eyebrow, Pill, panel } from "./hud"
 
 // Labels in the body serif. A CSS variable works only through style, not the font-family attribute.
@@ -284,6 +284,7 @@ export function CityMapInset({ map, trail, onOpen, className, style, onAnimation
       variant="plain"
       type="button"
       data-tour={dataTour}
+      data-stage-panel-toggle="map"
       onClick={onOpen}
       aria-label="Open the map"
       className={cn(panel, "block h-[180px] w-[252px] overflow-hidden p-0 transition-[border-color,scale] duration-150 ease-snap hover:border-accent active:scale-[0.98]", entrance("enter-fade", className))}
@@ -309,8 +310,11 @@ export function CityMapPanel({ map, trail, compact, onClose, className, style, o
   const art = below ? map.art?.underground : district ? map.art?.districts[district.id] : map.art?.outer
   const box = art?.box ?? (below ? underground.box : district ? districtBox(district) : frameBox(map))
   const title = below ? underground.name : (district?.name ?? map.name)
+  const panelRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(panelRef, onClose, { toggle: "map" })
   return (
     <section
+      ref={panelRef}
       className={cn(panel, "absolute z-panel flex flex-col", compact ? "inset-3" : "inset-x-10 top-24 bottom-6", entrance("enter-pop", className))}
       style={style}
       onAnimationEnd={onAnimationEnd}

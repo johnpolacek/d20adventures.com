@@ -15,7 +15,8 @@ import { ScrollText, Shield, ShieldAlert, ShieldCheck, Sparkles, Swords } from "
 import { Swap } from "../presence"
 import { Tip } from "../tooltip"
 import { cn, entrance, type MotionProps } from "../utils"
-import { ArmorBadge, BrassRule, HealthBar, healthOf, PanelClose, Portrait } from "./frame"
+import { useRef } from "react"
+import { ArmorBadge, BrassRule, HealthBar, healthOf, PanelClose, Portrait, useOutsideDismiss } from "./frame"
 import { eyebrow, panel, Pill } from "./hud"
 import { DeathSaveMarks } from "./roll-parts"
 import { ROLL_CRITICAL, ROLL_FAILURE, ROLL_SUCCESS } from "./roll-tones"
@@ -340,8 +341,11 @@ export function ExamineCard({
   ]
     .filter(Boolean)
     .join(". ")
+  const cardRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(cardRef, onClose, { enabled: docked && Boolean(onClose) })
   return (
     <section
+      ref={cardRef}
       aria-label={`Examine ${info.name}`}
       className={cn(
         panel,

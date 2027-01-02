@@ -133,6 +133,7 @@ export function JournalTrigger({ open, unread = false, compact = false, onClick 
       variant="plain"
       type="button"
       data-tour="journal"
+      data-stage-panel-toggle="journal"
       aria-pressed={open}
       aria-label={unread ? "Journal (new entries)" : "Journal"}
       onClick={onClick}

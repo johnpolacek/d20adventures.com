@@ -11,7 +11,7 @@ import { Presence, Swap } from "../presence"
 import { Ornament } from "../typography/ornament"
 import { dropCapSmall } from "../typography/styles"
 import { cn, entrance, type MotionProps, staggered } from "../utils"
-import { PanelClose } from "./frame"
+import { PanelClose, useOutsideDismiss } from "./frame"
 import { eyebrow, Pill, panel, useJoined, well } from "./hud"
 import { LoreBook } from "./lore-book"
 import { QuestJournalView } from "./quest-journal"
@@ -303,10 +303,13 @@ export function Journal({
   // On a desktop the Lore opens the drawer out to a folio, wide enough for its index beside the page. It opens at once
   // and settles slowly, and closes only once the Lore has faded, so the book never reflows on its way out.
   const folio = !compact && tab === "lore"
+  const panelRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(panelRef, onClose, { toggle: "journal" })
   const scroller = useRef<HTMLDivElement>(null)
   const column = compact ? "w-full" : COLUMN
   return (
     <section
+      ref={panelRef}
       className={cn(
         panel,
         "absolute z-panel flex flex-col overflow-clip",

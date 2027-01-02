@@ -9,9 +9,9 @@ import { type MerchantDef, merchantView, type TradeAction } from "@d20/gm-core/s
 import type { MerchantRuntimeState, PartyPack } from "@d20/gm-core/sheet/party-pack"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import { CoinsIcon, LockIcon, StoreIcon } from "../pen-icons"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { cn, entrance, firstWord, type MotionProps } from "../utils"
-import { PanelClose } from "./frame"
+import { PanelClose, useOutsideDismiss } from "./frame"
 import { eyebrow, inset, panel, Pill } from "./hud"
 
 export interface MerchantHero {
@@ -86,8 +86,12 @@ export function MerchantSheet({
     void runTrade("haggle", { kind: "haggle", merchantId: merchant.id, d20, second }, "Persuasion roll settled.")
   }
 
+  const panelRef = useRef<HTMLElement>(null)
+  useOutsideDismiss(panelRef, onClose, { toggle: "merchant" })
+
   return (
     <section
+      ref={panelRef}
       className={cn(
         panel,
         "absolute z-panel overflow-y-auto overscroll-contain px-6 pt-6 pb-5",
