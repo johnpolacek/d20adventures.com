@@ -131,20 +131,20 @@ const FIGURES: Record<string, Figure> = {
   reinhard: {
     out: "fixtures/covert-cargo/reinhard",
     who: "Reinhard, Human male enforcer",
-    look: "A burly, broad-shouldered man with a square, scarred, scowling face, a heavy brow, close-cropped black hair and a strong jaw. A sleeveless jerkin of dark green-black leather set with small iron studs, its split skirts reaching mid-thigh, closed down the chest by three leather straps with iron buckles and girt with a wide brown leather belt and an iron buckle. Under it a rust-brown long-sleeved tunic to the thigh, with a narrow band of dull gold and red embroidery at the round neck, the cuffs and the hem. Dark trousers and heavy buckled boots. A longsword in his right hand, point down. No coat, cloak or hood.",
+    look: "A burly, broad-shouldered man with a square, scarred, scowling face, a heavy brow, close-cropped black hair and a strong jaw. A sleeveless jerkin of dark green-black leather set with small iron studs, its split skirts reaching mid-thigh, closed down the chest by three leather straps with iron buckles and girt with a wide brown leather belt and an iron buckle. Under it a rust-brown long-sleeved tunic to the thigh, with a narrow band of dull gold and red embroidery at the round neck, the cuffs and the hem. Dark trousers and heavy buckled boots. A flanged iron mace hung head up through a loop on the belt at his right hip, both hands empty. No coat, cloak or hood.",
     ref: "design/stage/refs/reinhard.jpg",
     head: 0.13,
     backNote:
-      "The jerkin closes at the FRONT only. Its back is plain studded leather with one stitched centre seam: NO straps and NO buckles anywhere on the back. The belt shows as a plain strap, its buckle hidden in front. The trousers are the same very dark brown as in image 1.",
+      "The jerkin closes at the FRONT only. Its back is plain studded leather with one stitched centre seam: NO straps and NO buckles anywhere on the back. The belt shows as a plain strap, its buckle hidden in front. The mace hangs at his right hip, which from behind is at the RIGHT of the picture. The trousers are the same very dark brown as in image 1.",
   },
   silas: {
     out: "fixtures/covert-cargo/silas",
     who: "Silas, Human male rogue",
-    look: "Lean and wiry, a narrow hard face with grey stubble and watchful grey eyes in the shadow of a deep hood. A hooded charcoal cloak over close-fitting dark leather armour with straps and buckles, a belt with pouches, a coiled rope and grappling hook at his hip, dark boots. A long dagger in each hand, held low.",
+    look: "Lean and wiry, a narrow hard face with grey stubble and watchful grey eyes in the shadow of a deep hood. A hooded charcoal cloak over close-fitting dark leather armour with straps and buckles, a belt with pouches, a coiled rope and grappling hook at his hip, a sheathed shortsword at his left hip, dark boots. Both hands empty, and no crossbow in sight.",
     ref: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/covert-cargo/npcs/3959ac3c-b63a-4e88-9cce-6a2d69f2bc52.png",
     head: 0.13,
     backNote:
-      "His deep hood is up and covers the whole back of his head, so no hair or scalp shows. The cloak hangs straight down his back from the shoulders to the calves and hides his back completely: we see the outside of the cloak, not his chest, belt, pouches or buckles. His hands and weapons show only at his sides.",
+      "His deep hood is up and covers the whole back of his head, so no hair or scalp shows. The cloak hangs straight down his back from the shoulders to the calves and hides his back completely: we see the outside of the cloak, not his chest, belt, pouches or buckles. His empty hands show only at his sides, and the tip of the scabbard past the LEFT edge of the cloak.",
   },
   // Welcome to Kordavos, the ambush: Silas as the rooftop archer, from his portrait.
   "silas-rooftop": {

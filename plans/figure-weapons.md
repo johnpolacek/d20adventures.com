@@ -60,7 +60,7 @@ Left for John to decide
 
 - [x] Six crossbow guards in the auction scenes, in the Raskov guard’s figure. They hold loaded light crossbows, with a club at the belt.
 - [x] A figure of his own for Captain Kral, made by the free extras method: bald, with a big grey moustache and a sheepskin collar.
-- [ ] The painted cards of Silas and Reinhard, which show old weapons.
+- [x] The painted cards of Silas and Reinhard, repainted through Codex: a mace on Reinhard's belt, a sheathed shortsword on Silas's, hands empty.
 
 ## Faults in the engine
 
@@ -136,4 +136,4 @@ Six crossbow guards are told of in the auction scenes. None were on the stage, o
 
 ## Old pictures
 
-The painted cards of Silas (two daggers) and Reinhard (a sword) no longer match their sheets. The other cards were not checked.
+The painted cards of Silas and Reinhard match their sheets since 1 January 2027. The other cards were not checked. Covert Cargo's cover brief in `scripts/adventure-covers.ts` still gives Reinhard a longsword and Silas a dagger.
