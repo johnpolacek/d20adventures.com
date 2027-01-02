@@ -1,5 +1,5 @@
 import { isImplement } from "./figures/tools"
-import { attackWeapon, missileOf, throwable, type WeaponId } from "./figures/armory"
+import { attackWeapon, missileOf, rangedWeapon, throwable, type WeaponId, weaponName } from "./figures/armory"
 import { MagicLayer, natureResidue, type AftermathSpec, type LastingMagic } from "./lasting-magic"
 import { CombatCamera } from "./combat-camera"
 import type { WeaponStyle } from "./weapon-traces"
@@ -3988,12 +3988,23 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
       return
     }
     const gen = this.effectGen
-    const kinds = movesFor(signature && (kind === "impact" || kind === "slash") ? "bolt" : kind, using)
+    let kinds = movesFor(signature && (kind === "impact" || kind === "slash") ? "bolt" : kind, using)
+    // What the rules name, and what the figure is seen to fight with (figures/kits.ts): an archer whose block gives a
+    // shortsword looses an arrow.
+    let item = WEAPON_MOVES.includes(kinds[0]) ? (using ? attackWeapon(using) : this.models.ownWeapon(from, kinds[0] === "ranged")) : undefined
+    const thrown = !!item && kind === "arrow" && throwable(item)
+    if (item) {
+      const seen = this.models.look(from, item, thrown)
+      if (seen !== item) {
+        if (rangedWeapon(seen)) kind = "arrow"
+        kinds = movesFor(kind, seen.replace("-", " "))
+        using = weaponName(seen)
+      }
+      item = seen
+    }
     const move = this.models.moveFor(from, kinds)
     const toward = typeof to === "string" ? (this.cast.some((c) => c.id === to) ? this.castAt(to) : undefined) : to ? this.point(to) : undefined
-    const item = WEAPON_MOVES.includes(kinds[0]) ? attackWeapon(using) : undefined
     const unarmed = UNARMED_MOVES.includes(kinds[0])
-    const thrown = item && kind === "arrow" && throwable(item)
     const lands = (item ? this.models.attackWith(from, item, thrown, toward) : null) ?? (move ? this.models.act(from, move, toward) : null)
     if (WEAPON_MOVES.includes(kinds[0]) || unarmed) this.body(from, "strike")
     const slips = () => {
@@ -4018,7 +4029,7 @@ void main(){ float z = texture2D(tDepth, vUv).x * 2.0 - 1.0; float d = min(2.0 *
     const crit = !miss && outcome === "crit" && typeof to === "string" && to !== from
     if (crit) this.reeling.set(to, from)
     // A figure that casts a sling lets fly a stone where an arrow would fly, and one that throws, a knife.
-    const shot: Shot | undefined = kind === "arrow" && item ? missileOf(item, !!thrown) : !item && move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
+    const shot: Shot | undefined = kind === "arrow" && item ? missileOf(item, thrown) : !item && move !== null && SLUNG[move] !== undefined ? "stone" : kinds[0] === "throw" ? "knife" : undefined
     const weapon: WeaponStyle | undefined = unarmed ? "blunt" : !WEAPON_MOVES.includes(kinds[0]) ? undefined : move === "Claw" || using === "Claw" ? "claw"
       : kind === "impact" && kinds[0] === "melee" ? "blunt" : kinds[0]
     const heavy = weapon === "heavy"

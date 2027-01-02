@@ -19,7 +19,9 @@ import { type Armed, type HandGear, arm } from "./fight"
 import { AFLOAT, isTravel, SWIMS_HIGHER, TRAVEL_GAITS, type Travel, travelFile } from "./travel"
 import { type FigureGaits, type Gait, gaitShares, gaitsTogether, type Pace, sameStep, STRIDE, strideStart } from "./gaits"
 import { bindDistanceSkin, useDistantSkin } from "./distance"
-import { type Modelled, modelled } from "./modelled"
+import { type Modelled, modelled, runsOf } from "./modelled"
+import { type Kit, kitOf, lookOf } from "./kits"
+import { rigid, type Worn, wear } from "./worn"
 import { shadowBodies } from "./shadow-body"
 import { computeGazeAngles, createGazeRig, eyeHeight, type GazeAngles, type GazeRig, type GazeTarget } from "./gaze"
 import { loadModel } from "./gltf"
@@ -29,10 +31,10 @@ import { carry, fingered, type Grasp, grasp, BOW_NOCK_TIME, type Wielded, wield 
 import type { Burning, FlameSpec } from "../held-flames"
 import { DEFAULT_IDLE_PACE, idleTiming } from "./idle"
 import { prepareFigurePicking } from "./picking"
-import { holdProps } from "./props"
+import { holdProps, leanOn, staffInHand } from "./props"
 import { createFinishUniforms, type FinishUniforms, finishKey, finishOf, growHair, metresPerUnit, patchFinish, sizeFinish } from "./finish"
 import { patchStrands } from "./strands"
-import { reachArm, type Weapon } from "./weapons"
+import { dagger, reachArm, type Weapon } from "./weapons"
 import { type CastMember, PALETTE_GRADE, type Standees } from "./standees"
 import { isWeapon, rangedWeapon, swung, twoHanded, weaponGripClip, weaponMove, WEAPONS, type WeaponId } from "./armory"
 import { patchEdgeLight } from "./edge-light"
@@ -271,6 +273,8 @@ interface Model {
   strands: THREE.Mesh[]
   // What it was modelled holding, left out while something else is in that hand, and the weapon now in its hands.
   modelled: Modelled | null
+  // What hangs on it that it was not modelled with (worn.ts).
+  worn: Worn | null
   wielding?: Weapon | null
   lowT: number
   // The move it is making, once through, and the way it turns to make it.
@@ -339,6 +343,35 @@ function figureMaterial(src: Mat, shared: SharedUniforms, conditions: FigureCond
   })
 }
 
+// Gives a figure the weapons of its kit: what it was modelled holding cut loose, to be drawn as its own, and what hangs
+// at its belt.
+function arms(root: THREE.Object3D, kit: Kit, armed: Armed & Partial<Wielded>): Worn | null {
+  root.updateMatrixWorld(true)
+  const own = new Map<WeaponId, THREE.Mesh>()
+  const held: THREE.SkinnedMesh[] = []
+  root.traverse((o) => void (kit.own && o instanceof THREE.SkinnedMesh && held.push(o)))
+  for (const mesh of held) {
+    for (const { name, start, count } of runsOf(mesh, (mesh.material as THREE.Material).name)) {
+      const is = kit.own?.[name]?.is
+      const into = is && count ? armed.socket?.(is) : null
+      if (!is || !into || own.has(is)) continue
+      own.set(is, rigid(mesh, start, count, into))
+    }
+  }
+  const hung = [
+    ...Object.values(kit.own ?? {}).flatMap(({ is, hangs }) => (is && hangs && own.has(is) ? [{ weapon: is, ...hangs }] : [])),
+    ...(kit.hung ?? []),
+  ]
+  const worn = wear(root, hung, own, kit.dagger)
+  for (const [weapon, model] of own) armed.adopt?.(weapon, model)
+  if (kit.dagger) armed.adopt?.("dagger", dagger(kit.dagger).group)
+  if (kit.holds) {
+    const inHand = staffInHand(kit.holds)
+    if (inHand) armed.adopt?.("quarterstaff", inHand)
+  }
+  return worn
+}
+
 export class Models {
   group = new THREE.Group()
   readonly plumes = new THREE.Group()
@@ -403,10 +436,29 @@ export class Models {
   ) {
     this.group.name = "models"
     for (const c of cast) {
-      if (!c.holds) continue
-      this.gear.set(c.id, { weapons: [c.holds], fromBlock: true })
-      this.readied.set(c.id, c.holds)
+      const gear = this.geared(c.id, c.holds ? { weapons: [c.holds], fromBlock: true } : undefined)
+      if (gear) this.gear.set(c.id, gear)
+      if (c.holds) this.readied.set(c.id, c.holds)
     }
+  }
+  private kit(id: string): Kit | undefined {
+    return kitOf(this.cast.find((c) => c.id === id)?.figure?.model, id)
+  }
+  // What someone fights with. A sheet says it for whoever has one. For the rest the figure's own weapons come before
+  // those its stat block names (kits.ts).
+  private geared(id: string, gear?: HandGear): HandGear | undefined {
+    const kit = this.kit(id)
+    if (!kit || (gear && !gear.fromBlock) || !(kit.weapons || kit.shield)) return gear
+    return { ...gear, weapons: kit.weapons ?? gear?.weapons, ...(kit.shield ? { shield: true, shieldStyle: kit.shield } : {}), fromBlock: true }
+  }
+  /** The weapon someone is seen with for the one their rules name. */
+  look(id: string, named: WeaponId, thrown = false): WeaponId {
+    const gear = this.gear.get(id)
+    return gear && !gear.fromBlock ? named : lookOf(this.kit(id), named, thrown)
+  }
+  /** The weapon of a figure's own that it strikes an unnamed blow with, or lets fly. */
+  ownWeapon(id: string, ranged: boolean): WeaponId | undefined {
+    return this.gear.get(id)?.fromBlock ? this.kit(id)?.weapons?.find((w) => rangedWeapon(w) === ranged) : undefined
   }
   // Whether this cast member shows as a figure right now.
   active(id: string) {
@@ -429,14 +481,15 @@ export class Models {
     else if (conditions.length) this.pendingConditions.set(id, conditions)
     else this.pendingConditions.delete(id)
   }
-  equip(id: string, gear: HandGear) {
+  equip(id: string, given: HandGear) {
+    const gear = this.geared(id, given) as HandGear
     this.gear.set(id, gear)
     const m = this.items.get(id)
     m?.armed?.equip?.(gear)
     m?.outfit?.equip(gear)
     if (m && this.readied.has(id)) {
       const previous = this.readied.get(id)!
-      this.ready(id, isWeapon(previous) && !gear.weapons?.includes(previous) ? null : previous)
+      this.ready(id, isWeapon(previous) && !gear.weapons?.includes(this.look(id, previous)) ? null : previous)
     }
   }
   setGaze(id: string, target: GazeTarget | null) {
@@ -582,6 +635,8 @@ export class Models {
     const gaze = createGazeRig(root, Boolean(cast.seated))
     // A rigged figure with no clips of its own plays the written ones, which are measured on it as it was modelled.
     const rigged = !gltf.animations.length && isRigged(root)
+    const kit = kitOf(given.model, cast.id)
+    if (kit?.holds !== undefined) leanOn(root, kit.holds)
     let animations = gltf.animations
     let carried: Model["carried"] = null
     // How tall it stands, as modelled: what it holds may stand taller than it does.
@@ -618,6 +673,7 @@ export class Models {
     // and after its weapons are seated, which want the hand as it was modelled.
     const staff = hands ? carry(root, new THREE.Box3().setFromObject(root, true).min.y) : null
     if (staff) carried = staff
+    const worn = hands && kit && armed ? arms(root, kit, armed) : null
     const gear = this.gear.get(cast.id)
     const mixer = new THREE.AnimationMixer(root)
     const action = (name: string | undefined, held: boolean) => {
@@ -772,7 +828,7 @@ export class Models {
     holder.add(root)
     this.group.add(holder)
     const shadows = shadowBodies(meshes)
-    const own = armed || grasps ? modelled(meshes, (mesh) => named.get(mesh) ?? "", shadows) : null
+    const own = armed || grasps ? modelled(meshes, (mesh) => named.get(mesh) ?? "", shadows, kit?.own) : null
     if (skins) for (const s of shadows) (s.visible ? skins.near : skins.far).push(s)
     const mats = [...materials.values()]
     const fallT = this.standees.down.has(cast.id) ? (fall?.getClip().duration ?? 1) : 0
@@ -809,6 +865,7 @@ export class Models {
       shadows,
       strands,
       modelled: own,
+      worn,
       lowT: this.standees.low.has(cast.id) ? 1 : 0,
       carried,
       move: null,
@@ -935,9 +992,10 @@ export class Models {
   // The weapon picked for this blow wins over the order of the sheet. A clip of the
   // figure's own comes first, its cut for anything swung as a sword is. A move it has
   // no clip for is a timed one with nothing in it, and its arms are posed (hold.ts).
-  attackWith(id: string, weapon: WeaponId, thrown = false, toward?: { x: number; z: number }) {
+  attackWith(id: string, named: WeaponId, thrown = false, toward?: { x: number; z: number }) {
     const m = this.items.get(id)
     if (!m?.armed?.present) return null
+    const weapon = this.look(id, named, thrown)
     const { clip, land, duration } = weaponMove(weapon, thrown)
     const chosen = !m.actions.has(clip) && !thrown && swung(weapon) && m.actions.has("Swing") ? "Swing" : clip
     if (!m.actions.has(chosen)) {
@@ -1093,7 +1151,7 @@ export class Models {
     const gear = this.gear.get(id)?.weapons
     if (gear?.length === 0 && (what === "blade" || what === "bow")) what = null
     m.stowed = !what && (!!m.readyId || !!m.stowed)
-    const selected = what && isWeapon(what) ? what : what ? gear?.filter(isWeapon).find(w => rangedWeapon(w) === (what === "bow")) : undefined
+    const selected = what && isWeapon(what) ? this.look(id, what) : what ? gear?.filter(isWeapon).find(w => rangedWeapon(w) === (what === "bow")) : undefined
     if (!what && m.readyId) m.stowing = m.readyId
     if (what) m.stowing = undefined
     // A figure modelled with a staff has it in hand already, and stands with it unless its own is a magic one.
@@ -1398,11 +1456,13 @@ export class Models {
       }
       // Its own sword goes as it takes up a bow. It stays gone through a move that shows no weapon, as a stumble, and
       // once it has fallen.
-      if (m.modelled && !down && (m.wielding || !m.move)) {
+      if ((m.modelled || m.worn) && !down && (m.wielding || !m.move)) {
         const both = !!m.tool || m.wielding?.what === "bow" || (!!hand && twoHanded(hand))
         const strapped = !!this.gear.get(c.id)?.shield && !both
         const holds = (side: "L" | "R") => both || (side === "L" && strapped) || m.wielding?.hand === side || (!!m.given?.item && m.given.side === side)
-        m.modelled.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow" })
+        const drawn = m.tool ? undefined : (hand ?? (m.wielding?.what === "sword" ? "longsword" : m.wielding?.what === "dagger" ? "dagger" : undefined))
+        m.modelled?.clear({ L: holds("L"), R: holds("R"), bow: m.wielding?.what === "bow", drawn })
+        m.worn?.show(drawn)
       }
       // Unwind post-mixer passes in reverse (LIFO) order of application (body -> hips -> a staff -> armed -> gaze -> face -> feet).
       // armed snapshots all rig joints (including Spine2/Neck/Head) before gaze runs, so gaze must unwind before armed.

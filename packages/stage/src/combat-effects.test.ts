@@ -54,7 +54,7 @@ function encounter(t: TestContext) {
     cast: ["caster", "guard", "scout"].map((id, i) => ({ id, x: i * 4, z: 0, height: 1.8 })),
     standees: { offstage: new Set(), down, lay: (id: string, on: boolean) => on ? down.add(id) : down.delete(id) },
     floor: { sample: () => null },
-    models: { moveFor: () => null, act: () => 0, attackWith: () => null, active: () => true, settle() {}, holds },
+    models: { moveFor: () => null, act: () => 0, attackWith: () => null, active: () => true, settle() {}, holds, look: (_id: string, named: string) => named, ownWeapon: () => undefined },
     effectTimers, effectGen: 0, reeling: new Map(), jolts: [], endMending() {},
     combatCamera: { clear() {}, follow() {} }, pipeline: { impact: { reset() {} } },
     hit: (id: string) => hits.push([frame, id]),
@@ -139,6 +139,27 @@ for (const [what, kind, blocked, expected] of [
     e.checkIdle()
   })
 }
+
+test("an archer whose stat block names a shortsword looses an arrow, and the blow lands as it was rolled", async t => {
+  const e = encounter(t)
+  const struck: unknown[][] = []
+  // An arrow's glow is drawn on a page, and there is none here.
+  Object.assign(e.effects, { play: async (kind: string, _from: object, to: { contact: () => void }) => {
+    struck.push([kind])
+    to.contact()
+  } })
+  Object.assign((e.stage as unknown as { models: object }).models, {
+    look: (id: string, named: string) => (id === "caster" ? "longbow" : named),
+    attackWith: (...given: unknown[]) => void struck.push(given.slice(0, 3)),
+    handAt: () => null,
+  })
+  const done = e.stage.effect("slash", "caster", "guard", undefined, { ...e.options, using: "Shortsword" })
+  await e.advance(120)
+  await done
+  assert.deepEqual(struck, [["caster", "longbow", false], ["arrow"]])
+  assert.deepEqual(e.contacts.map(([, id]) => id), ["guard"])
+  e.checkIdle()
+})
 
 test("Shield catches a bolt on its near side, then the ripple spreads around the bearer", async t => {
   const e = encounter(t)

@@ -11,12 +11,12 @@ import type { Armed } from "./fight"
 import { rigFor, type ClipPose, type Pose } from "./ik"
 import { poseShot, SHOT, shotPhase, type ShotTargets } from "./shot"
 import { heldBy, staff, wayThrough } from "./props"
-import { gripModel } from "./weapon-model"
+import { gripModel, SHORT } from "./weapon-model"
 import { moveParts } from "./weapon-parts"
 import { poseBow, poseCarry, poseShield, poseWeapon, strideOf } from "./weapon-poses"
 import { isWeapon, twoHanded, WEAPONS, type WeaponId } from "./armory"
 import { enchantment, heraldicShield } from "./relics"
-import { roundShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
+import { roundShield, woodShield, sword as armingSword, bow as longbow, dagger as daggerOf, disposeWeaponGroup, sling as slingOf, type Weapon } from "./weapons"
 
 // The clips a weapon shows in, beside the game's own two: the library's other sword clips, a sling's cast, and a
 // dagger's thrust and throw.
@@ -299,7 +299,13 @@ export interface Wielded extends Armed {
   // Called each frame after `present`, `after` or `rest`, while the figure walks: its arms carry what is in them, where
   // the clip would swing them empty.
   stride: (frame: Stride) => void
+  // Draws a weapon as this from now on, in place of the stock one: a figure's own, lying in the space of `socket`.
+  adopt: (weapon: WeaponId, model: THREE.Object3D) => void
+  // Where such a weapon lies in the hand, or null for one it has no place for.
+  socket: (weapon: WeaponId) => THREE.Object3D | null
 }
+// What the hand that draws a weapon has it in (HOLDS).
+const socketOf = (id: WeaponId) => (WEAPONS[id] === "bow" ? "bow" : id === "sling" || id === "dagger" ? id : "sword")
 
 // Call with the figure at rest, before any clip has moved it.
 export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swingWeapon?: "warhammer" | "quarterstaff"): Wielded {
@@ -507,7 +513,10 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     shieldSocket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), outward)
     h.wrist.attach(shieldSocket)
   }
-  let replacement: THREE.Group | undefined
+  let replacement: THREE.Object3D | undefined
+  // Its own weapons (adopt), which stay in their socket, seen or not.
+  const adopted = new Map<WeaponId, THREE.Object3D>()
+  const own = new Set<THREE.Object3D>()
   let shield: THREE.Group | undefined
   const support = grasp(root, "L", 0.015)
   if (support) support.seat.name = "support:grip"
@@ -539,19 +548,19 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
   let shown: Weapon | null = null
   const select = (item?: WeaponId) => {
     if (item !== equipped && sword) {
-      if (replacement) disposeWeaponGroup(replacement)
-      replacement = item ? gripModel(item) : undefined
+      if (replacement && !own.has(replacement)) disposeWeaponGroup(replacement)
+      replacement = item ? (adopted.get(item) ?? gripModel(item)) : undefined
       if (originalScale) {
         sword.scale.copy(originalScale)
-        if (item === "shortsword") sword.scale.y *= 0.72
+        if (item === "shortsword" && !replacement) sword.scale.y *= SHORT
       }
       if (bow && bowScale) {
         bow.group.scale.copy(bowScale)
         if (item === "shortbow") bow.group.scale.y *= 0.74
       }
       sword.userData.replaced = !!replacement
-      if (replacement) sword.add(replacement)
-      for (const child of sword.children) child.visible = !replacement || child === replacement
+      if (replacement && !own.has(replacement)) sword.add(replacement)
+      for (const child of sword.children) child.visible = replacement ? child === replacement : !own.has(child)
       equipped = item
     }
     const id = item && effects?.[item]
@@ -561,14 +570,14 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       enchantKey = key
       enchant = id && item ? enchantment(item, id) : undefined
       if (enchant && item) {
-        const socket = WEAPONS[item] === "bow" ? "bow" : item === "sling" || item === "dagger" ? item : "sword"
-        weapons.get(socket)?.group.add(enchant)
+        weapons.get(socketOf(item))?.group.add(enchant)
       }
     }
   }
   const equip: NonNullable<Armed["equip"]> = gear => {
     effects = gear.enchanted
-    select(gear.weapons ? gear.weapons.find(isWeapon) : swingWeapon)
+    // An NPC has its weapons by it from the first, drawn or not. Its model is fetched as it is drawn (present).
+    if (!gear.fromBlock) select(gear.weapons ? gear.weapons.find(isWeapon) : swingWeapon)
     hasBow = !gear.weapons || gear.weapons.some(id => id === "longbow" || id === "shortbow")
     if (socket && bow && shown !== bow) bow.group.visible = hasBow
     wearingShield = !!gear.shield
@@ -577,19 +586,36 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     if (wearingShield && shieldKey !== key && hands.L) {
       if (shield) disposeWeaponGroup(shield)
       shieldKey = key
-      shield = style === "round" && !effects?.shield ? roundShield() : heraldicShield(style, !!effects?.shield)
+      shield = style === "wood" ? woodShield() : style === "round" && !effects?.shield ? roundShield() : heraldicShield(style, !!effects?.shield)
       shieldSocket.add(shield)
     }
     if (shield) shield.visible = wearingShield && shown !== bow
   }
   equip({})
+  const place = (id: WeaponId) => (socketOf(id) === "bow" || id === "sling" ? null : (weapons.get(socketOf(id))?.group ?? null))
   return {
     weapons,
     equip,
+    socket: place,
+    adopt(id, model) {
+      const into = place(id)
+      if (!into) return
+      own.add(model)
+      into.add(model)
+      if (into === sword) {
+        // Its scale is the longsword's, whichever it is asked for next.
+        adopted.set(id, model)
+        model.visible = false
+        if (equipped === id) {
+          equipped = undefined
+          select(id)
+        }
+      } else for (const child of into.children) child.visible = child === model
+    },
     present(frame) {
       const { id, clip, time, land, weight } = frame
       const archery = WEAPONS[id] === "bow"
-      const key = archery ? "bow" : id === "dagger" || id === "sling" ? id : "sword"
+      const key = socketOf(id)
       const w = weapons.get(key)
       const h = hands[archery ? "L" : "R"]
       if (!w || !h) return
@@ -617,7 +643,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
     stride({ held, weight, shield: guard }) {
       const id = !held ? undefined : isWeapon(held) ? held : ((w) => (w === "sword" ? (equipped ?? "longsword") : w === "bow" ? "longbow" : w))(holds(held)?.what)
       const archery = !!id && WEAPONS[id] === "bow"
-      const w = id && weapons.get(archery ? "bow" : id === "dagger" || id === "sling" ? id : "sword")
+      const w = id && weapons.get(socketOf(id))
       if (!shield?.visible) guard = 0
       if (!(w && weight > 0) && guard <= 0) return
       previous ??= rig.snapshot()
@@ -744,7 +770,7 @@ export function wield(root: THREE.Object3D, targets?: Partial<ShotTargets>, swin
       support?.seat.removeFromParent()
       bowSeat.removeFromParent()
       shieldSocket.removeFromParent()
-      if (replacement) disposeWeaponGroup(replacement)
+      if (replacement && !own.has(replacement)) disposeWeaponGroup(replacement)
       if (shield) disposeWeaponGroup(shield)
       for (const w of weapons.values()) w.dispose()
     },

@@ -299,6 +299,9 @@ export function VersionTwo() {
             A sheathed sword, a mace or a lute is made from its own painting and fixed to one bone, so it doesn’t bend. A cape, an apron or the tails of a coat hangs as a separate piece. A hood is
             a shell with the head inside it.
           </p>
+          <p>
+            One list says what each person is armed with in the story. The game hangs it at the belt in a sheath or a loop that fits, and takes it off the belt when they draw it.
+          </p>
           <p>We had a coil of rope come out as a flat plate and a mace head come out striped, like something cut with a biscuit cutter. Now rope is wound from one painted strand, and a mace is turned as on a lathe.</p>
         </Step>
 

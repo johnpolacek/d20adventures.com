@@ -10,12 +10,14 @@
 // as it was, and stays there, shown at all times. To aim it the hand is turned, not the weapon.
 
 import * as THREE from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { served } from "../served"
 import { RestingGroup } from "../three-kit"
 import { rigFor } from "./ik"
 import { relaxHands } from "./clips"
 import { gltfLoader } from "./gltf"
 import { wayThrough } from "./props"
+import { woodMaps } from "./staff-wood"
 
 const HERO_SWORD_PATH = "/asset-library/props/arming-sword/lod0.glb"
 let heroSwordPromise: Promise<THREE.Object3D | null> | null = null
@@ -141,6 +143,36 @@ export function roundShield() {
   return group
 }
 
+// A farmhand's shield: boards side by side, cut round, with an iron rim and boss.
+export function woodShield() {
+  const group = new THREE.Group()
+  group.name = "weapon:shield"
+  const [across, BOARDS] = [0.275, 7]
+  const wide = (across * 2) / BOARDS
+  const boards = Array.from({ length: BOARDS }, (_, i) => {
+    const [from, to] = [-across + i * wide + 0.0012, -across + (i + 1) * wide - 0.0012]
+    const edge = (x: number) => Math.sqrt(Math.max(0, across * across - x * x))
+    const xs = Array.from({ length: 9 }, (_, k) => from + ((to - from) * k) / 8)
+    const board = new THREE.Shape([...xs.map((x) => new THREE.Vector2(x, edge(x))), ...xs.toReversed().map((x) => new THREE.Vector2(x, -edge(x)))])
+    const g = new THREE.ExtrudeGeometry(board, { depth: 0.014, bevelThickness: 0.0016, bevelSize: 0.0012, bevelSegments: 1 }).translate(0, 0, -0.007)
+    // The grain runs up each board, and no two show the same piece of it.
+    const { position, uv } = g.attributes
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, (position.getX(v) - from) * 4 + i * 0.37, position.getY(v) / 0.4 + i * 0.23)
+    return g
+  })
+  const planks = mergeGeometries(boards)
+  for (const g of boards) g.dispose()
+  const rim = new THREE.MeshStandardMaterial({ color: "#77736d", metalness: 0.8, roughness: 0.5 })
+  group.add(new THREE.Mesh(planks, new THREE.MeshStandardMaterial({ ...woodMaps(), roughness: 1, metalness: 0 })))
+  const metal = mergeGeometries([
+    new THREE.TorusGeometry(across, 0.011, 8, 40).scale(1, 1, 1.1),
+    new THREE.SphereGeometry(0.066, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.8).translate(0, 0, 0.007),
+    new THREE.CylinderGeometry(0.086, 0.088, 0.005, 24).rotateX(Math.PI / 2).translate(0, 0, 0.009),
+  ])
+  group.add(new THREE.Mesh(metal, rim))
+  return group
+}
+
 // An arming sword along +y from the middle of its grip: a wrapped grip, a guard across +x that rises a little to its
 // ends, a blade of six faces with a flat down its middle that draws in to a point, and a wheel pommel.
 export function sword() {
@@ -208,11 +240,11 @@ export function sword() {
 
 // A dagger along +y from the middle of its grip, as the sword is: a short blade of four faces drawn in to a point from
 // its broad base, a small straight guard across +x, a wrapped grip and a round pommel.
-export function dagger() {
+export function dagger(long = 0.21) {
   const g = new RestingGroup()
   g.name = "weapon:dagger"
   g.rest()
-  const [long, wide, thick] = [0.21, 0.019, 0.0048]
+  const [wide, thick] = [0.019, 0.0048]
   const rings: number[][][] = []
   for (let i = 0; i <= 10; i++) {
     const u = i / 10

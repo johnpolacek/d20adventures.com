@@ -196,7 +196,7 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 {place: saloon} A cold silence falls over the cabin.
 
-{actor: Silas, target: Aelar Moonglimmer} Silas blocks the door, a hand crossbow aimed at Aelar.
+{actor: Silas, target: Aelar Moonglimmer, ready: bow} Silas blocks the door, a hand crossbow aimed at Aelar.
 
 {speaker: Silas, to: Aelar Moonglimmer, delivery: silken threat} There seems to have been a misunderstanding. My employers do not appreciate being sold worthless trinkets.
 

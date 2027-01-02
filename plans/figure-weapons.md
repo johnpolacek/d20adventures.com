@@ -4,7 +4,63 @@ Does each figure show the weapons its story gives it? Audited 2027-01-01: 109 fi
 
 Read from the code, the sheets, the scene text, each figure's `gear` and its pictures. Nothing was watched in play, so see a fault on the stage before mending it.
 
-**Status:** audit only. Nothing is mended.
+**Status:** mended 2027-01-01. Every figure below was seen on the stage at rest, drawn, striking and put away. Looks only: attacks, damage and roll names are as they were. Nothing was made again or paid for.
+
+Who is armed with what is in `packages/stage/src/figures/kits.ts`. How to add one: [what each figure is armed with](../asset-library/README.md#what-each-figure-is-armed-with). The tables further down are the audit as it stood.
+
+## Mended
+
+Engine
+
+- [x] A drawn weapon leaves the belt. The six one-skin figures had theirs cut free with `asset-library/pipeline/part-gear.ts`.
+- [x] NPCs have their weapons loaded at all times, bystanders too.
+- [x] A figure’s own weapon wins over its stat block.
+
+Covert Cargo
+
+- [x] Reinhard: mace on his belt. His crossbow stays off him.
+- [x] Silas: sheathed shortsword. Hand crossbow in hand in The Fake.
+- [x] Aelar: sheathed shortsword.
+- [x] Elven Fighter: spear and shield, no sword.
+
+Fighters in Kordavos and the skirmishes
+
+- [x] Cowl Cultist: long knife, torch kept.
+- [x] Cowl Zealot: black short sword.
+- [x] Covenant Assassin: curved dagger.
+- [x] Covenant Rogue: knife, then hand crossbow.
+- [x] Astrid Blackthorn: curved sword in a curved scabbard.
+- [x] Warehouse thugs, all three: maces at the belt.
+- [x] Alaric: sword sheathed until he draws.
+- [x] Ancient Undead Archer: bow first, sword sheathed, no shield.
+
+Bystanders
+
+- [x] Varchk: heavy mace.
+- [x] City watch in Clan Conflict: cudgels.
+- [x] Captain Toma Kral: cudgel and longsword, still in Garlan’s figure.
+- [x] Sister Mira: mace and wooden shield.
+- [x] Blackthorn Guard: halberd.
+- [x] Door Guard: sword.
+- [x] Garrick: long dagger.
+- [x] Silverhand: rapier.
+- [x] Cowled Rogue and Cowled Assassin: longbow.
+- [x] Rae the Scarred: knife.
+- [x] Elaraen: rapier and dagger.
+- [x] Borina: gnarled staff. She is seated, so a low swing passes through her skirt.
+
+Heroes
+
+- [x] Milos: walking staff.
+- [x] Branka: round shield, no sword. A spare hammer stays at her back.
+- [x] Poppen: two daggers. The second was already there, behind his right hip.
+- [x] Thalbern and Garlan: the sword leaves the scabbard.
+
+Left for John to decide
+
+- [ ] Six crossbow guards in the auction scenes.
+- [ ] A figure of his own for Captain Kral.
+- [ ] The painted cards of Silas and Reinhard, which show old weapons.
 
 ## Faults in the engine
 

@@ -3421,6 +3421,8 @@ async function main() {
       : sharp(brief.variantOf && existsSync(`${dir}/face.png`) ? `${dir}/face.png` : sheet)
   await preview.resize({ height: 640 }).webp({ quality: 85 }).toFile(`${dir}/front.webp`)
   await writeFile(`${dir}/figure.json`, `${JSON.stringify({ id, ...figure }, null, 2)}\n`)
+  // The weapons it can draw, cut free of its one skin.
+  if (existsSync(`${dir}/gear.json`)) await (await import("./part-gear")).partFigure(id)
   if (original) await saveOriginal(dir, { id, ...figure }, made.weights, (folder) => thin(brief.most, folder, original, { gear: brief.rigidGear }))
   say("shelf", `on the shelf: /settings/realm-of-myr/assets?id=${id}&v=${id}`)
   say("review", `pnpm assets:review ${id}`)

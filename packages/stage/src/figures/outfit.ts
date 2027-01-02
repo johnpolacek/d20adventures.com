@@ -15,7 +15,8 @@ export const shields = { round: "Round", kite: "Kite", heater: "Heater" }
 export type Outfit = {
   armor?: string
   back?: "pack" | "quiver" | "both"
-  shieldStyle?: keyof typeof shields
+  // "wood" is a plain one, for those who own nothing finer (kits.ts).
+  shieldStyle?: keyof typeof shields | "wood"
   cloak?: keyof typeof cloaks
   amulet?: keyof typeof amulets
   enchanted?: Record<string, string>

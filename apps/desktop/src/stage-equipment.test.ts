@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import type { Sheet } from "@d20/gm-core/sheet/sheet"
 import type { StoryBeat } from "@d20/gm-core/story/beats"
-import { fighters, stageEquipment, weaponOfReply } from "./stage-equipment"
+import { blockEquipment, fighters, ownWeapons, stageEquipment, weaponOfReply } from "./stage-equipment"
 
 test("Thalbern keeps his modeled armor, belt and quiver when the sheet lists worn gear", () => {
   const sheet = { armor: "studded-leather-armor", weapons: ["longbow", "shortsword"], shield: false,
@@ -35,6 +35,21 @@ test("everyone in a fight stands ready with their first weapon, but not bystande
     { id: "unseen", type: "npc", hitPoints: 5 },
   ], (id) => (id === "unseen" ? undefined : id))
   assert.deepEqual([...up], [["ranger", "longbow"], ["armed-ranger", "shortsword"], ["monk", null], ["drake", null]])
+})
+
+test("a figure's own weapons win over its stat block's, and leave the block's shield", () => {
+  const cast = [{ id: "varchk", figure: { model: "/asset-library/characters/aldith/lod1.glb" } }, { id: "tor", figure: { model: "/asset-library/characters/tor-marros/lod1.glb" } }, { id: "card" }]
+  assert.deepEqual(ownWeapons(cast, "varchk"), ["mace"])
+  assert.equal(ownWeapons(cast, "tor"), undefined)
+  assert.equal(ownWeapons(cast, "card"), undefined)
+  const block = blockEquipment("guard")
+  assert.deepEqual(block?.weapons, ["spear"])
+  assert.deepEqual(blockEquipment("guard", ["longsword"]), { ...block, weapons: ["longsword"] })
+  // A bystander with no block of its own still has what its figure carries.
+  assert.deepEqual(blockEquipment(undefined, ["mace"]), { weapons: ["mace"], shield: false, fromBlock: true })
+  assert.equal(blockEquipment(undefined), undefined)
+  const up = fighters([{ id: "guard", type: "npc", hitPoints: 11, statBlock: "guard" }], (id) => id, () => ["longsword"])
+  assert.deepEqual([...up], [["guard", "longsword"]])
 })
 
 test("a reply readies the weapon its attack is rolled with, before the roll is told", () => {

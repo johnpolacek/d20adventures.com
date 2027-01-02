@@ -332,6 +332,10 @@ export function VersionOne() {
             When he readies his bow, <a href={`${LIBRARY}/characters/thalbern?clip=Bow+Idle`}>Bow Idle</a> keeps an arrow nocked while he breathes.
           </p>
           <p>
+            The model comes back as one skin, swords and all. So we cut a hilt free along the crease where it meets the body, and close the cloth behind it.
+            Now his sword leaves the scabbard when he draws it. It costs nothing to run.
+          </p>
+          <p>
             Try the <a href={`${LIBRARY}/weapons`}>weapons</a> on any stock hero. We build the rigid pieces in Blender with the center of the grip at the origin.
             The game fits the pose to the length of each arm. For a two-handed swing, it checks where the second palm meets the handle.
             Run <code>pnpm assets:playback --weapons</code> to check the grips and play each attack through its recovery.

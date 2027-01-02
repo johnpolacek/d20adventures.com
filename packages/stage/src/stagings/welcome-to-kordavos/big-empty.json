@@ -142,6 +142,7 @@
       "name": "An ancient dead warrior",
       "role": "Ancient undead",
       "height": 1.85,
+      "holds": "shortbow",
       "art": {
         "front": "/stage/fixtures/welcome-to-kordavos/ancient-undead-front.webp",
         "back": "/stage/fixtures/welcome-to-kordavos/ancient-undead-back.webp",

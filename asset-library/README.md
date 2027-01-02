@@ -44,6 +44,15 @@ Open [Weapons](/settings/realm-of-myr/assets?tab=weapons) to switch stock heroes
 
 The sheet IDs in `packages/stage/src/figures/armory.ts` select the model and move. Rigid weapons use the shared Blender builder in `props/weapon_kit.py`. Each profile in `parts.json` lists height, two radii, optional lateral offset in centimetres and optional tilt in degrees. A part may take `turn`, degrees about the grip, and `phase`, which turns its cross-section. The flail’s chain, the whip’s lash and a crossbow’s string and bolt move by themselves (`packages/stage/src/figures/weapon-parts.ts`). A figure plays its own clip for a move if it has one. Otherwise `weapon-poses.ts` beside it poses the arms. The list holds every SRD weapon but the firearms, which the game leaves out. Run `pnpm assets:playback --weapons` to check all stock heroes, including grip alignment on two-handed strikes, release timing, recovery and stow.
 
+### What each figure is armed with
+
+`packages/stage/src/figures/kits.ts` says what a figure wears and fights with when its model or its stat block says otherwise: a mace for Varchk, whose model has a sword. It changes looks only, never the attack, its roll or its damage. A hero’s sheet wins over it.
+
+- `weapons` is what it is seen fighting with. `own` names a piece it was modelled with, to draw it, sheathe it or leave it out. `hung` hangs another at the belt. `holds` is a staff. `as` tells apart several people who share a figure, by cast id.
+- Find a place on the belt with `pipeline/hang.ts`. `worn.ts` builds the sheath or the loop.
+- The Asset Library shows the figure as it was made. See a kit on the stage.
+- A weapon leaves the belt as it is drawn. An extra’s is a piece of its own (`gear-<name>`). A Hi3D figure is one skin, so its weapon is cut free first: say where it lies in `characters/<id>/gear.json` and run `pipeline/part-gear.ts <id>`. It costs nothing and keeps the picture. `pilot.ts` cuts it again after a rebuild.
+
 ## Equipment
 
 Open [Equipment](/settings/realm-of-myr/assets?tab=equipment). Choose a hero and fit armor, a shield, a weapon, a pack or quiver, a cloak and an amulet. Back view turns the figure around. Reset view returns to the front. Walk, Attack and Fall show the same outfit in motion. Choose a hand item, then Hold or Use. A named enchanted weapon selects its matching base. Clear gear removes the added layers. Copy the URL to share the setup.
@@ -278,6 +287,7 @@ Thalbern's was the first, 2026-11-19, and the rest are made the same way. The st
 | 3. Model and rig | `pnpm assets:pilot <id>`, then `--pay` | $2.10 and $0.20 | what it says: which way the model faces, how far an elbow went |
 | 4. Tune | edit the brief, `pnpm assets:pilot <id>` or `--redo=face` | free | the page, `/settings/realm-of-myr/assets?id=<id>` |
 | 4a. Human hands | [Fit and check both hands](pipeline/hero-hands.md) with the Thalbern process | free | finger widths, single nails, palm, cuff and contact in motion |
+| 4b. Weapons at the belt | `gear.json`, then [`pipeline/part-gear.ts <id>`](#what-each-figure-is-armed-with) | free | the belt with the weapon in and out |
 | 5. Pictures | `pnpm assets:review <id>` for a human rig, `pnpm assets:views` for custom framing | free | the [close-up review](#close-up-review-and-polish), each level beside the others |
 | 6. Judge | a fresh agent, shown the target and one set of pictures | free | `scorecards/` |
 | 7. Ship | the cast id in the adventure's `figures.json`, `motion` in the figure's `figure.json`, then `pnpm assets:sync <id>` | free | the scene, `/dev/stage?staging=<adventure>/<encounter>&look=play` |

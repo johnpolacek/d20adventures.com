@@ -3,7 +3,10 @@ import { served } from "../served"
 import { gltfLoader } from "./gltf"
 import { BAKED_WEAPONS, type BakedWeapon, type WeaponId } from "./armory"
 import { crossbowString, isCrossbow, lash } from "./weapon-parts"
-import { copyOfShared, disposeWeaponGroup, hafted } from "./weapons"
+import { copyOfShared, dagger, disposeWeaponGroup, hafted, sword } from "./weapons"
+
+// A shortsword is the longsword drawn in to this share of its length.
+export const SHORT = 0.72
 
 const library = new Map<string, Promise<THREE.Object3D | null>>()
 
@@ -139,5 +142,15 @@ export function gripModel(weapon: WeaponId) {
     disposeWeaponGroup(outline)
     group.userData.baked = true
   })
+  return group
+}
+
+/** Any weapon as it lies in the hand, for one that hangs at a belt: its grip's middle at the origin, its head along +y. */
+export function weaponModel(weapon: WeaponId, long?: number): THREE.Object3D {
+  const made = gripModel(weapon)
+  if (made) return made
+  if (weapon === "dagger") return dagger(long).group
+  const { group } = sword()
+  if (weapon === "shortsword") group.scale.y *= SHORT
   return group
 }

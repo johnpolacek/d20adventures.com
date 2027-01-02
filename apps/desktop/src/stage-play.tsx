@@ -1,6 +1,6 @@
 import type { Ask } from "@d20/gm-core/ask"
 import { attackWeapon, isWeapon, rangedWeapon, throwable, type WeaponId } from "@d20/stage/figures/armory"
-import { blockEquipment, fighters, stageEquipment, weaponOfReply } from "./stage-equipment"
+import { blockEquipment, fighters, ownWeapons, stageEquipment, weaponOfReply } from "./stage-equipment"
 import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
@@ -1023,9 +1023,15 @@ export function StagePlay(props: {
     for (const c of shown?.characters ?? []) {
       const id = castOf(c.id)
       if (!id) continue
-      // An NPC takes up its weapons and shield as a fight starts, and stands about without them before it.
-      const gear = c.sheet ? stageEquipment(c.sheet) : shown && inCombat(shown) && sideOf(c) !== "none" ? blockEquipment(c.type === "npc" ? c.statBlock : undefined) : undefined
-      if (gear) stage.models.equip(id, gear)
+      if (c.sheet) {
+        stage.models.equip(id, stageEquipment(c.sheet))
+        continue
+      }
+      // An NPC has its weapons by it at all times, bystanders too, so one drawn in talk is the right one. Its shield it
+      // takes up as a fight starts.
+      const gear = blockEquipment(c.type === "npc" ? c.statBlock : undefined, ownWeapons(stage.cast, id))
+      const fights = !!shown && inCombat(shown) && sideOf(c) !== "none"
+      if (gear) stage.models.equip(id, fights ? gear : { ...gear, shield: false })
     }
   }, [stage, shown?.characters, castOf])
   const speakerLine = paragraphs[paragraph]?.beats.find((b) => b.kind === "line")
@@ -1574,7 +1580,7 @@ export function StagePlay(props: {
   })()
   // In a fight everyone in it stands ready, with their first weapon drawn unless the story has said what they hold or
   // their hands are full.
-  const fighting = shown && inCombat(shown) && !closingNow ? fighters(shown.characters, castOf) : null
+  const fighting = shown && inCombat(shown) && !closingNow ? fighters(shown.characters, castOf, (id) => (stage ? ownWeapons(stage.cast, id) : undefined)) : null
   const guarding = JSON.stringify([...(fighting?.keys() ?? [])])
   const readied = (() => {
     if (!fighting) return toldReady
@@ -3789,6 +3795,7 @@ export function StagePlay(props: {
             <Pill
               active={partyOpen || soloOpen}
               variant={packHasContents ? "primary" : "outline"}
+              data-character-card-toggle={roster.solo ? "" : undefined}
               onClick={() => {
                 if (roster.solo) {
                   setOpen(null)

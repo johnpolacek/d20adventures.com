@@ -72,16 +72,83 @@ function staffFocus(group: THREE.Group, y: number) {
   group.add(focus)
 }
 
+// The staffs a figure can hold: Wollandora's two stems, Lyra's with its armillary, a pilgrim's and a root.
+const STAFFS = ["staff", "quarterstaff", "walking", "gnarled"] as const
+export type StaffLook = (typeof STAFFS)[number]
+
+// A staff cut from one branch. A walking one is near straight, shod with iron, bound in leather where the hand has it
+// and notched above for the miles it has gone. A gnarled one wanders, swells at its knots and ends in the burl of a root.
+function branch(group: THREE.Group, length: number, held: number, gnarled: boolean) {
+  const grip = held < 0 ? length * 0.62 : held
+  // Nothing wanders or swells where the hand is.
+  const free = (y: number) => 1 - Math.exp(-(((y - grip) / 0.13) ** 2))
+  const [ROWS, SIDES] = [150, 28]
+  const sway = gnarled ? 0.021 : 0.006
+  const line = Array.from({ length: 61 }, (_, i) => {
+    const y = (i / 60) * length
+    return new THREE.Vector3(sway * free(y) * Math.sin(y * 4.6 + 0.6), y, sway * 0.8 * free(y) * Math.sin(y * 3.3 + 2))
+  })
+  const curve = new THREE.CatmullRomCurve3(line)
+  const tube = grained(new THREE.TubeGeometry(curve, ROWS, 1, SIDES, false), length)
+  const at = tube.attributes.position
+  const middle = new THREE.Vector3()
+  const knots = [0.17, 0.36, 0.49, 0.81].map((t, i) => ({ y: t * length, a: i * 2.3 }))
+  const notches = [0, 1, 2, 3, 4, 5, 6].map((i) => Math.min(length - 0.1, grip + 0.17) + i * 0.019)
+  for (let r = 0; r <= ROWS; r++) {
+    curve.getPointAt(r / ROWS, middle)
+    for (let k = 0; k <= SIDES; k++) {
+      const i = r * (SIDES + 1) + k
+      const [x, y, z] = [at.getX(i) - middle.x, at.getY(i) - middle.y, at.getZ(i) - middle.z]
+      const a = Math.atan2(z, x)
+      const away = free(middle.y)
+      let wide = GRIP * (1 + (gnarled ? 0.14 : 0.05) * away * Math.sin(a * 2 + middle.y * 7) + 0.05 * away * Math.sin(a * 3 - middle.y * 11))
+      if (gnarled) {
+        for (const knot of knots) wide += 0.0075 * away * Math.exp(-(((middle.y - knot.y) / 0.022) ** 2)) * (0.5 + 0.5 * Math.cos(a - knot.a))
+        const top = THREE.MathUtils.smoothstep(middle.y, length - 0.15, length - 0.045) * Math.sqrt(Math.max(0, 1 - Math.max(0, (middle.y - length + 0.045) / 0.045) ** 2))
+        wide = wide * (middle.y > length - 0.045 ? top : 1) + 0.021 * top * (1 + 0.34 * Math.sin(a * 3 + 1) + 0.2 * Math.sin(a * 5 + middle.y * 40))
+      } else {
+        for (const y of notches) wide -= 0.0022 * Math.exp(-(((middle.y - y) / 0.0032) ** 2)) * THREE.MathUtils.smoothstep(Math.cos(a), 0.1, 0.5)
+        wide *= Math.sqrt(Math.max(0, 1 - Math.max(0, (middle.y - length + 0.02) / 0.02) ** 2))
+      }
+      at.setXYZ(i, middle.x + x * wide, middle.y + y * wide, middle.z + z * wide)
+    }
+  }
+  tube.computeVertexNormals()
+  const wood = new THREE.MeshStandardMaterial({ ...woodMaps(), color: gnarled ? "#9c8a78" : "#ffffff", roughness: 1, metalness: 0 })
+  group.add(new THREE.Mesh(tube, wood))
+  staffFocus(group, length - 0.05)
+  if (gnarled) return
+  const shoe = new THREE.LatheGeometry(turned([[0, 0], [0.9, 0.001], [1.1, 0.012], [1.16, 0.06], [1, 0.062]].map(([r, y]) => new THREE.Vector2(GRIP * r, y))), 24)
+  group.add(new THREE.Mesh(shoe, new THREE.MeshStandardMaterial({ color: "#6d6a66", metalness: 0.85, roughness: 0.5 })))
+  const wrap: THREE.Vector2[] = []
+  for (let i = 0; i <= 60; i++) wrap.push(new THREE.Vector2(GRIP * 1.03 + 0.0009 * Math.sin((i / 60) * Math.PI * 2 * 15), grip - 0.09 + (i / 60) * 0.18))
+  group.add(new THREE.Mesh(new THREE.LatheGeometry(wrap, 24), new THREE.MeshStandardMaterial({ color: "#3a281b", roughness: 0.82 })))
+}
+
+/** The staff a figure leans on as it lies in the hand that strikes with it: its grip at the origin, its head along +y. */
+export function staffInHand(holds: string) {
+  const held = holding(holds)
+  if (!held || (held.what !== "walking" && held.what !== "gnarled")) return null
+  const grip = held.length * 0.45
+  const made = staff(held.length, grip, 0, held.what)
+  for (const child of made.children) child.position.y -= grip
+  return made
+}
+
 // A druid's staff: two old stems wound about each other, parting at the head into an eye and closing over it, with a
 // vine up the lower half. It stands on its foot at the origin, `length` tall.
 // `held` is the height a closed hand takes it at, where it is drawn in to the hand's width. `wide` is for a hand made
 // round a rod (rig.py): the staff is that wide from foot to eye, and nothing of it is drawn in.
-export function staff(length: number, held = -1, wide = 0, what: "staff" | "quarterstaff" = "staff") {
+export function staff(length: number, held = -1, wide = 0, what: StaffLook = "staff") {
   const TUBE = wide ? wide * 0.6 : RADIUS
   const group = new THREE.Group()
   group.name = "prop:staff"
   if (what === "quarterstaff") {
     scholarStaff(group, length, wide || GRIP)
+    return group
+  }
+  if (what === "walking" || what === "gnarled") {
+    branch(group, length, held, what === "gnarled")
     return group
   }
   const eye = 0.26
@@ -213,14 +280,29 @@ export function wayThrough(root: THREE.Object3D) {
   return t ? { at: new THREE.Vector3(t[0], t[1], t[2]), runs: new THREE.Vector3(t[3], t[4], t[5]).normalize(), wide: t[6] } : null
 }
 
+function holding(text: string): { what: StaffLook; hand: "L" | "R"; length: number } | null {
+  const [what, hand, length] = text.split(":")
+  const look = STAFFS.find((s) => s === what)
+  return look && (hand === "L" || hand === "R") ? { what: look, hand, length: Number(length) || 2 } : null
+}
+
 // What the skeleton says the figure holds: "staff:R:2.1".
-export function heldBy(root: THREE.Object3D): { what: "staff" | "quarterstaff"; hand: "L" | "R"; length: number } | null {
+export function heldBy(root: THREE.Object3D) {
   let text = ""
   root.traverse((o) => {
     if (typeof o.userData.holds === "string") text = o.userData.holds
   })
-  const [what, hand, length] = text.split(":")
-  return (what === "staff" || what === "quarterstaff") && (hand === "L" || hand === "R") ? { what, hand, length: Number(length) || 2 } : null
+  return holding(text)
+}
+
+/** Has the skeleton say something else, or nothing. */
+export function leanOn(root: THREE.Object3D, holds: string) {
+  let bone: THREE.Object3D | undefined
+  root.traverse((o) => {
+    if (!bone && (o as THREE.Bone).isBone) bone = o
+    delete o.userData.holds
+  })
+  if (bone && holds) bone.userData.holds = holds
 }
 
 // The prop a figure holds, added to it, and `update` to call each frame after its clip has moved it. `ground` is
