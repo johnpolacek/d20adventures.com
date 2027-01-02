@@ -62,6 +62,7 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
    - They go over the rail as the tug comes in (`cargo.sailedIn`), and the stone is Blackthorn's again, unless they sank it or gave it to Wollandora first. An unpaid scrollcase taken off Silas's body stays with the heroes (`cargo.caseStolen`).
    - **The stowaways' opening had a slip.** They swam to the Eastern Quay, and Welcome to Kordavos opens as the barge that brought them leaves. Both now go over the rail into a passing barge. The journal and the epilogues no longer put those who came in on the tug on the bank.
    - Left for Welcome to Kordavos: with Silas and Reinhard both dead and the stone in Kordavos, Alaric guards Warehouse 14 alone, and he surrenders once alone. Only sailing in can lead there. No model has been asked yet.
+   - **Changed January 1.** The river watch lets them in at the water gate, and the dock guards arrest them. The warning says so. `plans/covert-cargo-ending.md` has the whole ending.
 10. **A living prisoner (The Crate).** A cornered man can yield, but the notes cover only bodies. Kordavos drops both men when the crate is lost.
     - Outcome: a flag for held, freed or handed over, and one line in Kordavos. A freed Silas would report who was there.
     - **Built January 1, by closing it.** John: neither Silas nor Reinhard ever surrenders. Betraying the Blackthorns means death, so they fight to the death or flee. There is never a prisoner. An NPC marked `neverYields` is never marked yielded, by a roll, by his own turn or by the end of a round. The DC 15 check can only make him run sooner.
@@ -110,9 +111,11 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
     - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
     - **Closed January 1, in the prose.** John: a hidden stone near the town is a large loose end, and the pier is the last hiding spot on a busy river. The notes say so, and the game master tells a hero before they cast off. They can still hide the tug here or upriver. No new answer or flag.
+    - **Changed January 1.** No hiding place lasts, here or anywhere. A crate dragged ashore has an answer of its own, `ashore`, and custody `hidden-ashore`.
 
 20. **Leave upriver aboard the tug (The Crate, seen in a finished game on January 1).** The heroes poled the tug upriver, and The End still told it tied to the hidden pier. Going upriver was part of `away`, so nothing set the stone's custody unless the judge also answered `stone`.
     - **Built January 1.** `wayOn` has an answer of its own, `upriver`. It leads to The End and sets `oathStone.custody` to `taken-upriver`, unless the stone is sunk. No model has played it yet.
+    - **Changed January 1.** Hiding the tug no longer gives up Kordavos. `upriver` leads to Return to the City, and only `away` leads to The End.
 
 ## Closed on Purpose
 

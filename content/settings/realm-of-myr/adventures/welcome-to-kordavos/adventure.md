@@ -43,7 +43,7 @@ worldFlags:
     carryToNext: true
     journal:
       south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
-      river-bank: "You slipped down the Mordava riverbank to reach Kordavos unseen at the Eastern Quay."
+      river-bank: "You came into Kordavos by the river."
   oathStone.reachedKordavos:
     type: "boolean"
     carryToNext: true
@@ -52,13 +52,14 @@ worldFlags:
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
   oathStone.custody:
     type: "enum"
-    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "returned-wollandora"]
+    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore", "returned-wollandora"]
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
       left-at-pier: "You secured the riverboat and left the sealed crate moored at the hidden pier."
-      taken-upriver: "You untied the riverboat and took its sealed crate upriver out of Blackthorn reach."
-      hidden-sunk: "You hid or sank the sealed crate in the Mordava so House Blackthorn could not claim it."
+      taken-upriver: "You took the riverboat and its sealed crate upriver, and hid them under the willows."
+      hidden-sunk: "You sank the sealed crate in the shallows of the Mordava, by the hidden pier."
+      hidden-ashore: "You dragged the sealed crate ashore and hid it in the woods by the pier."
       returned-wollandora: "You turned upriver to bring the sealed crate back into Wollandora's keeping."
   crate.password:
     type: "boolean"

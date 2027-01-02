@@ -111,9 +111,11 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(ran[1], /tug disappear/)
     assert.doesNotMatch(ending({})[0], /damp|dry|pine needles/)
     assert.match(ending({ "cargo.caseStolen": true })[2], /miss that case/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" })[1], /captured tug glides upstream/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" })[1], /beneath the silt/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" })[1], /captured tug lies under the willows/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" })[1], /under the shallow water/)
     assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
+    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-ashore" })[1], /drag marks/)
+    for (const custody of ["blackthorn-tug", "hidden-sunk"]) assert.match(ending({ "cargo.waited": true, "oathStone.custody": custody })[1], /eight men with lanterns/)
   }
 
   // Those who came in on Blackthorn's tug were not on the bank to watch it go.
@@ -124,7 +126,11 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     }).map(h => h.text)
     assert.doesNotMatch(rode.join("\n"), /pine needles|tug disappear|bank trail|miss that case/)
     assert.match(rode[1], /make their tug fast/)
-    assert.match(rode[3], /into a passing barge, .* steps ashore/)
+    // Those who sailed it in themselves were taken for thieves. The stowaways were not seen.
+    if ("cargo.sailedIn" in flags) {
+      for (const [n, words] of [/the sergeant/, /two dock guards/, /his irons/, /taken for a thief/].entries()) assert.match(rode[n], words)
+      assert.doesNotMatch(rode.join("\n"), /barge|unseen|no name/)
+    } else assert.match(rode[3], /into a passing barge, .* steps ashore/)
   }
 
   // One who parted from the others closes where their own choice led, and not aboard with them.

@@ -68,6 +68,7 @@ test("the book and crate have independent histories, and a tally never enters a 
   assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" }), /upriver/)
   assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" }), /beneath the Mordava/)
   assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" }), /Wollandora/)
+  assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-ashore" }), /ashore/)
 })
 
 test("the offering stone only moves after discovery, including on the last round at the shrine", () => {

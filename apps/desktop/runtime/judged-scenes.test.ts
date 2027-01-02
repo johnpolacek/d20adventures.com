@@ -491,7 +491,7 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
       // With Silas dead, someone has told them by then. Otherwise the game does, as they settle on sailing.
       if (dead) answers.dockWarned = "yes"
       assert.equal(await round(), "the-crate", "they hear who waits there as this round ends, so the next is theirs")
-      assert.equal(/armed men wait on their quay in Kordavos for this very boat/.test(JSON.stringify(store.current().story)), !dead)
+      assert.equal(/river watch looks over every boat at the water gate of Kordavos/.test(JSON.stringify(store.current().story)), !dead)
       const notes = (words: string) => prompts.some((prompt) => prompt.includes(words))
       assert.deepEqual([notes("Silas got away"), notes("He took the unpaid Blackthorn scrollcase"), notes("Unpaid Scrollcase Recovered")], [!dead, !dead, dead])
       assert.equal(flags()["cargo.dockWarned"], true)
@@ -505,10 +505,10 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
       answers.wayOn = "sail"
       assert.equal(await round(), "down-the-mordava")
       const told = JSON.stringify(store.current().story)
-      assert.match(told, /look for Silas at the tiller/)
-      assert.doesNotMatch(told, /follow the reed-lined|already made port|still tied to the hidden pier/)
-      assert.equal(/the crate with it/.test(told), !stone)
-      assert.equal(/rests hidden in the silt/.test(told), !!stone)
+      assert.match(told, /arrest the heroes as thieves/)
+      assert.doesNotMatch(told, /follow the reed-lined|already made port|still tied to the hidden pier|passing barge/)
+      assert.equal(/up the quay on a cart/.test(told), !stone)
+      assert.equal(/It is not deep there/.test(told), !!stone)
       assert.deepEqual(
         ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "oathStone.reachedKordavos", "oathStone.custody", "road.approach"].map((flag) => flags()[flag]),
         // Alive, he got home with an unpaid case, as Kordavos supposes.
@@ -520,31 +520,42 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
     }
   })
 
-for (const stone of [undefined, "sunk"] as const)
-  test(`the heroes leave upriver aboard the captured tug, and the ending has the stone ${stone ? "where they sank it" : "aboard"}`, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "d20-upriver-"))
+const LEFT_BEHIND: { wayOn: string; stone?: string; to: string; custody: string; told: RegExp; not?: RegExp }[] = [
+  { wayOn: "upriver", to: "return-to-the-city", custody: "taken-upriver", told: /work the tug up against the current/, not: /leave the hidden pier behind/ },
+  { wayOn: "upriver", stone: "sunk", to: "return-to-the-city", custody: "hidden-sunk", told: /It is not deep there/ },
+  { wayOn: "road", stone: "ashore", to: "return-to-the-city", custody: "hidden-ashore", told: /marks where it was dragged/ },
+  { wayOn: "away", stone: "ashore", to: "the-end", custody: "hidden-ashore", told: /marks where it was dragged/ },
+  { wayOn: "wait", to: "return-to-the-city", custody: "blackthorn-tug", told: /make it fast aboard the tug/, not: /a wake runs along the reeds|boat hook/ },
+  { wayOn: "wait", stone: "ashore", to: "return-to-the-city", custody: "blackthorn-tug", told: /They find the crate/, not: /dragged/ },
+  { wayOn: "wait", stone: "sunk", to: "return-to-the-city", custody: "hidden-sunk", told: /a day late/, not: /It is not deep there|is there before them/ },
+]
+for (const { wayOn, stone, to, custody, told: tells, not } of LEFT_BEHIND)
+  test(`from the pier by “${wayOn}”, with the crate ${stone ?? "aboard"}, the story goes to ${to} and tells what becomes of it`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-crate-"))
     const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
     const teller: Llm = {
       generateText: async () => ({ text: "", usage: undefined }) as never,
       generateObject: async ({ schema, prompt }) => {
-        const nextEncounterId = prompt.includes("the story goes on to 'the-end'") ? "the-end" : "the-crate"
+        const nextEncounterId = prompt.includes(`the story goes on to '${to}'`) ? to : "the-crate"
         const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
         return { object: parsed.success ? parsed.data : schema.parse({}) }
       },
     }
-    const play = (command: object) => game(store, packs, judgeSays({ wayOn: "upriver", ...(stone ? { stone } : {}) }, teller), { dropIn: true })(commandSchema.parse(command))
+    const play = (command: object) => game(store, packs, judgeSays({ wayOn, ...(stone ? { stone } : {}) }, teller), { dropIn: true })(commandSchema.parse(command))
     try {
       await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
       const turn = store.current()
-      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes cast off upriver." })
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes settle it between them." })
       for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
       store.save()
       await play({ kind: "continue", turnId: turn._id })
-      assert.equal(store.current().encounterId, "the-end")
-      assert.equal(store.state!.adventure.worldState!.flags["oathStone.custody"], stone ? "hidden-sunk" : "taken-upriver")
+      assert.equal(store.current().encounterId, to)
+      const flags = store.state!.adventure.worldState!.flags
+      assert.deepEqual([flags["oathStone.custody"], flags["oathStone.reachedKordavos"], flags["cargo.waited"]], [custody, custody === "blackthorn-tug", wayOn === "wait" || undefined])
       const told = JSON.stringify(store.current().story)
-      assert.match(told, stone ? /lies buried in river silt/ : /the riverboat glides upstream/)
-      assert.doesNotMatch(told, /remains tied to the hidden pier/)
+      assert.match(told, tells)
+      if (not) assert.doesNotMatch(told, not)
+      assert.doesNotMatch(told, /still tied to the hidden pier|remains tied to the hidden pier/)
     } finally {
       store.close()
       rmSync(dir, { recursive: true, force: true })

@@ -14,10 +14,13 @@ lighting: "sunlight"
 variants:
   - when:
       flag: { id: "oathStone.custody", equals: "taken-upriver" }
-    intro: "With the mooring line cast off, the riverboat glides upstream beneath overhanging willows, carrying the sealed crate far beyond House Blackthorn's reach."
+    intro: "Upstream, the riverboat lies under overhanging willows with the sealed crate aboard. Its mast stands a little higher than the leaves."
   - when:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
-    intro: "The ripples fade over the deep channel where the sealed crate lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."
+    intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
+  - when:
+      flag: { id: "oathStone.custody", equals: "hidden-ashore" }
+    intro: "Back among the trees the sealed crate lies under cut bracken. The marks where it was dragged still show in the soft bank."
   - when:
       flag: { id: "oathStone.custody", equals: "left-at-pier" }
     intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
@@ -31,7 +34,7 @@ variants:
     intro: "Far below, a wake runs along the reeds. The tug has the current with it, while they leave the city and its conspiracies behind."
 lands:
   unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, alone in Kordavos."
-  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. {hero} loses the Blackthorn men among the stacked cargo, alone in Kordavos."
+  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. The river watch hauls {hero} out of the water and into irons, for entering the city without leave."
 onEnter:
   setFlags:
     cargo.path: "woods-hiding"

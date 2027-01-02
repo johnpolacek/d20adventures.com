@@ -83,7 +83,11 @@ worldFlags:
   cargo.sailedIn:
     type: "boolean"
     journal:
-      "true": "You sailed the captured tug to Kordavos, and House Blackthorn’s men took it back at their own quay."
+      "true": "You sailed the captured tug to Kordavos. The dock guards arrested you for stealing it, and House Blackthorn has it back."
+  cargo.waited:
+    type: "boolean"
+    journal:
+      "true": "You waited at the hidden pier. At nightfall eight Blackthorn men came for the crate, and spoke of Warehouse 14."
   cargo.elvesTracked:
     type: "boolean"
     journal:
@@ -107,13 +111,14 @@ worldFlags:
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
   oathStone.custody:
     type: "enum"
-    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk"]
+    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore"]
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
       left-at-pier: "You secured the riverboat and left the sealed crate moored at the hidden pier."
-      taken-upriver: "You untied the riverboat and took its sealed crate upriver out of Blackthorn reach."
-      hidden-sunk: "You hid or sank the sealed crate in the Mordava so House Blackthorn could not claim it."
+      taken-upriver: "You took the riverboat and its sealed crate upriver, and hid them under the willows."
+      hidden-sunk: "You sank the sealed crate in the shallows of the Mordava, by the hidden pier."
+      hidden-ashore: "You dragged the sealed crate ashore and hid it in the woods by the pier."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]
@@ -127,7 +132,7 @@ worldFlags:
     carryToNext: true
     journal:
       south-gate: "You took the Marquis Road openly up to the South Gate of Kordavos."
-      river-bank: "You came into Kordavos by the river, off an unmarked barge at the Eastern Quay, with no name in the Watch book."
+      river-bank: "You came into Kordavos by the river."
 image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/0897705a-12e6-42d8-9d96-d38faa1063ca.png?t=1749244724241"
 ---
 
