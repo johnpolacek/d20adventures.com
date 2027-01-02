@@ -25,6 +25,24 @@ tagOptions:
     prompt: "Read the owlbear's posture and back slowly into the ferns without breaking eye contact"
     note: "A Ranger or Druid immediately reads the beast's territorial display (no cubs, driven off the river bend by lanterns), lowering the Animal Handling DC to 14 to calm the beast and slip past it toward the Standing Stones."
     to: "meeting-at-the-stones"
+transitionRules:
+  - to: "back-home"
+    takenWhen:
+      judged: { id: "trailCleared", equals: "home" }
+  - to: "meeting-at-the-stones"
+    takenWhen:
+      any:
+        - out: "owlbear"
+        - bloodied: "owlbear"
+        - judged: { id: "trailCleared", equals: "stones" }
+judge:
+  questions:
+    - id: "trailCleared"
+      ask: "Has Thalbern cleared or cleanly escaped the Owlbear by a settled roll or spell, calming it (Animal Handling), deterring it with torch and voice (Intimidation), driving it off, evading past it (Stealth), or breaking cleanly away? A failed roll, hiding only to keep fighting, running without breaking away cleanly, or a plan not yet done does not count."
+      from: "when Thalbern defeats or drives off the Owlbear, evades it with Stealth (DC 15), calms it with Animal Handling (DC 20, or DC 14 after reading its stance), deters it with torch and voice (Intimidation DC 16), or clears the trail by another settled roll."
+      choices:
+        stones: "The Owlbear was calmed, deterred, or driven off, or Thalbern evaded past it to press on toward the Standing Stones (with no choice to turn back home)."
+        home: "Thalbern broke cleanly away from (or cleared) the Owlbear and explicitly chose to retreat back to his cottage instead of heading to the Standing Stones."
 ---
 
 ## Intro

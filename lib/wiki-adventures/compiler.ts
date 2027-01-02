@@ -779,7 +779,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     const encounter = runtimeEncounters[String(file.frontmatter.id)]
     if (!encounter?.judge) continue
     const gmCall = encounter.transitions.filter((way) => way.gmCall).map((way) => way.toEncounterId)
-    checkJudge(encounter, file, { characters: new Set([...heroIds, ...encounter.npcRefs.map((ref) => ref.id)]), gmCall, goesOn }, findings)
+    checkJudge(encounter, file, { characters: new Set([...heroIds, ...encounter.npcRefs.map((ref) => ref.id)]), gmCall, goesOn, rescueId: adventure?.rescue?.encounter }, findings)
   }
   const entities = compileEntities(markdownFiles, jsonFiles)
   const validationReport = createValidationReport(options.mode, findings)

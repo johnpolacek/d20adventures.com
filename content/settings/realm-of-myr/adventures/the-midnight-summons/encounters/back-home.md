@@ -14,6 +14,21 @@ rest: long
 onEnter:
   setFlags:
     summons.pledgedToWollandora: false
+variants:
+  - when:
+      flag: "summons.turnedOnWollandora"
+    opening: |
+      Dawn filters through the pine needles over Thalbern's quiet forest cottage.
+
+      Wollandora is gone, her trust broken where he raised steel against an old friend. Whatever troubled the Valkarr woods last night will find no answer from him now. Thalbern tends his own hearth alone and leaves the forest's secrets to the trees.
+  - when:
+      all:
+        - notFlag: "summons.reachedStones"
+        - notFlag: "summons.turnedOnWollandora"
+    opening: |
+      Dawn filters through the pine needles over Thalbern's quiet forest cottage.
+
+      He never reached the Old Standing Stones, and whatever Wollandora meant to tell him there stays unspoken in the dark woods. While the Mordava runs past the edge of the trees, Thalbern tends his own hearth and keeps to his own quiet life.
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/back-home.png"
 ---
 

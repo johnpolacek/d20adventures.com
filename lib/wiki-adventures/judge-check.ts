@@ -46,7 +46,12 @@ export const npcConditions = ({ id, searches, throwsOverboard, castsOff }: Runti
 ]
 
 /** Every slip in a judged encounter that would leave it asking for nothing, waiting for ever, or reading a wrong name. */
-export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile, known: { characters: ReadonlySet<string>; gmCall: readonly string[]; goesOn: ReadonlySet<string> }, findings: ValidationFinding[]) {
+export function checkJudge(
+  encounter: RuntimeEncounter,
+  file: ParsedMarkdownFile,
+  known: { characters: ReadonlySet<string>; gmCall: readonly string[]; goesOn: ReadonlySet<string>; rescueId?: string },
+  findings: ValidationFinding[]
+) {
   const wrong = (message: string, more?: Partial<ValidationFinding>) => report(findings, file, encounter.id, message, more)
   const { judge } = encounter
   if (encounter.stowaways && !judge?.questions.some((question) => question.eachRider)) wrong("Nothing tells when a stowaway has left the boat. Ask the judge a question marked eachRider.")
@@ -58,10 +63,14 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
   if (encounter.jail) wrong("A watchhouse is not judged yet: the game adds a way out of its own to one.")
   for (const to of known.gmCall) wrong(`The way to "${to}" is the GM's call, which a judged encounter does not have. Give it a takenWhen.`)
 
-  const targets = new Set(encounter.transitions.map((way) => way.toEncounterId))
+  // The adventure's rescue transition is taken by the engine on 0 hit points, never by takenWhen.
+  const targets = new Set(encounter.transitions.map((way) => way.toEncounterId).filter((to) => to !== known.rescueId))
   const taken = new Set(judge.ways.map((way) => way.to))
   for (const to of targets) if (!taken.has(to)) wrong(`Nothing takes the way to "${to}". Give its transitionRules entry a takenWhen.`)
-  for (const to of taken) if (!targets.has(to)) wrong(`takenWhen leads to "${to}", which the Transitions do not name.`)
+  for (const to of taken) {
+    if (to === known.rescueId) wrong(`"${to}" is the adventure's rescue encounter, which the engine takes on 0 hit points. Drop its takenWhen.`)
+    else if (!targets.has(to)) wrong(`takenWhen leads to "${to}", which the Transitions do not name.`)
+  }
 
   const reads: [label: string, condition: SceneCondition][] = [
     ...judge.ways.map(({ to, when }): [string, SceneCondition] => [`transitionRules(${to}).takenWhen`, when]),

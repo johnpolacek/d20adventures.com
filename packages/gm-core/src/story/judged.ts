@@ -70,6 +70,8 @@ export type SceneCondition =
   | { roundOver: true }
   // Out of it: dead, down, fled, yielded, or no longer in the scene.
   | { out: string }
+  // At half their maximum hit points or fewer (SRD 5.2.1 Bloodied).
+  | { bloodied: string }
   // Someone else attacked them this round, hit or miss. "anyone" is any of those here.
   | { attacked: string | string[] }
   // Aboard the set's boat. "heroes" is any hero able to act.
@@ -131,6 +133,7 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
     z.object({ roundAtLeast: z.number().int().min(1) }).strict(),
     z.object({ roundOver: z.literal(true) }).strict(),
     z.object({ out: idSchema }).strict(),
+    z.object({ bloodied: idSchema }).strict(),
     z.object({ attacked: z.union([idSchema, z.array(idSchema).min(1)]) }).strict(),
     z.object({ aboard: idSchema }).strict(),
     z.object({ ashore: idSchema }).strict(),
@@ -362,6 +365,7 @@ export type SceneRecord = {
   /** Whether the round is ending, with everyone's turn taken. */
   roundOver: boolean
   out: (id: string) => boolean
+  bloodied: (id: string) => boolean
   attacked: (ids: readonly string[] | "anyone") => boolean
   aboard: (id: string) => boolean | undefined
   ashore: (id: string) => boolean | undefined
@@ -389,6 +393,7 @@ export function sceneHolds(condition: SceneCondition, record: SceneRecord, answe
   if ("roundAtLeast" in condition) return record.round >= condition.roundAtLeast
   if ("roundOver" in condition) return record.roundOver
   if ("out" in condition) return record.out(condition.out)
+  if ("bloodied" in condition) return record.bloodied(condition.bloodied)
   if ("attacked" in condition) return record.attacked(condition.attacked === "anyone" ? "anyone" : [condition.attacked].flat())
   if ("aboard" in condition) return record.aboard(condition.aboard)
   if ("ashore" in condition) return record.ashore(condition.ashore)
@@ -455,6 +460,7 @@ export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
   if ("judged" in condition) return { ...none, judged: [typeof condition.judged === "string" ? { id: condition.judged, equals: YES } : condition.judged] }
   if ("roundAtLeast" in condition || "roundOver" in condition) return none
   if ("out" in condition) return { ...none, characters: [condition.out] }
+  if ("bloodied" in condition) return { ...none, characters: [condition.bloodied] }
   if ("attacked" in condition) return { ...none, characters: condition.attacked === "anyone" ? [] : [condition.attacked].flat() }
   if ("aboard" in condition) return { ...none, characters: condition.aboard === "heroes" ? [] : [condition.aboard], boat: true }
   if ("ashore" in condition) return { ...none, characters: condition.ashore === "heroes" ? [] : [condition.ashore], boat: true }

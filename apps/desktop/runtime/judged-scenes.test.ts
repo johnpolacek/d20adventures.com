@@ -29,10 +29,13 @@ test("every judged encounter is played on a floor that can answer what it asks",
   }
 })
 
-test("Covert Cargo's ten scenes with a choice to judge are judged, and no other adventure is", () => {
+test("Covert Cargo's ten scenes and Midnight Summons's five non-ending scenes are judged, and no other adventure is", () => {
   assert.deepEqual(
     judged.map((encounter) => `${encounter.adventureId}/${encounter.id}`).sort(),
-    ["battle-on-the-boat", "nightfall-at-the-pier", "overboard", "the-crate", "the-disturbance", "the-empty-pier", "the-escape", "the-fake", "the-shipment", "the-transaction"].map((id) => `covert-cargo/${id}`)
+    [
+      ...["battle-on-the-boat", "nightfall-at-the-pier", "overboard", "the-crate", "the-disturbance", "the-empty-pier", "the-escape", "the-fake", "the-shipment", "the-transaction"].map((id) => `covert-cargo/${id}`),
+      ...["broken-silence", "meeting-at-the-stones", "owlbear-confrontation", "the-owlbear-prowls", "timely-rescue"].map((id) => `the-midnight-summons/${id}`),
+    ].sort()
   )
 })
 
@@ -54,13 +57,14 @@ const REINHARD = "npcs-1749163978757"
 const SILAS = "npcs-1749181492795"
 const BEFORE_THE_FIGHT = ["the-shipment", "the-disturbance", "the-fake", "the-transaction"]
 /** The way a scene takes on what is told here: who is aboard and out of the fight, the flags set, and the judge's answers. */
-function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; attacked?: string[]; pinned?: string[]; adriftFor?: number; midRound?: boolean; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
-  const { aboard = [], ashore = [], out = [], charmed = [], hidden = [], searched = [], attacked = [], pinned = [], adriftFor = 0, midRound = false, flags = {}, answers = {} } = told
+function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: string[]; bloodied?: string[]; charmed?: string[]; hidden?: string[]; searched?: string[]; attacked?: string[]; pinned?: string[]; adriftFor?: number; round?: number; midRound?: boolean; flags?: Record<string, boolean>; answers?: JudgedAnswers }) {
+  const { aboard = [], ashore = [], out = [], bloodied = [], charmed = [], hidden = [], searched = [], attacked = [], pinned = [], adriftFor = 0, round = 1, midRound = false, flags = {}, answers = {} } = told
   const record: SceneRecord = {
     worldState: { flags },
-    round: 1,
+    round,
     roundOver: !midRound,
     out: (who) => out.includes(who),
+    bloodied: (who) => bloodied.includes(who),
     attacked: (who) => (who === "anyone" ? attacked.length > 0 : who.some((id) => attacked.includes(id))),
     aboard: (who) => aboard.includes(who),
     ashore: (who) => ashore.includes(who),
@@ -707,3 +711,125 @@ for (const [answer, next] of [[undefined, "the-crate"], ["road", "return-to-the-
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+test("The Midnight Summons's five judged scenes route every trail, beast, rescue and pledge path", () => {
+  // broken-silence: Hide or evade -> the-owlbear-prowls; warning keeps one reaction beat; stalling 2 rounds -> owlbear-confrontation.
+  assert.equal(wayOf("broken-silence", { hidden: [THALBERN] }), "the-owlbear-prowls")
+  assert.equal(wayOf("broken-silence", { answers: { trailAction: "evaded" } }), "the-owlbear-prowls")
+  assert.equal(wayOf("broken-silence", { answers: { trailAction: "provoked" } }), "owlbear-confrontation")
+  assert.equal(wayOf("broken-silence", { answers: { warned: "yes" } }), undefined, "warned on round 1 keeps one reaction beat")
+  assert.equal(wayOf("broken-silence", { round: 2, flags: { "summons.trailWarned": true } }), "owlbear-confrontation")
+  assert.equal(wayOf("broken-silence", { round: 2, flags: { "summons.trailWarned": true }, hidden: [THALBERN] }), "the-owlbear-prowls", "hiding on the reaction beat beats the confrontation")
+  assert.equal(wayOf("broken-silence", { round: 2, answers: { warned: "yes" } }), undefined, "warned on round 2 still gets a reaction beat")
+  assert.equal(wayOf("broken-silence", { round: 2 }), "owlbear-confrontation", "stalling two rounds brings the beast out")
+
+  // the-owlbear-prowls: back-home beats meeting-at-the-stones; out, bloodied, owlbearGone, and evadedWay=stones all clear the trail.
+  assert.equal(wayOf("the-owlbear-prowls", { out: ["owlbear"] }), "meeting-at-the-stones")
+  assert.equal(wayOf("the-owlbear-prowls", { bloodied: ["owlbear"] }), "meeting-at-the-stones")
+  assert.equal(wayOf("the-owlbear-prowls", { answers: { owlbearGone: "yes" } }), "meeting-at-the-stones")
+  assert.equal(wayOf("the-owlbear-prowls", { answers: { evadedWay: "stones" } }), "meeting-at-the-stones")
+  assert.equal(wayOf("the-owlbear-prowls", { answers: { evadedWay: "home", owlbearGone: "yes" } }), "back-home")
+
+  // owlbear-confrontation: bloodied or out clears the trail; hiding alone does not end the fight.
+  assert.equal(wayOf("owlbear-confrontation", { hidden: [THALBERN] }), undefined, "hiding in combat may be for an ambush shot")
+  assert.equal(wayOf("owlbear-confrontation", { out: ["owlbear"] }), "meeting-at-the-stones")
+  assert.equal(wayOf("owlbear-confrontation", { bloodied: ["owlbear"] }), "meeting-at-the-stones")
+  assert.equal(wayOf("owlbear-confrontation", { answers: { trailCleared: "stones" } }), "meeting-at-the-stones")
+  assert.equal(wayOf("owlbear-confrontation", { answers: { trailCleared: "home" } }), "back-home")
+
+  // timely-rescue: attacking Wollandora or refusing -> back-home; agreeing -> meeting-at-the-stones.
+  assert.equal(wayOf("timely-rescue", { attacked: ["wollandora"] }), "back-home")
+  assert.equal(wayOf("timely-rescue", { answers: { rescueChoice: "home" } }), "back-home")
+  assert.equal(wayOf("timely-rescue", { answers: { rescueChoice: "stones" } }), "meeting-at-the-stones")
+
+  // meeting-at-the-stones: attacking Wollandora ends immediately; accept/refuse wait for roundOver so Wollandora speaks.
+  assert.equal(wayOf("meeting-at-the-stones", { attacked: ["wollandora"], midRound: true }), "back-home")
+  assert.equal(wayOf("meeting-at-the-stones", { answers: { missionChoice: "accept" }, midRound: true }), undefined)
+  assert.equal(wayOf("meeting-at-the-stones", { answers: { missionChoice: "accept" } }), "preparing-for-the-city")
+  assert.equal(wayOf("meeting-at-the-stones", { answers: { missionChoice: "refuse" }, midRound: true }), undefined)
+  assert.equal(wayOf("meeting-at-the-stones", { answers: { missionChoice: "refuse" } }), "back-home")
+})
+
+test("in The Midnight Summons, back-home tells the right opening for turning back early, attacking Wollandora, or refusing at the Stones", async () => {
+  for (const { from, answers, attacked, flags, match, not } of [
+    { from: "the-owlbear-prowls", answers: { evadedWay: "home" }, attacked: false, flags: {}, match: /never reached the Old Standing Stones/, not: /stolen relics/ },
+    { from: "timely-rescue", answers: {}, attacked: true, flags: {}, match: /raised steel against an old friend/, not: /stolen relics/ },
+    { from: "meeting-at-the-stones", answers: { missionChoice: "refuse" }, attacked: false, flags: { "summons.reachedStones": true }, match: /stolen relics, elven kin/, not: /never reached|raised steel/ },
+  ]) {
+    const dir = mkdtempSync(join(tmpdir(), "d20-summons-home-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const nextEncounterId = prompt.includes("the story goes on to 'back-home'") ? "back-home" : from
+        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "He turns back." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "the-midnight-summons", party: [{ id: THALBERN, ai: false }], dropIn: { encounter: from } })
+      store.state!.adventure.worldState = { flags: { ...store.state!.adventure.worldState?.flags, ...flags }, factions: {}, npcAttitudes: {}, deadNpcs: {} }
+      const turn = store.current()
+      turn.story.push(
+        attacked
+          ? { kind: "roll", by: { step: "roll", character: THALBERN }, character: THALBERN, name: "Thalbern", check: "Shortsword", natural: 5, modifier: 5, total: 10, dc: 14, success: false, attack: { target: "wollandora" } }
+          : { kind: "narration", by: { step: "npc" }, text: "Thalbern makes his choice." }
+      )
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
+      assert.equal(store.current().encounterId, "back-home", from)
+      const told = JSON.stringify(store.current().story)
+      assert.match(told, match, from)
+      assert.doesNotMatch(told, not, from)
+      assert.equal(store.state!.adventure.worldState!.flags["summons.pledgedToWollandora"], false)
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+})
+
+test("in The Owlbear Prowls, a non-Hide escape still starts hidden and a failed Search lets the Owlbear wander off by game rule on round 2", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "d20-summons-prowl-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const teller: Llm = {
+    generateText: async () => ({ text: "", usage: undefined }) as never,
+    generateObject: async ({ schema, prompt }) => {
+      const nextEncounterId = prompt.includes("the story goes on to 'meeting-at-the-stones'") ? "meeting-at-the-stones" : prompt.includes("the story goes on to 'the-owlbear-prowls'") ? "the-owlbear-prowls" : store.current().encounterId
+      const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The forest holds its breath." }], adventurePatch: {} })
+      return { object: parsed.success ? parsed.data : schema.parse({}) }
+    },
+  }
+  const answers: Record<string, string> = { trailAction: "evaded" }
+  const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+  try {
+    await play({ kind: "start", provider: "claude", adventure: "the-midnight-summons" })
+    // Evade without Hide in broken-silence -> starts hidden in the-owlbear-prowls.
+    store.current().story.push({ kind: "narration", by: { step: "reply", character: THALBERN }, text: "Thalbern climbs into the oak boughs." })
+    for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
+    store.save()
+    await play({ kind: "continue", turnId: store.current()._id })
+    assert.equal(store.current().encounterId, "the-owlbear-prowls")
+    assert.ok(store.current().characters.find((c) => c.id === THALBERN)!.conditions?.some((cond) => cond.id === "invisible"))
+    // Round 1: Owlbear searches and fails -> summons.owlbearSearched set; stays in scene.
+    delete answers.trailAction
+    store.current().story.push({ kind: "roll", by: { step: "npc", character: "owlbear" }, character: "owlbear", name: "Owlbear", check: "Search (Perception)", natural: 4, modifier: 5, total: 9, dc: 15, success: false })
+    for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
+    store.save()
+    await play({ kind: "continue", turnId: store.current()._id })
+    assert.equal(store.current().encounterId, "the-owlbear-prowls")
+    assert.equal(store.state!.adventure.worldState!.flags["summons.owlbearSearched"], true)
+    // Round 2: Thalbern stays hidden and nobody attacks -> byGame answers owlbearGone -> meeting-at-the-stones.
+    store.current().story.push({ kind: "narration", by: { step: "reply", character: THALBERN }, text: "Thalbern stays still." })
+    for (const c of store.current().characters) Object.assign(c, { hasReplied: true, isComplete: true })
+    store.save()
+    await play({ kind: "continue", turnId: store.current()._id })
+    assert.equal(store.current().encounterId, "meeting-at-the-stones")
+    assert.equal(store.state!.adventure.worldState!.flags["summons.reachedStones"], true)
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

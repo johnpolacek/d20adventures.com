@@ -44,6 +44,26 @@ const WAYS: Record<string, Record<string, Way>> = {
   "the-empty-pier": roads,
   overboard: roads,
   "the-escape": roads,
+  "broken-silence": {
+    "the-owlbear-prowls": { answers: { trailAction: "evaded" } },
+    "owlbear-confrontation": { answers: { trailAction: "provoked" } },
+  },
+  "the-owlbear-prowls": {
+    "meeting-at-the-stones": { answers: { owlbearGone: "yes" } },
+    "back-home": { answers: { evadedWay: "home" } },
+  },
+  "owlbear-confrontation": {
+    "meeting-at-the-stones": { answers: { trailCleared: "stones" } },
+    "back-home": { answers: { trailCleared: "home" } },
+  },
+  "timely-rescue": {
+    "meeting-at-the-stones": { answers: { rescueChoice: "stones" } },
+    "back-home": { answers: { rescueChoice: "home" } },
+  },
+  "meeting-at-the-stones": {
+    "preparing-for-the-city": { answers: { missionChoice: "accept" } },
+    "back-home": { answers: { missionChoice: "refuse" } },
+  },
 }
 
 /** A model that answers the judge with `answers`, and "not yet" to the rest. Everything else goes to `llm`. */

@@ -20,6 +20,29 @@ npcs:
       - "Will not explain the summons here; that waits for the stones."
     proactive: true
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/timely-rescue.png"
+transitionRules:
+  - to: "back-home"
+    takenWhen:
+      any:
+        - attacked: "wollandora"
+        - judged: { id: "rescueChoice", equals: "home" }
+  - to: "meeting-at-the-stones"
+    takenWhen:
+      judged: { id: "rescueChoice", equals: "stones" }
+judge:
+  questions:
+    - id: "rescueChoice"
+      ask: "What has Thalbern decided about going on to the Old Standing Stones with Wollandora? Asking a question, thanking her, catching his breath, or casting healing without saying whether he will go on or turn back is not a decision yet."
+      from: "when Thalbern agrees to walk on to the Standing Stones with Wollandora."
+      byWord: true
+      choices:
+        stones: "Thalbern agreed to walk on with Wollandora to the Old Standing Stones, or rose and set out with her toward them."
+        home: "Thalbern explicitly refused to continue to the Standing Stones, slipped away or walked off toward his cottage, or drew weapons on or threatened Wollandora."
+  sets:
+    - when:
+        attacked: "wollandora"
+      setFlags:
+        summons.turnedOnWollandora: true
 ---
 
 ## Intro

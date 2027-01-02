@@ -12,14 +12,55 @@ adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
 mode: "exploration"
 lighting: "dim"
-# He comes here hidden by his own roll in the scene before, or not at all.
-startsHidden: []
+# If he rolled Hide in broken-silence, that Stealth total is kept and checked against Passive Perception;
+# if he climbed out of sight or withdrew without Hide, he still opens hidden here.
+startsHidden: ["thalbern"]
 npcs:
   - id: "owlbear"
     proactive: true
+    searches:
+      when:
+        not: { flag: "summons.owlbearSearched" }
+      never:
+        flag: "summons.owlbearSearched"
     behavior: "Hunts what it heard on the trail. While Thalbern is hidden from it, it gives its first turn to searching for him, and when the search finds nothing it moves on into the woods on its next turn. Once it has noticed or found him, or is attacked, it attacks and fights until heavily wounded or driven off."
     initialInitiative: 0
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/owlbear-confrontation.png"
+transitionRules:
+  - to: "back-home"
+    takenWhen:
+      judged: { id: "evadedWay", equals: "home" }
+  - to: "meeting-at-the-stones"
+    takenWhen:
+      any:
+        - out: "owlbear"
+        - bloodied: "owlbear"
+        - judged: "owlbearGone"
+        - judged: { id: "evadedWay", equals: "stones" }
+judge:
+  questions:
+    - id: "owlbearGone"
+      ask: "Has the Owlbear left the trail or wandered off into the woods, after failing to find Thalbern, after being calmed by a successful Animal Handling check, or after being driven off or fleeing? Searching the trail, sniffing, or pausing does not count."
+      from: "when the Owlbear moves on without finding Thalbern"
+      byGame:
+        all:
+          - flag: "summons.owlbearSearched"
+          - has: { id: "thalbern", condition: "invisible" }
+          - not: { attacked: "anyone" }
+          - roundOver: true
+    - id: "evadedWay"
+      ask: "Has Thalbern got cleanly past or safely away from the Owlbear (by a successful Stealth check to slip past, a successful Stealth or Sleight of Hand check to lure it off-trail with a stone or ration, or slipping cleanly away), or explicitly chosen to turn back home once clear of it? A failed check, merely holding still in hiding, or a plan not yet done does not count."
+      from: "he slips past it with a successful Stealth check (DC 13), lures it off-trail with a tossed stone or ration (Stealth or Sleight of Hand DC 13)"
+      choices:
+        stones: "Thalbern slipped past or lured the Owlbear off-trail to continue toward the Standing Stones (with no choice to turn back home)."
+        home: "Thalbern is safely clear of the Owlbear and explicitly chose to turn back to his cottage instead of continuing to the Standing Stones."
+  sets:
+    - when:
+        all:
+          - searched: "owlbear"
+          - not: { attacked: "anyone" }
+      setFlags:
+        summons.owlbearSearched: true
 ---
 
 ## Intro

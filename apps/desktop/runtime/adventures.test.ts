@@ -10,6 +10,7 @@ import { spotlightActor } from "@d20/gm-core/sheet/encounter-mode"
 import { findCurrentActor, takesTurn } from "@d20/gm-core/utils/turn-actors"
 import { castIdFor, portraitFor, sceneFor } from "./scenes-node"
 import { adventureList, game, type Packs, suggest, transitionsOf } from "./game"
+import { leadingTo } from "./judged-way"
 import { LocalStore } from "./store"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -117,7 +118,7 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     assert.deepEqual([thalbern().hitPoints, thalbern().dead, conditionWords(thalbern()).includes("Unconscious")], [0, undefined, true])
     // The round ends with the Owlbear upon him, and he is still dying.
     everyoneDone()
-    await game(store, packs, gm("owlbear-confrontation"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "owlbear-confrontation", gm("owlbear-confrontation")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.current().encounterId, "owlbear-confrontation")
     assert.ok(store.current().characters.some((c) => c.type === "npc" && /owlbear/i.test(c.name)))
     staged("owlbear-confrontation")
@@ -133,7 +134,7 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     assert.deepEqual(save?.kind === "roll" && [save.check, save.natural, save.modifier, save.total, save.dc, save.success], ["Death Saving Throw", 12, 0, 12, 10, true])
     assert.deepEqual([thalbern().deathSaves, thalbern().isComplete, thalbern().rollRequired], [{ successes: 1, failures: 0 }, true, undefined])
     // The fight would go on, so Wollandora comes, and Thalbern is back at 1 hit point, conscious.
-    await game(store, packs, gm("owlbear-confrontation"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "owlbear-confrontation", gm("owlbear-confrontation")))({ kind: "continue", turnId: store.current()._id })
     // The GM is shown the rescue's intro and told to stop where it begins, so Wollandora does not arrive twice.
     assert.match(asked.at(-1)!, /\n\nThe Rescue:\nA hero is down\.[^\n]+set nextEncounterId to 'owlbear-confrontation'[^\n]+\n[^\n]+\n[\s\S]*Wollandora steps from the shadows[\s\S]*Wollandora: "That's enough, beast of the wood!"[\s\S]*Tell none of it[^\n]+\n\n/)
     assert.doesNotMatch(asked.at(-1)!, /leads to encounter ID: 'timely-rescue'/)
@@ -162,7 +163,7 @@ test("the real core plays The Midnight Summons through the owlbear to its ending
     for (const next of ["meeting-at-the-stones", "preparing-for-the-city"]) {
       if (next === "preparing-for-the-city") atStones = store.state!.adventure.clock!.seconds
       everyoneDone()
-      await game(store, packs, gm(next))({ kind: "continue", turnId: store.current()._id })
+      await game(store, packs, leadingTo(store, next, gm(next)))({ kind: "continue", turnId: store.current()._id })
       assert.equal(store.current().encounterId, next)
       staged(next)
       // The rescue is played and no hero is down: the GM hears of none.
@@ -197,7 +198,7 @@ test("a hidden Thalbern watches the Owlbear come out, and acts before it does", 
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-midnight-summons" })
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, gm("the-owlbear-prowls"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "the-owlbear-prowls", gm("the-owlbear-prowls")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.current().encounterId, "the-owlbear-prowls")
     const scene = sceneFor("the-owlbear-prowls")
     assert.ok(scene)
@@ -226,7 +227,7 @@ test("falling to 0 HP in Owlbear Confrontation always triggers Timely Rescue eve
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-midnight-summons" })
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, gm("owlbear-confrontation"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "owlbear-confrontation", gm("owlbear-confrontation")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.current().encounterId, "owlbear-confrontation")
     // Owlbear knocks Thalbern to 0 HP while still standing.
     Object.assign(thalbern(), withDamage(thalbern(), 18, { rules: { playerDeath: false } }).character)
@@ -234,7 +235,7 @@ test("falling to 0 HP in Owlbear Confrontation always triggers Timely Rescue eve
     store.save()
     // Even if the model returns meeting-at-the-stones (reproducing adventure j570yswen8skp2h7akp6yag2hh8ky8vw),
     // the prompt omits non-rescue transitions and the core deterministically routes to timely-rescue and revives Thalbern.
-    await game(store, packs, gm("meeting-at-the-stones"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "meeting-at-the-stones", gm("meeting-at-the-stones")))({ kind: "continue", turnId: store.current()._id })
     assert.doesNotMatch(asked.at(-1)!, /leads to encounter ID: 'meeting-at-the-stones'/)
     assert.equal(store.current().encounterId, "timely-rescue")
     assert.equal(thalbern().hitPoints, 1)
@@ -259,17 +260,17 @@ test("a lone Stable hero outside combat wakes at 1 HP after 1d4 hours instead of
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "the-midnight-summons" })
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, gm("owlbear-confrontation"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "owlbear-confrontation", gm("owlbear-confrontation")))({ kind: "continue", turnId: store.current()._id })
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     store.save()
-    await game(store, packs, gm("meeting-at-the-stones"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "meeting-at-the-stones", gm("meeting-at-the-stones")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.current().encounterId, "meeting-at-the-stones")
     // Force Thalbern to Stable at 0 HP with no active foes (as happened after 3 failed death saves with playerDeath: false).
     Object.assign(thalbern(), stable(thalbern()))
     for (const c of store.current().characters) c.hasReplied = c.isComplete = true
     const clockBefore = store.state!.adventure.clock?.seconds ?? 0
     store.save()
-    await game(store, packs, gm("meeting-at-the-stones"))({ kind: "continue", turnId: store.current()._id })
+    await game(store, packs, leadingTo(store, "meeting-at-the-stones", gm("meeting-at-the-stones")))({ kind: "continue", turnId: store.current()._id })
     assert.equal(store.current().encounterId, "meeting-at-the-stones")
     assert.equal(thalbern().hitPoints, 1)
     assert.equal(thalbern().deathSaves, undefined)

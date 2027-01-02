@@ -32,12 +32,12 @@ the crate is magical or a fake.
 - To [[encounter:leave]] when she says it is a fake.
 - To [[encounter:fight]] when a fight starts.
 `
-function compile({ judge = `judge:\n  questions:\n${QUESTION}`, rules = RULES, extra = "", body = BODY, goesOn = "" } = {}) {
+function compile({ judge = `judge:\n  questions:\n${QUESTION}`, rules = RULES, extra = "", body = BODY, goesOn = "", rescue = "" } = {}) {
   const artifacts = compileAdventureSourceTree(
     [
-      file("adventure.md", `---\nid: test-judge\ntype: adventure\ntitle: Test\nsettingId: realm-of-myr\nstartEncounter: pier\nworldFlags:\n  stolen: { type: boolean }\n---\n`),
+      file("adventure.md", `---\nid: test-judge\ntype: adventure\ntitle: Test\nsettingId: realm-of-myr\nstartEncounter: pier\n${rescue ? `rescue:\n  encounter: ${rescue}\n` : ""}worldFlags:\n  stolen: { type: boolean }\n---\n`),
       encounter("pier", `npcs:\n  - id: silas\n${extra}transitionRules:\n${rules}${judge}`, body),
-      ...["deal", "leave", "fight"].map((id) => encounter(id, "", id === goesOn ? "## Intro\nOn.\n\n## Transitions\n- To [[encounter:fight]] when a fight starts.\n" : "## Intro\nOn.\n")),
+      ...["deal", "leave", "fight", ...(rescue ? [rescue] : [])].map((id) => encounter(id, "", id === goesOn ? "## Intro\nOn.\n\n## Transitions\n- To [[encounter:fight]] when a fight starts.\n" : "## Intro\nOn.\n")),
       sheet("silas", "Silas"),
     ],
     { mode: "publish", contentVersion: "1" }
@@ -184,4 +184,18 @@ test("a block with a slip in it is a finding, not a crash", () => {
 
 test("a judged encounter leaves nothing to the GM's own call", () => {
   only(compile({ rules: RULES.replace("  - to: leave\n", "  - to: leave\n    gmCall: true\n") }).found, /is the GM's call/)
+})
+
+test("the adventure's rescue transition needs no takenWhen, and refuses one", () => {
+  const withRescue = `${BODY}- To [[encounter:saved]] when a hero falls to 0 hit points.\n`
+  assert.deepEqual(compile({ body: withRescue, rescue: "saved" }).found, [])
+  only(
+    compile({ body: withRescue, rescue: "saved", rules: `${RULES}  - to: saved\n    takenWhen: { out: silas }\n` }).found,
+    /"saved" is the adventure's rescue encounter/
+  )
+})
+
+test("bloodied checks a known character", () => {
+  assert.deepEqual(compile({ rules: RULES.replace("attacked: [silas]", "bloodied: silas") }).found, [])
+  only(compile({ rules: RULES.replace("attacked: [silas]", "bloodied: silus") }).found, /names "silus", who is neither/)
 })

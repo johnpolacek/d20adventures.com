@@ -15,6 +15,7 @@ const record = (over: Partial<SceneRecord> = {}): SceneRecord => ({
   round: 1,
   roundOver: false,
   out: () => false,
+  bloodied: () => false,
   attacked: () => false,
   aboard: () => undefined,
   ashore: () => undefined,
@@ -70,7 +71,7 @@ test("the first way out in order wins, and only what could come before it is ask
 })
 
 test("a condition that names two things, or a thing the game does not know, is refused", () => {
-  for (const good of [{ judged: "a" }, { judged: { id: "a", equals: "b" } }, { attacked: ["x", "y"] }, { notFlag: "f" }, { all: [{ out: "x" }, { any: [{ flag: "f" }] }] }])
+  for (const good of [{ judged: "a" }, { judged: { id: "a", equals: "b" } }, { attacked: ["x", "y"] }, { bloodied: "x" }, { notFlag: "f" }, { all: [{ out: "x" }, { any: [{ flag: "f" }] }] }])
     assert.ok(sceneConditionSchema.safeParse(good).success, JSON.stringify(good))
   for (const bad of [{ flag: "f", out: "x" }, { judged: "a", flag: "f" }, { lookedAt: "x" }, { all: [{ out: "x" }, { lookedAt: "y" }] }, { all: [] }, {}])
     assert.ok(!sceneConditionSchema.safeParse(bad).success, JSON.stringify(bad))
@@ -118,6 +119,20 @@ test("who is out, aboard and in the water is read from the record", () => {
   ] as unknown as JudgeTurn["characters"]
   const now = sceneRecord({ turn: { encounterId: "e", story: [], characters }, floor })
   assert.deepEqual(["silas", "reinhard", "aelar"].map(now.out), [true, false, true], "one no longer in the scene is out of it")
+  const hurt = sceneRecord({
+    turn: {
+      encounterId: "e",
+      story: [],
+      characters: [
+        person("owlbear", "npc", { statBlock: "owlbear", hitPoints: 29, healthPercent: 49 }),
+        person("healthy", "npc", { statBlock: "owlbear", hitPoints: 30, healthPercent: 51 }),
+        person("bare", "pc", { hitPoints: undefined, healthPercent: 50 }),
+      ] as unknown as JudgeTurn["characters"],
+    },
+  })
+  assert.deepEqual(["owlbear", "healthy", "bare", "missing"].map(hurt.bloodied), [true, false, true, false])
+  assert.equal(sceneHolds({ bloodied: "owlbear" }, hurt, {}), true)
+  assert.equal(sceneHolds({ bloodied: "healthy" }, hurt, {}), false)
   assert.equal(now.inWater("lyra"), true)
   assert.equal(now.inWater("reinhard"), false)
   assert.equal(now.aboard("lyra"), false)

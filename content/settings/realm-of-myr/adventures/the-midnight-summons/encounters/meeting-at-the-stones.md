@@ -41,6 +41,36 @@ tagOptions:
       background: ["acolyte", "sage"]
     prompt: "Trace the weathered Valkaran star-cut on the central menhir and ask Wollandora who broke the old oath"
     note: "An Acolyte or Sage recognizes the standing stones' pre-Imperial dedication; Wollandora speaks more plainly about the Covenant's interest in Valkaran relics."
+onEnter:
+  setFlags:
+    summons.reachedStones: true
+transitionRules:
+  - to: "back-home"
+    takenWhen:
+      any:
+        - attacked: "wollandora"
+        - all:
+            - judged: { id: "missionChoice", equals: "refuse" }
+            - roundOver: true
+  - to: "preparing-for-the-city"
+    takenWhen:
+      all:
+        - judged: { id: "missionChoice", equals: "accept" }
+        - roundOver: true
+judge:
+  questions:
+    - id: "missionChoice"
+      ask: "After Wollandora has explained the stolen Valkaran relics and asked Thalbern to watch the smugglers' pier and follow the relics into Kordavos, what has Thalbern answered? Asking questions, inspecting the stones, casting a spell, or making a conditional offer that demands coin, healing, a boat, a relic, or her staff ('I will go only if you pay/heal/give me...') is NOT an acceptance: answer 'not yet' until he accepts on her terms or refuses."
+      from: "when Thalbern accepts the mission (whether he heads straight down the wooded west bank toward the pier or stops briefly by his cottage to grab his wrapped kit before the pre-dawn rendezvous)"
+      byWord: true
+      choices:
+        accept: "Thalbern accepted Wollandora's mission unconditionally (including heading straight down the west bank for the pier, or stopping briefly by his cottage to grab his kit on the way)."
+        refuse: "Thalbern refused Wollandora's mission, walked away home without accepting, or threatened or drew weapons on Wollandora."
+  sets:
+    - when:
+        attacked: "wollandora"
+      setFlags:
+        summons.turnedOnWollandora: true
 ---
 
 ## Intro

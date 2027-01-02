@@ -6,6 +6,7 @@ import { test } from "node:test"
 import type { Llm } from "@d20/gm-core"
 import type { z } from "zod"
 import type { Packs } from "./game"
+import { judgeSays } from "./judged-way"
 import { playtestCommand } from "./playtest"
 
 const packs: Packs = JSON.parse(readFileSync(new URL("../src-tauri/resources/packs.json", import.meta.url), "utf8"))
@@ -19,7 +20,7 @@ const firstFit = <T extends z.ZodTypeAny>(schema: T, ...answers: unknown[]): z.i
 }
 
 function mockLlmFor(role: "gm" | "player" | "editor" | "judge", encounterId: string): Llm {
-  return {
+  const base: Llm = {
     generateText: async () => ({ text: "The rain drums against the iron arch." }),
     generateObject: async ({ schema }) => {
       if (role === "player") {
@@ -62,6 +63,7 @@ function mockLlmFor(role: "gm" | "player" | "editor" | "judge", encounterId: str
       }
     },
   }
+  return role === "gm" ? judgeSays({}, base) : base
 }
 
 test("creator playtester runs headless, suggests/applies creator-only encounter fixes, and retests the patched encounter", async () => {
@@ -167,27 +169,30 @@ test("playtestRun reports completed when the final step transitions into the fin
   const makeLlm = ({ role }: { role: "gm" | "player" | "editor" | "judge" }): { llm: Llm; close: () => void } => {
     if (role !== "gm") return { llm: mockLlmFor(role, "meeting-at-the-stones"), close: () => {} }
     return {
-      llm: {
-        generateText: async () => ({ text: "Thalbern nods and sets out at dawn." }),
-        generateObject: async ({ schema }) => ({
-          object: firstFit(
-            schema,
-            { check: "none" },
-            {
-              nextEncounterId: "preparing-for-the-city",
-              beats: [{ kind: "narration", text: "Thalbern agrees to investigate the pier." }],
-              adventurePatch: {},
-            },
-            {
-              actionSummary: "Wollandora nods gravely and points down the river.",
-              beats: [{ kind: "narration", text: "Wollandora nods gravely." }],
-            },
-            { met: false, reason: "Not yet." },
-            { beats: [{ kind: "narration", text: "Wollandora nods gravely." }] },
-            { narrative: "Wollandora nods gravely." }
-          ),
-        }),
-      },
+      llm: judgeSays(
+        { missionChoice: "accept" },
+        {
+          generateText: async () => ({ text: "Thalbern nods and sets out at dawn." }),
+          generateObject: async ({ schema }) => ({
+            object: firstFit(
+              schema,
+              { check: "none" },
+              {
+                nextEncounterId: "preparing-for-the-city",
+                beats: [{ kind: "narration", text: "Thalbern agrees to investigate the pier." }],
+                adventurePatch: {},
+              },
+              {
+                actionSummary: "Wollandora nods gravely and points down the river.",
+                beats: [{ kind: "narration", text: "Wollandora nods gravely." }],
+              },
+              { met: false, reason: "Not yet." },
+              { beats: [{ kind: "narration", text: "Wollandora nods gravely." }] },
+              { narrative: "Wollandora nods gravely." }
+            ),
+          }),
+        }
+      ),
       close: () => {},
     }
   }

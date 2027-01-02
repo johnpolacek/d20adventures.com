@@ -12,6 +12,38 @@ adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/dark-trail"
 lighting: "dim"
 image: "https://d20-public.s3.us-east-1.amazonaws.com/images/settings/realm-of-myr/the-midnight-summons/broken-silence-2.png"
+transitionRules:
+  - to: "the-owlbear-prowls"
+    takenWhen:
+      any:
+        - has: { id: "thalbern", condition: "invisible" }
+        - judged: { id: "trailAction", equals: "evaded" }
+  - to: "owlbear-confrontation"
+    takenWhen:
+      any:
+        - judged: { id: "trailAction", equals: "provoked" }
+        - all:
+            - flag: "summons.trailWarned"
+            - roundOver: true
+        - all:
+            - roundAtLeast: 2
+            - not: { judged: "warned" }
+judge:
+  questions:
+    - id: "trailAction"
+      ask: "Has Thalbern either slipped out of sight from the approaching creature, or drawn it straight onto him on the trail? A successful Perception roll, casting Speak with Animals, pausing to listen, or standing ready without marching forward or shouting is neither of these."
+      from: "when Thalbern successfully rolls to hide, climb out of sight, evade, or withdraw before the creature arrives."
+      choices:
+        evaded: "Thalbern succeeded on a roll to hide, climb out of sight, evade, or withdraw off the trail before the creature arrived."
+        provoked: "Thalbern failed a Stealth or Perception roll, marched noisily forward into the clearing, or shouted or called out a challenge into the dark."
+    - id: "warned"
+      ask: "Has Thalbern been warned that a large creature (or owlbear) is approaching, by a successful Perception check or by casting Speak with Animals and hearing the owls or squirrels?"
+      from: "A successful Perception roll (or casting *Speak with Animals* to listen to the owls and squirrels overhead) warns Thalbern of the approaching beast"
+  sets:
+    - when:
+        judged: "warned"
+      setFlags:
+        summons.trailWarned: true
 ---
 
 ## Intro

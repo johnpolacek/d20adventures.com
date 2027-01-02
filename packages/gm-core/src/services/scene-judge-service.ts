@@ -5,6 +5,7 @@ import { CAST_OFF } from "../sheet/cast-off"
 import { hasCondition, isHidden } from "../sheet/conditions"
 import { aboard, adrift, type Drift } from "../sheet/drift"
 import { SEARCH_ROLL } from "../sheet/hiding"
+import { hitPointsOf } from "../sheet/hit-points"
 import type { EncounterFloor } from "../sheet/placement"
 import { heightAt, inWater, type Point } from "../sheet/space"
 import type { StoryBeat } from "../story/beats"
@@ -149,6 +150,12 @@ export function sceneRecord(args: { turn: JudgeTurn; worldState?: Partial<WorldS
     out: (id) => {
       const c = find(id)
       return !c || isDead(c) || isDown(c) || hasFled(c) || (c.type === "npc" && !!c.yielded)
+    },
+    bloodied: (id) => {
+      const c = find(id)
+      if (!c) return false
+      const hp = hitPointsOf(c)
+      return hp ? hp.current * 2 <= hp.maximum : (c.healthPercent ?? 100) <= 50
     },
     attacked: (ids) => (ids === "anyone" ? attacked.size > 0 : ids.some((id) => attacked.has(id))),
     aboard: (id) => {
