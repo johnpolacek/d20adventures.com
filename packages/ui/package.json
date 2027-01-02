@@ -29,6 +29,7 @@
     "./sound/phonemize": "./src/sound/phonemize.ts",
     "./sound/pronunciations": "./src/sound/pronunciations.ts",
     "./sound/settings": "./src/sound/settings.ts",
+    "./sound/speech-queue": "./src/sound/speech-queue.ts",
     "./sound/speech-input": "./src/sound/speech-input.ts",
     "./sound/use-narrator": "./src/sound/use-narrator.ts",
     "./sound/use-stage-sound": "./src/sound/use-stage-sound.ts",

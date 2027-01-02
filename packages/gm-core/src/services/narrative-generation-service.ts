@@ -1,7 +1,7 @@
 import type { GmPorts } from "../ports"
 import { armedAttackOf } from "../sheet/attack"
 import { isHidden } from "../sheet/conditions"
-import { type Drift, floorOf } from "../sheet/drift"
+import { type Drift, driftWords, floorOf } from "../sheet/drift"
 import { type ActiveHotspot, castHotspots, type ReplyTarget } from "../sheet/encounter-mode"
 import { spotWords } from "../sheet/placement"
 import { spellWords } from "../sheet/spells"
@@ -57,6 +57,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     const apart = isApart(character, args.turn.characters)
     const where = apart ? "hidden aboard the boat that has left, away from everyone else" : floor ? spotWords(character, floor) : undefined
     const placed = !!args.judged && !!floor?.places.length && !apart
+    const afloat = floor && !apart ? driftWords(floor) : undefined
     const hiddenOthers = args.turn.characters
       .filter((c) => c.id !== character.id && isHidden(c))
       .map((c) => c.name)
@@ -64,7 +65,7 @@ export function createNarrativeGenerationService(ports: GmPorts) {
     const prompt = `A player has written what their hero does. Write it into the story as beats.
 
 Hero:
-${info}${where ? `\nWhere they are: ${where}. They are there unless the player's words move them.` : ""}${
+${info}${where ? `\nWhere they are: ${where}. They are there unless the player's words move them.` : ""}${afloat ? `\n${afloat} No gangway or plank reaches it now: one who makes for it from ashore goes through the water or leaps, so tell no gangway.` : ""}${
       hiddenOthers.length ? `\nHidden from ${character.name}: ${hiddenOthers.join(", ")}. Never have ${character.name} watch, spot, or name these hidden characters unless the player's own words explicitly did.` : ""
     }${unheard ? `\n${unheard}` : ""}
 
@@ -80,8 +81,9 @@ The player's words for ${character.name}: """${playerInput.slice(0, 2000)}"""${
 Rules:
 - Third person, present tense. Every action is "who": "${character.id}", and every spoken word is a line by "${character.id}".
 - Keep every action the player gave, in the player's own words where they can stand. Add no action, appearance or description of gear the player did not give, and never an outcome: the game decides what comes of it. If the player writes a conditional follow-up assuming success (such as "once it gives, she goes in", "after forcing the lock, he grabs it", or "if the spell takes hold, she steps closer"), pushes past guards or a queue to reach a guarded person or object (such as "strides past the line to the sergeant's table and taps the book"), asserts a hidden detail or clue not yet established by the recent story (such as "the rack that looks newer" or "the secret catch" before any check found it), or asserts possession of an item not in Equipment or denied by the recent story (such as showing a stolen item after a failed roll), tell only the attempt, heading toward it, gesture, or intent — never state the unconfirmed outcome, conditional movement, getting past guards, touching the guarded object, hidden detail, or unowned item as fact.
+- A plain act that nothing stands in the way of, such as sitting down, standing up, kneeling, opening an unlocked door within reach or picking up a loose thing beside them, is told done, not begun: "${character.name} sits down on the stone seat", never "moves to sit". Keep the thing where the recent story has it.
 - NEVER replace a stranger description in the player's words (such as "the woman", "the robed woman", "the hulking soldier", "the shadowy man", or "the man") with a character's name: keep the player's wording in the text, and put their id only in "to" or "alsoTo". For a bare action ("stay hidden", "wait"), never name anyone in the text whose name has not already appeared in the Recent story above.
-- When the player wrote quoted or direct speech, put those spoken words in a line exactly as written, fixing only spelling and punctuation. When the player describes speech indirectly without quotes (such as "introduce myself and ask about the relic" or "warn them about the guards"), write one brief, natural spoken line in ${character.name}'s voice that carries out only what the player asked (using ${character.name}'s own name when introducing themselves) and adds no unprompted claims or secrets. Give no lines when the player did not speak.
+- When the player wrote quoted or direct speech, put those spoken words in a line exactly as written, fixing only spelling and punctuation. When the player describes speech indirectly without quotes (such as "introduce myself and ask about the relic" or "warn them about the guards"), write one brief, natural spoken line in ${character.name}'s voice that carries out only what the player asked (using ${character.name}'s own name when introducing themselves) and adds no unprompted claims or secrets. Keep one spoken sentence whole in one line, never split over two. Give no lines when the player did not speak.
 - One action sentence, or two when the player gave more than one action. A sentence the player wrote out stays at most 10 words longer than their own, with no scenery added.
 - A bare action of a word or two ("attack", "hide", "look around") becomes one sentence of 8 to 16 words that shows how the hero sets about it, in the voice of the recent story. It may name a weapon the hero carries, a target the story has set before them, or one thing the recent story or the places below already hold, and nothing else.${armed ? ` When the player attacks without naming a different weapon, use ${armed.name} (already in hand) — do not switch weapons.` : ""} It names the hero, shows the attempt and stops before whether it works. "hide" in a wine cellar might become "${character.name} ducks behind the stacked casks and goes still."
 - When the hero gives, hands or passes something to someone, tell them holding it out: whether it is taken, and whether that person is near enough to take it, is not theirs to say.

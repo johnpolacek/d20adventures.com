@@ -18,7 +18,7 @@ import { afterRuling } from "../sheet/ruled-turns"
 import type { Lighting } from "../sheet/sight"
 import { answeredSave, saveStakesOf, withSaveAnswered } from "../sheet/save-rules"
 import { checkAdds, settleConcentration } from "../sheet/spell-effects"
-import { areasForced } from "../sheet/spell-rounds"
+import { areasForced, spellsAtFirstTurn } from "../sheet/spell-rounds"
 import { castAgain, castCost, castSpell, isEngineSpell, spellById, withCastSpent } from "../sheet/spells"
 import type { EncounterFloor } from "../sheet/placement"
 import { effectiveFloor } from "../sheet/traversal"
@@ -29,7 +29,7 @@ import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { storyNames } from "../story/render"
 import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat, rollBeat, turnScript, withoutCastEffect } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
-import { isDead } from "../utils/turn-actors"
+import { isDead, isDown } from "../utils/turn-actors"
 import { isAttackRoll, isCastRoll, type RequiredRoll } from "../validations/roll-requirement-schema"
 import type { SafetyRules } from "../wiki-adventures/player-safety"
 import { useBonus } from "./bonus-action"
@@ -177,6 +177,16 @@ export function createNpcTurnBranchService(ports: GmPorts) {
     // it, or where a blow dropped it, before the rest of the turn is resolved.
     const leaving: StoryBeat[] = []
     const leavingFacts: string[] = []
+    // A spell laid on it earlier this round takes hold as its turn starts, before it moves or tears free (Ensnaring Strike).
+    const laid = args.turn.story.flatMap((beat) => (beat.kind === "feature" && beat.spell && beat.target === args.npc.id ? [beat.spell] : []))
+    const began = spellsAtFirstTurn({ characters: updatedCharacters, actorId: args.npc.id, laid, d20: dice.d20, roll: dice.roll, rules: args.rules })
+    if (began.told.length) {
+      updatedCharacters = began.characters
+      leaving.push(...began.told.map((fact): StoryBeat => ({ kind: "feature", by: npcStep(args.npc), character: fact.character, name: fact.spell, text: fact.text })))
+      leavingFacts.push(...began.told.map((fact) => fact.text))
+      const now = updatedCharacters.find((character) => character.id === args.npc.id)
+      if (now && (isDead(now) || isDown(now))) return { updatedCharacters, rollInfo: undefined, effects: undefined, beatsToAppend: leaving }
+    }
     if (reading.move) {
       const went = moveWithReactions({
         characters: updatedCharacters,

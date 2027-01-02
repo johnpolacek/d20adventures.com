@@ -111,6 +111,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
     - **Closed January 1, in the prose.** John: a hidden stone near the town is a large loose end, and the pier is the last hiding spot on a busy river. The notes say so, and the game master tells a hero before they cast off. They can still hide the tug here or upriver. No new answer or flag.
 
+20. **Leave upriver aboard the tug (The Crate, seen in a finished game on January 1).** The heroes poled the tug upriver, and The End still told it tied to the hidden pier. Going upriver was part of `away`, so nothing set the stone's custody unless the judge also answered `stone`.
+    - **Built January 1.** `wayOn` has an answer of its own, `upriver`. It leads to The End and sets `oathStone.custody` to `taken-upriver`, unless the stone is sunk. No model has played it yet.
+
 ## Closed on Purpose
 
 Players will try these, and the notes already say no. Leave them.

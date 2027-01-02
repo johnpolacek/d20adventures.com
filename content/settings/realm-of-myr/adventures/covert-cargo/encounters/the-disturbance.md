@@ -116,6 +116,7 @@ judge:
 variants:
   - when:
       flag: "cargo.lineCut"
+    intro: "A sudden disturbance throws the clandestine meeting off course."
     gmNotes: "**The line is cut.** The tug is swinging off the pier with the crate, and the gangway reaches it for this one round more. Show that plainly to everyone aboard and ashore. Silas and Reinhard do not go ashore after whoever did it, and the trade goes on. If the spearman is ashore, he runs back aboard. Silas takes the tiller, gambles on the crate, pays Aelar if he still has the case, and tells him he will be put ashore downriver. Do not turn the men on Lyra yet, and do not tell the tug leaving: the game does, as the round ends."
   - when:
       flag: "cargo.caseStolen"
@@ -198,6 +199,8 @@ traversal:
 ## Intro
 
 A sudden disturbance throws the clandestine meeting off course.
+
+{actor: Elven Fighter, pace: hurry} The elven spearman comes down the gangway and along the bank, his spear leveled at the brush.
 
 ## GM Notes
 

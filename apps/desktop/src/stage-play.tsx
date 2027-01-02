@@ -55,7 +55,7 @@ import { CityMapInset, CityMapPanel } from "@d20/ui/stage/city-map"
 import { NARRATOR_VOICES, type SpeakerVoice, sentenceOf, setNarratorNames, setNarratorVoice, toggleNarrator, voiceIsHosts, warmNarrator } from "@d20/ui/sound/narrator"
 import { setSoundOn, soundOn, VOLUME_KINDS } from "@d20/ui/sound/settings"
 import { withCharacters } from "@d20/ui/sound/pronunciations"
-import { useNarrator, useNarratorSetup, useNarratorVoice } from "@d20/ui/sound/use-narrator"
+import { type Upcoming, useNarrator, useNarratorSetup, useNarratorVoice } from "@d20/ui/sound/use-narrator"
 import { assignCastVoices, voiceForCharacter } from "@d20/ui/sound/voices"
 import { opensWithMusic, stageScore } from "./stage-score"
 import { useMusic } from "@d20/ui/sound/music"
@@ -228,6 +228,8 @@ function StoryArt({ src, fallback }: { src: string; fallback?: string }) {
 }
 const FADE_MS = 1600
 // Seconds of play a rest's hours take to go by in the light.
+// How many paragraphs the narrator readies past the one on screen.
+const VOICED_AHEAD = 2
 const REST_PASSES = { short: 3, long: 7 } as const
 const SPEED_KEY = "d20.storySpeed"
 const STORY_SPEEDS = {
@@ -949,8 +951,6 @@ export function StagePlay(props: {
   useEffect(() => {
     if (plan) void loadPronunciations(plan).then((list) => setNarratorNames(withCharacters(list, characterNames.split("|"))))
   }, [plan, characterNames])
-  const nextParagraph = nextReadable(relevant, paragraph + 1, text.length)
-  const nextWords = nextParagraph < 0 || paragraphs[nextParagraph]?.roll || paragraphs[nextParagraph]?.feature ? undefined : text[nextParagraph]
   // For an observing host, label private paragraphs ("Private · X & Y") so they know who saw them.
   const turnNames = useMemo(() => storyNames(turn?.characters ?? []), [turn?.characters])
   const paragraphBadge = useMemo(
@@ -1000,6 +1000,11 @@ export function StagePlay(props: {
       narratorVoice,
     })
   }
+  // The next paragraphs read aloud, past any dice or feature card, so the words after a card are ready when it goes.
+  const upcoming: Upcoming[] = []
+  for (let at = nextReadable(relevant, paragraph + 1, text.length); at >= 0 && upcoming.length < VOICED_AHEAD; at = nextReadable(relevant, at + 1, text.length)) {
+    if (!paragraphs[at]?.roll && !paragraphs[at]?.feature) upcoming.push({ text: text[at], speaker: speakerOf(at) })
+  }
   // Extras use their real figure for picking and facing, without a second hit area on the floor.
   const extras = useMemo(
     () => stage ? castHotspots(turn?.hotspots, stage.cast, (id) => !!stage.set.marks[id]) : [],
@@ -1034,9 +1039,8 @@ export function StagePlay(props: {
     // A Replay reads the paragraph again even when it is the one already on screen.
     key: `${turn?._id}:${paragraph}:${replaySeq}`,
     text: rolled || used || unvoicedPrivate ? undefined : text[paragraph],
-    next: nextWords,
+    upcoming,
     speaker: speakerOf(paragraph),
-    nextSpeaker: nextParagraph < 0 ? undefined : speakerOf(nextParagraph),
     pan: stage ? () => (speakerCastId ? stage.panOf(speakerCastId) : 0) : undefined,
     on: reading && !hidden && !props.overlay && !sceneWaits,
     paused: readingPaused || musicFirst,

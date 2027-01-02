@@ -506,6 +506,37 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
     }
   })
 
+for (const stone of [undefined, "sunk"] as const)
+  test(`the heroes leave upriver aboard the captured tug, and the ending has the stone ${stone ? "where they sank it" : "aboard"}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-upriver-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const nextEncounterId = prompt.includes("the story goes on to 'the-end'") ? "the-end" : "the-crate"
+        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const play = (command: object) => game(store, packs, judgeSays({ wayOn: "upriver", ...(stone ? { stone } : {}) }, teller), { dropIn: true })(commandSchema.parse(command))
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
+      const turn = store.current()
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes cast off upriver." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
+      assert.equal(store.current().encounterId, "the-end")
+      assert.equal(store.state!.adventure.worldState!.flags["oathStone.custody"], stone ? "hidden-sunk" : "taken-upriver")
+      const told = JSON.stringify(store.current().story)
+      assert.match(told, stone ? /lies buried in river silt/ : /the riverboat glides upstream/)
+      assert.doesNotMatch(told, /remains tied to the hidden pier/)
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
 const THALBERN = "thalbern"
 for (const { what, scene, then, dead } of [
   { what: "one hero who goes on after the elves is shot dead, and the others set out without them", scene: "the-escape", then: { [`elvesFollowed_${THALBERN}`]: "yes" }, dead: [THALBERN] },

@@ -118,36 +118,36 @@ export type Narrated = { status: NarratorStatus; sentence: number }
 // How much of the paragraph on screen has been heard, 0 to 1.
 export type Heard = Narrated & { mouth: NonNullable<Speaking["mouth"]>; progress: () => number }
 
-// Reads the paragraph on screen aloud, and readies the next one. "waiting" until its first words are heard, as a
+// A paragraph to ready before it is reached, with whoever is quoted in it.
+export type Upcoming = { text: string; speaker?: SpeakerVoice }
+
+// Reads the paragraph on screen aloud, and readies those to come, also while a dice card shows and nothing is read. "waiting" until its first words are heard, as a
 // sentence can take a moment to make, then "speaking" with the sentence being heard, by its place in sentences(text),
 // and "done" once they all have. "off" when nothing is read: the narrator is off, there is no sound, or the voice is
-// still loading, in which case reading starts with the first paragraph after it has. `speaker` and `nextSpeaker` are
-// the resolved voice ids (or legacy gender cues) of whoever is quoted in each, whose words are said in their voice.
+// still loading, in which case reading starts with the first paragraph after it has. `speaker` is the resolved voice id
+// (or legacy gender cue) of whoever is quoted, whose words are said in their voice.
 // `paused` holds the words where they are, and they go on from there once it is let go.
 export function useNarrator({
   key,
   text,
-  next,
+  upcoming,
   on,
   speaker,
-  nextSpeaker,
   pan,
   paused = false,
 }: {
   key: string
   text: string | undefined
-  next?: string
+  upcoming?: readonly Upcoming[]
   on: boolean
   speaker?: SpeakerVoice
-  nextSpeaker?: SpeakerVoice
   pan?: () => number
   paused?: boolean
 }): Heard {
   const voice = useNarratorVoice()
   const ready = useSyncExternalStore(onNarratorChange, narratorReady, () => false)
   const [heard, setHeard] = useState<{ key: string } & Narrated>({ key: "", status: "off", sentence: -1 })
-  const nextRef = useRef({ next, nextSpeaker })
-  nextRef.current = { next, nextSpeaker }
+  const ahead = JSON.stringify(upcoming ?? [])
   const panRef = useRef(pan)
   panRef.current = pan
   const pausedRef = useRef(paused)
@@ -168,7 +168,6 @@ export function useNarrator({
       return
     }
     let live = true
-    const prefetch = new AbortController()
     const speaking = speak(
       text,
       voice,
@@ -183,15 +182,21 @@ export function useNarrator({
     reading.current = { key, speaking }
     if (pausedRef.current) speaking.pause()
     setHeard({ key, status: "waiting", sentence: -1 })
-    if (nextRef.current.next) prepareNarration(nextRef.current.next, voice, nextRef.current.nextSpeaker, prefetch.signal)
     void speaking.done.then((heard) => live && setHeard({ key, status: heard ? "done" : "off", sentence: -1 }))
     return () => {
       live = false
       speaking.stop()
-      prefetch.abort()
       if (reading.current?.speaking === speaking) reading.current = null
     }
   }, [key, text, on, voice, speaker, ready])
+
+  // After the effect above, so the words on screen are asked for first. New paragraphs can come in while one is read.
+  useEffect(() => {
+    if (!on || !voice || !ready) return
+    const prefetch = new AbortController()
+    for (const each of JSON.parse(ahead) as Upcoming[]) prepareNarration(each.text, voice, each.speaker, prefetch.signal)
+    return () => prefetch.abort()
+  }, [key, ahead, on, voice, ready])
 
   useEffect(() => {
     if (paused) reading.current?.speaking.pause()

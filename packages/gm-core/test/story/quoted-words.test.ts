@@ -54,3 +54,10 @@ test("a line keeps the marks of words it quotes, and loses only its own", () => 
   assert.equal(spoken("“Two silver a head.”"), "Two silver a head.")
   assert.equal(spoken("“Take back “thugs”, here.”"), "Take back “thugs”, here.")
 })
+
+test("one spoken sentence written as two lines is one line again", () => {
+  const say = (...texts: string[]) => cleanStoryWithStats(texts.map((text) => ({ kind: "line" as const, who: "bram", text })), scene, { step: "npc", character: "bram" }).beats.map((beat) => beat.text)
+  assert.deepEqual(say("That one ran off,", "so I say we take the boat."), ["That one ran off, so I say we take the boat."])
+  assert.deepEqual(say("We have a problem,", "Run."), ["We have a problem.", "Run."])
+  assert.deepEqual(say("Two silver.", "one for the room."), ["Two silver.", "one for the room."])
+})

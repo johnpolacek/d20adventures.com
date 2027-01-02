@@ -440,7 +440,7 @@ ${
 }
 ${
   args.ways
-    ? `\nIf ${args.npc.name} goes anywhere this turn, set "moveTo" to where it goes: ${args.ways.words}. It walks up to ${args.ways.feet} feet toward it and stops there, so tell it going no farther. For one that leaves, "moveTo" is the way it goes. Leave "moveTo" out when it stays where it is. When it matters how it stands there, "stance" says so: "behind" a crate or a friend, in a "doorway", "blocking" the way to a door or a person, or "between" two of them, with "against" the id of the one it blocks, hides from or stands before. The game finds the exact spot. One who bars a door goes to the door and blocks it: do not tell it standing in a way it has not gone to.\n`
+    ? `\nIf ${args.npc.name} goes anywhere this turn, set "moveTo" to where it goes: ${args.ways.words}. It walks up to ${args.ways.feet} feet toward it and stops there, so tell it going no farther. The game picks the way there and shows it, by a gangway, a door or the water, so tell where it goes and never how: no vaulting, leaping, climbing or swimming. For one that leaves, "moveTo" is the way it goes. Leave "moveTo" out when it stays where it is. When it matters how it stands there, "stance" says so: "behind" a crate or a friend, in a "doorway", "blocking" the way to a door or a person, or "between" two of them, with "against" the id of the one it blocks, hides from or stands before. The game finds the exact spot. One who bars a door goes to the door and blocks it: do not tell it standing in a way it has not gone to.\n`
     : ""
 }
 ${

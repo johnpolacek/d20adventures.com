@@ -145,6 +145,11 @@ export type SpellRules = {
    * reaches while they are gone: Maze's check to escape, Banishment's end for good.
    */
   whileAway?: (round: RoundContext, was: RoundBearer) => void
+  /**
+   * What the spell does as its bearer's turn starts in the very round it was cast on them, before they act: Ensnaring
+   * Strike's first burn. `round` stands for the start of every turn after that.
+   */
+  firstTurn?: (round: RoundContext, was: RoundBearer) => void
 
   // When a bearer takes damage (./spell-effects `settleConcentration`).
   /**

@@ -4,6 +4,7 @@ import type { WayOffer } from "@d20/gm-core/services/way-offer"
 import type { JournalData } from "@d20/gm-core/story/journal-book"
 import { audioDiag } from "@d20/ui/sound/diag"
 import type { NarratorEngine } from "@d20/ui/sound/narrator"
+import { oneAtATime } from "@d20/ui/sound/speech-queue"
 import { invoke } from "@tauri-apps/api/core"
 import type { AccountCommand, AccountResponse } from "../runtime/account"
 import type { FeedbackCommand, FeedbackResponse } from "../runtime/feedback"
@@ -132,6 +133,8 @@ export const isFullscreen = () => invoke<boolean>("is_fullscreen")
 // webview. Audio comes back as 16-bit PCM. Pronunciations are cached and forwarded on speak so an idle-unloaded
 // narrator keeps the adventure's names after Rust restarts it.
 type NarratorReply = { ready?: boolean; audio?: string; rate?: number; error?: string; cold?: boolean; ms?: number }
+// Rust answers one sentence at a time, in order, so those no longer wanted are dropped here, before they reach it.
+const narratorTurn = oneAtATime()
 let narratorNames: Parameters<NonNullable<NarratorEngine["names"]>>[0] | null = null
 export const narratorEngine: NarratorEngine = {
   load: async () => {
@@ -150,7 +153,7 @@ export const narratorEngine: NarratorEngine = {
     }
     audioDiag("narrator.ipc-load", { ipcMs, cold: r.cold, workerMs: r.ms })
   },
-  say: async (text, voice) => {
+  say: (text, voice, signal) => narratorTurn(async () => {
     const started = Date.now()
     const command = narratorNames ? { kind: "speak", text, voice, names: narratorNames } : { kind: "speak", text, voice }
     let r: NarratorReply
@@ -173,7 +176,7 @@ export const narratorEngine: NarratorEngine = {
     const audio = new Float32Array(pcm.length)
     for (let i = 0; i < pcm.length; i++) audio[i] = pcm[i] / 0x8000
     return { audio, rate: r.rate }
-  },
+  }, signal),
   names: async (names) => {
     narratorNames = names
     await invoke("narrator_command", { command: { kind: "names", names } })

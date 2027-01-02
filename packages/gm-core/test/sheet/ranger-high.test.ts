@@ -14,7 +14,7 @@ import { raisedTo } from "../../src/sheet/milestone"
 import { attackWithReactions, moveWithReactions } from "../../src/sheet/reactions"
 import type { Sheet } from "../../src/sheet/sheet"
 import { settleConcentration } from "../../src/sheet/spell-effects"
-import { spellsAtRoundEnd } from "../../src/sheet/spell-rounds"
+import { spellsAtFirstTurn, spellsAtRoundEnd } from "../../src/sheet/spell-rounds"
 import type { Character } from "../../src/types/character"
 import type { RequiredFeature, RequiredRoll } from "../../src/validations/roll-requirement-schema"
 
@@ -226,6 +226,11 @@ test("Ensnaring Strike rides a weapon's hit: a Strength save or Restrained, the 
   // As the round turns it takes 1d6 Piercing, a 2: 1 left.
   const burnt = spellsAtRoundEnd({ characters: caught.characters as Hero[], d20: () => 10, roll: () => 2 })
   assert.equal(find(burnt.characters as Hero[], "bandit").hitPoints, 1)
+  // Caught before its own turn in the round, that turn starts with a burn too, before it tries to break free. A 2: 1 left.
+  const began = spellsAtFirstTurn({ characters: caught.characters as Hero[], actorId: "bandit", laid: ["ensnaring-strike"], d20: () => 10, roll: () => 2 })
+  assert.equal(find(began.characters as Hero[], "bandit").hitPoints, 1)
+  assert.match(began.told[0].text, /tears at .* for 2 piercing damage/)
+  assert.deepEqual(spellsAtFirstTurn({ characters: caught.characters as Hero[], actorId: "bandit", laid: [], d20: () => 10, roll: () => 2 }).told, [])
   // Broken free by a check, the spell ends as the round turns, and so does Concentration.
   const freed = (caught.characters as Hero[]).map((character) => (character.id === "bandit" ? withoutCondition(character, "restrained").character : character))
   const ended = spellsAtRoundEnd({ characters: freed, d20: () => 10, roll: () => 2 })

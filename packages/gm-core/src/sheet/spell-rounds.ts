@@ -47,6 +47,26 @@ export function spellsAtRoundEnd<T extends Castee & { position?: Point }>(args: 
   return done()
 }
 
+/**
+ * What the spells cast on a creature this round do as its turn starts (./spell-rules `firstTurn`). `laid` are their SRD
+ * ids. A round's end stands for the start of every later turn, so without this one who broke free at once was never hurt.
+ */
+export function spellsAtFirstTurn<T extends Castee & { position?: Point }>(args: {
+  characters: readonly T[]
+  actorId: string
+  laid: readonly string[]
+  d20: () => number
+  roll: (sides: number) => number
+  rules?: DeathRules
+}): { characters: T[]; told: RoundFact[] } {
+  const was = args.characters.find((character) => character.id === args.actorId)
+  if (!was || isAway(was) || !args.laid.length) return { characters: [...args.characters], told: [] }
+  const { round, done } = roundTools(args)
+  for (const spell of new Set(args.laid)) spellRule(spell)?.firstTurn?.(round, was)
+  const { characters, told } = done()
+  return { characters, told }
+}
+
 /** What the round's tools leave: everyone as they are, with the saves, harm and conditions, and the facts in words. */
 type Turned<T> = { characters: T[]; saves: SaveRoll[]; harm: Harm[]; conditions: ConditionChange[]; facts: string[]; told: RoundFact[] }
 

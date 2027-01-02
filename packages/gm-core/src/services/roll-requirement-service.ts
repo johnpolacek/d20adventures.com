@@ -82,7 +82,7 @@ import {
   type LightAttempt,
 } from "../sheet/mundane-light"
 import { type WorldObject, type WorldObjectsState, worldObjectsPromptLines } from "../sheet/world-objects"
-import { resolveFreedomEscape } from "../sheet/spell-mechanics/escape-actions"
+import { resolveFreedomEscape, spellEscapeOf } from "../sheet/spell-mechanics/escape-actions"
 import { effectiveFloor, visibleTraversalLinks } from "../sheet/traversal"
 import { creativeTraversalProposalSchema, validateCreativeTraversal } from "../sheet/traversal-adjudication"
 import { bonusDashFor, previewMovementAction } from "../sheet/traversal-preview"
@@ -2768,6 +2768,22 @@ Action: "${action}"
         check = { kind: "skill", skill: nimble ? "acrobatics" : "athletics" }
         difficulty = escaping.dc
       }
+      // So is tearing free of a spell's hold: Strength (Athletics) against its caster's spell save DC, by the one held or,
+      // where the spell allows it, by someone within reach (../sheet/spell-mechanics/escape-actions `spellEscapeOf`).
+      const actor = { ...character, id: self ?? "", name: character.name ?? "", type: (character as { type?: string }).type ?? "pc" }
+      const everyone = (options?.present ?? []).map((other) => ({ ...other, name: other.name ?? "", type: other.type ?? "npc" }))
+      const tearing = escaping
+        ? undefined
+        : stakes.flatMap((stake) => {
+            if (stake.kind !== "condition" || !stake.ends || stake.on !== "success") return []
+            const held = stake.target === self ? actor : everyone.find((other) => other.id === stake.target)
+            const escape = held && spellEscapeOf(held, everyone, actor)
+            return escape?.condition === stake.condition ? [escape] : []
+          })[0]
+      if (tearing) {
+        check = { kind: "skill", skill: tearing.skill }
+        difficulty = tearing.dc
+      }
       // Escaping is the action, and the roller's movement is still theirs (SRD 5.2.1, Grappled, as BG3 runs it). Held at
       // Speed 0 they made no move before the check, so the one their words ask for is made once the check frees them:
       // Lyra, held by Reinhard, breaks his grip and climbs out the window for the trees. Free of this grapple only, one
@@ -2807,7 +2823,7 @@ Action: "${action}"
       const modifierParts = checkBonusParts(character, check, { total: modifier, saveBonus, aura })
       const rollRequirement: ChosenRoll = {
         check,
-        rollType: hazardRollType ?? (hiding ? hiding.rollType : seeking ? seeking.rollType : escaping ? `Escape (${checkName(check)})` : checkName(check)),
+        rollType: hazardRollType ?? (hiding ? hiding.rollType : seeking ? seeking.rollType : escaping || tearing ? `Escape (${checkName(check)})` : checkName(check)),
         difficulty,
         modifier,
         ...(modifierParts?.length ? { modifierParts } : {}),

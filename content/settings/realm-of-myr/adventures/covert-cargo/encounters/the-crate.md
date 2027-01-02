@@ -27,7 +27,9 @@ transitionRules:
             - flag: "cargo.dockWarned"
   - to: "the-end"
     takenWhen:
-      judged: { id: "wayOn", equals: "away" }
+      any:
+        - judged: { id: "wayOn", equals: "away" }
+        - judged: { id: "wayOn", equals: "upriver" }
 judge:
   questions:
     - id: "wayOn"
@@ -40,11 +42,13 @@ judge:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too, even alone."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
         sail: "To Kordavos aboard the captured tug, down the river to the town's docks."
-        away: "Anywhere but Kordavos: upriver on the tug, into the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
+        upriver: "Away from Kordavos aboard the captured tug, upriver, with no word of going on to Kordavos after."
+        away: "Anywhere but Kordavos, and not aboard the tug: into the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
         sail: "sail the tug to Kordavos"
+        upriver: "take the tug upriver"
         away: "leave Kordavos behind"
     - id: "dockWarned"
       ask: "Has anyone told the heroes, or has the story told them, that Blackthorn's armed men wait at the docks of Kordavos for this very boat? That the boat is Blackthorn's is not enough by itself."
@@ -80,6 +84,14 @@ judge:
         judged: { id: "stone", equals: "sunk" }
       setFlags:
         oathStone.custody: "hidden-sunk"
+    # To leave upriver aboard the tug is to take what it carries.
+    - when:
+        all:
+          - judged: { id: "wayOn", equals: "upriver" }
+          - not:
+              judged: { id: "stone", equals: "sunk" }
+      setFlags:
+        oathStone.custody: "taken-upriver"
     # The one warning. Whoever had chosen to sail before it chooses again.
     - when:
         judged: "dockWarned"
@@ -249,6 +261,8 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 - **Heading for Kordavos without the tug:** Once they secure, hide, or leave the Stone here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
 
 **Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
+
+**Sitting on the Stone.** Once the lid is off, anyone may sit on it, with no check. A small hero climbs over the side of the crate first. Tell it done as soon as they try: the seat is cold, broad and far too big for a halfling, and nothing stirs in it. While the crate is shut, say that the lid and chains are in the way.
 
 **Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
 

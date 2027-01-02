@@ -154,6 +154,7 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
     if (last?.kind === "narration") last.text = `${last.text} ${text}`
     else beats.push({ kind: "narration", by, text })
   }
+  let broken = false
   for (const out of output) {
     // One beat reads as one paragraph: a line break inside it would split it in the text views.
     const text = sanitizeUserVisibleProse((out.text ?? "").replace(/\s*\n\s*/g, " ")).trim()
@@ -178,6 +179,15 @@ export function cleanStoryWithStats(output: AuthoredOutput, scene: StoryScene, b
         drop(`silent speaker "${who.id}"`)
         continue
       }
+      // One sentence written as two lines: the first ended on a comma, and the same speaker goes on in lower case.
+      const last = beats[beats.length - 1]
+      const more = unquote(text)
+      if (broken && last?.kind === "line" && last.speaker === who?.id && more[0] !== more[0]?.toUpperCase()) {
+        last.text = `${last.text.slice(0, -1)}, ${more}`
+        broken = text.endsWith(",")
+        continue
+      }
+      broken = text.endsWith(",")
       if (who && !who.down) line(who, text, to, alsoTo, out.delivery, out.private, out)
       else {
         if (who?.down) drop(`down speaker "${who.id}"`)

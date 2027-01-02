@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { GmPorts } from "../../src/ports"
 import { createAdventureRollResultService } from "../../src/services/adventure-roll-result-service"
+import { createNpcTurnBranchService } from "../../src/services/npc-turn-branch-service"
 import { createRollRequirementService } from "../../src/services/roll-requirement-service"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
@@ -63,6 +64,51 @@ test("an escape with no move asked for, a hero not held, and one held by two, ca
   const twice = await read({ ...thalbern, conditions: [...held, { id: "grappled", source: "thug" }] as never })
   assert.ok(twice.roll && "check" in twice.roll)
   assert.equal(twice.roll.free, undefined)
+})
+
+// SRD 5.2.1, Ensnaring Strike: "The target or a creature within reach of it can take an action to make a Strength
+// (Athletics) check against your spell save DC." Thalbern's is 8 + 2 + Wisdom +1 = 11, whatever the read says.
+test("tearing free of a spell's hold is Athletics against its caster's spell save DC, for the one held or a friend beside them", async () => {
+  const vined = { ...bandit, conditions: [{ id: "restrained" as const, source: "thalbern", spell: "ensnaring-strike" }] }
+  const friend = { id: "thug", name: "Thug", type: "npc" as const, statBlock: "bandit", hitPoints: 11, position: { x: -10, y: 0 } }
+  const tear = async (actor: typeof bandit, pick: Record<string, unknown> = {}) => {
+    const object = { check: "acrobatics", difficulty: "easy", harm: [{ on: "success", target: "bandit", kind: "end-condition", condition: "restrained" }], ...pick }
+    const ports = { llm: { generateObject: async () => ({ object }) } } as never
+    const { roll } = await createRollRequirementService(ports).readAction("Tears at the vines.", actor as never, { present: [{ ...thalbern, conditions: [] }, vined, friend] as never, floor })
+    assert.ok(roll && "check" in roll)
+    return [roll.rollType, roll.difficulty]
+  }
+  assert.deepEqual(await tear(vined), ["Escape (Athletics)", 11])
+  assert.deepEqual(await tear(friend), ["Escape (Athletics)", 11])
+  // Too far off to reach the vines, the friend's check is the read's own.
+  assert.equal((await tear({ ...friend, position: { x: -30, y: 0 } }))[0], "Acrobatics")
+})
+
+test("an NPC caught in vines earlier in the round is hurt as its turn starts, before it tears free", async () => {
+  const npc = { ...bandit, conditions: [{ id: "restrained", source: "thalbern", spell: "ensnaring-strike" }], spellEffects: [{ spell: "ensnaring-strike", by: "thalbern", amount: 1 }] }
+  const caster = { ...thalbern, conditions: [], concentration: { spell: "ensnaring-strike" } }
+  const object = { check: "athletics", difficulty: "easy", harm: [{ on: "success", target: "bandit", kind: "end-condition", condition: "restrained" }], beats: [{ kind: "action", who: "bandit", text: "The bandit strains at the vines." }] }
+  const ports = { content: { floor: async () => floor }, llm: { generateObject: async () => ({ object }) } } as unknown as GmPorts
+  const act = (hitPoints: number, story: object[]) =>
+    createNpcTurnBranchService(ports).resolveNpcTurnRollOrDirectBranch({
+      turn: { _id: "t", encounterId: "x", order: 1, story, characters: [caster, { ...npc, hitPoints }] },
+      npc: { ...npc, hitPoints },
+      actionResult: { actionSummary: "The bandit tears at the vines.", actionType: "other", beats: [] },
+      npcActionContext: { contextString: "", npcDetails: "", playerCharacters: [] },
+      scene: { cast: [{ id: "bandit", name: "Bandit", type: "npc" }, { id: "thalbern", name: "Thalbern", type: "pc" }], places: [] },
+    } as never)
+  const cast = { kind: "feature", by: { step: "roll", character: "thalbern" }, character: "thalbern", name: "Ensnaring Strike", spell: "ensnaring-strike", target: "bandit", text: "Thalbern casts Ensnaring Strike on Bandit." }
+  const left = (result: Awaited<ReturnType<typeof act>>) => result.updatedCharacters.find((character) => character.id === "bandit")?.hitPoints ?? 0
+  const caught = await act(11, [cast])
+  assert.ok(left(caught) < 11)
+  const told = caught.beatsToAppend.map((beat) => ("text" in beat && beat.text.includes("tears at") ? "burn" : beat.kind === "roll" ? "roll" : "other"))
+  assert.ok(told.indexOf("burn") >= 0 && told.indexOf("burn") < told.indexOf("roll"))
+  assert.equal(caught.rollInfo?.difficulty, 11)
+  // Caught in an earlier round, the burn of this turn fell as that round ended.
+  assert.equal(left(await act(11, [])), 11)
+  // At 1 hit point the vines drop it, and it does nothing more.
+  const dropped = await act(1, [cast])
+  assert.deepEqual([left(dropped), dropped.rollInfo], [0, undefined])
 })
 
 const resolve = async (d20: number) => {
