@@ -188,6 +188,8 @@ const image = z
     mirrored: z.literal(false).optional(),
     // A level floor so polished the room shows in it, 0..1. The stage draws a reflection for it where the tier has one.
     polish: unit.optional(),
+    // Moss with depth: how many layers its picture is cut into by the height in its alpha (materials/pile.ts).
+    pile: z.number().int().min(2).max(24).optional(),
   })
   .strict()
 const cloth = z
@@ -292,6 +294,11 @@ const water = z
     ripple: num(0, 5).optional(),
     flow: z.tuple([num(-1, 1), num(-1, 1)]).optional(),
     mirror: unit.optional(),
+    // False leaves the cast out of the mirror, for water nobody is ever seen in. Three heroes cost it 600,000 triangles.
+    mirrorCast: z.boolean().optional(),
+    // Ripples lean toward the eye, so water throws back more of the sky than a flat mirror does. 0.5 shows at each place
+    // what a flat one would show half as far off.
+    rise: num(0, 0.8).optional(),
     rain: unit.optional(),
     // The brightest a lamp's or the sun's glint may be, where 1 is white. Without it, lamps near still water flash as the camera moves.
     glint: num(0.1, 20).optional(),

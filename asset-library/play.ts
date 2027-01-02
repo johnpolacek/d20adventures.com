@@ -471,7 +471,7 @@ export async function builtPlay(setSpec: unknown, stagingSpec: unknown, look: Lo
   // A few figures stand at their full detail on high/ultra tiers. On balanced/mobile tiers (or crowds > 3), use lod1
   // (20k tris, 1024px textures instead of 4096px): ~16x less GPU/IOSurface memory per figure and ~5x faster decode.
   const lowTier = opts?.tier === "balanced" || opts?.tier === "mobile"
-  const few = cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3
+  const few = !look.lean && cast.filter((c) => presetOf(c) || figureOf(c.id)).length <= 3
   const detailOf = (id: string) => (!lowTier && (few || look.close?.includes(id)) ? "lod0" : "lod1")
   // Only outdoor ensembles can fill a wide shot with tiny background skins.
   const far = lowTier && !set.rooms?.length && cast.length > 3

@@ -32,6 +32,7 @@ import { MARKET_LOOK } from "./alternatives/market"
 import { LIBRARY_LOOK } from "./alternatives/old-library"
 import { QUAY_LOOK } from "./alternatives/quayside"
 import { SERPENT_LOOK } from "./alternatives/serpent-tavern"
+import { RIVERSIDE_LOOK } from "./alternatives/valkarr-riverside"
 import type { TreeSwap } from "./trees"
 import type { Patron } from "./alternatives/wyrm-company"
 
@@ -98,6 +99,8 @@ export interface Look {
   outside?: Record<string, number>
   // Cast the camera stands close to, who keep their full detail on High and Ultra however many stand with them.
   close?: string[]
+  // The set alone nearly fills the triangle budget, so the cast stand as a crowd does, at lod1, unless `close` names them.
+  lean?: boolean
   // Figures without the finish on their cloth, metal, leather and hair (finish.ts), as an earlier look had them.
   plainFigures?: boolean
   // A colour a cast member's figure is multiplied by, to darken a pale model for the place.
@@ -1133,6 +1136,8 @@ const PREVIOUS_LOOKS: Record<string, Look> = {
     params: { paint: "0", isobox: "-14,-14,14,14", isowhole: "1", isohaze: "1", bloom: "on" },
     shots: { wide: { iso: "20,25,40,30" } },
   },
+  // Where the same adventure ends by the river. No scene opens on it yet.
+  "realm-of-myr/valkarr-riverside": RIVERSIDE_LOOK,
   // The Marquis Road of The Road to Kordavos, played as the sets already build them: their own sun, sky and haze,
   // with the cast standing as figures.
   "realm-of-myr/marquis-road": {

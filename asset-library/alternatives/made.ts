@@ -41,6 +41,7 @@ export const MADE: Record<string, () => Promise<Made>> = {
   "catacombs-labyrinth": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-labyrinth"],
   "catacombs-sealed-door": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-sealed-door"],
   "catacombs-hall": async () => (await import("./blackthorn-catacombs")).CATACOMBS["catacombs-hall"],
+  "valkarr-riverside": async () => (await import("./valkarr-riverside")).VALKARR_RIVERSIDE,
 }
 
 interface Built { currentLabel: string; previousId?: string; description: string; look: () => Promise<Look> }

@@ -1359,6 +1359,7 @@ export class Stage {
       this.scene.traverse((obj) => {
         if (obj.userData?.noMirror) noMirror.push(obj)
       })
+      if (Object.values(this.set.materials).some((m) => m.type === "water" && m.mirrorCast === false)) noMirror.push(this.models.group)
       if (noMirror.length) this.mirror.addSkip(noMirror)
     }
     this.roofCutaway?.refresh()

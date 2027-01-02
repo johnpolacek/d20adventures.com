@@ -422,6 +422,7 @@ export interface WaterOptions {
   ripple?: number
   flow?: [number, number]
   mirror?: number
+  rise?: number
   rain?: number
   glint?: number
   glade?: { way: [number, number, number]; color?: string; gain?: number }
@@ -439,6 +440,7 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     wRipple: { value: o.ripple ?? 1 },
     wFlow: { value: new THREE.Vector2(f[0] / len, f[1] / len) },
     wMirror: { value: o.mirror ?? 0 },
+    ...(o.rise ? { wRise: { value: o.rise } } : {}),
     ...(o.rain ? { wRain: { value: o.rain } } : {}),
     ...(o.glint ? { wGlint: { value: o.glint } } : {}),
     ...(o.glade ? { wGlade: { value: new THREE.Vector3(...o.glade.way).normalize() }, wGladeColor: { value: new THREE.Color(o.glade.color ?? "#cfe2f4").multiplyScalar(o.glade.gain ?? 1) } } : {}),
@@ -451,10 +453,11 @@ export function water(ctx: MaterialContext, name: string, o: WaterOptions = {}) 
     m.userData.mirror = true
     m.defines = { ...m.defines, WMIRROR: "" }
   }
+  if (o.rise) m.defines = { ...m.defines, WRISE: "" }
   if (o.rain) m.defines = { ...m.defines, WRAIN: "" }
   if (o.glint) m.defines = { ...m.defines, WGLINT: "" }
   if (o.glade) m.defines = { ...m.defines, WGLADE: "" }
-  const key = `water${o.mirror ? "mirror" : ""}${o.rain ? "rain" : ""}${o.glint ? "glint" : ""}${o.glade ? "glade" : ""}`
+  const key = `water${o.mirror ? "mirror" : ""}${o.rise ? "rise" : ""}${o.rain ? "rain" : ""}${o.glint ? "glint" : ""}${o.glade ? "glade" : ""}`
   return stageMaterial(m, ctx.shared, key, (s) => {
     Object.assign(s.uniforms, u)
     s.uniforms.uTime = ctx.shared.time
@@ -470,6 +473,9 @@ varying vec3 vNWorld; varying vec3 vNNormalW;
 uniform float wReflect, wRipple, uTime; uniform vec2 wFlow;
 #ifdef WMIRROR
 uniform sampler2D tReflect; uniform mat4 uReflectMatrix; uniform float uMirrorOn, wMirror;
+#endif
+#ifdef WRISE
+uniform float wRise;
 #endif
 #ifdef WRAIN
 uniform float wRain;
@@ -529,10 +535,22 @@ radiance *= wReflect;
 if (uMirrorOn > .5) {
  // The ripples smear the reflection mostly up and down the screen, into the long streaks of lit windows on water.
  vec3 nWr = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+#ifdef WRISE
+ // Each ripple leans its own way, so the sky comes down the water in broken bars.
+ vec2 wl = wCoord(vNWorld.xz);
+ float lean = sNoise(wl * vec2(.12, .8) + vec2(uTime * .02, -uTime * .1)).r * .6 + sNoise(wl * vec2(.5, 2.6) + vec2(uTime * .05, -uTime * .2)).r * .4 - .5;
+ vec3 planar = vec3(0.0);
+ // And each place on it is many ripples, so what it shows is drawn out up and down.
+ for (int i = 0; i < 8; i++) {
+  vec4 rt = uReflectMatrix * vec4(mix(vNWorld.xz, cameraPosition.xz, wRise * clamp(.1 + .2 * float(i) + 1.5 * lean, 0.0, 2.2)), vNWorld.y, 1.0).xzyw;
+  planar += textureProj(tReflect, rt + vec4(nWr.x * .03, nWr.z * .1, 0.0, 0.0) * rt.w).rgb * .125;
+ }
+#else
  vec4 rc = uReflectMatrix * vec4(vNWorld, 1.0);
  rc.x += nWr.x * .03 * rc.w;
  rc.y += nWr.z * .12 * rc.w;
  vec3 planar = textureProj(tReflect, rc).rgb;
+#endif
  radiance = mix(radiance, planar * wReflect, wMirror);
 }
 #endif

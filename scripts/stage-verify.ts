@@ -315,8 +315,8 @@ async function main() {
             st.scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) try { o.raycast(ray, hits) } catch {} })
             hits.sort((a, b) => a.distance - b.distance)
             const hit = hits.find(h => {
-              if (!h.object.visible) return false
-              for (let o = h.object; o; o = o.parent) if (o.userData?.castId) return false
+              // Spell effects wait at the middle of the set in a hidden group, each of them visible itself.
+              for (let o = h.object; o; o = o.parent) if (!o.visible || o.userData?.castId) return false
               return true
             })
             if (hit) hidden++

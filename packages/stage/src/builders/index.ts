@@ -38,6 +38,7 @@ import { LANES } from "./lanes"
 import { QUAYSIDE } from "./quayside"
 import { HOMESTEAD } from "./homestead"
 import { OATH } from "./oath"
+import { RIVERWOOD } from "./riverwood"
 import { ROADSIDE } from "./roadside"
 import { LIBRARY } from "./grandlibrary"
 import { SERPENT } from "./serpenthall"
@@ -110,6 +111,7 @@ export const BUILDERS: Record<string, BuilderDef> = {
   ...GREENWOOD,
   ...HOMESTEAD,
   ...HIGHROAD,
+  ...RIVERWOOD,
   ...ROADSIDE,
   ...ELDERWOOD,
   ...QUAYSHIPS,

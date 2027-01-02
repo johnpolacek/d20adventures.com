@@ -2,6 +2,19 @@
 
 Aim for **8/10 in every judged view** and a pass on each critical visual feature. The strongest playable build goes into the game. Record the [comparison and verification](../../.agents/skills/stage-dream-loop/SKILL.md#verify-the-build) separately from the visual target. Keep the last measured scores attached to the version that earned them.
 
+## Covert Cargo’s last scene by the river, Opus 5.6, 1 January 2027
+
+[The new riverside](/settings/realm-of-myr/assets?env=valkarr-riverside&view=stage&scene=covert-cargo/the-end-riverside) is a preview. The game still ends on [the old forest path](/settings/realm-of-myr/assets?env=old-forest-path&view=stage&scene=covert-cargo/the-end). The targets are paintings John chose, [into the forest](/stage-lab/valkarr-riverside-opus-5.6-target-onward.png) and [back to the river](/stage-lab/valkarr-riverside-opus-5.6-target-river.png).
+
+| Camera | Round 0 | Round 1 | Round 2 | Round 3 | Round 4 | Round 5, kept | Next fix |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Into the forest | 5.0 | 5.4 | 6.2 | 6.1 | 6.0 | 6.4 | Separate the great oak’s roots, with dark gaps, and raise the moss in clearer hummocks. |
+| Back to the river | 4.9 | 5.8 | 5.9 | 5.9 | 6.4 | 6.1 | Give the far bank real crowns and depth, and blend the river from grey to pink. |
+
+No view reached 8 in the five rounds allowed. The great oak’s roots fail in both views, the moss in the first, and the far bank and river in the second. Round 5 beat every earlier round side by side. In a blind choice it beat the ending in play on all three questions: the same forest as The Midnight Summons, dawn, and finish. [Full scorecard](valkarr-riverside-opus-5.6.md).
+
+All six cameras pass on Balanced and High with motion and three heroes. The slowest is 34.4 fps on High, the most is 142 draws and 2.03 million triangles, and the darkest hero measures 65 against a minimum of 45. The heroes stand at `lod1` on High too (`lean`), since three at full detail took it to 3.0 million. That leaves about 450,000 triangles for the next fixes.
+
 ## Mordava’s river pier, Opus 5.6, 22 December 2026
 
 [With the tug](/settings/realm-of-myr/assets?env=mordava-river-pier&view=stage&scene=covert-cargo/the-shipment&look=current) and [after it has gone](/settings/realm-of-myr/assets?env=mordava-river-pier-empty&view=stage&scene=covert-cargo/overboard&look=current). John chose this build for the game after comparing both. Press B to compare with Opus 5.5. The target is the adventure’s own first picture of the shipment.

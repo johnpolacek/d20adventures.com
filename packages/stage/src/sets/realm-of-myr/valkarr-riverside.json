@@ -1,0 +1,848 @@
+{
+  "format": "d20.stage.set",
+  "version": 1,
+  "id": "valkarr-riverside",
+  "settingId": "realm-of-myr",
+  "locationId": "valkarr-riverside",
+  "title": "The Valkarr by the river",
+  "seed": 5150,
+  "ambience": [
+    "river",
+    "wind"
+  ],
+  "atmosphere": {
+    "sun": {
+      "direction": [
+        -0.82,
+        0.42,
+        -0.2
+      ],
+      "color": "#ffc2a2",
+      "intensity": 1.5,
+      "target": [
+        0,
+        0,
+        -4
+      ],
+      "distance": 200,
+      "shadow": {
+        "left": -40,
+        "right": 40,
+        "top": 40,
+        "bottom": -40,
+        "near": 10,
+        "far": 420,
+        "size": 2048
+      }
+    },
+    "hemisphere": {
+      "sky": "#b7b3c2",
+      "ground": "#4d4a42",
+      "intensity": 1.4
+    },
+    "sky": {
+      "horizon": "#eebb9f",
+      "mid": "#d8b3ab",
+      "zenith": "#b3a7ae",
+      "gain": 0.72,
+      "clouds": 0.12,
+      "stars": 0
+    },
+    "fog": {
+      "density": 0.0165,
+      "color": "#94848a",
+      "start": 9
+    },
+    "glow": "#f0c0a4",
+    "environment": 0.35,
+    "exposure": 1,
+    "grade": "neutral",
+    "wind": 0.25
+  },
+  "camera": {
+    "near": 0.2,
+    "far": 900,
+    "min": [
+      -18,
+      0.4,
+      -40
+    ],
+    "max": [
+      24,
+      30,
+      40
+    ],
+    "maxDistance": 60
+  },
+  "materials": {
+    "ground": {
+      "type": "meadow",
+      "grass": "#46562c",
+      "grassDark": "#2c3a20",
+      "moss": "#56682c",
+      "dry": "#5c5638",
+      "dirt": "#3c3428",
+      "litter": "#56402a",
+      "dirtAmount": 0.25,
+      "pebbles": 0.1,
+      "litterAmount": 0.3,
+      "flowers": 0,
+      "relief": 0.9
+    },
+    "bark": {
+      "type": "wood",
+      "a": "#5a5048",
+      "b": "#6a5e54",
+      "c": "#463e38",
+      "plank": [
+        0,
+        40
+      ],
+      "relief": 0.09,
+      "variance": 0.8,
+      "seed": 4.9,
+      "grime": 0.5
+    },
+    "leaves": {
+      "type": "foliage",
+      "color": "#8e9a70",
+      "map": "/stage/textures/leaves-oak.webp"
+    },
+    "leavesDark": {
+      "type": "foliage",
+      "color": "#6a7860",
+      "map": "/stage/textures/leaves-oak.webp"
+    },
+    "leavesLight": {
+      "type": "foliage",
+      "color": "#a4ac80",
+      "map": "/stage/textures/leaves-oak.webp"
+    },
+    "stone": {
+      "type": "rock",
+      "a": "#50524e",
+      "b": "#6a6a64",
+      "moss": "#3c5222",
+      "mossLight": "#62782e",
+      "lichen": "#8a9080",
+      "mossAmount": 0.7,
+      "lichenAmount": 0.3,
+      "relief": 0.8
+    },
+    "water": {
+      "type": "water",
+      "color": "#3a4650",
+      "reflect": 1,
+      "ripple": 0.3,
+      "flow": [
+        0.1,
+        1
+      ],
+      "mirror": 0.9,
+      "glint": 0.6
+    }
+  },
+  "objects": [
+    {
+      "type": "extrude",
+      "id": "ground",
+      "at": [
+        0,
+        -1.2,
+        0
+      ],
+      "depth": 1.2,
+      "plane": "xz",
+      "material": "ground",
+      "points": [
+        [
+          -9,
+          400
+        ],
+        [
+          -9,
+          75
+        ],
+        [
+          -6,
+          58
+        ],
+        [
+          -8,
+          42
+        ],
+        [
+          -10,
+          27
+        ],
+        [
+          -9.2,
+          17
+        ],
+        [
+          -6.4,
+          8.5
+        ],
+        [
+          -4.7,
+          2
+        ],
+        [
+          -4.5,
+          -3
+        ],
+        [
+          -5,
+          -10
+        ],
+        [
+          -4.6,
+          -20
+        ],
+        [
+          -3.8,
+          -32
+        ],
+        [
+          -3,
+          -46
+        ],
+        [
+          -2.4,
+          -75
+        ],
+        [
+          -2.4,
+          -400
+        ],
+        [
+          400,
+          -400
+        ],
+        [
+          400,
+          400
+        ]
+      ]
+    },
+    {
+      "type": "extrude",
+      "id": "far-ground",
+      "at": [
+        0,
+        -1.2,
+        0
+      ],
+      "depth": 1.2,
+      "plane": "xz",
+      "material": "ground",
+      "points": [
+        [
+          -400,
+          400
+        ],
+        [
+          -24,
+          400
+        ],
+        [
+          -24,
+          75
+        ],
+        [
+          -19,
+          58
+        ],
+        [
+          -21,
+          42
+        ],
+        [
+          -23,
+          28
+        ],
+        [
+          -23.5,
+          14
+        ],
+        [
+          -22.5,
+          0
+        ],
+        [
+          -23.5,
+          -20
+        ],
+        [
+          -23,
+          -46
+        ],
+        [
+          -22,
+          -75
+        ],
+        [
+          -22,
+          -400
+        ],
+        [
+          -400,
+          -400
+        ]
+      ]
+    },
+    {
+      "type": "extrude",
+      "id": "river",
+      "at": [
+        0,
+        -0.64,
+        0
+      ],
+      "depth": 0.02,
+      "plane": "xz",
+      "material": "water",
+      "points": [
+        [
+          -6.5,
+          400
+        ],
+        [
+          -6.5,
+          75
+        ],
+        [
+          -3.5,
+          58
+        ],
+        [
+          -5.5,
+          42
+        ],
+        [
+          -7.5,
+          27
+        ],
+        [
+          -6.7,
+          17
+        ],
+        [
+          -3.9,
+          8.5
+        ],
+        [
+          -2.2,
+          2
+        ],
+        [
+          -2,
+          -3
+        ],
+        [
+          -2.5,
+          -10
+        ],
+        [
+          -2.1,
+          -20
+        ],
+        [
+          -1.3,
+          -32
+        ],
+        [
+          -0.5,
+          -46
+        ],
+        [
+          0.1,
+          -75
+        ],
+        [
+          0.1,
+          -400
+        ],
+        [
+          -24.5,
+          -400
+        ],
+        [
+          -24.5,
+          -75
+        ],
+        [
+          -25.5,
+          -46
+        ],
+        [
+          -26,
+          -20
+        ],
+        [
+          -25,
+          0
+        ],
+        [
+          -26,
+          14
+        ],
+        [
+          -25.5,
+          28
+        ],
+        [
+          -23.5,
+          42
+        ],
+        [
+          -21.5,
+          58
+        ],
+        [
+          -26.5,
+          75
+        ],
+        [
+          -26.5,
+          400
+        ]
+      ]
+    },
+    {
+      "type": "tree",
+      "id": "great-oak",
+      "at": [
+        5.3,
+        -2.6
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 1.05,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "mid-oak",
+      "at": [
+        -1.9,
+        -14.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.85,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "other-oak",
+      "at": [
+        5.6,
+        -21
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.85,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "river-oak",
+      "at": [
+        -2.3,
+        15.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.6,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "arch-oak",
+      "at": [
+        8.2,
+        8.6
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.62,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "crook-oak",
+      "at": [
+        6.6,
+        16.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.59,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "bole-oak",
+      "at": [
+        4.8,
+        24.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.57,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "back-oak",
+      "at": [
+        11.5,
+        -8.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.56,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "side-oak",
+      "at": [
+        13,
+        2
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.5,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "bend-oak",
+      "at": [
+        -5.2,
+        -27
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.56,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "low-oak",
+      "at": [
+        0.2,
+        -32
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.62,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "deep-oak",
+      "at": [
+        10.2,
+        -29.5
+      ],
+      "kind": "ancient",
+      "height": 16,
+      "girth": 0.62,
+      "lean": 3
+    },
+    {
+      "type": "tree",
+      "id": "tall-pine",
+      "at": [
+        -6.1,
+        -15.6
+      ],
+      "kind": "pine",
+      "height": 25,
+      "girth": 0.44
+    },
+    {
+      "type": "tree",
+      "id": "pine-back",
+      "at": [
+        14.5,
+        -15.5
+      ],
+      "kind": "pine",
+      "height": 24,
+      "girth": 0.4
+    },
+    {
+      "type": "tree",
+      "id": "pine-side",
+      "at": [
+        15.5,
+        8
+      ],
+      "kind": "pine",
+      "height": 26,
+      "girth": 0.42
+    },
+    {
+      "type": "tree",
+      "id": "pine-deep",
+      "at": [
+        -7.4,
+        -38
+      ],
+      "kind": "pine",
+      "height": 24,
+      "girth": 0.4
+    },
+    {
+      "type": "tree",
+      "id": "pine-right",
+      "at": [
+        9.6,
+        -14.6
+      ],
+      "kind": "pine",
+      "height": 21,
+      "girth": 0.34
+    },
+    {
+      "type": "rock",
+      "id": "stone-0",
+      "at": [
+        -2.75,
+        2.2
+      ],
+      "size": 0.62,
+      "flat": 0.62
+    },
+    {
+      "type": "rock",
+      "id": "stone-1",
+      "at": [
+        3.55,
+        0.9
+      ],
+      "size": 0.5,
+      "flat": 0.6
+    },
+    {
+      "type": "rock",
+      "id": "stone-2",
+      "at": [
+        2.55,
+        2.75
+      ],
+      "size": 0.36,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-3",
+      "at": [
+        1.45,
+        3.9
+      ],
+      "size": 0.26,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-4",
+      "at": [
+        -3.9,
+        -1.9
+      ],
+      "size": 0.5,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-5",
+      "at": [
+        -4.6,
+        -5.4
+      ],
+      "size": 0.7,
+      "flat": 0.55
+    },
+    {
+      "type": "rock",
+      "id": "stone-6",
+      "at": [
+        -5.4,
+        -7.3
+      ],
+      "size": 0.55,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-7",
+      "at": [
+        -1.5,
+        -6.4
+      ],
+      "size": 0.36,
+      "flat": 0.4
+    },
+    {
+      "type": "rock",
+      "id": "stone-8",
+      "at": [
+        -0.6,
+        -9.3
+      ],
+      "size": 0.3,
+      "flat": 0.4
+    },
+    {
+      "type": "rock",
+      "id": "stone-9",
+      "at": [
+        -2.2,
+        -7.3
+      ],
+      "size": 0.62,
+      "flat": 0.6
+    },
+    {
+      "type": "rock",
+      "id": "stone-10",
+      "at": [
+        -3.1,
+        -6
+      ],
+      "size": 0.5,
+      "flat": 0.55
+    },
+    {
+      "type": "rock",
+      "id": "stone-11",
+      "at": [
+        3.5,
+        -7.2
+      ],
+      "size": 0.5,
+      "flat": 0.6
+    },
+    {
+      "type": "rock",
+      "id": "stone-12",
+      "at": [
+        2.5,
+        -8.2
+      ],
+      "size": 0.42,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-13",
+      "at": [
+        3.9,
+        6.4
+      ],
+      "size": 0.45,
+      "flat": 0.5
+    },
+    {
+      "type": "rock",
+      "id": "stone-14",
+      "at": [
+        -3.8,
+        9.5
+      ],
+      "size": 0.6,
+      "flat": 0.5
+    }
+  ],
+  "traversal": {
+    "waterDepth": 1.6,
+    "drops": [
+      {
+        "id": "river-edge",
+        "label": "the riverbank",
+        "shape": {
+          "kind": "rect",
+          "x": -5,
+          "z": 0,
+          "hw": 0.5,
+          "hd": 6,
+          "ry": 0
+        },
+        "height": 0.6,
+        "water": true
+      }
+    ]
+  },
+  "marks": {
+    "onward": {
+      "at": [
+        1.7,
+        -16
+      ],
+      "label": "the way into the forest"
+    },
+    "greatOak": {
+      "at": [
+        2.2,
+        -1.4
+      ],
+      "label": "the great oak by the river"
+    },
+    "riverbank": {
+      "at": [
+        -3,
+        0.6
+      ],
+      "label": "the riverbank"
+    },
+    "back": {
+      "at": [
+        0.4,
+        14
+      ],
+      "label": "the way they came"
+    },
+    "hollow": {
+      "at": [
+        -0.3,
+        -9.4
+      ],
+      "label": "a mossy hollow under the trees"
+    }
+  },
+  "shots": {
+    "onward": {
+      "position": [
+        -0.5,
+        1.7,
+        9
+      ],
+      "target": [
+        -0.3,
+        1.98,
+        -10
+      ],
+      "fov": 45,
+      "label": "Into the forest"
+    },
+    "river": {
+      "position": [
+        1,
+        1.6,
+        -12
+      ],
+      "target": [
+        -0.1,
+        1.9,
+        7
+      ],
+      "fov": 45,
+      "label": "The river behind them"
+    }
+  }
+}

@@ -15,8 +15,9 @@ const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 // ── Limbs ────────────────────────────────────────────────────────────────────
 // `cut` is how far along it the net gives way to the tube. `knees` are where it has turned and thrown a side branch, each a
 // little swollen. Its bark goes a whole number of times round it, and is finer the thinner the limb: `up` is how much.
-type Limb = { way: P3[]; X: P3[]; Y: P3[]; far: number[]; R: number[]; L: number; tiles: number; up: number; ribs: number; deep: number; k: number; cut: number; blend: number; knees: number[]; scars: P3[] }
-function limbOf(pts: P3[], girth: (f: number, far: number, L: number) => number, k: number, o: { ribs?: number; deep?: number; every?: number; cutAt?: number; blend?: number; sway?: number; knee?: number; scars?: P3[] } = {}): Limb {
+export type Limb = { way: P3[]; X: P3[]; Y: P3[]; far: number[]; R: number[]; L: number; tiles: number; up: number; ribs: number; deep: number; k: number; cut: number; blend: number; knees: number[]; scars: P3[]; quick?: boolean }
+// `cutAt` gives the cut as a height, and `cut` as metres along it, for a limb that runs level.
+export function limbOf(pts: P3[], girth: (f: number, far: number, L: number) => number, k: number, o: { ribs?: number; deep?: number; every?: number; cutAt?: number; cut?: number; blend?: number; sway?: number; knee?: number; scars?: P3[]; quick?: boolean } = {}): Limb {
   const rough = curve(pts, 60)
   const long = rough.slice(1).reduce((t, p, i) => t + len(sub(p, rough[i])), 0)
   const n = Math.max(6, Math.round(long / (o.every ?? 0.2)))
@@ -38,19 +39,30 @@ function limbOf(pts: P3[], girth: (f: number, far: number, L: number) => number,
   const R = far.map((g) => girth(g / L, g, L) * (1 + knees.reduce((t, q) => t + 0.26 * Math.exp(-(((g - q * (L / long)) / 0.17) ** 2)), 0)))
   const over = o.cutAt === undefined ? -1 : way.findIndex((p) => p[1] > o.cutAt!)
   const tiles = Math.max(1, Math.round((TAU * R[Math.floor(n / 3)]) / 1.15))
-  return { way, X, Y, far, R, L, tiles, up: Math.max(1, (tiles * 1.1) / (TAU * R[Math.floor(n * 0.6)])) ** 0.7, knees: knees.map((g) => g * (L / long)), ribs: o.ribs ?? 7, deep: o.deep ?? 0.12, k, cut: over < 0 ? L + 9 : far[over], blend: o.blend ?? 0.14, scars: o.scars ?? [] }
+  return { way, X, Y, far, R, L, tiles, up: Math.max(1, (tiles * 1.1) / (TAU * R[Math.floor(n * 0.6)])) ** 0.7, knees: knees.map((g) => g * (L / long)), ribs: o.ribs ?? 7, deep: o.deep ?? 0.12, k, cut: o.cut !== undefined && o.cut < L ? o.cut : over < 0 ? L + 9 : far[over], blend: o.blend ?? 0.14, scars: o.scars ?? [], quick: o.quick }
 }
 // How far along its bark a place is. A bough wears the trunk's own at its foot, and finer the farther it has gone.
-const along = (l: Limb, g: number) => { const q = Math.max(0, g - (l.L > 6 ? 2.6 : 0)); return g + ((l.up - 1) * q * q) / (q + 1.6) }
+export const along = (l: Limb, g: number) => { const q = Math.max(0, g - (l.L > 6 ? 2.6 : 0)); return g + ((l.up - 1) * q * q) / (q + 1.6) }
+// The same lumps by whole numbers, several times as fast, for a wood of them (`quick`). The temple keeps the grain it has.
+const chance = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+function grain1(x: number, y: number, z: number) {
+  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+  let [u, v, w] = [x - i, y - j, z - k]
+  u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w)
+  const a = (chance(i, j, k) * (1 - u) + chance(i + 1, j, k) * u) * (1 - v) + (chance(i, j + 1, k) * (1 - u) + chance(i + 1, j + 1, k) * u) * v
+  const b = (chance(i, j, k + 1) * (1 - u) + chance(i + 1, j, k + 1) * u) * (1 - v) + (chance(i, j + 1, k + 1) * (1 - u) + chance(i + 1, j + 1, k + 1) * u) * v
+  return a * (1 - w) + b * w
+}
+const grain = (l: Limb, x: number, y: number, z: number) => (l.quick ? grain1(x, y, z) * 0.68 + grain1(x * 2.3 + 7, y * 2.3, z * 2.3) * 0.32 : lumps(x, y, z))
 // How deep the furrow is `a` round a limb and `g` along it, 0 on a ridge and 1 in the bottom. They run together and part.
-const furrow = (l: Limb, a: number, g: number) => {
-  const w = a * l.ribs + 0.8 * Math.sin(g * 0.6 + l.k) + 1.7 * lumps(Math.cos(a) * 1.5 + l.k, g * 0.4, Math.sin(a) * 1.5)
+export const furrow = (l: Limb, a: number, g: number) => {
+  const w = a * l.ribs + 0.8 * Math.sin(g * 0.6 + l.k) + 1.7 * grain(l, Math.cos(a) * 1.5 + l.k, g * 0.4, Math.sin(a) * 1.5)
   // A ridge breaks off here and there, and another starts beside it.
-  return Math.max(1 - Math.abs(Math.sin(w * 0.5)) ** 0.62, 0.85 * step(0.6, 0.7, lumps(Math.cos(a) * 2.6 + l.k, g * 0.9, Math.sin(a) * 2.6)))
+  return Math.max(1 - Math.abs(Math.sin(w * 0.5)) ** 0.62, 0.85 * step(0.6, 0.7, grain(l, Math.cos(a) * 2.6 + l.k, g * 0.9, Math.sin(a) * 2.6)))
 }
 // Where a bough was lost long ago the wood has closed over in a ring. Each is [round the limb, along it, how wide].
 const healed = (l: Limb, R: number, a: number, g: number) => l.scars.reduce((t, [b, h, w]) => { let q = a - b; q -= Math.round(q / TAU) * TAU; const d = Math.hypot(q * R, (g - h) * 0.8) / w; return d > 2.2 ? t : t + w * (0.62 * Math.exp(-(((d - 0.72) / 0.42) ** 2)) - 0.34 * Math.exp(-((d / 0.42) ** 2))) }, 0)
-const skin = (l: Limb, R: number, a: number, g: number) => healed(l, R, a, g) + R * (1 - l.deep * furrow(l, a, g) + 0.13 * (lumps(Math.cos(a) + l.k, g * 1.3, Math.sin(a)) - 0.5))
+export const skin = (l: Limb, R: number, a: number, g: number) => healed(l, R, a, g) + R * (1 - l.deep * furrow(l, a, g) + 0.13 * (grain(l, Math.cos(a) + l.k, g * 1.3, Math.sin(a)) - 0.5))
 
 type Hit = { d: number; g: number; a: number }
 const hit: Hit = { d: 0, g: 0, a: 0 }
@@ -77,7 +89,8 @@ function reach(l: Limb, x: number, y: number, z: number, i0: number, i1: number)
   const over = hit.g - l.cut
   const R = lerp(l.R[bi], l.R[bi + 1], bt) - 0.008 * clamp01((over + 0.2) / 0.4) * (l.cut < l.L ? 1 : 0)
   const off = Math.sqrt(best)
-  hit.d = off - skin(l, R, hit.a, hit.g)
+  // Well clear of the bark its furrows make no odds.
+  hit.d = off - (l.quick && Math.abs(off - R) > 0.25 + 0.35 * R ? R * (1 - 0.5 * l.deep) : skin(l, R, hit.a, hit.g))
   if (over > 0.3) { const e = over - 0.3; hit.d = Math.max(hit.d, e) }
   return hit
 }
@@ -127,7 +140,7 @@ function limbs(r: Rand): { all: Limb[]; boughs: Limb[]; low: Limb[] } {
 // Draws a net of cells `H` across over limbs run together, inside a box.
 // `hold` says by how much, at a height, the first of the limbs keeps its own bark over what grows out of it. Where one bark
 // meets another there is a deep cleft, and the seam lies in the bottom of it.
-function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number, dirt = 0.04, hold = (_y: number) => 0, cleft = 0.05): Net {
+export function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number, dirt = 0.04, hold = (_y: number) => 0, cleft = 0.05): Net {
   const [nx, ny, nz] = [Math.ceil((x1 - x0) / H), Math.ceil((y1 - y0) / H), Math.ceil((z1 - z0) / H)]
   const id = (i: number, j: number, k: number) => i + nx * (j + ny * k)
   // Which stretches of which limbs come near each block of eight cells. Nothing else is asked about a point in it.

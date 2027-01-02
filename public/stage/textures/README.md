@@ -241,3 +241,15 @@ The old map on the block, `auc-map`, is drawn from nothing by `scripts/stage-tex
 ## Opus 5.6's Forgotten Temple
 
 White marble dressed with a chisel, the same marble carved as oak bark and as an oak leaf, gold leaf, the painted heavens on the vault, leaded alabaster and a band of knotwork, `tpl-marble`, `tpl-bark`, `tpl-leaf`, `tpl-gilt`, `tpl-sky`, `tpl-alabaster` and `tpl-knot`, with a relief for the marble, bark, leaf and knotwork, are made by `scripts/stage-textures-temple.mjs`. All of it is drawn from nothing.
+
+## Opus 5.6's Valkarr riverside
+
+`scripts/stage-textures-riverside.mjs` makes these. Everything they start from is CC0 1.0. Pass it a folder that holds the sources.
+
+| File | From | By |
+|---|---|---|
+| `riverside-moss*.webp` | [`Moss002`](https://ambientcg.com/view?id=Moss002) | ambientCG |
+| `riverside-oak.webp`, `riverside-leaf.webp`, `riverside-rosette.webp`, `riverside-fallen.webp` | [`LeafSet012`](https://ambientcg.com/view?id=LeafSet012) | ambientCG |
+| `riverside-herb.webp` | [`nettle_plant`](https://polyhaven.com/a/nettle_plant) and [`weed_plant_02`](https://polyhaven.com/a/weed_plant_02), rendered | Poly Haven |
+| `riverside-bark*.webp` | `wood-oak.webp` above, with its furrows drawn deeper | See its own line |
+| `riverside-fern.webp`, `-ivy`, `-lichen`, `-stems`, `-sprig`, `-blade` | Drawn | D20 Adventures |
