@@ -1529,8 +1529,11 @@ Action: "${action}"
           : pick.jumpKind === "long"
             ? "jump"
             : undefined
-      // One in the water has no way out of it but to swim, so naming the stroke picks no route: they go as far as they get.
-      const strokes = inRiver && pickedMethod === "swim" && !matchedViaLink && !matchedViaKind
+      // One in the water has no way out of it but to swim and climb, so naming either picks no route: they go as far as
+      // they get. Lyra, over the side, climbs back to the crate: her turn takes her over the rail, and she is not refused.
+      const strokes = inRiver && (pickedMethod === "swim" || pickedMethod === "climb") && !matchedViaLink && !matchedViaKind
+      // Nor does swimming to a window say how they get in at it.
+      const method = inRiver && pickedMethod === "swim" ? undefined : pickedMethod
       const hasExplicitConstraint = Boolean(matchedViaLink || matchedViaKind || (pickedMethod && pickedMethod !== "walk" && !strokes))
       const routeIntent: RouteIntent = pick.routeIntent ?? (hasExplicitConstraint ? "explicit" : "flexible")
       // Dash, as the action or with a Bonus Action that moves as one (Cunning Action, Step of the Wind, Adrenaline Rush).
@@ -1540,7 +1543,7 @@ Action: "${action}"
         ? {
             ...(matchedViaLink ? { viaLinkId: matchedViaLink.id } : {}),
             ...(matchedViaKind ? { viaKind: matchedViaKind } : {}),
-            ...(pickedMethod ? { method: pickedMethod } : {}),
+            ...(method ? { method } : {}),
             routeIntent,
             ...(dash ? { allowDash: true } : {}),
             ...(pickedMethod === "swim" ? { allowSwim: true } : {}),

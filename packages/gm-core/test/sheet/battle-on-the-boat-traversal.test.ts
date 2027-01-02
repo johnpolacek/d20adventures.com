@@ -726,6 +726,24 @@ test("Battle on the Boat river rule: casting or attacking from the water is revi
   assert.ok(lyraSwim.move, "swimming to the bank moves Lyra")
   assert.equal(inWater(floor.water, lyraSwim.move.at), false, "Lyra reaches dry land on the bank")
 
+  // Climbing back aboard, however it is read, gets her over the rail and is never refused.
+  const aboard = [
+    { moveTo: "crate", moveVia: "port-window-4", moveMethod: "climb" },
+    { moveTo: "crate", moveVia: "port-window-4", moveMethod: "swim" },
+    { moveTo: "crate", moveMethod: "climb" },
+    { moveTo: "saloon", moveMethod: "swim" },
+    { moveTo: "foredeck", moveMethod: "climb" },
+  ]
+  for (const way of aboard) {
+    const climbed = await createRollRequirementService(stubPorts({ check: "none", fight: true, routeIntent: "explicit", ...way })).readAction(
+      "Lyra climbs back aboard the tug.",
+      wetLyra as never,
+      { encounterId: "battle-on-the-boat", encounter: enc, floor: rawFloor, present: [wetLyra, reinhard, silas] as never[], encounterMode: "combat" }
+    )
+    assert.equal(climbed.ruling, undefined, `${JSON.stringify(way)}: ${climbed.ruling?.text}`)
+    assert.ok(climbed.move && !inWater(rawFloor.water, climbed.move.at) && climbed.move.at.x > 8.3, `${JSON.stringify(way)}: ${JSON.stringify(climbed.move?.at)}`)
+  }
+
   // Said to be a swim or not, the bank is as near: every model names the stroke, and that alone once cost a Dash.
   for (const stroke of [{}, { moveMethod: "swim" }, { moveMethod: "swim", routeIntent: "explicit" }]) {
     const banked = await createRollRequirementService(stubPorts({ check: "none", moveTo: "bank", fight: true, ...stroke })).readAction(

@@ -2095,7 +2095,9 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     }
     const path = [from, ...made.walked.map(roundPoint)]
     const segments: MoveSegment[] = []
-    if (path.length > 1) segments.push({ fromIndex: 0, toIndex: path.length - 1, method: "walk", animation: "walk" })
+    // One in the water swims to the side and hauls out before they leap.
+    const first = env.inOpenWater(from) ? ("swim" as const) : ("walk" as const)
+    if (path.length > 1) segments.push({ fromIndex: 0, toIndex: path.length - 1, method: first, animation: first })
     const landing = roundPoint(made.landing)
     path.push(made.inside ? roundPoint(made.inside) : landing)
     segments.push({ fromIndex: path.length - 2, toIndex: path.length - 1, method: "jump", animation: "jump", peakZ: round1(made.peak), ...(made.link ? { linkId: made.link.id } : {}) })
