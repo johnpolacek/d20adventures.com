@@ -264,6 +264,8 @@ export type RuntimeEncounter = {
   shoveOver?: string
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends (../sheet/drift).
   drift?: DriftRule
+  // Heroes the scene opens on already out of sight, by id. They roll Stealth only once they move (../sheet/hiding).
+  startsHidden?: string[]
   // Where the scene opens as the boat leaves: how a hero who stayed hidden aboard plays on, and, where the ride ends before
   // it opens, how they left the boat (../sheet/stowaways).
   stowaways?: Stowaways

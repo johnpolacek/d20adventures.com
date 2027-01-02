@@ -151,7 +151,9 @@ test("continuing carries the story and a hero's gear into the next adventure, an
     assert.ok(gear.includes("Owlbear Feather") && gear.includes("Herb Pouch") && gear.includes("Longbow"))
     assert.equal(gear.filter((name) => name === "Longbow").length, 1)
     assert.equal(thalbern.healthPercent, 100)
-    assert.ok(!thalbern.dead && !thalbern.conditions?.length)
+    // The pier opens with him hidden on the bank. Nothing he bore before comes with him.
+    assert.ok(!thalbern.dead)
+    assert.deepEqual(thalbern.conditions, [{ id: "invisible" }])
 
     // The GM reads it with the premise, and it outranks the notes.
     const prompts: string[] = []

@@ -52,7 +52,7 @@ import { sceneFor } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
 import { rollD20 } from "../utils/game-utils"
-import { areEnemies } from "../sheet/sides"
+import { areEnemies, sideOf } from "../sheet/sides"
 import { between } from "../sheet/space"
 import { hasFled, isAiControlledPc, isDead, isDown, isDying, isHumanOwnedSummon, playsForMaster, takesTurn } from "../utils/turn-actors"
 import { openingOf } from "../wiki-adventures/active-encounter"
@@ -427,6 +427,7 @@ export function npcTurnAsk(
     firstTurn: args.firstTurn,
     hidden: hiders.filter((character) => !among?.length || among.includes(character.id)).map((character) => character.name),
     looks: among && among.length > 0,
+    unsuspecting: sideOf(npc) === "none",
     fight: turn.mode === "combat",
   })
   return { prompt, npcActionContext, floor, hiders, ways }

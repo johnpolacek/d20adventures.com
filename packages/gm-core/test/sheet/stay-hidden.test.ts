@@ -1,0 +1,43 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { test } from "node:test"
+import type { GmPorts } from "../../src/ports"
+import { createRollRequirementService } from "../../src/services/roll-requirement-service"
+import { type EncounterFloor, floorFromMetres, type FloorPlanInMetres } from "../../src/sheet/placement"
+import { npcStory } from "../../src/story/render"
+import type { StoryBeat } from "../../src/story/beats"
+import type { TurnCharacter } from "../../src/types/adventure"
+
+// Poppen watches the pier from the brush and nobody has seen him. Saying he hides, when he goes nowhere, is the same as
+// doing nothing.
+const json = (path: string) => JSON.parse(readFileSync(new URL(`../../../../${path}`, import.meta.url), "utf8"))
+const floor: EncounterFloor = floorFromMetres({ ...json("packages/stage/src/plans/sets/realm-of-myr-mordava-river-pier.json"), ...json("packages/stage/src/plans/encounters/battle-on-the-boat.json") } as FloorPlanInMetres)
+const sheet = json("content/settings/realm-of-myr/adventures/covert-cargo/characters/1749307435667.json").sheet
+const place = floor.places[0]
+const poppen = (conditions: { id: string; dc?: number }[], at = place.at) => ({ id: "poppen", name: "Poppen", type: "pc", sheet, hitPoints: 10, healthPercent: 100, position: at, conditions }) as unknown as TurnCharacter
+const reads = async (pick: object, hero: TurnCharacter) => {
+  const ports = { llm: { generateObject: async () => ({ object: { fight: false, ...pick } }), generateText: async () => ({ text: "" }) } } as unknown as GmPorts
+  return createRollRequirementService(ports).readAction("Poppen hides.", hero as never, { present: [hero], floor, encounterMode: "exploration", lighting: "dim" })
+}
+
+test("one already hidden who hides and goes nowhere rolls nothing and stays put", async () => {
+  for (const conditions of [[{ id: "invisible" }], [{ id: "invisible", dc: 17 }]]) {
+    for (const pick of [{ check: "hide" }, { check: "hide", moveTo: place.id }, { check: "none" }]) {
+      const read = await reads(pick, poppen(conditions))
+      assert.deepEqual([read.roll, read.move], [null, undefined], JSON.stringify([conditions, pick]))
+    }
+  }
+})
+
+test("one not hidden rolls to hide, and one the scene opened on as hidden rolls as he moves", async () => {
+  assert.equal((await reads({ check: "hide" }, poppen([]))).roll?.rollType, "Hide (Stealth)")
+  const far = floor.places.find((other) => Math.hypot(other.at.x - place.at.x, other.at.y - place.at.y) > 15)!
+  assert.equal((await reads({ check: "hide", moveTo: far.id }, poppen([{ id: "invisible" }]))).roll?.rollType, "Hide (Stealth)")
+  assert.equal((await reads({ check: "hide", moveTo: far.id }, poppen([{ id: "invisible", dc: 17 }]))).roll, null)
+})
+
+test("an NPC does not read how well a hero hid", () => {
+  const beat = { kind: "roll", by: { step: "reply", character: "poppen" }, character: "poppen", name: "Poppen", check: "Hide (Stealth)", natural: 4, total: 11, dc: 15, success: false } as StoryBeat
+  assert.deepEqual(npcStory([beat], "silas", {}), [])
+  assert.equal(npcStory([beat], "poppen", {}).length, 1)
+})

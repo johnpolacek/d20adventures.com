@@ -111,7 +111,8 @@ const SWAYED: Record<string, (won: boolean, listener: string, hero: string) => s
  * place of the roll. The roll does not name its listener, so the hero's line or action just before it does.
  */
 export function npcStory(story: readonly StoryBeat[], id: string, names: StoryNames): StoryBeat[] {
-  const heard = characterStory(story, id)
+  // How well another hid is not the NPC's to read: one who noticed them is told so by a beat of its own (../sheet/hiding).
+  const heard = characterStory(story, id).filter((beat) => !(beat.kind === "roll" && beat.check === "Hide (Stealth)" && beat.character !== id))
   return heard.map((beat, i) => {
     if (beat.kind !== "roll" || beat.by.step !== "roll") return beat
     // A check at something the scene names is saved as "Persuasion — The Ley-Line Seal".

@@ -5,11 +5,11 @@ import { checkModesFromActions, HIDE_DC, HIDE_ROLL } from "./actions"
 import { blockOf } from "./blocks"
 import { type Check, combineModes, type Roller, sheetModes } from "./check"
 import { classCheckBonus, classCheckModes } from "./class-rules"
-import { type Afflicted, checkModesFrom, d20Penalty, hiddenEntry, isHidden } from "./conditions"
+import { type Afflicted, checkModesFrom, d20Penalty, hiddenEntry, hideRolled, isHidden } from "./conditions"
 import { deriveSheet } from "./derive"
 import type { ConditionChange } from "./harm"
 import { itemPerceptionDisadvantageAgainst } from "./item-effects"
-import { areEnemies } from "./sides"
+import { areEnemies, sideOf } from "./sides"
 import { type Lighting, sightCheckModes } from "./sight"
 
 /**
@@ -20,6 +20,13 @@ import { type Lighting, sightCheckModes } from "./sight"
  * - Its Passive Perception, 10 plus its Perception bonus, meets the total. It notices with no roll: as the hider hides,
  *   or as it comes into a scene where they already hide.
  * - It gives its action to Search, and its Wisdom (Perception) check meets the total.
+ *
+ * A bystander (./sides `none`) finds a hero as an enemy does. Silas and the elves are no one's foes at the pier until
+ * blades are out, and Poppen hides from them all the same.
+ *
+ * A Hide that fails is heard or seen by whoever's Passive Perception meets its total. Where no one's does, a hero who
+ * was already out of sight stays so: the scene opened with them hidden (`startsHidden`), before any roll. The low total
+ * is then what finds them.
  *
  * Found by one, a hider is hidden from no one: the condition is one thing, borne or not. An attack roll and a spell
  * cast end it too (./actions `afterRoll`), and a sound louder than a whisper, which the read of a turn hears.
@@ -60,9 +67,12 @@ export function passivePerception(character: Hider, present?: readonly Afflicted
 /** The Stealth total one hidden made, which a Perception check must meet to find them. One hidden before totals were kept has the Hide's own 15. */
 export const hideTotal = (character: Afflicted): number => character.conditions?.find(hiddenEntry)?.dc ?? HIDE_DC
 
-/** Who hides from a character: its enemies here who are hidden by the Hide action. */
+/** Whether one would give a hider away on finding them: an enemy, or a bystander where the hider is with the party. */
+export const watchesFor = (seeker: Hider, hider: Hider): boolean => areEnemies(seeker, hider) || (sideOf(seeker) === "none" && sideOf(hider) === "party")
+
+/** Who hides from a character: those here hidden by the Hide action whom it watches for. */
 export const hiddenFrom = <T extends Hider>(seeker: Hider, everyone: readonly T[]): T[] =>
-  everyone.filter((other) => other.id !== seeker.id && areEnemies(other, seeker) && isHidden(other) && !isDown(other) && !hasFled(other))
+  everyone.filter((other) => other.id !== seeker.id && watchesFor(seeker, other) && isHidden(other) && !isDown(other) && !hasFled(other))
 
 const withTotal = <T extends Hider>(character: T, total: number): T => ({
   ...character,
@@ -76,11 +86,10 @@ export function found<T extends Hider>(character: T): T {
   return (conditions.length ? { ...rest, conditions } : rest) as T
 }
 
-// The enemy whose Passive Perception meets a hider's total, the sharpest of them, or none.
-function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: Lighting): Noticed | undefined {
-  const total = hideTotal(hider)
+// The watcher whose Passive Perception meets a hider's total, the sharpest of them, or none.
+function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: Lighting, total = hideTotal(hider)): Noticed | undefined {
   return everyone
-    .filter((other) => other.id !== hider.id && areEnemies(other, hider) && alert(other))
+    .filter((other) => other.id !== hider.id && watchesFor(other, hider) && alert(other))
     .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone, lighting, hider), total }))
     .filter((seen) => seen.passive >= total)
     .sort((a, b) => b.passive - a.passive)[0]
@@ -134,6 +143,8 @@ export function searchRoll<T extends Hider>(character: T, everyone: readonly T[]
  * A Hide that succeeds keeps its total on the hider. An enemy whose Passive Perception meets it notices at once: the
  * hider is not hidden, and the condition the stakes gave is taken back with its fact.
  *
+ * A Hide that fails is noticed the same way, and one already hidden whom no one notices stays hidden.
+ *
  * A Search finds every enemy hidden from the searcher whose total the check meets. Each stops being hidden.
  *
  * A hidden hero the searcher has not met (`strangers`) is found by the searcher alone, and stays hidden from the rest:
@@ -158,7 +169,21 @@ export function hidingAfterRoll<T extends Hider>(args: {
   if (!roller || !("check" in args.roll)) return same
   const put = (changed: readonly T[]) => args.characters.map((character) => changed.find((after) => after.id === character.id) ?? character)
   if (args.roll.rollType === HIDE_ROLL) {
-    if (!args.result.success || !isHidden(roller)) return same
+    if (!args.result.success) {
+      const was = isHidden(roller)
+      const seen = noticer(roller, args.characters, args.lighting, args.result.total)
+      if (seen) {
+        return {
+          characters: put([found(roller)]),
+          conditions: [...same.conditions, ...(was ? [{ target: roller.id, condition: "invisible" as const, ends: true as const }] : [])],
+          facts: [...same.facts, noticeFact(seen, args.characters)],
+          noticed: seen,
+        }
+      }
+      if (!was) return same
+      return { ...same, characters: hideRolled(roller) ? same.characters : put([withTotal(roller, args.result.total)]), facts: [...same.facts, `${roller.name} is clumsy about it, but no one notices. ${roller.name} is still hidden.`] }
+    }
+    if (!isHidden(roller)) return same
     const hider = withTotal(roller, args.result.total)
     const seen = noticer(hider, args.characters, args.lighting)
     if (!seen) return { ...same, characters: put([hider]) }

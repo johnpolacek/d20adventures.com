@@ -66,11 +66,32 @@ test("an enemy whose Passive Perception meets the total notices at once, with no
   assert.equal(isHidden(hides(15, [owlbear({ id: "unconscious" })]).characters[0]), true)
   assert.equal(isHidden(hides(15, [{ ...owlbear(), hitPoints: 0 }]).characters[0]), true)
   assert.equal(isHidden(hides(15, [{ ...owlbear(), fled: true }]).characters[0]), true)
-  // Only an enemy finds him: an ally and a bystander do not, however sharp.
+  // An ally does not give him away, and a bystander does.
   assert.equal(isHidden(hides(15, [{ ...owlbear(), side: "party" }]).characters[0]), true)
-  assert.equal(isHidden(hides(15, [{ ...owlbear(), side: "none" }]).characters[0]), true)
+  assert.equal(isHidden(hides(15, [{ ...owlbear(), side: "none" }]).characters[0]), false)
   // With no enemy here, a bare 15 holds.
   assert.deepEqual(hides(15, []).characters[0].conditions, [{ id: "invisible", dc: 15 }])
+})
+
+test("a failed Hide is noticed by whoever's Passive Perception meets it, and one already unseen stays so if no one's does", () => {
+  const fails = (total: number, hider: Character, others: Character[]) => hidingAfterRoll({ characters: [hider, ...others], rollerId: "thalbern", roll: hideRoll(hider), result: { total, success: false } })
+  const unseen = thalbern({ id: "invisible" })
+  // A Commoner's 10, a bystander's here: a 9 is noticed and an 11 is not.
+  const caught = fails(9, unseen, [farmer("none")])
+  assert.deepEqual([isHidden(caught.characters[0]), caught.noticed, caught.conditions], [false, { by: "farmer", of: "thalbern", passive: 10, total: 9 }, [{ target: "thalbern", condition: "invisible", ends: true }]])
+  const lucky = fails(11, unseen, [farmer("none")])
+  assert.deepEqual([lucky.characters[0].conditions, lucky.noticed], [[{ id: "invisible", dc: 11 }], undefined])
+  // A roll that held before is not made worse, and one who was never hidden is not hidden by failing.
+  assert.deepEqual(fails(11, thalbern({ id: "invisible", dc: 18 }), [farmer("none")]).characters[0].conditions, [{ id: "invisible", dc: 18 }])
+  assert.equal(isHidden(fails(11, thalbern(), [farmer("none")]).characters[0]), false)
+})
+
+test("a hero hides from a bystander, and a foe does not", () => {
+  const ids = (seeker: Character, all: Character[]) => hiddenFrom(seeker, all).map((other) => other.id)
+  const hero = thalbern({ id: "invisible", dc: 17 })
+  const beast = owlbear({ id: "invisible", dc: 17 })
+  assert.deepEqual(ids(farmer("none"), [hero, beast]), ["thalbern"])
+  assert.deepEqual(ids(farmer("party"), [hero, beast]), ["owlbear"])
 })
 
 test("an enemy who comes into the scene notices one already hidden", () => {

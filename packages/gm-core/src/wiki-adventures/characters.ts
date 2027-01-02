@@ -2,7 +2,7 @@ import { pierMemory } from "../story/road"
 import { monsterById } from "@d20/srd/monsters"
 import { spellById } from "@d20/srd/spells"
 import { atInitiative } from "../sheet/class-rules"
-import { conditionsAtEncounterEnd } from "../sheet/conditions"
+import { conditionsAtEncounterEnd, isHidden } from "../sheet/conditions"
 import { type DifficultyMode, difficultyOf, isFoeForDifficulty, selectHonourBossIds } from "../sheet/difficulty"
 import { withHitPoints, withStartingHitPoints } from "../sheet/hit-points"
 import { rollInitiative } from "../sheet/initiative"
@@ -108,10 +108,15 @@ export function buildLocalWikiTurnCharacters(args: {
       deathSaves: was?.hitPoints === 0 ? was.deathSaves : undefined,
     }
     const standing = carried?.hitPoints === undefined ? withStartingHitPoints(hero) : { ...withHitPoints(hero, carried.hitPoints), ...state }
+    // One the scene opens on out of sight is hidden, with no Stealth total until they move (../sheet/hiding).
+    const opened =
+      args.encounter.startsHidden?.includes(hero.id) && !isDead(standing) && !isHidden(standing)
+        ? { ...standing, conditions: [...(standing.conditions ?? []), { id: "invisible" as const }] }
+        : standing
     // A hero below the level the adventure is played at is owed the levels up to it. One the AI plays takes them at
     // once, and a player's is marked for the level-up screen (../sheet/milestone).
     // Then what their class does as Initiative is rolled: a Monk's Uncanny Metabolism.
-    characters.push(atInitiative(raisedTo(standing, Math.max(args.artifacts.manifest.level ?? 1, carried?.levelDue ?? 1)), rollDie))
+    characters.push(atInitiative(raisedTo(opened, Math.max(args.artifacts.manifest.level ?? 1, carried?.levelDue ?? 1)), rollDie))
   }
 
   const resolvedDifficulty = difficultyOf(args.difficulty)

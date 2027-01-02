@@ -395,3 +395,6 @@ export const hiddenEntry = (entry: { id: string; spell?: string; feature?: strin
 
 /** Whether a character is hidden by the Hide action: Invisible, and not by a spell or a class feature. */
 export const isHidden = (character: Afflicted): boolean => !!character.conditions?.some(hiddenEntry)
+
+/** Whether a hidden character has thrown Stealth for it. One the scene opened on as hidden has not, and rolls once they move. */
+export const hideRolled = (character: Afflicted): boolean => character.conditions?.find(hiddenEntry)?.dc !== undefined

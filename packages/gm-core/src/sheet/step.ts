@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { hasFled, isAway, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { type Aware, type AwareFloor, knownTo } from "./awareness"
-import { cannotMove, isHidden } from "./conditions"
+import { cannotMove, hideRolled, isHidden } from "./conditions"
 import { dreadHolds } from "./dread"
 import { bonusActionsOf, bonusRuleFor, usable } from "./features"
 import type { HazardRuntimeState } from "./hazards-state"
@@ -118,13 +118,15 @@ function hidingCost(hero: Stepping): Pick<Quiet, "spends" | "bonus"> | undefined
  */
 function quietly(args: StepArgs, at: Point): Quiet | { refused: string } {
   const { floor, hero, others, lighting } = args
-  if (isHidden(hero)) return { when: "already" }
+  // One the scene opened on as hidden has thrown no Stealth yet, and throws it as they first move (./hiding).
+  const hidden = isHidden(hero)
+  if (hidden && hideRolled(hero)) return { when: "already" }
   const from = watching(hero, others)
   const seen = (spot: Point) => {
     const look = { floor, mover: hero, others, from, at: spot, ...(lighting ? { lighting } : {}) }
     return mayHide(look) ? [] : onlookers(look)
   }
-  const [here, there] = [hero.position ? seen(hero.position) : [], seen(at)]
+  const [here, there] = [hero.position && !hidden ? seen(hero.position) : [], seen(at)]
   if (here.length && there.length) {
     const names = there.map((id) => others.find((other) => other.id === id)?.name ?? id)
     return { refused: `In plain sight of ${names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(" and ")}.` }

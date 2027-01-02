@@ -7258,6 +7258,66 @@
     ]
   },
   {
+    "id": "unseen-stay-hidden",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "stay hidden",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "unseen-hide",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "hide",
+    "checks": [
+      "none"
+    ]
+  },
+  {
+    "id": "unseen-do-nothing",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "do nothing",
+    "checks": [
+      "none"
+    ]
+  },
+  {
     "id": "pickpocket-scrollcase-vs-passive",
     "adventure": "covert-cargo",
     "encounter": "the-shipment",

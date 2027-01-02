@@ -12,6 +12,7 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
+startsHidden: ["1749307435667", "thalbern"]
 settableFlags: ["cargo.lineCut"]
 transitionRules:
   - to: "the-transaction"

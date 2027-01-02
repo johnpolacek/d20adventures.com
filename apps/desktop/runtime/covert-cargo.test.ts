@@ -9,6 +9,7 @@ import { withDamage } from "@d20/gm-core/sheet/death"
 import { placeCharacters, standingWords } from "@d20/gm-core/sheet/placement"
 import { metres } from "@d20/gm-core/sheet/space"
 import { storyText } from "@d20/gm-core/story/render"
+import { setDiceSource } from "@d20/gm-core/utils/game-utils"
 import { findCurrentActor, isDying } from "@d20/gm-core/utils/turn-actors"
 import { buildLocalWikiTurnCharacters } from "@d20/gm-core/wiki-adventures/characters"
 import { castIdFor, partyScene, portraitFor, sceneFor } from "./scenes-node"
@@ -39,6 +40,39 @@ test("every Covert Cargo encounter has a 3D scene with a figure and a portrait f
       assert.ok(castIdFor(scene.staging.cast, c), `${encounter.id}: ${c.name} has no figure`)
       // Thalbern, the third hero, brings his art from The Midnight Summons.
       assert.match(portraitFor(scene, c) ?? "", /^\/stage\/fixtures\/(covert-cargo|the-midnight-summons)\/[a-z-]+-portrait\.jpg$/, `${encounter.id}: ${c.name}`)
+    }
+  }
+})
+
+test("Poppen and Thalbern open unseen, and stay so through a skip, doing nothing and a Sneak", async () => {
+  const POPPEN = "1749307435667"
+  for (const [how, sneaks] of [["skip", false], ["do nothing", false], ["skip", true], ["do nothing", true]] as const) {
+    const dir = mkdtempSync(join(tmpdir(), "d20-unseen-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    // The model writes his words, and reads even a bare "do nothing" as hiding.
+    const llm = { generateText: unused, generateObject: async () => ({ object: { beats: [{ kind: "action", who: POPPEN, text: "Poppen keeps still in the brush.", private: true }], check: "hide", fight: false } }) } as unknown as Llm
+    try {
+      const play = game(store, packs, llm)
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+      const poppen = () => store.current().characters.find((c) => c.id === POPPEN)!
+      const rolls = () => store.current().story.filter((beat) => beat.kind === "roll").length
+      assert.deepEqual(store.current().characters.filter((c) => c.conditions?.some((entry) => entry.id === "invisible")).map((c) => c.id).sort(), [POPPEN, "thalbern"])
+      const turnId = store.current()._id
+      if (sneaks) {
+        setDiceSource(() => 0.99)
+        const from = poppen().position!
+        await play({ kind: "step", turnId, characterId: POPPEN, command: { at: { x: from.x, y: from.y - 15 }, how: "walk", sneak: true } })
+        assert.equal(rolls(), 1)
+      }
+      await play(how === "skip" ? { kind: "skip", turnId, characterId: POPPEN } : { kind: "reply", turnId, characterId: POPPEN, text: "do nothing" })
+      assert.equal(rolls(), sneaks ? 1 : 0, `${how}, sneaks ${sneaks}`)
+      assert.equal(poppen().rollRequired, undefined)
+      assert.equal(poppen().isComplete, true)
+      assert.deepEqual(poppen().conditions?.map((entry) => entry.id), ["invisible"])
+    } finally {
+      setDiceSource()
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
     }
   }
 })

@@ -65,8 +65,11 @@ test("one sneaks where no enemy sees them, hiding first when they start unseen, 
   assert.deepEqual(open, { ok: false, reason: "In plain sight of Reinhard." })
   const spent = step({ at: bank, how: "walk", sneak: true }, { from: upstream, others: [silas], hero: { actionUsed: true, bonusActionUsed: true } })
   assert.deepEqual(spent, { ok: false, reason: "No action left to hide with this turn." })
-  const hidden = step({ at: bank, how: "walk", sneak: true }, { from: upstream, others: [watcher], hero: { actionUsed: true, conditions: [{ id: "invisible", span: "lasting" }] } as unknown as Partial<TurnCharacter> })
+  const hidden = step({ at: bank, how: "walk", sneak: true }, { from: upstream, others: [watcher], hero: { actionUsed: true, conditions: [{ id: "invisible", dc: 17 }] } as unknown as Partial<TurnCharacter> })
   assert.ok(hidden.ok && hidden.quiet?.when === "already")
+  // One the scene opened on as hidden has thrown no Stealth yet, so he throws it as he first moves.
+  const opened = step({ at: bank, how: "walk", sneak: true }, { from: upstream, others: [watcher], fight: false, hero: { conditions: [{ id: "invisible" }] } as unknown as Partial<TurnCharacter> })
+  assert.ok(opened.ok && opened.quiet?.when === "first")
 })
 
 test("a walk out of an enemy's reach warns of the blow it draws, in a fight only", () => {
@@ -121,6 +124,24 @@ test("sneaking throws Stealth on the spot: a high roll hides him, and a low one 
     assert.equal(isHidden(play.poppen()), hidden)
     assert.ok(play.now().story.some((beat) => beat.kind === "roll" && beat.check === "Hide (Stealth)"))
     assert.ok(play.poppen().actionUsed || play.poppen().bonusActionUsed)
+  }
+})
+
+test("Poppen, hidden as the scene opens, sneaks past bystanders on one roll", async () => {
+  // Reinhard, a Tough, has a Passive Perception of 10. Poppen's Stealth is +7.
+  const reinhard = { ...foe("reinhard", "Reinhard", metres(5.2, 2.35)), statBlock: "tough", side: "none" } as unknown as TurnCharacter
+  const rolls = (play: ReturnType<typeof game>) => play.now().story.filter((beat) => beat.kind === "roll").length
+  for (const [die, hidden, dc] of [[0.99, true, 27], [0.2, true, 12], [0.05, false, undefined]] as const) {
+    setDiceSource(() => die)
+    const play = game([hero(upstream, { initiative: 20, conditions: [{ id: "invisible" }] } as Partial<TurnCharacter>), reinhard], "exploration")
+    assert.deepEqual(await play.move({ at: metres(-0.9, -2.8), how: "walk", sneak: true }), { ok: true })
+    assert.equal(isHidden(play.poppen()), hidden, `die ${die}`)
+    assert.equal(play.poppen().conditions?.[0]?.dc, dc)
+    assert.equal(play.now().story.some((beat) => beat.kind === "feature" && beat.name === "Passive Perception"), !hidden)
+    if (!hidden) continue
+    // He goes on, and the roll he made still holds, good or bad.
+    assert.deepEqual(await play.move({ at: bank, how: "walk", sneak: true }), { ok: true })
+    assert.equal(rolls(play), 1)
   }
 })
 

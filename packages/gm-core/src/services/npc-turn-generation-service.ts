@@ -353,6 +353,8 @@ export function buildNpcActionPrompt(args: {
   hidden?: string[]
   // The encounter settles whether this turn goes to searching for them. Left out, the NPC chooses.
   looks?: boolean
+  // A bystander, who has no reason to think anyone hides here until the story gives it one.
+  unsuspecting?: boolean
   // The scene is a fight, where hit points say who dies. Luna told a drake with 1 left dead of its wounds on its own turn.
   fight?: boolean
 }): string {
@@ -448,7 +450,7 @@ ${
     ? `${hiders} ${hidden.length > 1 ? "are" : "is"} hidden from ${args.npc.name}, who has not found them and does not know where they are. Until it finds them, ${args.npc.name} does not attack them, go to them, speak to them or look at where they hide, and its beats do not say where they are or that it has found them. ${
         args.looks === false
           ? "It does not look for them this turn."
-          : `${args.looks ? "This turn goes to searching the whole place once, whether or not it knows anyone is there" : "To look for them it gives its turn to searching"}: set actionType to "search" and tell it looking, listening or sniffing about, and stop before what it finds. The game rolls its Perception against their Stealth and tells whether it finds them.`
+          : `${args.unsuspecting && !args.looks ? `${args.npc.name} has no idea anyone is there, and searches only if the story has given it a reason, such as a noise it heard. ` : ""}${args.looks ? "This turn goes to searching the whole place once, whether or not it knows anyone is there" : "To look for them it gives its turn to searching"}: set actionType to "search" and tell it looking, listening or sniffing about, and stop before what it finds. The game rolls its Perception against their Stealth and tells whether it finds them.`
       }\n\n`
     : ""
 }${

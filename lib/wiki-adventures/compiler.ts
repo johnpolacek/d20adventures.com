@@ -202,6 +202,8 @@ const commonFrontmatterSchema = z.object({
   shoveOver: z.string().min(1).optional(),
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends.
   drift: driftRuleSchema.optional(),
+  // Heroes the scene opens on already out of sight, by id.
+  startsHidden: z.array(z.string().min(1)).optional(),
   // A hero who stayed hidden aboard the boat as it left: how they play on, and how they leave it where the ride is over.
   stowaways: stowawaysSchema.optional(),
   lands: landsSchema.optional(),
@@ -410,6 +412,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.waterRecovery ? { waterRecovery: true as const } : {}),
       ...(frontmatter.shoveOver ? { shoveOver: frontmatter.shoveOver } : {}),
       ...(frontmatter.drift ? { drift: frontmatter.drift } : {}),
+      ...(frontmatter.startsHidden?.length ? { startsHidden: frontmatter.startsHidden } : {}),
       ...(frontmatter.stowaways ? { stowaways: frontmatter.stowaways } : {}),
       ...(frontmatter.lands ? { lands: frontmatter.lands } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
