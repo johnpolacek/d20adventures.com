@@ -35,6 +35,20 @@
     "Block"
   ],
   "motion": {
+    "face": {
+      "mouth": [
+        0.8,
+        16.8,
+        23
+      ],
+      "eyes": [
+        1,
+        88,
+        56.4,
+        15,
+        5.5
+      ]
+    },
     "idle": "Idle",
     "walk": "Walk",
     "hit": "Hit",
