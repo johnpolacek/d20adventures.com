@@ -310,9 +310,9 @@ test("WorldState flags and dead NPCs carry directly from Covert Cargo into Welco
     silas.dead = true
     store.save()
 
-    // Entering the-crate deterministically sets oathStone.reachedKordavos = false.
+    // Entering the-crate deterministically sets crate.reachedKordavos = false.
     await step("the-crate")
-    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.equal(store.state!.adventure.worldState?.flags["crate.reachedKordavos"], false)
     assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id], "expected Silas recorded dead in worldState")
 
     await step("return-to-the-city")
@@ -321,7 +321,7 @@ test("WorldState flags and dead NPCs carry directly from Covert Cargo into Welco
 
     // Continue directly into Welcome to Kordavos -> worldState carries over automatically.
     await game(store, packs, offline)({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", replace: true, continues: true })
-    assert.equal(store.state!.adventure.worldState?.flags["oathStone.reachedKordavos"], false)
+    assert.equal(store.state!.adventure.worldState?.flags["crate.reachedKordavos"], false)
     assert.equal(store.state!.adventure.worldState?.flags["road.approach"], "south-gate")
     assert.ok(store.state!.adventure.worldState?.deadNpcs[silas.id])
 
@@ -334,7 +334,7 @@ test("WorldState flags and dead NPCs carry directly from Covert Cargo into Welco
     const prompts: string[] = []
     await step("morning-at-the-dragonbone", {}, prompts)
     assert.ok(
-      prompts.some((p) => p.includes("Crate Lost Upriver (active world state)") && p.includes("oathStone.reachedKordavos=false")),
+      prompts.some((p) => p.includes("Crate Lost Upriver (active world state)") && p.includes("crate.reachedKordavos=false")),
       "expected Welcome to Kordavos variant and WORLD STATE block in GM prompt"
     )
   })

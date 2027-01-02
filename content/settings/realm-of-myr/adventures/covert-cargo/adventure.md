@@ -111,13 +111,13 @@ worldFlags:
     journal:
       "true": "You pledged your word to Wollandora at the Standing Stones to track the stolen Valkaran relics, into Kordavos if they go there, and to send her no word."
       "false": "You refused Wollandora at the Standing Stones, choosing to investigate the river pier on your own terms."
-  oathStone.reachedKordavos:
+  crate.reachedKordavos:
     type: "boolean"
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
-  oathStone.custody:
+  crate.custody:
     type: "enum"
     values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore"]
     carryToNext: true
@@ -163,6 +163,8 @@ Thalbern is alone. He watches from a thicket on the bank below the stern, well a
 Poppen and Thalbern do not know of each other. Neither has seen or heard the other, and each believes he is the only one watching. Either can scan the bank for lookouts. Spotting a stranger in cover tells only the watcher who spotted him. Someone who steps into plain view or calls out gives himself away to those who can see or hear him.
 
 Once a watcher notices the other, he can keep out of sight and follow him, warn him, or risk making contact. A signal seen or a whisper heard lets the other answer on his own turn. Either can bargain, bluff or walk away. Each remembers only what he witnessed or was told, including any name given, signal agreed or promise made. Neither owes the other his trust.
+
+Nobody here knows what is in the crate: not Lyra, not Silas or Reinhard, not Aelar or his guard. Those in the deal were told only that it holds an old Valkaran relic. Nobody has seen inside, and the crate is not opened in this adventure. Nobody says or guesses what the relic is, its shape or what it is made of. Magic can show that it is enchanted, and no more than the scene says of that.
 
 Silas, Reinhard and the elves do not know Poppen or Thalbern, or that anyone is watching. If either is noticed he is a stranger to them, an unknown voice or a figure with no name.
 

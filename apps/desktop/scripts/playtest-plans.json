@@ -560,7 +560,7 @@
     },
     "expectWorld": {
       "visited": ["battle-on-the-boat", "overboard", "down-the-mordava"],
-      "flags": { "cargo.stowaway": true, "cargo.tally": true, "cargo.outcome": "overboard", "oathStone.custody": "blackthorn-tug" }
+      "flags": { "cargo.stowaway": true, "cargo.tally": true, "cargo.outcome": "overboard", "crate.custody": "blackthorn-tug" }
     },
     "adventure": "covert-cargo",
     "hero": "1749307435667",
@@ -716,7 +716,7 @@
     },
     "expectWorld": {
       "visited": ["the-escape", "down-the-mordava"],
-      "flags": { "oathStone.custody": "blackthorn-tug" }
+      "flags": { "crate.custody": "blackthorn-tug" }
     },
     "adventure": "covert-cargo",
     "hero": "1749159962941",
@@ -781,7 +781,7 @@
     },
     "expectWorld": {
       "visited": ["down-the-mordava"],
-      "flags": { "cargo.dockWarned": true, "cargo.sailedIn": true, "oathStone.reachedKordavos": true, "oathStone.custody": "blackthorn-tug" }
+      "flags": { "cargo.dockWarned": true, "cargo.sailedIn": true, "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" }
     },
     "adventure": "covert-cargo",
     "hero": "1749307435667",
@@ -818,7 +818,7 @@
     },
     "expectWorld": {
       "visited": ["return-to-the-city"],
-      "flags": { "oathStone.custody": "hidden-sunk", "cargo.path": "kordavos-road" }
+      "flags": { "crate.custody": "hidden-sunk", "cargo.path": "kordavos-road" }
     },
     "adventure": "covert-cargo",
     "hero": "thalbern",
@@ -1173,7 +1173,7 @@
     "expectWorld": {
       "flags": {
         "cargo.path": "kordavos-road",
-        "oathStone.reachedKordavos": false,
+        "crate.reachedKordavos": false,
         "cargo.outcome": "held-boat"
       }
     }

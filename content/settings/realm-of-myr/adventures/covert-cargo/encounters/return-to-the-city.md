@@ -16,7 +16,7 @@ variants:
   - when:
       all:
         - flag: "cargo.waited"
-        - flag: "oathStone.reachedKordavos"
+        - flag: "crate.reachedKordavos"
     opening: |
       Nobody comes all day. At nightfall lanterns show on the trail, and the heroes lie still in the dark under the trees. Eight men in Blackthorn colors walk out onto the pier, too many to fight. They find the crate, curse its weight, and make it fast aboard the tug. One of them says it must be in Warehouse 14 before sunrise. Then the lanterns go off down the river.
 
@@ -26,7 +26,7 @@ variants:
   - when:
       all:
         - flag: "cargo.waited"
-        - flag: { id: "oathStone.reachedKordavos", equals: false }
+        - flag: { id: "crate.reachedKordavos", equals: false }
     opening: |
       Nobody comes all day. At nightfall lanterns show on the trail, and the heroes lie still in the dark under the trees. Eight men in Blackthorn colors walk out onto the pier, too many to fight. One of them feels about in the shallows with a boat hook until it knocks on wood. Half of them stay to stand guard. The rest go back for chains and a winch, and one says Warehouse 14 will have its crate a day late.
 
@@ -35,7 +35,7 @@ variants:
       Three miles to the west, Kordavos's watchtowers rise above the river mist.
   # They hid the tug first, and walk back to the ridge.
   - when:
-      flag: { id: "oathStone.custody", equals: "taken-upriver" }
+      flag: { id: "crate.custody", equals: "taken-upriver" }
     opening: |
       The heroes work the tug up against the current and tie it under the willows at a bend, with the sealed crate aboard. From the bank its mast still shows above the leaves. They leave it there and go back on foot, up the ridge trail and out of the trees.
 
@@ -44,23 +44,23 @@ variants:
       Three miles to the west, Kordavos's watchtowers rise above the river mist. They join the festival crowd streaming toward the South Gate.
   - when:
       all:
-        - flag: { id: "oathStone.custody", equals: "hidden-sunk" }
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
         - notFlag: "cargo.waited"
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
-      flag: { id: "oathStone.custody", equals: "hidden-ashore" }
+      flag: { id: "crate.custody", equals: "hidden-ashore" }
     intro: "Back among the trees the sealed crate lies under cut bracken. The marks where it was dragged still show in the soft bank."
   - when:
-      flag: { id: "oathStone.custody", equals: "left-at-pier" }
+      flag: { id: "crate.custody", equals: "left-at-pier" }
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       all:
-        - flag: { id: "oathStone.reachedKordavos", equals: false }
-        - notFlag: "oathStone.custody"
+        - flag: { id: "crate.reachedKordavos", equals: false }
+        - notFlag: "crate.custody"
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       all:
-        - flag: "oathStone.reachedKordavos"
+        - flag: "crate.reachedKordavos"
         - notFlag: "cargo.waited"
     intro: "Far below, a wake runs along the reeds. The tug has the current with it."
 lands:

@@ -7,8 +7,8 @@ export const READING_PRICE = 10
 const FERRY_PRICE = 10
 
 export function pierMemory(id: string, flags: WorldState["flags"] = {}) {
-  const custody = flags["oathStone.custody"]
-  const stone = flags["oathStone.reachedKordavos"]
+  const custody = flags["crate.custody"]
+  const stone = flags["crate.reachedKordavos"]
   const wet = flags["cargo.lyraWet"]
   if (id === "1749159962941") {
     if (wet === true || flags["cargo.outcome"] === "overboard") return "You went overboard. The pages of your spellbook are still wet."

@@ -154,8 +154,8 @@ transitionRules:
     sets:
       setFlags:
         cargo.outcome: "escaped"
-        oathStone.reachedKordavos: true
-        oathStone.custody: "blackthorn-tug"
+        crate.reachedKordavos: true
+        crate.custody: "blackthorn-tug"
 judge:
   questions:
     - id: "lyraClear"

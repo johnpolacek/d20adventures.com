@@ -109,12 +109,12 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
     - **Ashore too, since January 1.** In Luna's first game of it Lyra fell on the gangway, and he left her there and clubbed Poppen, whom he could not know of. He now shoves or heaves her off a pier or a bank where 5 feet takes her into the water, and his notes say whom he knows of.
 
 19. **Hide the tug short of the harbor (The Crate).** Found in building gap 9. Warned about the quay, a party may well sail part of the way, tie up in the reeds and go in by barge. The nearest answer is `river`, which says the boat is still tied to the hidden pier.
-    - Outcome: one more answer to the question about the stone, a new value for `oathStone.custody`, and a line in Down the Mordava.
+    - Outcome: one more answer to the question about the stone, a new value for `crate.custody`, and a line in Down the Mordava.
     - **Closed January 1, in the prose.** John: a hidden stone near the town is a large loose end, and the pier is the last hiding spot on a busy river. The notes say so, and the game master tells a hero before they cast off. They can still hide the tug here or upriver. No new answer or flag.
     - **Changed January 1.** No hiding place lasts, here or anywhere. A crate dragged ashore has an answer of its own, `ashore`, and custody `hidden-ashore`.
 
 20. **Leave upriver aboard the tug (The Crate, seen in a finished game on January 1).** The heroes poled the tug upriver, and The End still told it tied to the hidden pier. Going upriver was part of `away`, so nothing set the stone's custody unless the judge also answered `stone`.
-    - **Built January 1.** `wayOn` has an answer of its own, `upriver`. It leads to The End and sets `oathStone.custody` to `taken-upriver`, unless the stone is sunk. No model has played it yet.
+    - **Built January 1.** `wayOn` has an answer of its own, `upriver`. It leads to The End and sets `crate.custody` to `taken-upriver`, unless the stone is sunk. No model has played it yet.
     - **Changed January 1.** Hiding the tug no longer gives up Kordavos. `upriver` leads to Return to the City, and only `away` leads to The End.
 21. **The cut tug came back by itself (Battle on the Boat, seen in a finished game on January 1).** Silas cut the line, both men were beaten, and the next scene opened with the tug poled back, though no hero had done it.
    - Fix: the fight stays open while the tug is loose, until a hero brings it in (`tugHeld`). The game warns them twice, a round apart. Then the river takes it, with whoever is aboard (`cargo.driftedIn`).

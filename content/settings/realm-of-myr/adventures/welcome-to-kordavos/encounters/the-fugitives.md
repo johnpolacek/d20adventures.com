@@ -43,7 +43,7 @@ variants:
       One of Lady Yvanna's Raskov river-captains holds the barge gangplank with a cold grin. “Kazimir won't be collecting tonight, so Lady Yvanna sends her own regards — and a reminder that you owe House Raskov your skins. Get aboard before the watch reaches the pier.”
   - when:
       not:
-        flag: { id: "oathStone.reachedKordavos", equals: false }
+        flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "If the Oath Stone arrived by river, it remains sealed inside House Blackthorn's fortified river counting house along the lower quay."
 ---
 

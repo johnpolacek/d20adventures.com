@@ -25,7 +25,7 @@ hotspots:
   - id: "chainedCrate"
     requires:
       not:
-        flag: { id: "oathStone.reachedKordavos", equals: false }
+        flag: { id: "crate.reachedKordavos", equals: false }
     kind: "prop"
     label: "Chained Oak Crate"
     prompt: "Examine the heavy iron-banded crate chained against the back wall"
@@ -45,7 +45,7 @@ hotspots:
 variants:
   - when:
       not:
-        flag: { id: "oathStone.reachedKordavos", equals: false }
+        flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "The chained crate arrived by river. Alaric and his men know the crew delivered it under orders to keep it shut. If asked by Speak with Dead, they can confirm delivery.
 
       **Silas and Reinhard (active world state):** The Blackthorn men who brought the crate down the river guard it with Alaric, in place of his hired blades. Only those of the two in the scene's cast are here. If either died at the pier, he is gone and Alaric is short a man. No `warehouse-thug` is present. Wherever these notes speak of the thugs, hired muscle or hired blades, read these two."
@@ -53,21 +53,21 @@ variants:
   - when:
       all:
         - not:
-            flag: { id: "oathStone.reachedKordavos", equals: false }
+            flag: { id: "crate.reachedKordavos", equals: false }
         - alive: "npcs-1749163978757"
     intro: |
       {actor: Reinhard} A burly man with a scarred face steps out of the shed and pulls the mace from his belt.
   - when:
       all:
         - not:
-            flag: { id: "oathStone.reachedKordavos", equals: false }
+            flag: { id: "crate.reachedKordavos", equals: false }
         - alive: "npcs-1749181492795"
     intro: |
       {actor: Silas} Behind him a lean man leans on the doorpost, one hand under his coat. His grey eyes go from face to face.
   - when:
       all:
         - not:
-            flag: { id: "oathStone.reachedKordavos", equals: false }
+            flag: { id: "crate.reachedKordavos", equals: false }
         - flag: "cargo.outcome"
         - alive: "npcs-1749181492795"
     intro: |
@@ -76,7 +76,7 @@ variants:
   - when:
       all:
         - not:
-            flag: { id: "oathStone.reachedKordavos", equals: false }
+            flag: { id: "crate.reachedKordavos", equals: false }
         - flag: "cargo.lyraWet"
         - alive: "npcs-1749181492795"
     gmNotes: "**Lyra went into the river (active world state):** If Lyra is here, Silas tells her early on: “You were supposed to drown.” If she is not here, never mention her drowning."
@@ -88,7 +88,7 @@ variants:
       flag: "cargo.tally"
     gmNotes: "The manifest bears the same T.B. account as the tally at the pier. If a hero compares them, confirm the match without another check."
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
+      flag: { id: "crate.reachedKordavos", equals: false }
     skipNpcs: ["npcs-1749163978757", "npcs-1749181492795"]
     intro: |
       His three hired blades spread out behind him, heavy iron-bound maces in their hands.

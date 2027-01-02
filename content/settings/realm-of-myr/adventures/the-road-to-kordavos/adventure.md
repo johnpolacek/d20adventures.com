@@ -49,13 +49,13 @@ worldFlags:
     journal:
       kordavos-road: "From the hidden pier, you marched straight down the Marquis Road toward Kordavos."
       woods-hiding: "From the hidden pier, you melted into the Valkarr woods to keep out of Blackthorn sight."
-  oathStone.reachedKordavos:
+  crate.reachedKordavos:
     type: "boolean"
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
-  oathStone.custody:
+  crate.custody:
     type: "enum"
     values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "returned-wollandora"]
     carryToNext: true

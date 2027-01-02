@@ -219,5 +219,5 @@ test("with every hero hidden aboard, the story rides with them to the quay", () 
     // Welcome to Kordavos opens as the barge that set them down slips away.
     assert.match(told, /the stowaways are over the far rail and into a passing barge/)
     assert.doesNotMatch(told, /follow the reed-lined|already made port|slips over the rail/)
-    assert.deepEqual([flags()["cargo.outcome"], flags()["oathStone.reachedKordavos"]], ["escaped", true])
+    assert.deepEqual([flags()["cargo.outcome"], flags()["crate.reachedKordavos"]], ["escaped", true])
   }))

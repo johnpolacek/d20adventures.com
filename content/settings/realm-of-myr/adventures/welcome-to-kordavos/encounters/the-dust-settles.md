@@ -25,7 +25,7 @@ variants:
       Nicolai reaches for the seal. Danica slides the document past him to the governor.
   - when:
       not:
-        flag: { id: "oathStone.reachedKordavos", equals: false }
+        flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "If the Oath Stone arrived by river, it remains behind the locked doors of House Blackthorn's fortified river counting house under loyalist watch."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726275316858"
 ---

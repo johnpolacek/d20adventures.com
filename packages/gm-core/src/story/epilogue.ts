@@ -396,15 +396,15 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     // Sailed in, the case may have come off Silas beaten, who never missed it.
     if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && flags["cargo.sailedIn"] !== true && !driftedIn(ctx)) return " He wonders how long it took Silas to miss that case."
     if (hero.id === THALBERN) {
-      const custody = flags["oathStone.custody"]
+      const custody = flags["crate.custody"]
       if (flags["cargo.waited"] === true && !ctx.parted) return " He counted eight men with lanterns on the pier, and heard where the crate was bound."
       if (custody === "taken-upriver" && !ctx.parted) return " He looks back once toward the bend where the captured tug lies under the willows."
       if (custody === "hidden-sunk") return " He marks the place where the sealed crate lies under the shallow water."
       if (custody === "hidden-ashore") return " He knows how plainly the drag marks lead to the sealed crate."
       if (custody === "returned-wollandora") return " He heads upriver with the sealed crate bound back for Wollandora's keeping."
-      if (custody === "left-at-pier" || (!custody && flags["oathStone.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
+      if (custody === "left-at-pier" || (!custody && flags["crate.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
       if (rodeTheTug(ctx) || driftedIn(ctx)) return " He marks the quay where Blackthorn’s men make their tug fast."
-      if (custody === "blackthorn-tug" || (!custody && flags["oathStone.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."
+      if (custody === "blackthorn-tug" || (!custody && flags["crate.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."
     }
   }
   if (ctx.planId === "welcome-to-kordavos") {

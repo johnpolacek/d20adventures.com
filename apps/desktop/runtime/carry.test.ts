@@ -214,7 +214,7 @@ test("the party carries what happened at the pier into Welcome to Kordavos, with
       prior.adventure.status = "completed"
       prior.adventure.worldState = {
         deadNpcs: {}, factions: {}, attitudes: {},
-        flags: { "cargo.outcome": outcome, "cargo.lyraWet": outcome === "overboard", "oathStone.reachedKordavos": outcome !== "held-boat", "cargo.tally": outcome === "held-boat" },
+        flags: { "cargo.outcome": outcome, "cargo.lyraWet": outcome === "overboard", "crate.reachedKordavos": outcome !== "held-boat", "cargo.tally": outcome === "held-boat" },
       }
       store.replace(prior)
       await play({ kind: "start", provider: "antigravity", adventure: "welcome-to-kordavos", party, replace: true, continues: true })

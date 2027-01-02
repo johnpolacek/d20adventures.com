@@ -22,7 +22,7 @@ loot:
     when: { flag: "job.pierReport" }
 variants:
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
+      flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** The river tug never reached Kordavos. Override the opening offer above: Beric says the tug never came in from upriver and hires the party to learn what became of it. The reward is the same."
 hotspots:
   - id: "backroomDoor"

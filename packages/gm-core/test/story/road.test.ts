@@ -54,7 +54,7 @@ test("rowing by choice or necessity avoids a debt and a reading debits only its 
 test("the book and crate have independent histories, and a tally never enters a public biography", () => {
   for (const outcome of ["held-boat", "overboard", "escaped"]) {
     for (const tally of [false, true]) {
-      const flags = { "cargo.outcome": outcome, "cargo.tally": tally, "oathStone.reachedKordavos": outcome !== "held-boat" }
+      const flags = { "cargo.outcome": outcome, "cargo.tally": tally, "crate.reachedKordavos": outcome !== "held-boat" }
       assert.match(pierMemory("1749159962941", flags), outcome === "overboard" ? /wet/ : /dry/)
       for (const id of ["1749307435667", "thalbern"]) {
         assert.match(pierMemory(id, flags), outcome === "held-boat" ? /stayed/ : /downriver/)
@@ -63,12 +63,12 @@ test("the book and crate have independent histories, and a tally never enters a 
     }
   }
   assert.match(pierMemory("1749159962941", { "cargo.outcome": "held-boat", "cargo.lyraWet": true }), /wet/)
-  assert.equal(pierMemory("1749159962941", { "oathStone.reachedKordavos": false }), "")
+  assert.equal(pierMemory("1749159962941", { "crate.reachedKordavos": false }), "")
   assert.equal(pierMemory("thalbern"), "")
-  assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" }), /upriver/)
-  assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" }), /beneath the Mordava/)
-  assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" }), /Wollandora/)
-  assert.match(pierMemory("thalbern", { "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-ashore" }), /ashore/)
+  assert.match(pierMemory("thalbern", { "crate.reachedKordavos": false, "crate.custody": "taken-upriver" }), /upriver/)
+  assert.match(pierMemory("thalbern", { "crate.reachedKordavos": false, "crate.custody": "hidden-sunk" }), /beneath the Mordava/)
+  assert.match(pierMemory("thalbern", { "crate.reachedKordavos": false, "crate.custody": "returned-wollandora" }), /Wollandora/)
+  assert.match(pierMemory("thalbern", { "crate.reachedKordavos": false, "crate.custody": "hidden-ashore" }), /ashore/)
 })
 
 test("the offering stone only moves after discovery, including on the last round at the shrine", () => {

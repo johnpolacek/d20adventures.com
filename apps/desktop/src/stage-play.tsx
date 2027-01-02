@@ -650,7 +650,7 @@ export function StagePlay(props: {
   const rising = hall && !alreadyAwake && awake(shown)
   const risen = rising || alreadyAwake
   const displayed = searching ? previous : shown
-  const lostCargo = mansion && (sceneId === "mystery-cargo" || sceneId === "arrival-at-the-docks") && save?.adventure.worldState?.flags?.["oathStone.reachedKordavos"] === false
+  const lostCargo = mansion && (sceneId === "mystery-cargo" || sceneId === "arrival-at-the-docks") && save?.adventure.worldState?.flags?.["crate.reachedKordavos"] === false
   const pierChanges = pierCrate ? ((closingNow ? turn?.roomChanges : undefined) ?? displayed?.roomChanges) : undefined
   // A later discovery rebuilds the room. The chains should only fall on the turn that opened it.
   const openedEarlier = pierChanges?.includes("crate-shipping-tally:found") && save?.turns.some(t =>

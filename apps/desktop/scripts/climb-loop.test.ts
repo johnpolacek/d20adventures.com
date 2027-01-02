@@ -494,7 +494,7 @@ describe("climb-loop scoring, battery, safety guards, keep/revert, retest, probe
           ownerId: "local",
           playerIds: ["local"],
           status: "active",
-          worldState: { deadNpcs: [], flags: { "oathStone.reachedKordavos": false }, factions: {}, attitudes: {} },
+          worldState: { deadNpcs: [], flags: { "crate.reachedKordavos": false }, factions: {}, attitudes: {} },
         },
         turns: [
           {

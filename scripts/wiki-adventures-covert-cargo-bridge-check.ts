@@ -189,17 +189,17 @@ async function main() {
   assert.equal(repeat?.kind === "ruling" && repeat.ruling.name, "Already Found")
   const wetWin = applyWorldEffects({ flags: { "cargo.lyraWet": true } }, artifacts.encounters["the-crate"].onEnter!)
   assert.equal(wetWin.flags["cargo.lyraWet"], true)
-  assert.equal(wetWin.flags["oathStone.reachedKordavos"], false)
+  assert.equal(wetWin.flags["crate.reachedKordavos"], false)
   const riverEnd = applyWorldEffects(applyWorldEffects(wetWin, found.worldEffects), artifacts.encounters["down-the-mordava"].onEnter!)
   const atDocks = carryWorldState(riverEnd, artifacts.manifest.worldFlags)
   assert.equal(atDocks.flags["cargo.tally"], true)
-  assert.equal(atDocks.flags["oathStone.reachedKordavos"], false)
+  assert.equal(atDocks.flags["crate.reachedKordavos"], false)
   assert.equal(atDocks.flags["cargo.lyraWet"], true)
   assert.equal(atDocks.flags["cargo.outcome"], "held-boat")
   assert.equal(atDocks.flags["road.approach"], "river-bank")
   const warehouse = (await loadWikiAdventureRuntime(SETTING_ID, "welcome-to-kordavos")).artifacts.encounters["mystery-cargo"]
   for (const arrived of [false, true, undefined]) {
-    const world = arrived === undefined ? undefined : { flags: { "oathStone.reachedKordavos": arrived } }
+    const world = arrived === undefined ? undefined : { flags: { "crate.reachedKordavos": arrived } }
     const room = activeEncounter(warehouse, world)
     const spots = activeHotspots(room.hotspots, room.transitions, world)
     assert.ok(spots.some(h => h.id === "lockbox"))
@@ -217,8 +217,8 @@ async function main() {
       skipNpcs: activeVariants(worldState, warehouse.variants).skipNpcs,
     }).filter((c) => c.type === "npc").map((c) => c.id).sort()
   assert.deepEqual(guards(), [reinhard.id, silas.id, "scarface-alaric"].sort())
-  assert.deepEqual(guards({ flags: { "oathStone.reachedKordavos": false } }), ["scarface-alaric", "warehouse-thug"])
-  const oneLeft = { flags: { "oathStone.reachedKordavos": true, "cargo.outcome": "overboard" }, deadNpcs: { [reinhard.id]: { atEncounterId: "battle-on-the-boat", round: 3 } } }
+  assert.deepEqual(guards({ flags: { "crate.reachedKordavos": false } }), ["scarface-alaric", "warehouse-thug"])
+  const oneLeft = { flags: { "crate.reachedKordavos": true, "cargo.outcome": "overboard" }, deadNpcs: { [reinhard.id]: { atEncounterId: "battle-on-the-boat", round: 3 } } }
   assert.deepEqual(guards(oneLeft), [silas.id, "scarface-alaric"].sort())
   assert.doesNotMatch(activeVariants(oneLeft, warehouse.variants).intro.join("\n"), /Reinhard/)
   assert.match(activeVariants(oneLeft, warehouse.variants).intro.join("\n"), /I know a face here/)

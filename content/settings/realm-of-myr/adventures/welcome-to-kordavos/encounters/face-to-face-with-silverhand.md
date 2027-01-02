@@ -53,7 +53,7 @@ variants:
       flag: { id: "auction.relicOutcome", equals: "disrupted" }
     gmNotes: "**Auction Disruption (active world state):** Silverhand remembers the commotion the party caused at the auction hall and opens noticeably colder, warning them they already owe him one."
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
+      flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** Silverhand mentions wryly that the Blackthorns' big river crate never even reached Kordavos — which only made stealing the Key off the other shipment easier."
 npcs:
   - id: "silverhand"

@@ -101,28 +101,28 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     const ending = (flags: Record<string, boolean | string>) => heroEpiloguesOf({
       planId: "covert-cargo", endingEncounterId, characters: [LYRA, THALBERN, POPPEN], worldState: { flags },
     }).map(h => h.text)
-    const held = { "oathStone.reachedKordavos": false, "cargo.outcome": "held-boat" }
+    const held = { "crate.reachedKordavos": false, "cargo.outcome": "held-boat" }
     assert.doesNotMatch(ending(held)[0], /damp|dry/)
     assert.match(ending(held)[1], /moored boat/)
     assert.match(ending({ ...held, "cargo.lyraWet": true })[0], /damp/)
-    const ran = ending({ "oathStone.reachedKordavos": true, "cargo.outcome": "escaped" })
+    const ran = ending({ "crate.reachedKordavos": true, "cargo.outcome": "escaped" })
     assert.match(ran[0], /pine needles/)
     assert.doesNotMatch(ran[0], /damp|dry/)
     assert.match(ran[1], /tug disappear/)
     assert.doesNotMatch(ending({})[0], /damp|dry|pine needles/)
     assert.match(ending({ "cargo.caseStolen": true })[2], /miss that case/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver" })[1], /captured tug lies under the willows/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-sunk" })[1], /under the shallow water/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
-    assert.match(ending({ "oathStone.reachedKordavos": false, "oathStone.custody": "hidden-ashore" })[1], /drag marks/)
-    for (const custody of ["blackthorn-tug", "hidden-sunk"]) assert.match(ending({ "cargo.waited": true, "oathStone.custody": custody })[1], /eight men with lanterns/)
+    assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "taken-upriver" })[1], /captured tug lies under the willows/)
+    assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "hidden-sunk" })[1], /under the shallow water/)
+    assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
+    assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "hidden-ashore" })[1], /drag marks/)
+    for (const custody of ["blackthorn-tug", "hidden-sunk"]) assert.match(ending({ "cargo.waited": true, "crate.custody": custody })[1], /eight men with lanterns/)
   }
 
   // Those who came in on Blackthorn's tug were not on the bank to watch it go.
   for (const flags of [{ "cargo.allAboard": true, "cargo.outcome": "escaped" }, { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "cargo.caseStolen": true }]) {
     const rode = heroEpiloguesOf({
       planId: "covert-cargo", endingEncounterId: "down-the-mordava", characters: [LYRA, THALBERN, POPPEN, CUSTOM],
-      worldState: { flags: { ...flags, "oathStone.reachedKordavos": true, "oathStone.custody": "blackthorn-tug" } as never },
+      worldState: { flags: { ...flags, "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" } as never },
     }).map(h => h.text)
     assert.doesNotMatch(rode.join("\n"), /pine needles|tug disappear|bank trail|miss that case/)
     assert.match(rode[1], /make their tug fast/)
@@ -134,7 +134,7 @@ test("Cargo separates the book, the boat and the path, including older saves", (
   }
 
   // One who parted from the others closes where their own choice led, and not aboard with them.
-  const flags = { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "oathStone.reachedKordavos": false, "oathStone.custody": "taken-upriver", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }
+  const flags = { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "crate.reachedKordavos": false, "crate.custody": "taken-upriver", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }
   const parted = heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [POPPEN, CUSTOM, THALBERN], worldState: { flags } })
   assert.match(parted[0].text, /Festival crowd/)
   assert.match(parted[1].text, /follows the Mordava bank trail/)

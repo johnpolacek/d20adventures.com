@@ -74,8 +74,8 @@ stowaways:
 onEnter:
   setFlags:
     cargo.outcome: "escaped"
-    oathStone.reachedKordavos: true
-    oathStone.custody: "blackthorn-tug"
+    crate.reachedKordavos: true
+    crate.custody: "blackthorn-tug"
 variants:
   - when:
       flag: "cargo.stowaway"

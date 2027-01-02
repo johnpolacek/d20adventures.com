@@ -122,6 +122,8 @@ test("the real core walks Covert Cargo from the pier into the cabin and back to 
       assert.match(where, /- Poppen Quickfoot, /)
       assert.match(where, /- Thalbern, /)
     }
+    // Nobody knows what the crate holds, so no prompt may say, not even in a flag's name.
+    for (const prompt of prompts) assert.doesNotMatch(prompt, /oath ?stone|sitting stone|stone seat|carved stone|seat of old/i)
     // The GM saw the pier's places while deciding the first move.
     assert.match(prompts[0], /the cabin door/)
     // And who knows whom: the rule every adventure gets, and this adventure's premise.
@@ -578,7 +580,7 @@ test("fleeing on foot leads to the empty pier, a dry book and the woods", async 
     const flags = store.state!.adventure.worldState!.flags
     assert.equal(flags["cargo.path"], "woods-hiding")
     assert.equal(flags["cargo.outcome"], "escaped")
-    assert.equal(flags["oathStone.reachedKordavos"], true)
+    assert.equal(flags["crate.reachedKordavos"], true)
     assert.notEqual(flags["cargo.lyraWet"], true)
     assert.equal("crate" in sceneFor("the-escape")!.set.marks, false)
   })
@@ -596,7 +598,7 @@ test("slipping down the Mordava sets road.approach=river-bank so Welcome to Kord
     const flags = store.state!.adventure.worldState!.flags
     assert.equal(flags["cargo.path"], "kordavos-road")
     assert.equal(flags["road.approach"], "river-bank")
-    assert.equal(flags["oathStone.reachedKordavos"], false)
+    assert.equal(flags["crate.reachedKordavos"], false)
   })
 })
 

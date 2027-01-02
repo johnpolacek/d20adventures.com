@@ -44,13 +44,13 @@ worldFlags:
     journal:
       south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
       river-bank: "You came into Kordavos by the river."
-  oathStone.reachedKordavos:
+  crate.reachedKordavos:
     type: "boolean"
     carryToNext: true
     journal:
       "true": "The river boat carried the sealed crate on downstream toward Kordavos."
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
-  oathStone.custody:
+  crate.custody:
     type: "enum"
     values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore", "returned-wollandora"]
     carryToNext: true

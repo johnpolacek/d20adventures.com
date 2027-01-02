@@ -248,7 +248,7 @@ for (const brought of [true, false])
       }
       assert.equal(await round(), brought ? "the-crate" : "down-the-mordava")
       const flags = store.state!.adventure.worldState!.flags
-      assert.deepEqual([flags["cargo.driftedIn"], flags["oathStone.custody"]], brought ? [undefined, "left-at-pier"] : [true, "blackthorn-tug"])
+      assert.deepEqual([flags["cargo.driftedIn"], flags["crate.custody"]], brought ? [undefined, "left-at-pier"] : [true, "blackthorn-tug"])
       if (!brought) {
         assert.match(told(), /nobody at the tiller/)
         assert.doesNotMatch(told(), /follow the reed-lined|already made port|arrest/)
@@ -578,7 +578,7 @@ for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
       assert.equal(/up the quay on a cart/.test(told), !stone)
       assert.equal(/It is not deep there/.test(told), !!stone)
       assert.deepEqual(
-        ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "oathStone.reachedKordavos", "oathStone.custody", "road.approach"].map((flag) => flags()[flag]),
+        ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "crate.reachedKordavos", "crate.custody", "road.approach"].map((flag) => flags()[flag]),
         // Alive, he got home with an unpaid case, as Kordavos supposes.
         [true, "held-boat", dead || undefined, !stone, stone ? "hidden-sunk" : "blackthorn-tug", "river-bank"]
       )
@@ -619,7 +619,7 @@ for (const { wayOn, stone, to, custody, told: tells, not } of LEFT_BEHIND)
       await play({ kind: "continue", turnId: turn._id })
       assert.equal(store.current().encounterId, to)
       const flags = store.state!.adventure.worldState!.flags
-      assert.deepEqual([flags["oathStone.custody"], flags["oathStone.reachedKordavos"], flags["cargo.waited"]], [custody, custody === "blackthorn-tug", wayOn === "wait" || undefined])
+      assert.deepEqual([flags["crate.custody"], flags["crate.reachedKordavos"], flags["cargo.waited"]], [custody, custody === "blackthorn-tug", wayOn === "wait" || undefined])
       const told = JSON.stringify(store.current().story)
       assert.match(told, tells)
       if (not) assert.doesNotMatch(told, not)

@@ -57,7 +57,7 @@ hotspots:
     height: 2.2
 variants:
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
+      flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "**Crate Lost Upriver (active world state):** Loric has seen no river tug come down the Mordava; instead, Blackthorn men have been asking along the docks after a tug that never arrived."
 npcs:
   - id: "loric-windrider"

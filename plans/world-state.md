@@ -49,7 +49,7 @@ export type DeadNpcRecord = {
 export type WorldState = {
   /** Engine-observed NPC deaths keyed by canonical NPC sheet id (e.g. "silas", "thaddeus-blackthorn"). */
   deadNpcs: Record<string, DeadNpcRecord>
-  /** Author-declared flags keyed by namespaced id (e.g. "oathStone.reachedKordavos", "kordavos.ending"). */
+  /** Author-declared flags keyed by namespaced id (e.g. "crate.reachedKordavos", "kordavos.ending"). */
   flags: Record<string, FlagValue>
   /** Faction standing keyed by faction id (e.g. "house-blackthorn", "house-valtor"), clamped to -100..100. */
   factions: Record<string, number>
@@ -73,7 +73,7 @@ Validated at compile time by `lib/wiki-adventures/compiler.ts` (rejecting undecl
 
 ```yaml
 worldFlags:
-  oathStone.reachedKordavos:
+  crate.reachedKordavos:
     type: "boolean"
     carryToNext: true
   kordavos.ending:
@@ -104,7 +104,7 @@ onEnter:
 onLeave:
   - to: "the-crate"
     setFlags:
-      oathStone.reachedKordavos: false
+      crate.reachedKordavos: false
 
 # Closed allowlist the round-end GM may emit in adventurePatch (nothing outside this list is accepted).
 settableFlags: ["clanConflict.outcome"]
@@ -113,7 +113,7 @@ factionEffects: ["house-blackthorn", "house-valtor"]
 # Structured conditions gating transitions or scene variants.
 variants:
   - when:
-      flag: { id: "oathStone.reachedKordavos", equals: false }
+      flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "The river tug never reached Kordavos. Beric says the tug never came in and hires the party to learn what became of it upriver."
   - when:
       dead: "silas"
@@ -199,7 +199,7 @@ Land one small, independently tested commit per phase:
 2. **Phase 2 — Declared Flags, Predicates & Gated Transitions:**
    - Add `worldFlags`, `onEnter`, `onLeave`, `settableFlags`, `variants`, and `requires` to `lib/wiki-adventures/compiler.ts` and `types.ts`.
    - Enforce `requires` in `assembleGameplayContextPacket()` and `activeHotspots()`, and apply `flagChanges` in `advance-turn.ts`.
-   - Pilot on *Covert Cargo* (`oathStone.reachedKordavos`) and *Welcome to Kordavos* (`clanConflict.outcome`, `kordavos.ending`).
+   - Pilot on *Covert Cargo* (`crate.reachedKordavos`) and *Welcome to Kordavos* (`clanConflict.outcome`, `kordavos.ending`).
 3. **Phase 3 — Faction Standing & 5e NPC Attitudes:**
    - Add `factions`, `factionEffects`, `factionDeltas`, and `attitudeChanges`.
    - Wire NPC attitude Advantage/Disadvantage into `roll-requirement-service.ts`.

@@ -11688,7 +11688,7 @@
     "floor": true,
     "worldState": {
       "flags": {
-        "oathStone.reachedKordavos": true
+        "crate.reachedKordavos": true
       }
     },
     "priorRounds": [
@@ -11753,7 +11753,7 @@
     "floor": true,
     "worldState": {
       "flags": {
-        "oathStone.reachedKordavos": true
+        "crate.reachedKordavos": true
       }
     },
     "priorRounds": [

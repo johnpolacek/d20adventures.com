@@ -201,14 +201,14 @@ test("deadNpcViolationsOf allows dead NPCs to stay listed with dead: true and fl
 test("checkExpectWorld and runPassed grade world-state invariants and dead-NPC violations", () => {
   const ws = {
     deadNpcs: { silas: { atEncounterId: "hold", round: 3, name: "Silas" } },
-    flags: { "oathStone.reachedKordavos": true },
+    flags: { "crate.reachedKordavos": true },
     factions: { "city-watch": -10 },
     attitudes: { "garlan-ironfist": "unfriendly" as const },
   }
   assert.deepEqual(
     checkExpectWorld(ws, {
       deadNpcs: ["silas"],
-      flags: { "oathStone.reachedKordavos": true },
+      flags: { "crate.reachedKordavos": true },
       factions: { "city-watch": { max: 0 } },
       attitudes: { "garlan-ironfist": ["unfriendly", "hostile"] },
     }),
@@ -217,7 +217,7 @@ test("checkExpectWorld and runPassed grade world-state invariants and dead-NPC v
 
   const faults = checkExpectWorld(ws, {
     deadNpcs: ["bandit"],
-    flags: { "oathStone.reachedKordavos": false },
+    flags: { "crate.reachedKordavos": false },
     factions: { "city-watch": { min: 5 } },
     attitudes: { "garlan-ironfist": ["friendly"], "barok-redbeard": ["hostile"] },
   })

@@ -93,28 +93,28 @@ variants:
     gmNotes: "The heroes who came from Covert Cargo melted into the Valkarr woods to stay out of sight after the pier fell apart, rejoining the Marquis Road late and wary. Travelers at the shrine may notice the briars and pine needles on their cloaks."
   - when:
       flag:
-        id: "oathStone.custody"
+        id: "crate.custody"
         equals: "taken-upriver"
     gmNotes: "The heroes took the riverboat upriver with the Oath Stone aboard. Carters heard shouting and saw the empty pier at dawn with the Blackthorn tug missing."
   - when:
       flag:
-        id: "oathStone.custody"
+        id: "crate.custody"
         equals: "hidden-sunk"
     gmNotes: "The heroes hid or sank the Oath Stone in the Mordava before leaving. Carters heard commotion at the pier and saw nothing come downriver."
   - when:
       flag:
-        id: "oathStone.custody"
+        id: "crate.custody"
         equals: "returned-wollandora"
     gmNotes: "The heroes turned the Oath Stone upriver toward Wollandora's keeping. Carters heard shouting at the pier and saw no Blackthorn barge pass downriver."
   - when:
       flag:
-        id: "oathStone.custody"
+        id: "crate.custody"
         equals: "left-at-pier"
     gmNotes: "The heroes took the boat and left the shipment moored at the hidden pier. The carters heard shouting and bowshots."
   - when:
       all:
-        - flag: { id: "oathStone.reachedKordavos", equals: false }
-        - notFlag: "oathStone.custody"
+        - flag: { id: "crate.reachedKordavos", equals: false }
+        - notFlag: "crate.custody"
     gmNotes: "The heroes took the boat. The shipment stayed at the pier. The carters heard shouting and bowshots."
   - when:
       flag: "cargo.lyraWet"

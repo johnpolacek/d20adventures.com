@@ -76,8 +76,8 @@ onEnter:
   setFlags:
     cargo.outcome: "overboard"
     cargo.lyraWet: true
-    oathStone.reachedKordavos: true
-    oathStone.custody: "blackthorn-tug"
+    crate.reachedKordavos: true
+    crate.custody: "blackthorn-tug"
 variants:
   # Lyra went into the river in an earlier round, so her plunge is told already.
   - when:

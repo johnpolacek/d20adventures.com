@@ -27,6 +27,11 @@ import { buildLocalWikiTurnCharacters } from "../../src/wiki-adventures/characte
 import { assembleGameplayContextPacket, buildWikiEncounterProgressionPrompt } from "../../src/wiki-adventures/runtime-context"
 import type { RuntimeArtifacts, RuntimeEncounter } from "../../src/wiki-adventures/types"
 
+test("a save made before the crate's flags were renamed keeps what happened to it", () => {
+  const ws = normalizeWorldState({ flags: { "oathStone.custody": "hidden-ashore", "oathStone.reachedKordavos": false, "cargo.tally": true } })
+  assert.deepEqual(ws.flags, { "crate.custody": "hidden-ashore", "crate.reachedKordavos": false, "cargo.tally": true })
+})
+
 test("recordDeaths tracks slain non-summoned NPCs and preserves earlier death records", () => {
   const ws1 = recordDeaths(
     undefined,
@@ -53,7 +58,7 @@ test("recordDeaths tracks slain non-summoned NPCs and preserves earlier death re
 test("evaluateCondition supports flags, alive/dead, factions, attitudes, and boolean combinators", () => {
   const ws = normalizeWorldState({
     deadNpcs: { silas: { atEncounterId: "battle-on-the-boat", round: 2, name: "Silas" } },
-    flags: { "oathStone.reachedKordavos": false, "kordavos.ending": "the-new-dawn" },
+    flags: { "crate.reachedKordavos": false, "kordavos.ending": "the-new-dawn" },
     factions: { "house-blackthorn": -25, "house-valtor": 30 },
     attitudes: { garlan: "friendly" },
   })
@@ -61,9 +66,9 @@ test("evaluateCondition supports flags, alive/dead, factions, attitudes, and boo
   assert.equal(evaluateCondition(ws, { dead: "silas" }), true)
   assert.equal(evaluateCondition(ws, { alive: "silas" }), false)
   assert.equal(evaluateCondition(ws, { alive: "reinhard" }), true)
-  assert.equal(evaluateCondition(ws, { flag: { id: "oathStone.reachedKordavos", equals: false } }), true)
-  assert.equal(evaluateCondition(ws, { flag: "oathStone.reachedKordavos" }), false)
-  assert.equal(evaluateCondition(ws, { notFlag: "oathStone.reachedKordavos" }), true)
+  assert.equal(evaluateCondition(ws, { flag: { id: "crate.reachedKordavos", equals: false } }), true)
+  assert.equal(evaluateCondition(ws, { flag: "crate.reachedKordavos" }), false)
+  assert.equal(evaluateCondition(ws, { notFlag: "crate.reachedKordavos" }), true)
   assert.equal(evaluateCondition(ws, { flag: { id: "kordavos.ending", equals: "the-new-dawn" } }), true)
   assert.equal(evaluateCondition(ws, { factionMin: { id: "house-valtor", min: 20 } }), true)
   assert.equal(evaluateCondition(ws, { factionMax: { id: "house-blackthorn", max: -15 } }), true)
@@ -145,7 +150,7 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
   const ws = applyWorldEffects(
     recordDeaths(undefined, [{ id: "silas", name: "Silas", type: "npc", hitPoints: 0 }], "pier", 2),
     {
-      setFlags: { "oathStone.reachedKordavos": false, "local.temp": true },
+      setFlags: { "crate.reachedKordavos": false, "local.temp": true },
       factions: { "house-blackthorn": -20 },
       attitudes: { beric: "friendly" },
     }
@@ -153,7 +158,7 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
 
   const vars = activeVariants(ws, [
     { when: { dead: "silas" }, skipNpcs: ["silas"], gmNotes: "Silas is dead.", intro: "No sign of Silas on the pier." },
-    { when: { flag: "oathStone.reachedKordavos" }, gmNotes: "Crate arrived.", intro: "The crate is already downriver." },
+    { when: { flag: "crate.reachedKordavos" }, gmNotes: "Crate arrived.", intro: "The crate is already downriver." },
   ])
   assert.equal(vars.matched.length, 1)
   assert.equal(vars.skipNpcs.has("silas"), true)
@@ -167,16 +172,16 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
   assert.equal(openingOf(scene), "Silas waits.")
 
   const carried = carryWorldState(ws, {
-    "oathStone.reachedKordavos": { type: "boolean", carryToNext: true },
+    "crate.reachedKordavos": { type: "boolean", carryToNext: true },
     "local.temp": { type: "boolean", carryToNext: false },
   })
-  assert.equal(carried.flags["oathStone.reachedKordavos"], false)
+  assert.equal(carried.flags["crate.reachedKordavos"], false)
   assert.equal("local.temp" in carried.flags, false)
   assert.equal(isNpcDead(carried, "silas"), true)
   assert.equal(carried.factions["house-blackthorn"], -20)
 
   const merged = mergeWorldState(carried, { flags: { "kordavos.ending": "the-new-dawn" } })
-  assert.equal(merged.flags["oathStone.reachedKordavos"], false)
+  assert.equal(merged.flags["crate.reachedKordavos"], false)
   assert.equal(merged.flags["kordavos.ending"], "the-new-dawn")
 
   const note = worldStateNote(ws, {
@@ -185,7 +190,7 @@ test("factionTier, shiftAttitude, influenceRollMode, activeVariants, carryWorldS
     factions: [{ id: "house-blackthorn", name: "House Blackthorn" }],
   })
   assert.match(note, /Dead earlier.*Silas/)
-  assert.match(note, /oathStone\.reachedKordavos=false/)
+  assert.match(note, /crate\.reachedKordavos=false/)
   assert.match(note, /House Blackthorn: wary \(-20\)/)
   assert.match(note, /Beric: friendly/)
 })
@@ -267,14 +272,14 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
     factionEffects: ["house-blackthorn"],
     variants: [
       {
-        when: { flag: { id: "oathStone.reachedKordavos", equals: false } },
+        when: { flag: { id: "crate.reachedKordavos", equals: false } },
         gmNotes: "Variant note: the tug never reached Kordavos.",
       },
     ],
     hotspots: [
       { id: "hallDoor", kind: "exit" as const, label: "Blackthorn Hall", prompt: "Enter hall", to: "blackthorn-hall" },
       { id: "innDoor", kind: "exit" as const, label: "Dragonbone Inn", prompt: "Enter inn", to: "inn" },
-      { id: "secretNote", kind: "prop" as const, label: "Seal Tally", prompt: "Read tally", requires: { flag: { id: "oathStone.reachedKordavos", equals: false } } },
+      { id: "secretNote", kind: "prop" as const, label: "Seal Tally", prompt: "Read tally", requires: { flag: { id: "crate.reachedKordavos", equals: false } } },
     ],
     validationStatus: "valid",
   } as unknown as RuntimeEncounter
@@ -292,7 +297,7 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
       sourcePath: "adventure.md",
       contentHash: "hash-1",
       worldFlags: {
-        "oathStone.reachedKordavos": { type: "boolean", carryToNext: true },
+        "crate.reachedKordavos": { type: "boolean", carryToNext: true },
         "clanConflict.outcome": { type: "enum", values: ["compromise", "backed-blackthorn"] },
       },
       factions: [{ id: "house-blackthorn", name: "House Blackthorn" }],
@@ -339,10 +344,10 @@ test("requires gates both legalTransitions and activeHotspots, and active varian
     ["innDoor"]
   )
 
-  // Once Blackthorn standing reaches 20 and oathStone.reachedKordavos is false:
+  // Once Blackthorn standing reaches 20 and crate.reachedKordavos is false:
   const unlockedWs = normalizeWorldState({
     factions: { "house-blackthorn": 20 },
-    flags: { "oathStone.reachedKordavos": false },
+    flags: { "crate.reachedKordavos": false },
   })
   const unlocked = makePacket(unlockedWs)
   assert.deepEqual(unlocked.outputContract.allowedNextEncounterIds, ["square", "blackthorn-hall", "inn"])

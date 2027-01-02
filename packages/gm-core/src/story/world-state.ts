@@ -57,7 +57,7 @@ export type BanterHistoryEntry = {
 export type WorldState = {
   /** Engine-observed NPC deaths keyed by canonical NPC sheet id (e.g. "npcs-1749181492795", "thaddeus-blackthorn"). */
   deadNpcs: Record<string, DeadNpcRecord>
-  /** Author-declared flags keyed by namespaced id (e.g. "oathStone.reachedKordavos", "kordavos.ending"). */
+  /** Author-declared flags keyed by namespaced id (e.g. "crate.reachedKordavos", "kordavos.ending"). */
   flags: Record<string, FlagValue>
   /** Faction standing keyed by faction id (e.g. "house-blackthorn", "house-valtor"), clamped to -100..100. */
   factions: Record<string, number>
@@ -253,11 +253,15 @@ export const emptyWorldState = (): WorldState => ({
   attitudes: {},
 })
 
+// Flags a save may still hold under the name they had when it was made. The GM reads flag names, and the old ones told
+// it what was in Covert Cargo's sealed crate.
+const RENAMED_FLAGS: Record<string, string> = { "oathStone.custody": "crate.custody", "oathStone.reachedKordavos": "crate.reachedKordavos" }
+
 export function normalizeWorldState(raw?: Partial<WorldState> | null): WorldState {
   if (!raw || typeof raw !== "object") return emptyWorldState()
   return {
     deadNpcs: raw.deadNpcs ? { ...raw.deadNpcs } : {},
-    flags: raw.flags ? { ...raw.flags } : {},
+    flags: Object.fromEntries(Object.entries(raw.flags ?? {}).map(([id, value]) => [RENAMED_FLAGS[id] ?? id, value])),
     factions: raw.factions ? { ...raw.factions } : {},
     attitudes: raw.attitudes ? { ...raw.attitudes } : {},
     ...(raw.companions && Object.keys(raw.companions).length ? { companions: { ...raw.companions } } : {}),

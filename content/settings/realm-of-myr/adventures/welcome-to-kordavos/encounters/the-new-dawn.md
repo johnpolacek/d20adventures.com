@@ -24,7 +24,7 @@ variants:
       Seraphina raises the Key alone. Below the balcony Elara hears her brother hailed as a martyr and learns how he took his revenge. She goes home before the cheering stops.
   - when:
       not:
-        flag: { id: "oathStone.reachedKordavos", equals: false }
+        flag: { id: "crate.reachedKordavos", equals: false }
     gmNotes: "If the Oath Stone arrived by river, it remains behind the locked doors of the loyalist river counting houses that still hold the lower quay."
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1726361535587"
 ---

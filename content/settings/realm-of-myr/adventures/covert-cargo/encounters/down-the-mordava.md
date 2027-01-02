@@ -13,21 +13,21 @@ landmark: "valkarr-woods/bank-trail"
 lighting: "sunlight"
 variants:
   - when:
-      flag: { id: "oathStone.custody", equals: "taken-upriver" }
+      flag: { id: "crate.custody", equals: "taken-upriver" }
     intro: "Far upstream the captured tug lies under the willows with the sealed crate aboard. Its mast stands a little higher than the leaves."
   - when:
-      flag: { id: "oathStone.custody", equals: "hidden-sunk" }
+      flag: { id: "crate.custody", equals: "hidden-sunk" }
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
-      flag: { id: "oathStone.custody", equals: "hidden-ashore" }
+      flag: { id: "crate.custody", equals: "hidden-ashore" }
     intro: "Back among the trees the sealed crate lies under cut bracken. The marks where it was dragged still show in the soft bank."
   - when:
-      flag: { id: "oathStone.custody", equals: "left-at-pier" }
+      flag: { id: "crate.custody", equals: "left-at-pier" }
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       all:
-        - flag: { id: "oathStone.reachedKordavos", equals: false }
-        - notFlag: "oathStone.custody"
+        - flag: { id: "crate.reachedKordavos", equals: false }
+        - notFlag: "crate.custody"
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   # They hid aboard the tug all the way in.
   - when:
@@ -59,11 +59,11 @@ variants:
   - when:
       all:
         - flag: "cargo.sailedIn"
-        - flag: "oathStone.reachedKordavos"
+        - flag: "crate.reachedKordavos"
     intro: "Behind them the sealed crate goes up the quay on a cart. Nobody writes it down."
   - when:
       all:
-        - flag: "oathStone.reachedKordavos"
+        - flag: "crate.reachedKordavos"
         - notFlag: "cargo.allAboard"
         - notFlag: "cargo.driftedIn"
         - notFlag: "cargo.sailedIn"
