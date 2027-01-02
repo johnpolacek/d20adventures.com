@@ -124,6 +124,10 @@ const KITS: Record<string, Kit & { as?: Record<string, Kit> }> = {
       "captain-toma-kral": { weapons: ["longsword", "club"], hung: [{ weapon: "club", at: [-0.256, 0.193, 0.048], points: [0.187, 0.979, 0.086] }] },
     },
   },
+  "raskov-guard": {
+    // The six who watch the auction's walls. The club at their belt is the one they were modelled with.
+    as: Object.fromEntries(["a", "b", "c", "d", "e", "f"].map((k) => [`auction-guard-${k}`, { weapons: ["light-crossbow", "club"] } satisfies Kit])),
+  },
   "sister-mira": {
     weapons: ["mace"],
     hung: [{ weapon: "mace", at: [-0.262, 0.187, 0.09], points: [0.2, 0.972, 0.12] }],

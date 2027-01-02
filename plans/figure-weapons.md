@@ -58,7 +58,7 @@ Heroes
 
 Left for John to decide
 
-- [ ] Six crossbow guards in the auction scenes.
+- [x] Six crossbow guards in the auction scenes, in the Raskov guard’s figure. They hold loaded light crossbows, with a club at the belt.
 - [ ] A figure of his own for Captain Kral.
 - [ ] The painted cards of Silas and Reinhard, which show old weapons.
 
@@ -118,7 +118,7 @@ These are bystanders in every scene. They take no part in a fight, so the wrong 
 | Ancient Undead Archer | bow first, then sword | sword and shield |
 | Poppen | two daggers, sling | one dagger |
 
-Six crossbow guards are told of in the auction scenes. None are on the stage, only two Raskov guards with clubs.
+Six crossbow guards are told of in the auction scenes. None were on the stage, only two Raskov guards with clubs. Six have stood along the walls since 2027-01-01.
 
 ## Right
 

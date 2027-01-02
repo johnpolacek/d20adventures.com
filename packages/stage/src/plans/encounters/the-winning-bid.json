@@ -25,7 +25,13 @@
     { "id": "silverhand", "name": "Silverhand", "x": 7.43, "z": 1.72 },
     { "id": "silverhand-representative", "name": "Silverhand's representative", "x": 7.86, "z": 4.18 },
     { "id": "raskov-guard-a", "name": "A silent guard", "x": 7.45, "z": 2.82 },
-    { "id": "raskov-guard-b", "name": "A silent guard", "x": 7.22, "z": 0.81 }
+    { "id": "raskov-guard-b", "name": "A silent guard", "x": 7.22, "z": 0.81 },
+    { "id": "auction-guard-a", "name": "A crossbow guard", "x": -6.4, "z": -5.6 },
+    { "id": "auction-guard-b", "name": "A crossbow guard", "x": 6.4, "z": -5.6 },
+    { "id": "auction-guard-c", "name": "A crossbow guard", "x": -8.5, "z": -0.9 },
+    { "id": "auction-guard-d", "name": "A crossbow guard", "x": 8.5, "z": -0.9 },
+    { "id": "auction-guard-e", "name": "A crossbow guard", "x": -1.7, "z": 9.2 },
+    { "id": "auction-guard-f", "name": "A crossbow guard", "x": 2.1, "z": 9.2 }
   ],
   "party": [
     { "id": "branka-stoneveil", "x": -2.2, "z": 7 },

@@ -203,6 +203,7 @@ Track scores and unfinished visual details in the [environment review](../asset-
 - [x] Figure: A man in a black coat `silverhand-representative` ([made for nothing](../asset-library/characters/silverhand-representative/build/README.md))
 - [x] Figure: A silent guard `raskov-guard-a` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
 - [x] Figure: A silent guard `raskov-guard-b` ([made for nothing](../asset-library/characters/raskov-guard/build/README.md))
+- [x] Figure: Six crossbow guards `auction-guard-a` to `auction-guard-f`, in the Raskov guard’s figure
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/the-auction-begins&look=play`
 
 ### 21. A Relic of Old Valkara

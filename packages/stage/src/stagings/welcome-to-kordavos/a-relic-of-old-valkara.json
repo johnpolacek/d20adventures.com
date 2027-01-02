@@ -434,6 +434,126 @@
         0,
         -3
       ]
+    },
+    {
+      "id": "auction-guard-a",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        -6.4,
+        -5.6
+      ],
+      "facing": [
+        -2,
+        2
+      ],
+      "holds": "light-crossbow"
+    },
+    {
+      "id": "auction-guard-b",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        6.4,
+        -5.6
+      ],
+      "facing": [
+        2,
+        2
+      ],
+      "holds": "light-crossbow"
+    },
+    {
+      "id": "auction-guard-c",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        -8.5,
+        -0.9
+      ],
+      "facing": [
+        0,
+        0.6
+      ],
+      "holds": "light-crossbow"
+    },
+    {
+      "id": "auction-guard-d",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        8.5,
+        -0.9
+      ],
+      "facing": [
+        0,
+        0.6
+      ],
+      "holds": "light-crossbow"
+    },
+    {
+      "id": "auction-guard-e",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        -1.7,
+        9.2
+      ],
+      "facing": [
+        -1,
+        -3
+      ],
+      "holds": "light-crossbow"
+    },
+    {
+      "id": "auction-guard-f",
+      "name": "A crossbow guard",
+      "role": "Auction house guard",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/raskov-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/raskov-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/raskov-guard-portrait.jpg"
+      },
+      "at": [
+        2.1,
+        9.2
+      ],
+      "facing": [
+        1,
+        -3
+      ],
+      "holds": "light-crossbow"
     }
   ],
   "shots": {

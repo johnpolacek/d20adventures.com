@@ -1,6 +1,7 @@
 // The parts of a weapon that move by themselves: a flail's chain, a whip's lash, a crossbow's string and bolt. The rest of
 // each is baked (weapon-model.ts).
 import * as THREE from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import type { WeaponId } from "./armory"
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -83,7 +84,8 @@ function layLash(mesh: THREE.Mesh, { wind, follow, through }: Stroke, forward: T
 }
 
 // A crossbow's string, drawn to the nut with a bolt before it, or loosed. In the model's own space the bolt flies along
-// +y with the groove on +z (props/<id>/parts.json).
+// +y with the groove on +z (props/<id>/parts.json). Both halves of the string are one mesh and so are both vanes, since a
+// hall with six guards holds six of these at once.
 export const CROSSBOWS = {
   "hand-crossbow": { half: 0.127, tips: 0.039, nut: -0.032, groove: 0.0195, front: 0.125, bolt: 0.0032 },
   "light-crossbow": { half: 0.296, tips: 0.261, nut: 0.107, groove: 0.0262, front: 0.38, bolt: 0.0042 },
@@ -98,14 +100,14 @@ export function crossbowString(id: keyof typeof CROSSBOWS) {
   const strung = (middle: THREE.Vector3, name: string) => {
     const part = new THREE.Group()
     part.name = name
-    for (const x of [-half, half]) {
+    const halves = [-half, half].map((x) => {
       const end = v(x, tips, 0)
       const run = middle.clone().sub(end)
-      const half1 = new THREE.Mesh(new THREE.CylinderGeometry(bolt * 0.42, bolt * 0.42, run.length(), 6), cord)
-      half1.position.copy(end).addScaledVector(run, 0.5)
-      half1.quaternion.setFromUnitVectors(v(0, 1, 0), run.normalize())
-      part.add(half1)
-    }
+      const at = end.clone().addScaledVector(run, 0.5)
+      const turn = new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), run.clone().normalize())
+      return new THREE.CylinderGeometry(bolt * 0.42, bolt * 0.42, run.length(), 6).applyQuaternion(turn).translate(at.x, at.y, at.z)
+    })
+    part.add(new THREE.Mesh(mergeGeometries(halves), cord))
     return part
   }
   const drawn = strung(v(0, nut, groove), "drawn")
@@ -114,10 +116,8 @@ export function crossbowString(id: keyof typeof CROSSBOWS) {
   drawn.add(new THREE.Mesh(new THREE.CylinderGeometry(bolt, bolt, long, 8).translate(0, nut + long / 2, groove + bolt * 0.4), wood))
   drawn.add(new THREE.Mesh(new THREE.ConeGeometry(bolt * 2.1, bolt * 9, 4).translate(0, front + bolt * 4, groove + bolt * 0.4), new THREE.MeshStandardMaterial({ color: 0xada9a3, metalness: 0.78, roughness: 0.32 })))
   const vane = new THREE.MeshStandardMaterial({ color: 0xcfc3a8, roughness: 0.95, side: THREE.DoubleSide })
-  for (const a of [-0.62, 0.62]) {
-    const f = new THREE.PlaneGeometry(bolt * 4.4, bolt * 13).translate(bolt * 2.6, 0, 0).rotateY(-Math.PI / 2 + a)
-    drawn.add(new THREE.Mesh(f.translate(0, nut + bolt * 11, groove + bolt * 0.4), vane))
-  }
+  const vanes = [-0.62, 0.62].map((a) => new THREE.PlaneGeometry(bolt * 4.4, bolt * 13).translate(bolt * 2.6, 0, 0).rotateY(-Math.PI / 2 + a).translate(0, nut + bolt * 11, groove + bolt * 0.4))
+  drawn.add(new THREE.Mesh(mergeGeometries(vanes), vane))
   const loosed = strung(v(0, tips, groove), "loosed")
   loosed.visible = false
   group.add(drawn, loosed)

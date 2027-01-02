@@ -4,7 +4,13 @@
   "role": "A silent guard",
   "cast": [
     "raskov-guard-a",
-    "raskov-guard-b"
+    "raskov-guard-b",
+    "auction-guard-a",
+    "auction-guard-b",
+    "auction-guard-c",
+    "auction-guard-d",
+    "auction-guard-e",
+    "auction-guard-f"
   ],
   "party": false,
   "height": 1.85,

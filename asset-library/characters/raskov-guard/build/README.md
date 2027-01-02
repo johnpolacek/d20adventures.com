@@ -12,7 +12,7 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall.
 
-Plays `raskov-guard-a` and `raskov-guard-b` in `a-relic-of-old-valkara`, `the-auction-begins` and `the-winning-bid`.
+Plays `raskov-guard-a` and `raskov-guard-b` in `a-relic-of-old-valkara`, `the-auction-begins` and `the-winning-bid`. The auction’s six house guards, `auction-guard-a` to `auction-guard-f`, wear him too, with crossbows.
 
 To build again:
 

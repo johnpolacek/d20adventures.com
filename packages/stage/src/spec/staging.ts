@@ -127,7 +127,7 @@ export const stagingSpecSchema = z
     set: z.string().regex(/^[a-z0-9][a-z0-9/-]{0,159}$/),
     // Override the set's usual sounds for this encounter.
     ambience: ambienceSchema,
-    cast: z.array(castMember).max(24),
+    cast: z.array(castMember).max(32),
     shots: z.record(idName, stagingShot).default({}),
     // Who works each of the set's loops, the party's place in it, and what gets said.
     loops: z
