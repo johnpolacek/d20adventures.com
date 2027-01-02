@@ -273,7 +273,7 @@ hotspots:
 
 ## GM Notes
 
-If the mooring line was cut, before the fight or during it, the heroes have poled the tug back and tied it up with spare rope from the lockers. It lies at the pier as this scene opens.
+The tug lies at the pier as this scene opens. If the mooring line was cut, a hero has already brought the tug back and it is tied with spare rope. That was played out in the fight, so do not tell it again, and credit nobody else with it.
 
 **The crate stays shut.** It is bound in heavy iron chains and sealed by an Arcane Lock. Picks slide off it, crowbars slip, and blades leave no mark on lid, chains or boards. The first time a hero tries to open it, show plainly that magic holds it, so nobody spends a second turn on it. Detect Magic shows a plain locking spell on the lid (Abjuration) over the strong, old enchantment within, and an Intelligence (Arcana) check of 18 or higher ties that one to promises, loyalty and solemn vows. Nobody here knows the password or who cast the spell, and no corpse, tally or bird can tell them. Never describe, name or hint at the shape of what is inside. What it holds is for Kordavos to show. Only if a hero casts Knock or Dispel Magic on it does it open: then show a great seat of old carved stone, and give it no name.
 

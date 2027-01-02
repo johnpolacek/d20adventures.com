@@ -79,8 +79,10 @@ function wayOf(id: string, told: { aboard?: string[]; ashore?: string[]; out?: s
 test("on the drifting tug, a man left behind is as beaten as one who is down", () => {
   const fight = (told: Parameters<typeof wayOf>[1]) => wayOf("battle-on-the-boat", told)
   const adrift = { "cargo.adrift": true }
-  assert.equal(fight({ aboard: ["heroes", LYRA], out: [SILAS], flags: adrift }), "the-crate")
-  assert.equal(fight({ aboard: ["heroes", LYRA], flags: adrift }), "the-crate")
+  const held = { flags: adrift, answers: { tugHeld: "yes" } }
+  assert.equal(fight({ aboard: ["heroes", LYRA], out: [SILAS], ...held }), "the-crate")
+  assert.equal(fight({ aboard: ["heroes", LYRA], ...held }), "the-crate")
+  assert.equal(fight({ aboard: ["heroes", LYRA, REINHARD], out: [SILAS], ...held }), undefined, "he is still fighting, whoever has the pole")
   assert.equal(fight({ aboard: ["heroes", LYRA, REINHARD], out: [SILAS], flags: adrift }), undefined, "he is still fighting")
   assert.equal(fight({ aboard: ["heroes", LYRA], out: [SILAS] }), undefined, "still moored, so he can come back aboard")
   assert.equal(fight({ aboard: [], ashore: [REINHARD], out: [SILAS], flags: adrift }), undefined, "nobody holds the boat, and he fights on ashore")
@@ -190,7 +192,73 @@ test("the tug goes without Reinhard, and the fight with him ashore is finished f
   assert.equal(bank({ flags: { "cargo.adrift": true }, aboard: [LYRA, SILAS, REINHARD], ashore: ["heroes"], out: [LYRA] }), undefined)
 })
 
+test("a tug cut loose comes back only if a hero brings it back, and the river takes it after two warnings", () => {
+  const won = (told: Parameters<typeof wayOf>[1]) => wayOf("battle-on-the-boat", { aboard: ["heroes", LYRA], out: [SILAS, REINHARD], ...told, flags: { "cargo.adrift": true, ...told.flags } })
+  const [loose, last] = [{ "cargo.tugLoose": true }, { "cargo.tugLoose": true, "cargo.tugLast": true }]
+  for (const flags of [{}, loose]) {
+    assert.equal(won({ flags }), undefined)
+    assert.equal(won({ flags, aboard: [], ashore: ["heroes", LYRA] }), undefined, "they may still get to it from the bank")
+  }
+  assert.equal(won({ flags: last, midRound: true }), undefined, "the last round is theirs to play out")
+  for (const flags of [{}, loose, last]) assert.equal(won({ flags, midRound: true, answers: { tugHeld: "yes" } }), "the-crate")
+  assert.equal(won({ flags: last }), "down-the-mordava")
+  assert.equal(won({ flags: { ...last, "cargo.lyraWet": true }, aboard: ["heroes"], ashore: ["heroes", LYRA] }), "down-the-mordava", "some aboard and some ashore")
+  assert.equal(won({ flags: { ...last, "cargo.searched": true }, aboard: ["heroes"], ashore: ["heroes", LYRA], hidden: ["heroes"] }), "down-the-mordava", "no man is left to hide from")
+  assert.equal(won({ flags: last, aboard: [], ashore: ["heroes", LYRA] }), "the-escape")
+  assert.equal(won({ flags: { ...last, "cargo.lyraWet": true }, aboard: [], ashore: ["heroes", LYRA] }), "overboard")
+})
+
 const POPPEN = "1749307435667"
+for (const brought of [true, false])
+  test(`with both men dead as the line is cut, the heroes are warned, and ${brought ? "bring the tug in" : "drift to Kordavos"}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-loose-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    const teller: Llm = {
+      generateText: async () => ({ text: "", usage: undefined }) as never,
+      generateObject: async ({ schema, prompt }) => {
+        const nextEncounterId = ["the-crate", "down-the-mordava", "the-escape", "overboard"].find((id) => prompt.includes(`the story goes on to '${id}'`)) ?? "battle-on-the-boat"
+        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
+        return { object: parsed.success ? parsed.data : schema.parse({}) }
+      },
+    }
+    const answers: Record<string, string> = {}
+    const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
+    const round = async (cut = false) => {
+      const turn = store.current()
+      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes look about them." })
+      if (cut) turn.story.push({ kind: "feature", by: { step: "npc", character: SILAS }, character: SILAS, name: "Cast Off", text: "Silas casts off." })
+      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
+      store.save()
+      await play({ kind: "continue", turnId: turn._id })
+      return store.current().encounterId
+    }
+    const told = () => JSON.stringify(store.current().story)
+    try {
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "battle-on-the-boat" } })
+      for (const c of store.current().characters) if (c.type === "npc") Object.assign(c, { dead: true })
+      store.save()
+      assert.equal(await round(true), "battle-on-the-boat", "cut this very round, and not yet back at the pier")
+      assert.match(told(), /Someone must bring it back now/)
+      assert.equal(store.current().drift?.rounds, 1)
+      if (brought) answers.tugHeld = "yes"
+      else {
+        assert.equal(await round(), "battle-on-the-boat")
+        assert.match(told(), /last chance to bring the tug in/)
+        assert.doesNotMatch(told(), /Someone must bring it back now/)
+      }
+      assert.equal(await round(), brought ? "the-crate" : "down-the-mordava")
+      const flags = store.state!.adventure.worldState!.flags
+      assert.deepEqual([flags["cargo.driftedIn"], flags["oathStone.custody"]], brought ? [undefined, "left-at-pier"] : [true, "blackthorn-tug"])
+      if (!brought) {
+        assert.match(told(), /nobody at the tiller/)
+        assert.doesNotMatch(told(), /follow the reed-lined|already made port|arrest/)
+      }
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 6
 /** Ends a round of a scene, or as many as are named, with the judge's answers and heroes at the places named, and gives the fight it leads to. */
 async function fightAfter(from: string, answers: Record<string, string>, stand: { lyra?: string; poppen?: string; charmed?: boolean; cut?: boolean }, rounds = 1) {

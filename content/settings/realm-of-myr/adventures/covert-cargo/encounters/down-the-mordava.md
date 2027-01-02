@@ -38,6 +38,15 @@ variants:
       {place: quay} Before a line is thrown, the stowaways are over the far rail and into a passing barge, unmarked and bleached by salt. The ferryman asks no name. He sets them down at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
 
       Faint across the water carries the fiddle music of the Harvest Festival.
+  # Nobody brought the loose tug in. Some may be aboard and some ashore, so it reads true for both.
+  - when:
+      flag: "cargo.driftedIn"
+    opening: |
+      {place: ships} Kordavos’s pale sea walls rise out of the morning mist. The tug comes down on them with nobody at the tiller, and a boat of the river watch puts out to meet it.
+
+      {place: quay} An unmarked barge, bleached by salt, gets there first. The ferryman takes the heroes off, from the deck or from the bank, and asks no name. He sets them down at the eastern timber pier, inside the walls, with no names written in the Watch book.
+
+      Across the harbor the watch tows the tug to Blackthorn’s quay, with the sealed crate still aboard.
   # They sailed the captured tug in, and were told what comes of it. True with the pennant flying or struck.
   - when:
       flag: "cargo.sailedIn"
@@ -56,6 +65,7 @@ variants:
       all:
         - flag: "oathStone.reachedKordavos"
         - notFlag: "cargo.allAboard"
+        - notFlag: "cargo.driftedIn"
         - notFlag: "cargo.sailedIn"
     intro: "Somewhere ahead in the harbor haze, Blackthorn's tug has already made port."
 lands:
@@ -77,4 +87,4 @@ Where the river widens past the south ramparts into the harbor, an unmarked salt
 
 ## GM Notes
 
-The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, rode in hidden aboard the tug (`cargo.allAboard`), or sailed the captured tug in themselves and were arrested for stealing it (`cargo.sailedIn`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.
+The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, rode in hidden aboard the tug (`cargo.allAboard`), let the loose tug drift down with a hero aboard (`cargo.driftedIn`), or sailed the captured tug in themselves and were arrested for stealing it (`cargo.sailedIn`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.

@@ -66,6 +66,14 @@ worldFlags:
     type: "boolean"
   cargo.adrift:
     type: "boolean"
+  cargo.tugLoose:
+    type: "boolean"
+  cargo.tugLast:
+    type: "boolean"
+  cargo.driftedIn:
+    type: "boolean"
+    journal:
+      "true": "Nobody stopped the loose tug. The river carried it and the sealed crate down to Kordavos, and House Blackthorn has them back."
   cargo.searched:
     type: "boolean"
   cargo.stowaway:

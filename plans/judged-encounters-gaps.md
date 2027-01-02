@@ -116,6 +116,9 @@ Where nothing follows, the scene plays on. A fight or an improvised ending can s
 20. **Leave upriver aboard the tug (The Crate, seen in a finished game on January 1).** The heroes poled the tug upriver, and The End still told it tied to the hidden pier. Going upriver was part of `away`, so nothing set the stone's custody unless the judge also answered `stone`.
     - **Built January 1.** `wayOn` has an answer of its own, `upriver`. It leads to The End and sets `oathStone.custody` to `taken-upriver`, unless the stone is sunk. No model has played it yet.
     - **Changed January 1.** Hiding the tug no longer gives up Kordavos. `upriver` leads to Return to the City, and only `away` leads to The End.
+21. **The cut tug came back by itself (Battle on the Boat, seen in a finished game on January 1).** Silas cut the line, both men were beaten, and the next scene opened with the tug poled back, though no hero had done it.
+   - Fix: the fight stays open while the tug is loose, until a hero brings it in (`tugHeld`). The game warns them twice, a round apart. Then the river takes it, with whoever is aboard (`cargo.driftedIn`).
+   - A line cut by an NPC counts from that moment, and not from the round after, so a fight won in the round of the cut waits too.
 
 ## Closed on Purpose
 

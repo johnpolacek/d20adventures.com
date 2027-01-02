@@ -310,7 +310,10 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
         )
       : [args.turn]
     const priorTurns = scene.slice(0, -1)
-    const record = sceneRecord({ turn: args.turn, worldState, floor, round: final ? scene.length : scene.length - 1, roundOver: final })
+    // The line was cut this round, by one the encounter has cut it (../sheet/cast-off). The flag is saved as the round
+    // ends, and the boat is loose from the cut on.
+    const loosed = encounter.drift && args.turn.story.some((beat) => beat.kind === "feature" && beat.name === CAST_OFF) ? { [encounter.drift.flag]: true } : undefined
+    const record = sceneRecord({ turn: args.turn, worldState: loosed ? { ...worldState, flags: { ...worldState?.flags, ...loosed } } : worldState, floor, round: final ? scene.length : scene.length - 1, roundOver: final })
     const ways = judge.ways.filter((way) => args.open.includes(way.to))
 
     const key = args.turn.id ? `${encounter.adventureId}/${encounter.id}/${args.turn.id}` : undefined
@@ -379,9 +382,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     // Heads are counted once, as the round ends. What is kept of the round itself is left as it was, so a round ended
     // again after a failed call counts the same.
     const { answers, told } = final ? mostDecided(judge.questions, heroes, now.answers) : { answers: now.answers, told: [] }
-    const setFlags: Record<string, FlagValue> = {}
-    // The line was cut this round, by one the encounter has cut it (../sheet/cast-off).
-    if (final && encounter.drift && turn.story.some((beat) => beat.kind === "feature" && beat.name === CAST_OFF)) setFlags[encounter.drift.flag] = true
+    const setFlags: Record<string, FlagValue> = final ? { ...loosed } : {}
     const holding = final ? (judge.sets ?? []).filter((effect) => sceneHolds(effect.when, record, answers, true)) : []
     for (const effect of holding) Object.assign(setFlags, effect.setFlags)
     const slain = final ? slainOf(judge, heroes, before, now.answers) : []
