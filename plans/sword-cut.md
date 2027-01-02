@@ -90,6 +90,7 @@ Rolled out 2026-12-31 with `reclip.ts`, each filmed and looked at, and each pass
 - Kept though over a limit: a knee pinched to 0.30 to 0.39 of its size on the two Covenant men and the halfling, mostly under their clothes, and Garlan's right foot 2.5 cm under the ground at 0.43 s. A foot that far under cannot be seen in play.
 - Branka, the half-orc brawler and Reinhard fail the check of how the hilt sits in the palm with either cut.
 
-Still to do:
+- The last 15 in the adventures got it, and the sidestep with it, 2027-01-01, once the owner had seen both on film: the ancient undead, the three Baroks, Beric, Bram, the Covenant assassin and rogue, the guard, the three Laryas, Scarface Alaric and thugs B and C.
+- Kept though over a limit: Bram's and the Larya kinswoman's left knee, pinched to 0.35 and 0.31 under the apron and the skirt, and the assassin's sword elbow at 0.25, where the old cut had 0.28.
 
-- 15 in the adventures have no copy on this Mac and are not tried: the ancient undead, the three Baroks, Beric, Bram, the Covenant assassin and rogue, the guard, the three Laryas, Scarface Alaric and thugs B and C.
+Nobody in the adventures is left with the old cut but the half-orc ranger.

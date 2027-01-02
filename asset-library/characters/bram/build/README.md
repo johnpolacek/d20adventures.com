@@ -6,9 +6,9 @@ His front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 53,000 | 2.61 MB | 4096 | `aa8fb049def0999a224e2036a97ac79fea49019cdf52b7f1f9517f44a0bd1d47` |
-| `lod1.glb` | 19,699 | 1.10 MB | 2048 | `226cc40a218d8204276b98a5d285545e18cfafc242891946ed11060959810949` |
-| `lod2.glb` | 5,840 | 0.46 MB | 512 | `04549d00e46285d4daabfaa974e88a5ac2caef773122f59b567bf2d2ed8ec128` |
+| `lod0.glb` | 53,000 | 2.64 MB | 4096 | `f669e387aaf62f841d3704f66f116338887fa665620f5d31f6bb9ac5d74d4e40` |
+| `lod1.glb` | 19,699 | 1.13 MB | 2048 | `ff21a53683044d67eb34b944379fb65b532f7446e16cb62705fabdc1a8458b9a` |
+| `lod2.glb` | 5,840 | 0.49 MB | 512 | `5ce6be01ac6ce157956d95d5fd617f55680bf9c8569368972367fa91cb5e8c63` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -36,7 +36,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/bram/refs`.
 | Clips | Passes |
 | Weapons | Swing, Block and Sword Idle pass. Block starts 0.14 s in, since its first moment put the blade through his head |
 | Arms | Over the limits at both shoulders in most clips, as `merchant` and Barok are. His right arm goes to 115° in Swing |
-| Legs | 8 over a limit: the knees narrow under the apron in Walk, Run and Sidestep, Run has a 27.3° kink where it repeats, and his head goes 10.8 cm below the ground in Fall |
+| Legs | 7 over a limit: the knees narrow under the apron in Walk, Run and Swing, Run has a 27.3° kink where it repeats, and his head goes 10.8 cm below the ground in Fall |
 | Head against the pictures | The face is fitted within 1.2 mm from the front and 1.3 mm from the side |
 | In play, `look=play` | Stands right in all three of his encounters |
 

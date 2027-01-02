@@ -6,9 +6,9 @@ Her front was painted from her own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 55,999 | 2.31 MB | 4096 | `76a1146c647131e19ac8389cee60b7aaa5753fbe0cbb01babe153953e7dd0bd5` |
-| `lod1.glb` | 20,599 | 0.96 MB | 2048 | `cc7d0f57da38706b72fa43123d3b2448d3059a45c4b7362b3672369c92834f0a` |
-| `lod2.glb` | 6,090 | 0.45 MB | 512 | `d72bc6f5327b447ded5da2931e06b08cc266d7d6f3ff42bfaa8a38f4aa859bd8` |
+| `lod0.glb` | 55,999 | 2.34 MB | 4096 | `9db690b31fb1799d8f04c879c4d2b53fe5ba20b71a2b95513f4f16326bff3904` |
+| `lod1.glb` | 20,599 | 0.99 MB | 2048 | `1a11ddd11ba30fdc7812b7fba453a172a3340a58cb5be68f58f81e3b7ab870c2` |
+| `lod2.glb` | 6,090 | 0.48 MB | 512 | `6626e5528d164b24f4ff8dbae31b1b69b7e867f0d78a37af20589894abd914b7` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -34,8 +34,8 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/larya-kinsw
 | Weights | Passes |
 | Clips | Passes |
 | Weapons | Swing, Block and Sword Idle pass |
-| Arms | 19 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
-| Legs | A 19.3° kink where Run repeats, and she goes 10.1 cm below the ground in Fall. Her ankles and knees read as too wide, because the hem of the skirt is counted with them. She slides 2 to 5 cm a step |
+| Arms | 14 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
+| Legs | A 19.3° kink where Run repeats, and she goes 10.1 cm below the ground in Fall. Her ankles and knees read as too wide, because the hem of the skirt is counted with them, and her knees narrow under it in Walk, Run and Swing. She slides 2 to 5 cm a step |
 | Outlines against the pictures | The body is within the limit on every side. The head is 1 to 4 mm over it at the braids |
 | `stage-verify`, all the shots of the scene | Passes, the standoff and both side shots |
 

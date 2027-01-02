@@ -6,9 +6,9 @@ Her front was painted from her own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 57,288 | 2.25 MB | 4096 | `b707fefb376cdcb34a050dc56a19e9e3b790f0658f28a8bee5e3324a35df62cb` |
-| `lod1.glb` | 21,500 | 0.98 MB | 2048 | `12f5cc9321f2e700474b8a6702e47e4a8408894c477b0281b4d839e8125be04e` |
-| `lod2.glb` | 6,339 | 0.46 MB | 512 | `b9179fcad23f42d3a32e1c01a3b3736502ec9c1fad93abe5365b1851699a0075` |
+| `lod0.glb` | 57,288 | 2.28 MB | 4096 | `a01053c2449aea271563e526db43dbce93117ba9af6a019634afd05d39423446` |
+| `lod1.glb` | 21,500 | 1.01 MB | 2048 | `fd29a6544f447f7e1d94fe955d00c4fa8bdaf099cffae2a74ea9fb0be23cabcb` |
+| `lod2.glb` | 6,339 | 0.49 MB | 512 | `627e9cf15e9884d7daab7c3e7c4426a2bd9c582effa932b085f0881046ffb1f6` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -38,7 +38,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/larya-hallo
 | Weights | Passes |
 | Clips | Passes |
 | Weapons | Swing and Sword Idle pass. In one frame of Block the blade goes 12.5 mm into her head |
-| Arms | 19 over a limit. `merchant` has 15 |
+| Arms | 15 over a limit. `merchant` has 15 |
 | Legs | 2 over a limit: a 19° kink where Run repeats, and the tip of her scabbard 26 cm below the ground in Fall |
 | Outlines against the pictures | All within the limit but the front of the head, which is over it at loose hair |
 | `stage-verify`, her shot and the standoff | Passes |

@@ -15,7 +15,7 @@
         "dodge": "Sidestep"
       },
       "lands": {
-        "Swing": 0.4
+        "Swing": 0.45
       }
     },
     "speed": {
@@ -1025,8 +1025,8 @@
   },
   "clips": {
     "Sword Idle": "ual1:Sword_Idle",
-    "Swing": "ual1:Sword_Attack@0-0.44 > ual1:Sword_Attack@1.0-1.53~8",
+    "Swing": "cut",
     "Block": "ual2:Sword_Block@0.14-1.27",
-    "Sidestep": "m2m/dodge-left"
+    "Sidestep": "dodge"
   }
 }

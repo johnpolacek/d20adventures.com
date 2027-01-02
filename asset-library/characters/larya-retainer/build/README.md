@@ -6,9 +6,9 @@ His front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 55,999 | 1.98 MB | 4096 | `49748cf00682ee0c81d9be022f58d7a90dca4360d506c6b84a01d146fa19e725` |
-| `lod1.glb` | 20,600 | 0.87 MB | 2048 | `5b178672328087c42a32f012362703a1840bdb8a8f79c146cec0569ff2c43d78` |
-| `lod2.glb` | 6,090 | 0.44 MB | 512 | `c73fe76da2b892586364d3260a3ec8c6b49e5d51dfa100f828edc6da197bfe1a` |
+| `lod0.glb` | 55,999 | 2.01 MB | 4096 | `95cc07966abdaf6109a1cba31c821a214c80887f90a85a3eda0d614f5706b6a6` |
+| `lod1.glb` | 20,600 | 0.90 MB | 2048 | `23998755214ed5ad066bd61889744cc157222d695198f68388c4bed5a930bc44` |
+| `lod2.glb` | 6,090 | 0.47 MB | 512 | `7f300a9ddfb0c5fef4a7812704895358b93082819ba1959f73bde3ad1c0e0b70` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -33,8 +33,8 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/larya-retai
 | Weights | Passes |
 | Clips | Passes |
 | Weapons | Swing, Block and Sword Idle pass |
-| Arms | 27 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
-| Legs | A 19.1° kink where Run repeats, one knee over its width, and the tip of his scabbard 40.6 cm below the ground in Fall. He slides 2 to 5 cm a step |
+| Arms | 24 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
+| Legs | A 19.1° kink where Run repeats, and the tip of his scabbard 40.6 cm below the ground in Fall. He slides 2 to 5 cm a step |
 | Outlines against the pictures | The body is within the limit on every side, and so is the back of the head. The front of the head is 2 mm over it and the left 5 mm, at the collar |
 | `stage-verify`, all the shots of the scene | Passes, the standoff and both side shots |
 

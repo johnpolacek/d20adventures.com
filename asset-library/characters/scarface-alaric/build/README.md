@@ -6,9 +6,9 @@ The front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 59,000 | 2.48 MB | 4096 | `3e7c3f1d70af1045a954946b48c1874479f58a3dd4913a8a15a2d3174aa4b23e` |
-| `lod1.glb` | 21,500 | 1.05 MB | 2048 | `66540d7fd9b0fb5b17a82c15431b931cdce28d69a1b92eb01ec4277369aeb80c` |
-| `lod2.glb` | 6,340 | 0.49 MB | 512 | `098395338bf7dee88bf218c7c74006c63270a191a337bff88c7e760bbe8979d9` |
+| `lod0.glb` | 59,000 | 2.49 MB | 4096 | `aa003e50f1a5b6a3ba1e407f6caa2414a98b16b54106ad34f6a996fb636abb57` |
+| `lod1.glb` | 21,500 | 1.06 MB | 2048 | `96b1be6f2d5efa0cc79d75e7059be5d29d5f3c6b7cf1b02bda8e88f5b1d2a0bc` |
+| `lod2.glb` | 6,340 | 0.50 MB | 512 | `274719ca964252990ed2c12d45768c29fd2d85ab18c42e96578ceedb7f9f7909` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -31,7 +31,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/scarface-al
 | Clips | Passes, 10 clips |
 | Weapons | Passes, Sword Idle, Swing, Block |
 | Review | Passes |
-| Arms | 26 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
+| Arms | 24 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
 | Legs | 2 over a limit: a 19.4° kink where Run repeats and the foot goes 9.5 cm below the ground in Fall |
 | Head against the pictures | The face is fitted within 0.8 mm from the front and 1.2 mm from the side |
 | In play, `look=play` | Seen right in every encounter below |

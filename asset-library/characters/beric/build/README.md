@@ -6,9 +6,9 @@ His front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 68,000 | 2.59 MB | 4096 | `f66e189fd43bb211b221d0589f58c2d81b71c62d6f5dde9cae80840c8687343b` |
-| `lod1.glb` | 24,699 | 1.09 MB | 2048 | `c443ef55d0ee8780a4b60fccb96af95903ece7efd376fc7290acc70de116fbb9` |
-| `lod2.glb` | 7,239 | 0.50 MB | 512 | `3391005e1fa07076780feeed2ac8ff8f2143cb8fea7ad1070718d37e6623e931` |
+| `lod0.glb` | 68,000 | 2.61 MB | 4096 | `2d4694f846b8d6b94cebc8192372e21a54796b64612b225db3789e7aba5f5bbe` |
+| `lod1.glb` | 24,699 | 1.11 MB | 2048 | `770a1e9a10b25117f82b4ef0ec2bb9eed2b1cc714a8570ead5059794761ea809` |
+| `lod2.glb` | 7,239 | 0.52 MB | 512 | `ca4045902a1eb3f62f5f47e3a736e616421d5df2710be8ff56f4f374c1e5b931` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -34,7 +34,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/beric/refs`
 | Weights | Passes |
 | Clips | Passes, 10 clips |
 | Weapons | Passes, Sword Idle, Swing and Block with a sword |
-| Arms | 32 over a limit, at both shoulders in most clips, as `merchant` and Barok are |
+| Arms | 30 over a limit, at both shoulders in most clips, as `merchant` and Barok are |
 | Legs | 2 over a limit: Run has a 27.5° kink where it repeats, and a thigh goes 15.5 cm below the ground in Fall |
 | Head against the pictures | The face is fitted within 1.6 mm from the front and 1.9 mm from the side |
 | In play, `look=play` | Stands right in both of his encounters |

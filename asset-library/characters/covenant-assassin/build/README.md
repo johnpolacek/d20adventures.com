@@ -6,9 +6,9 @@ The front was painted from their own card, `public/stage/fixtures/welcome-to-kor
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 68,000 | 2.08 MB | 4096 | `05038240ad1e497cd43c06bb12d6e2a40a5899b683160fea6778b6a0e6aec8c8` |
-| `lod1.glb` | 24,700 | 0.93 MB | 2048 | `96ddd5afbe698bbe8fce8992821ac1b3823399bca2a3cb171a1b7bfbf44f8a44` |
-| `lod2.glb` | 7,240 | 0.49 MB | 512 | `443a483bc744283c6111a3f82c81c0adf2944a26dbbf46e50f84b3c407b95877` |
+| `lod0.glb` | 68,000 | 2.09 MB | 4096 | `074bf3a23c6c1e6e90de2dcc33d923fae0f7bfa6f8bd3e90f5b3dda7dbbdec25` |
+| `lod1.glb` | 24,700 | 0.94 MB | 2048 | `2313b368ce915a82203487db7120e7c12bce28063ba0ca31cdeea85ced5302e2` |
+| `lod2.glb` | 7,240 | 0.50 MB | 512 | `6caa57910c6eafc2c5211829de0219bfb1a2cdde891f8eafa49a49d4ab0d076b` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -31,8 +31,8 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/covenant-as
 | Clips | Passes, 10 clips |
 | Weapons | Passes, Sword Idle, Swing, Block |
 | Review | Passes |
-| Arms | 45 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
-| Legs | 5 over a limit: a 19.1° kink where Run repeats and the hips goes 49.8 cm below the ground in Fall |
+| Arms | 39 over a limit, at the shoulders in most clips, as `merchant` and Barok are |
+| Legs | 3 over a limit: a 19.1° kink where Run repeats, and the hips go 49.8 cm below the ground in Fall and 2.6 cm in Block |
 | Head against the pictures | The face is fitted within 1.3 mm from the front and 1. mm from the side |
 | In play, `look=play` | Seen right in every encounter below |
 

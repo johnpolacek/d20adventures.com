@@ -6,9 +6,9 @@ His front was painted from his own card, `public/stage/fixtures/welcome-to-korda
 
 | File | Triangles | Size | Textures | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `lod0.glb` | 58,999 | 2.53 MB | 4096 | `3a434090294e6e6ae5342db8ef55a32d91e9496cf4d6fa627cfd3906e5b56165` |
-| `lod1.glb` | 21,500 | 1.06 MB | 2048 | `1ae5d87a2ddc784eddd59eb18a80f6928990be88c9785b0afbda15648eb28ec9` |
-| `lod2.glb` | 6,340 | 0.47 MB | 512 | `3340aa24b0f21bf172e370c69e881a8f7ed4ee42bfc45fbc1062aa8e945d80f1` |
+| `lod0.glb` | 58,999 | 2.56 MB | 4096 | `d1228337ad866e0ff104c33faa72d08456b815e2253998f9f0b34ac99bc0e50d` |
+| `lod1.glb` | 21,500 | 1.09 MB | 2048 | `b1b4a853bed74a97deb59211f8ef7000d288c6db40c8b5cefeb031f0aac6f9ad` |
+| `lod2.glb` | 6,340 | 0.50 MB | 512 | `20fa6b8e7f7708adf830f8b9c3084ba04d256db562464c4801534b8b884071ce` |
 
 Clips: Idle, Walk, Talk, Run, Hit, Fall, Sword Idle, Swing, Block, Sidestep.
 
@@ -37,7 +37,7 @@ The pictures are on the owner's Mac, in `~/Desktop/d20-asset-library/barok-bruis
 | Weights | Passes |
 | Clips | Passes |
 | Weapons | Swing and Sword Idle pass. In one frame of Block the blade goes 33 mm into his head |
-| Arms | 33 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
+| Arms | 30 over a limit. `merchant` has 15, Larya 19 and Barok 29 |
 | Legs | A 26.8° kink where Run repeats, and he goes 13.7 cm below the ground in Fall. He slides 2 to 3 cm a step |
 | Outlines against the pictures | The front and back are within the limit. The left is 2 mm over it, and the head is 3 to 18 mm over it at loose strands |
 | `stage-verify`, all the shots of the scene | Passes, the standoff and both side shots |
