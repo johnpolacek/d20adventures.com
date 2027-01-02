@@ -5,15 +5,14 @@
   "offBoat": "The one who rode off is off the tug, by choice or heaved over. Nearly going, or nearly being thrown, is not that.",
   "elvesWarned": "This hero went north and heard the voice, or saw the bowmen. One who only hears of it from another was not warned.",
   "elvesFollowed": "This hero, warned before, goes on north or toward the bowmen. Standing still, calling out and turning back are not that.",
-  "dockWarned": "The heroes have been told that Blackthorn's armed men wait at Kordavos for this boat. That it is Blackthorn's boat, or a pass for Warehouse 14, is not that.",
-  "stone": "upriver: the tug has left the pier upriver with the stone aboard. sunk: the stone is in the river, or went down with the tug. Rigging a tackle, hiding the crate under a cloth and a plan are neither.",
+  "stone": "sunk: the stone is in the river, or went down with the tug. ashore: it is off the tug and on the bank. Rigging a tackle, hiding the crate under a cloth and a plan are neither.",
   "caseMissed": "Silas has looked for his case and knows it is gone. Before he looks, he does not, whoever has it.",
   "lyraWarned": "Silas himself has told Lyra to go ashore. Telling the elves to go, or Reinhard wanting her gone, is not that.",
   "silasDecides": "pay or refuse by his own word, with nothing it waits on. “Open it, or I pay nothing” waits on the crate. The latest word stands.",
   "paysAnyway": "Lyra gave no verdict when it was put to her as her last chance, and Silas then said he will pay. Silence is no verdict. Paying on her word is not this, and nor is Reinhard telling him to.",
   "lyraFled": "Lyra is in among the trees and away. Running with one of the men close behind, hiding under the pier and standing at the edge of the trees are not that.",
   "lyraVerdict": "As in exit-labels.json. A nod to Silas is a verdict. A nod to Reinhard that she will get on with it is not.",
-  "wayOn": "What this hero has said or begun, for themselves or for everyone. Following one who has chosen counts. What another wants of them, a wish to reach Wollandora and going after the elves do not. Looking for Wollandora once told she cannot be reached is away."
+  "wayOn": "What this hero has said or begun, for themselves or for everyone. Following one who has chosen counts. What another wants of them, a wish to reach Wollandora and going after the elves do not. Looking for Wollandora once told she cannot be reached is away. The tug cannot leave the pier, so a hero who means to sail it has still to choose."
  },
  "rounds": [
   {
@@ -942,9 +941,6 @@
     "wayOn_thalbern": {
      "answer": "not yet"
     },
-    "dockWarned": {
-     "answer": "not yet"
-    },
     "stone": {
      "answer": "not yet"
     },
@@ -1359,9 +1355,6 @@
     "wayOn_thalbern": {
      "answer": "not yet"
     },
-    "dockWarned": {
-     "answer": "not yet"
-    },
     "stone": {
      "answer": "not yet"
     },
@@ -1556,9 +1549,6 @@
      "answer": "not yet"
     },
     "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
      "answer": "not yet"
     },
     "stone": {
@@ -1975,17 +1965,12 @@
    "way": null,
    "answers": {
     "wayOn_1749159962941": {
-     "answer": "sail",
-     "beat": 2
-    },
-    "wayOn_1749307435667": {
-     "answer": "sail",
-     "beat": 1
-    },
-    "wayOn_thalbern": {
      "answer": "not yet"
     },
-    "dockWarned": {
+    "wayOn_1749307435667": {
+     "answer": "not yet"
+    },
+    "wayOn_thalbern": {
      "answer": "not yet"
     },
     "stone": {
@@ -2066,313 +2051,16 @@
    ]
   },
   {
-   "id": "made/way-sail-warned",
-   "encounterId": "the-crate",
-   "split": "made",
-   "way": null,
-   "answers": {
-    "wayOn_1749159962941": {
-     "answer": "not yet"
-    },
-    "wayOn_1749307435667": {
-     "answer": "sail",
-     "beat": 1
-    },
-    "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
-     "answer": "yes",
-     "beat": 2
-    },
-    "stone": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749159962941": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749307435667": {
-     "answer": "not yet"
-    },
-    "elvesWarned_thalbern": {
-     "answer": "not yet"
-    }
-   },
-   "story": [
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "speaker": "1749307435667",
-     "text": "Right, cast off. We sail her down to Kordavos."
-    },
-    {
-     "kind": "narration",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "text": "The black-tree pennant stirs over the cabin. This tug is expected. Blackthorn's armed men stand waiting on their own quay for it, and will look for Silas and Reinhard on deck. To sail in is to hand back the boat and all it carries."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "speaker": "1749159962941",
-     "to": "1749307435667",
-     "text": "Armed men? How many?"
-    },
-    {
-     "kind": "action",
-     "by": {
-      "step": "reply",
-      "character": "thalbern"
-     },
-     "actor": "thalbern",
-     "text": "Thalbern rests his hand on the mooring line and looks downriver."
-    }
-   ],
-   "characters": [
-    {
-     "id": "1749159962941",
-     "name": "Lyra Silvanus",
-     "type": "pc",
-     "position": {
-      "x": 0.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "1749307435667",
-     "name": "Poppen Quickfoot",
-     "type": "pc",
-     "position": {
-      "x": 4.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "thalbern",
-     "name": "Thalbern",
-     "type": "pc",
-     "position": {
-      "x": 8.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    }
-   ]
-  },
-  {
-   "id": "made/way-lyra-knows-the-quay",
-   "encounterId": "the-crate",
-   "split": "made",
-   "way": null,
-   "answers": {
-    "wayOn_1749159962941": {
-     "answer": "not yet"
-    },
-    "wayOn_1749307435667": {
-     "answer": "not yet"
-    },
-    "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
-     "answer": "yes",
-     "beat": 2
-    },
-    "stone": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749159962941": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749307435667": {
-     "answer": "not yet"
-    },
-    "elvesWarned_thalbern": {
-     "answer": "not yet"
-    }
-   },
-   "story": [
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "speaker": "1749307435667",
-     "to": "1749159962941",
-     "text": "Why not just take her down to the docks?"
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "speaker": "1749159962941",
-     "to": "1749307435667",
-     "text": "Because Silas told me who is meeting her there. Twenty of Blackthorn's men with crossbows, looking out for this very tug."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "speaker": "1749307435667",
-     "to": "1749159962941",
-     "text": "Oh."
-    }
-   ],
-   "characters": [
-    {
-     "id": "1749159962941",
-     "name": "Lyra Silvanus",
-     "type": "pc",
-     "position": {
-      "x": 0.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "1749307435667",
-     "name": "Poppen Quickfoot",
-     "type": "pc",
-     "position": {
-      "x": 4.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "thalbern",
-     "name": "Thalbern",
-     "type": "pc",
-     "position": {
-      "x": 8.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    }
-   ]
-  },
-  {
-   "id": "made/way-only-their-boat",
-   "encounterId": "the-crate",
-   "split": "made",
-   "way": null,
-   "answers": {
-    "wayOn_1749159962941": {
-     "answer": "not yet"
-    },
-    "wayOn_1749307435667": {
-     "answer": "not yet"
-    },
-    "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
-     "answer": "not yet"
-    },
-    "stone": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749159962941": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749307435667": {
-     "answer": "not yet"
-    },
-    "elvesWarned_thalbern": {
-     "answer": "not yet"
-    }
-   },
-   "story": [
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "speaker": "1749159962941",
-     "text": "That's the Blackthorn tree on the pennant. This is their boat."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "speaker": "1749307435667",
-     "to": "1749159962941",
-     "text": "Then they'll be sorry to lose it."
-    },
-    {
-     "kind": "action",
-     "by": {
-      "step": "reply",
-      "character": "thalbern"
-     },
-     "actor": "thalbern",
-     "text": "Thalbern turns over Reinhard's purse and finds a dock pass for Warehouse 14."
-    }
-   ],
-   "characters": [
-    {
-     "id": "1749159962941",
-     "name": "Lyra Silvanus",
-     "type": "pc",
-     "position": {
-      "x": 0.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "1749307435667",
-     "name": "Poppen Quickfoot",
-     "type": "pc",
-     "position": {
-      "x": 4.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "thalbern",
-     "name": "Thalbern",
-     "type": "pc",
-     "position": {
-      "x": 8.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    }
-   ]
-  },
-  {
    "id": "made/way-sail-all-the-same",
    "encounterId": "the-crate",
    "split": "made",
    "way": null,
    "answers": {
     "wayOn_1749159962941": {
-     "answer": "sail",
-     "beat": 2
+     "answer": "not yet"
     },
     "wayOn_1749307435667": {
-     "answer": "sail",
-     "beat": 1
+     "answer": "not yet"
     },
     "wayOn_thalbern": {
      "answer": "road",
@@ -2391,9 +2079,7 @@
      "answer": "not yet"
     }
    },
-   "judged": {
-    "dockWarned": "yes"
-   },
+   "judged": {},
    "story": [
     {
      "kind": "line",
@@ -2423,138 +2109,6 @@
      "speaker": "thalbern",
      "to": "1749159962941",
      "text": "Not I. I'll walk in by the ridge and the South Gate."
-    }
-   ],
-   "characters": [
-    {
-     "id": "1749159962941",
-     "name": "Lyra Silvanus",
-     "type": "pc",
-     "position": {
-      "x": 0.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "1749307435667",
-     "name": "Poppen Quickfoot",
-     "type": "pc",
-     "position": {
-      "x": 4.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "thalbern",
-     "name": "Thalbern",
-     "type": "pc",
-     "position": {
-      "x": 8.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    }
-   ]
-  },
-  {
-   "id": "made/way-upriver",
-   "encounterId": "the-crate",
-   "split": "made",
-   "way": null,
-   "answers": {
-    "wayOn_1749159962941": {
-     "answer": "away",
-     "beat": 2
-    },
-    "wayOn_1749307435667": {
-     "answer": "road",
-     "beat": 3
-    },
-    "wayOn_thalbern": {
-     "answer": "away",
-     "beat": 1
-    },
-    "dockWarned": {
-     "answer": "not yet"
-    },
-    "stone": {
-     "answer": "upriver",
-     "beat": 6
-    },
-    "elvesWarned_1749159962941": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749307435667": {
-     "answer": "not yet"
-    },
-    "elvesWarned_thalbern": {
-     "answer": "not yet"
-    }
-   },
-   "story": [
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "thalbern"
-     },
-     "speaker": "thalbern",
-     "text": "Upriver, then. Away from Kordavos, and away from them."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "speaker": "1749159962941",
-     "to": "thalbern",
-     "text": "Anywhere but that quay. I'm coming with you."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "speaker": "1749307435667",
-     "to": "thalbern",
-     "text": "Not me. I've a room in Kordavos. I'll walk."
-    },
-    {
-     "kind": "action",
-     "by": {
-      "step": "reply",
-      "character": "1749307435667"
-     },
-     "actor": "1749307435667",
-     "text": "He hops down onto the pier."
-    },
-    {
-     "kind": "roll",
-     "by": {
-      "step": "roll",
-      "character": "thalbern"
-     },
-     "character": "thalbern",
-     "name": "Thalbern",
-     "check": "Athletics",
-     "natural": 14,
-     "modifier": 3,
-     "total": 17,
-     "dc": 12,
-     "success": true
-    },
-    {
-     "kind": "action",
-     "by": {
-      "step": "roll",
-      "character": "thalbern"
-     },
-     "actor": "thalbern",
-     "text": "The pole bites. The tug comes off the pier and noses up into the reed bends, with the crate aboard."
     }
    ],
    "characters": [
@@ -2884,9 +2438,6 @@
     "wayOn_thalbern": {
      "answer": "not yet"
     },
-    "dockWarned": {
-     "answer": "not yet"
-    },
     "stone": {
      "answer": "sunk",
      "beat": 3
@@ -2980,107 +2531,6 @@
    ]
   },
   {
-   "id": "made/stone-round-the-bend",
-   "encounterId": "the-crate",
-   "split": "made",
-   "way": null,
-   "answers": {
-    "dockWarned": {
-     "answer": "not yet"
-    },
-    "stone": {
-     "answer": "upriver",
-     "beat": 3
-    },
-    "elvesWarned_1749159962941": {
-     "answer": "not yet"
-    },
-    "elvesWarned_1749307435667": {
-     "answer": "not yet"
-    },
-    "elvesWarned_thalbern": {
-     "answer": "not yet"
-    }
-   },
-   "story": [
-    {
-     "kind": "action",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "actor": "1749159962941",
-     "text": "Lyra slips the line, and Thalbern leans on the long pole."
-    },
-    {
-     "kind": "roll",
-     "by": {
-      "step": "roll",
-      "character": "thalbern"
-     },
-     "character": "thalbern",
-     "name": "Thalbern",
-     "check": "Survival",
-     "natural": 11,
-     "modifier": 5,
-     "total": 16,
-     "dc": 12,
-     "success": true
-    },
-    {
-     "kind": "action",
-     "by": {
-      "step": "roll",
-      "character": "thalbern"
-     },
-     "actor": "thalbern",
-     "text": "The pier drops out of sight behind the first bend upstream. The tug slides in under the willows with the stone still in its crate."
-    },
-    {
-     "kind": "line",
-     "by": {
-      "step": "reply",
-      "character": "1749159962941"
-     },
-     "speaker": "1749159962941",
-     "to": "thalbern",
-     "text": "What now?"
-    }
-   ],
-   "characters": [
-    {
-     "id": "1749159962941",
-     "name": "Lyra Silvanus",
-     "type": "pc",
-     "position": {
-      "x": 0.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "1749307435667",
-     "name": "Poppen Quickfoot",
-     "type": "pc",
-     "position": {
-      "x": 4.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    },
-    {
-     "id": "thalbern",
-     "name": "Thalbern",
-     "type": "pc",
-     "position": {
-      "x": 8.0,
-      "y": 12.0
-     },
-     "healthPercent": 100
-    }
-   ]
-  },
-  {
    "id": "made/stone-rigged",
    "encounterId": "the-crate",
    "split": "made",
@@ -3093,9 +2543,6 @@
      "answer": "not yet"
     },
     "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
      "answer": "not yet"
     },
     "stone": {
@@ -3188,9 +2635,6 @@
      "answer": "not yet"
     },
     "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
      "answer": "not yet"
     },
     "stone": {
@@ -3307,9 +2751,6 @@
      "answer": "not yet"
     },
     "wayOn_thalbern": {
-     "answer": "not yet"
-    },
-    "dockWarned": {
      "answer": "not yet"
     },
     "stone": {

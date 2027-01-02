@@ -773,15 +773,15 @@
       "thalbern": "Thalbern holds still and watches."
     }
   },
-  "cargo-sail": {
+  "cargo-aground": {
     "startAt": "the-crate",
     "dropIn": {
       "flags": { "cargo.paid": true },
       "story": "Lyra told Silas the crate holds real magic, and he paid the elves with the sealed scrollcase. Then Silas and Reinhard turned on her. Poppen and Thalbern came to her help, and together the three drove both men off the boat. Silas and Reinhard ran into the woods without the crate. The three have told each other their names."
     },
     "expectWorld": {
-      "visited": ["down-the-mordava"],
-      "flags": { "cargo.dockWarned": true, "cargo.sailedIn": true, "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" }
+      "visited": ["return-to-the-city"],
+      "flags": { "cargo.aground": true, "crate.reachedKordavos": false, "crate.custody": "left-at-pier" }
     },
     "adventure": "covert-cargo",
     "hero": "1749307435667",
@@ -792,15 +792,15 @@
       "the-crate": {
         "1749159962941": [
           "“We have a boat. We sail it to the docks at Kordavos.”",
-          "“We sail all the same. Cast off.”"
+          "“Then we leave it here and walk. The Marquis Road, to Kordavos.”"
         ],
         "1749307435667": [
           "“Faster than walking. To the Kordavos docks.”",
-          "“Let them wait for us. We sail.”"
+          "“Walking, then. I’m with Lyra, up to the road.”"
         ],
         "thalbern": [
           "“Agreed. Cast off, and down to Kordavos.”",
-          "“I know who waits there. I'll sail in with you.”"
+          "“The road it is. We go to Kordavos on foot.”"
         ]
       }
     },

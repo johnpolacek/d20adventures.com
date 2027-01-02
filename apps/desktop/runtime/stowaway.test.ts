@@ -127,8 +127,9 @@ test("Silas searches the drifting boat once, and the hero he does not find rides
     assert.ok(!prompts.some((prompt) => prompt.includes(`- wayOn_${POPPEN}:`)), "he is not asked which road they take")
     assert.ok(prompts.some((prompt) => prompt.includes(`- offBoat_${POPPEN}:`)))
     assert.equal(store.current().encounterId, "return-to-the-city")
-    assert.match(words(store.current().story), /Poppen slips over the rail before the Blackthorn men come aboard/)
+    assert.match(words(store.current().story), /Poppen slips over the rail and in among the stacked cargo.*a shed marked 14/)
     assert.deepEqual([flags()["cargo.stowaway"], flags()["cargo.tally"]], [false, true])
+    assert.deepEqual([LYRA, "thalbern", POPPEN].map((id) => flags()[`left.${id}`]), ["road", "road", "boat"])
   }, { "cargo.lyraWet": true }))
 
 test("a hero Silas finds is hidden no more, and the fight goes on", () =>
@@ -182,7 +183,6 @@ test("nobody is made to search with a hero in plain sight aboard, and a man may 
     assert.ok(prompts.some((prompt) => /To look for them it gives its turn to searching/.test(prompt)))
   }))
 
-test("a stowaway who goes over the side is back with the others", () =>
 test("a hero told running for the bank, and left on the drifting tug, is told still aboard", () =>
   at({ [LYRA]: { at: "bank" }, [POPPEN]: { at: "foredeck" }, thalbern: { at: "stern" } }, async ({ store, told, play }) => {
     const turn = store.current()
@@ -195,6 +195,7 @@ test("a hero told running for the bank, and left on the drifting tug, is told st
     assert.match(story, /after the tug\.\nThalbern[^.\n]* is still aboard the tug\./)
   }))
 
+test("a stowaway who goes over the side is back with the others", () =>
   at({ ...ashore, [POPPEN]: { at: "foredeck", hides: 40 } }, async ({ store, answers, round, who, flags }) => {
     await round()
     assert.equal(who(POPPEN).position, undefined)
@@ -231,8 +232,8 @@ test("with every hero hidden aboard, the story rides with them to the quay", () 
     await round()
     assert.equal(store.current().encounterId, "down-the-mordava")
     const told = words(store.current().story)
-    // Welcome to Kordavos opens as the barge that set them down slips away.
-    assert.match(told, /the stowaways are over the far rail and into a passing barge/)
-    assert.doesNotMatch(told, /follow the reed-lined|already made port|slips over the rail/)
+    assert.match(told, /waves the tug through the water gate without a look inside[^]*a shed marked 14/)
+    assert.doesNotMatch(told, /follow the reed-lined|already made port|barge|slips over the rail/)
+    for (const id of [LYRA, "thalbern", POPPEN]) assert.equal(flags()[`left.${id}`], "boat")
     assert.deepEqual([flags()["cargo.outcome"], flags()["crate.reachedKordavos"]], ["escaped", true])
   }))

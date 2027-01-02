@@ -42,7 +42,7 @@ worldFlags:
     values: ["south-gate", "river-bank"]
     carryToNext: true
     journal:
-      south-gate: "You walked the Marquis Road openly up to the South Gate of Kordavos."
+      south-gate: "You came into Kordavos by the South Gate."
       river-bank: "You came into Kordavos by the river."
   crate.reachedKordavos:
     type: "boolean"
@@ -56,7 +56,7 @@ worldFlags:
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
-      left-at-pier: "You secured the riverboat and left the sealed crate moored at the hidden pier."
+      left-at-pier: "You left the sealed crate aboard the riverboat, at the hidden pier."
       taken-upriver: "You took the riverboat and its sealed crate upriver, and hid them under the willows."
       hidden-sunk: "You sank the sealed crate in the shallows of the Mordava, by the hidden pier."
       hidden-ashore: "You dragged the sealed crate ashore and hid it in the woods by the pier."

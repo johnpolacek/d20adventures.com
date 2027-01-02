@@ -21,8 +21,11 @@ import { standSpot } from "./stand-spot"
 export const stowawaysSchema = z.object({ flag: z.string().min(1), opens: z.string().min(1), ashore: z.string().min(1) }).strict()
 export type Stowaways = z.infer<typeof stowawaysSchema>
 
-/** In an encounter the ride ends before: how each stowaway left the boat, read by all, for one never found out and for one who was. */
-export const landsSchema = z.object({ unseen: z.string().min(1), seen: z.string().min(1) }).strict()
+/**
+ * In an encounter the ride ends before: how each stowaway left the boat, read by all, for one never found out and for one
+ * who was. Where the adventure ends there, `leaves` is the way they left it (../story/leaving).
+ */
+export const landsSchema = z.object({ unseen: z.string().min(1), seen: z.string().min(1), leaves: z.string().min(1).optional() }).strict()
 export type Lands = z.infer<typeof landsSchema>
 
 type Rides = { stowaways?: Stowaways; lands?: Lands; judge?: RuntimeJudge }

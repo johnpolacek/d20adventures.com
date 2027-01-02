@@ -274,7 +274,7 @@ export async function continueHostedAdventure(args: {
     title: nextManifest.title,
     startedAt: Date.now(),
     contentRef: nextRuntime.contentRef,
-    currentEncounterId: openingEncounter(nextRuntime.artifacts, carriedWorldState).id,
+    currentEncounterId: openingEncounter(nextRuntime.artifacts, carriedWorldState, plan.players.map(({ characterId }) => sheetId(characterId))).id,
     adventureSummaryMarkdown: summaryMarkdown,
     ...(!isWorldStateEmpty(carriedWorldState) ? { worldState: carriedWorldState } : {}),
     ...(carriedPack ? { partyPack: carriedPack } : {}),

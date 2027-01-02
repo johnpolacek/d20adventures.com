@@ -50,6 +50,7 @@ import { evaluateImprovisedResolution, improvisedResolutionCandidateSchema } fro
 import { createSceneJudge, isJudged } from "../services/scene-judge-service"
 import { applyOpening, applyToldMoves, type Opening, roundMoves, stayedFrom, type ToldMove } from "../services/told-moves"
 import { cleanSceneFacts, mergeSceneFacts, sceneFactsField, sceneTurnsOf } from "../story/scene-state"
+import { leftFlags } from "../story/leaving"
 import { gmFlagsOf, partedBeats, partedFlag, slainBeats } from "../story/judged"
 import { heardNames } from "../story/names"
 import { storyRules } from "../story/prompt"
@@ -508,6 +509,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       // Who leaves for another ending than the others, which is theirs to read as the story closes (../story/epilogue).
       const parted = isTransition && nextEncounter.id === verdict?.way ? (verdict.parted ?? []) : []
       if (parted.length) nextWorldState = applyWorldEffects(nextWorldState, { setFlags: Object.fromEntries(parted.map(({ id, to }) => [partedFlag(id), to])) })
+      if (isTransition && nextEncounter.leaves) {
+        const heroes = (turn.characters as TurnCharacter[]).filter((c) => c.type === "pc")
+        nextWorldState = applyWorldEffects(nextWorldState, { setFlags: leftFlags({ ending: nextEncounter, encounters: artifacts.encounters, heroes, riding, parted, world: nextWorldState }) })
+      }
       const elsewhere = new Set([...riding, ...parted.map(({ id }) => id)])
       // A boat whose flag is set goes on down the river as the round ends, and the bank with whoever stands on it falls
       // behind (../sheet/drift). The next encounter finds everyone where the set draws them.

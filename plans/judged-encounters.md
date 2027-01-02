@@ -240,7 +240,7 @@ Eleven scenes, 24 ways out, eight scenes with a choice to judge. Most turn on wh
      | `cargo-into-the-woods` | Lyra runs, and Thalbern goes after the elves past the warning | 8, 13 |
      | `cargo-bowmen` | The second half of that by itself, added later to cost less | 13 |
      | `cargo-charmed` | A charmed Silas refuses to pay and sends Lyra ashore | 6 |
-     | `cargo-sail` | The captured tug sails in after the warning | 9 |
+     | `cargo-sail`, now `cargo-aground` | The heroes cast off in the captured tug, and it runs aground | 9 |
      | `cargo-parting` | The stone is sunk, and Thalbern goes his own way | 11, 14 |
      | `cargo-last-count` | Lyra never answers, and Silas pays | 7 |
      | `cargo-cut-loose` | Poppen cuts the line early, then Reinhard shoves | 12, 17 |

@@ -11,6 +11,7 @@ import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
 import { authoredStory } from "@d20/gm-core/story/authored"
 import { castOffRuleSchema, sceneConditionRefs, searchRuleSchema, throwRuleSchema } from "@d20/gm-core/story/judged"
+import { leavesSchema, recallsSchema } from "@d20/gm-core/story/leaving"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
   encounterLeaveEffectSchema,
@@ -165,6 +166,9 @@ const commonFrontmatterSchema = z.object({
     )
     .optional(),
   startWhen: worldConditionSchema.optional(),
+  // How a party left the last adventure, and where that opens this one and what each hero remembers of it.
+  opensFor: z.array(z.string().min(1)).min(1).optional(),
+  recalls: recallsSchema.optional(),
   partyNaming: z.boolean().optional(),
   roundBudget: z.number().int().positive().optional(),
   roundClock: z
@@ -209,6 +213,8 @@ const commonFrontmatterSchema = z.object({
   // A hero who stayed hidden aboard the boat as it left: how they play on, and how they leave it where the ride is over.
   stowaways: stowawaysSchema.optional(),
   lands: landsSchema.optional(),
+  // Where the adventure ends: how its heroes leave, for the next adventure to open on.
+  leaves: leavesSchema.optional(),
   // Deterministic world-state mutations, allowlists, condition-gated variants, and per-transition rules.
   onEnter: worldStateEffectsSchema.optional(),
   onLeave: z.array(encounterLeaveEffectSchema).optional(),
@@ -393,6 +399,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
         : {}),
       ...(frontmatter.tagOptions?.length ? { tagOptions: frontmatter.tagOptions } : {}),
       ...(frontmatter.startWhen ? { startWhen: frontmatter.startWhen } : {}),
+      ...(frontmatter.opensFor ? { opensFor: frontmatter.opensFor } : {}),
+      ...(frontmatter.recalls ? { recalls: frontmatter.recalls } : {}),
       ...(frontmatter.partyNaming ? { partyNaming: true } : {}),
       roundBudget: frontmatter.roundBudget,
       ...(frontmatter.roundClock ? { roundClock: frontmatter.roundClock } : {}),
@@ -417,6 +425,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.startsHidden?.length ? { startsHidden: frontmatter.startsHidden } : {}),
       ...(frontmatter.stowaways ? { stowaways: frontmatter.stowaways } : {}),
       ...(frontmatter.lands ? { lands: frontmatter.lands } : {}),
+      ...(frontmatter.leaves ? { leaves: frontmatter.leaves } : {}),
       ...(frontmatter.onEnter ? { onEnter: frontmatter.onEnter } : {}),
       ...(frontmatter.onLeave?.length ? { onLeave: frontmatter.onLeave } : {}),
       ...(frontmatter.settableFlags?.length ? { settableFlags: frontmatter.settableFlags } : {}),
@@ -1144,6 +1153,8 @@ function validateWorldStateReferences(
       }
     }
     checkCondition(encounter, encounter.startWhen, "startWhen")
+    for (const { when } of encounter.leaves ?? []) checkCondition(encounter, when, "leaves.when")
+    if (encounter.opensFor && !encounter.startWhen) pushError(encounter, "opensFor needs startWhen, for a party whose ways are not recorded.")
     for (const variant of encounter.variants ?? []) {
       checkCondition(encounter, variant.when, "variant.when")
     }

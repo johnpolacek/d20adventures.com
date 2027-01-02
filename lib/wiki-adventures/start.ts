@@ -4,6 +4,7 @@ import { playableHero, withArrival } from "@d20/gm-core/character/hero-draft"
 import { carryHostedHeroCharacters } from "@d20/gm-core/host/continuation"
 import { placeCharacters } from "@d20/gm-core/sheet/placement"
 import { withArrivals } from "@d20/gm-core/story/authored"
+import { recallBeats } from "@d20/gm-core/story/leaving"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { introTurn } from "@d20/gm-core/story/turn"
 import { evaluateCondition, activeVariants, applyIntroVariants, applyWorldEffects, isWorldStateEmpty } from "@d20/gm-core/story/world-state"
@@ -30,14 +31,16 @@ export async function startWikiAdventure(
   }
 ) {
   const { definition, artifacts, contentRef } = await loadPlayableWikiAdventureRuntime(adventure.settingId, adventure.planId)
-  const firstEncounter = openingEncounter(artifacts, adventure.worldState)
+  const { characters: existingPlayerCharacters, sheetsByCharacterId, arrivals } = await loadExistingPlayerCharacters(adventure.players ?? [], adventure.host?.arrivals)
+  // A saved hero is filed under a name their sheet's id need not match.
+  const heroes = (adventure.players ?? []).map(({ characterId }) => sheetsByCharacterId[characterId]?.id ?? characterId)
+  const firstEncounter = openingEncounter(artifacts, adventure.worldState, heroes)
   if (!firstEncounter) throw new Error(`${adventure.planId} start encounter is missing from compiled wiki artifacts`)
   let initialWorldState = adventure.worldState
   if (firstEncounter.onEnter) {
     initialWorldState = applyWorldEffects(initialWorldState, firstEncounter.onEnter)
   }
   const startVariants = activeVariants(initialWorldState, firstEncounter.variants)
-  const { characters: existingPlayerCharacters, sheetsByCharacterId, arrivals } = await loadExistingPlayerCharacters(adventure.players ?? [], adventure.host?.arrivals)
   const rawBuilt = buildLocalWikiTurnCharacters({
     artifacts,
     encounter: firstEncounter,
@@ -62,16 +65,18 @@ export async function startWikiAdventure(
         )
       : []
   const hotspots = activeHotspots(firstEncounter.hotspots, firstEncounter.transitions.filter(t => evaluateCondition(initialWorldState, t.requires)), initialWorldState)
+  const opened = introTurn(
+    applyIntroVariants(withArrivals(openingOf(firstEncounter, initialWorldState) ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
+    { cast: characters, places: floor?.places, staged: floor?.cast }
+  )
   const turnId = await convex.mutation(api.adventure.createTurn, {
     adventureId: adventure._id,
     encounterId: firstEncounter.id,
     title: firstEncounter.title,
     ...(firstEncounter.mode ? { mode: firstEncounter.mode } : {}),
     ...(hotspots.length ? { hotspots } : {}),
-    ...introTurn(
-      applyIntroVariants(withArrivals(openingOf(firstEncounter, initialWorldState) ?? firstEncounter.sections.body ?? "", firstEncounter.startWhen ? {} : arrivals), startVariants.intro),
-      { cast: characters, places: floor?.places, staged: floor?.cast }
-    ),
+    ...opened,
+    story: [...opened.story, ...recallBeats(firstEncounter.recalls, characters, initialWorldState)],
     characters,
     order: 1,
     generatedBy: { promptVersion: `wiki-${definition.promptSlug}-start-v1`, contextHash: contentRef.contentHash },

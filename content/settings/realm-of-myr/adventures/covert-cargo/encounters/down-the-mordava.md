@@ -13,16 +13,20 @@ landmark: "valkarr-woods/bank-trail"
 lighting: "sunlight"
 variants:
   - when:
-      flag: { id: "crate.custody", equals: "taken-upriver" }
-    intro: "Far upstream the captured tug lies under the willows with the sealed crate aboard. Its mast stands a little higher than the leaves."
-  - when:
       flag: { id: "crate.custody", equals: "hidden-sunk" }
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
       flag: { id: "crate.custody", equals: "hidden-ashore" }
     intro: "Back among the trees the sealed crate lies under cut bracken. The marks where it was dragged still show in the soft bank."
   - when:
-      flag: { id: "crate.custody", equals: "left-at-pier" }
+      all:
+        - flag: "cargo.aground"
+        - flag: { id: "crate.custody", equals: "left-at-pier" }
+    intro: "The boat lies fast in the mud by the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      all:
+        - notFlag: "cargo.aground"
+        - flag: { id: "crate.custody", equals: "left-at-pier" }
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       all:
@@ -33,44 +37,24 @@ variants:
   - when:
       flag: "cargo.allAboard"
     opening: |
-      {place: ships} Kordavos's pale sea walls rise out of the morning mist. The tug noses in toward Blackthorn's own quay, where men stand waiting for the crate.
+      {place: ships} Kordavos's pale sea walls rise out of the morning mist. The river watch sees the black-tree pennant and waves the tug through the water gate without a look inside.
 
-      {place: quay} Before a line is thrown, the stowaways are over the far rail and into a passing barge, unmarked and bleached by salt. The ferryman asks no name. He sets them down at the eastern timber pier, inside the walls, with no gate toll and no names written in the Watch book.
+      {place: quay} It ties up at the quiet end of the quay. While its crew goes for help with the crate, the stowaways slip over the rail and in among the stacked cargo. From there they see where it goes: the sealed crate goes into a shed marked 14, with a tall man with a jagged scar left to guard it.
 
-      Faint across the water carries the fiddle music of the Harvest Festival.
-  # Nobody brought the loose tug in. Some may be aboard and some ashore, so it reads true for both.
-  - when:
-      flag: "cargo.driftedIn"
-    opening: |
-      {place: ships} Kordavos’s pale sea walls rise out of the morning mist. The tug comes down on them with nobody at the tiller, and a boat of the river watch puts out to meet it.
-
-      {place: quay} An unmarked barge, bleached by salt, gets there first. The ferryman takes the heroes off, from the deck or from the bank, and asks no name. He sets them down at the eastern timber pier, inside the walls, with no names written in the Watch book.
-
-      Across the harbor the watch tows the tug to Blackthorn’s quay, with the sealed crate still aboard.
-  # They sailed the captured tug in, and were told what comes of it. True with the pennant flying or struck.
-  - when:
-      flag: "cargo.sailedIn"
-    opening: |
-      {place: ships} Kordavos’s pale sea walls rise out of the morning mist. At the water gate the river watch takes one long look at the tug, and lets the chain down for it.
-
-      {place: quay} Dock guards stand ready where it ties up. They know every man who works this boat for House Blackthorn, and not one of them is aboard. The guards come aboard and arrest the heroes as thieves. Those who go over the rail are hauled out with boat hooks, for entering the city by water without leave.
-
-      Fiddle music from the Harvest Festival carries over the harbor. The heroes are led away from it, in irons.
-  - when:
-      all:
-        - flag: "cargo.sailedIn"
-        - flag: "crate.reachedKordavos"
-    intro: "Behind them the sealed crate goes up the quay on a cart. Nobody writes it down."
+      By the time the quay fills, they are two streets off, in a crowd on its way to the Harvest Festival.
   - when:
       all:
         - flag: "crate.reachedKordavos"
         - notFlag: "cargo.allAboard"
-        - notFlag: "cargo.driftedIn"
-        - notFlag: "cargo.sailedIn"
     intro: "Somewhere ahead in the harbor haze, Blackthorn's tug has already made port."
+leaves:
+  - when: { flag: "cargo.allAboard" }
+    by: "boat"
+  - by: "river"
 lands:
-  unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, and finds the others as their barge comes in at the Eastern Quay."
-  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. The river watch hauls {hero} out of the water and into irons, for entering the city without leave."
+  leaves: "boat"
+  unseen: "{hero} rides on hidden aboard the tug. The river watch sees the black-tree pennant and waves it through the water gate without a look inside. It ties up at the quiet end of the quay. While its crew goes for help with the crate, {hero} slips over the rail and in among the stacked cargo. From there {hero} sees where it goes: the sealed crate goes into a shed marked 14, with a tall man with a jagged scar left to guard it."
+  seen: "{hero} rides on hidden aboard the tug. The river watch sees the black-tree pennant and waves it through the water gate without a look inside. At the quiet end of the quay a shout goes up as {hero} goes over the rail. {hero} loses the Blackthorn men among the stacked cargo. Looking back from the far end, {hero} sees where the crate goes: the sealed crate goes into a shed marked 14, with a tall man with a jagged scar left to guard it."
 onEnter:
   setFlags:
     cargo.path: "kordavos-road"
@@ -87,4 +71,4 @@ Where the river widens past the south ramparts into the harbor, an unmarked salt
 
 ## GM Notes
 
-The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, rode in hidden aboard the tug (`cargo.allAboard`), let the loose tug drift down with a hero aboard (`cargo.driftedIn`), or sailed the captured tug in themselves and were arrested for stealing it (`cargo.sailedIn`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.
+The party chose to slip down the Mordava riverbank and enter Kordavos quietly by unmarked river barge, or rode in hidden aboard the tug (`cargo.allAboard`), instead of walking the Marquis Road to the South Gate checkpoint (`road.approach = "river-bank"`). Continuing into Welcome to Kordavos opens on The Eastern Quay.

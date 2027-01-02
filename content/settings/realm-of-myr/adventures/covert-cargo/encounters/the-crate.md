@@ -12,30 +12,23 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 mode: "exploration"
 lighting: "dim"
-settableFlags: ["crate.custody", "cargo.caseStolen", "cargo.elvesTracked"]
+settableFlags: ["crate.custody", "cargo.aground", "cargo.caseStolen", "cargo.elvesTracked"]
 transitionRules:
   - to: "return-to-the-city"
     takenWhen:
       any:
         - judged: { id: "wayOn", equals: "road" }
-        # The tug is hidden up the river, and the ridge is the way on from there.
-        - judged: { id: "wayOn", equals: "upriver" }
         - judged: { id: "wayOn", equals: "wait" }
   - to: "down-the-mordava"
     takenWhen:
-      any:
-        - judged: { id: "wayOn", equals: "river" }
-        # Aboard the tug, once they have heard what becomes of it there, and a round later.
-        - all:
-            - judged: { id: "wayOn", equals: "sail" }
-            - flag: "cargo.dockWarned"
+      judged: { id: "wayOn", equals: "river" }
   - to: "the-end"
     takenWhen:
       judged: { id: "wayOn", equals: "away" }
 judge:
   questions:
     - id: "wayOn"
-      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice."
+      ask: "Where has {hero} chosen to go from here? It is chosen once {hero} says where they or the whole party will go, sets out, or goes along with or after someone who has chosen, whose way is then theirs. A question, a wish to talk it over first, going after the elves, a wish to reach Wollandora, or what another wants for {hero} is no choice. Nor is going anywhere aboard the tug, or wanting to, since it cannot leave here: a hero who tries that has still to choose."
       eachHero: true
       byWord: true
       mostDecide: true
@@ -43,26 +36,18 @@ judge:
       choices:
         road: "To Kordavos up the trail into the woods, to the ridge and the Marquis Road. Kordavos with no way there named is this one too, even alone."
         river: "To Kordavos downstream through the reeds at the water's edge, to hail a barge."
-        sail: "To Kordavos aboard the captured tug, down the river to the town's docks."
-        upriver: "Up the river aboard the captured tug, to hide it or the crate there, whatever they mean to do after."
         wait: "Nowhere yet. They stay near the pier, hidden or not, until somebody comes for the crate or night falls. To stop a while to talk, search, rest or work on the crate is not this."
-        away: "Anywhere but Kordavos, and not aboard the tug: into the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
+        away: "Anywhere but Kordavos: into the woods, home, away from the others with Kordavos not named, or off to find Wollandora once told that she cannot be reached."
       offer:
         road: "take the road to Kordavos"
         river: "go down the river to Kordavos"
-        sail: "sail the tug to Kordavos"
-        upriver: "take the tug upriver and hide it"
         wait: "wait and see who comes for the crate"
         away: "leave Kordavos behind"
-    - id: "dockWarned"
-      ask: "Has anyone told the heroes, or has the story told them, that this very boat is looked out for at Kordavos, by Blackthorn's men or by the river watch in their pay, and will be taken from them there? That the boat is Blackthorn's is not enough by itself."
-      from: "the river watch looks over every boat at the water gate and is in Blackthorn's pay"
     - id: "stone"
-      ask: "What have the heroes done with the sealed crate? A plan is not yet done, and while the boat still floats at the pier with the crate aboard nothing is."
+      ask: "What have the heroes done with the sealed crate? A plan is not yet done, and while the crate is still aboard a boat that floats or lies aground, nothing is."
       from: "honor whatever plausible custody plan the party executes"
       canChange: true
       choices:
-        upriver: "They took it upriver on the tug, whatever they mean to do with it there."
         sunk: "It is in the river, sunk or dropped there, or they sank the tug with it aboard."
         ashore: "They got it off the boat and onto land, on the bank or in the woods."
     - id: "elvesWarned"
@@ -82,10 +67,6 @@ judge:
   # Until then it is left at the pier, as the scene opens.
   sets:
     - when:
-        judged: { id: "stone", equals: "upriver" }
-      setFlags:
-        crate.custody: "taken-upriver"
-    - when:
         judged: { id: "stone", equals: "sunk" }
       setFlags:
         crate.custody: "hidden-sunk"
@@ -93,16 +74,6 @@ judge:
         judged: { id: "stone", equals: "ashore" }
       setFlags:
         crate.custody: "hidden-ashore"
-    # To leave upriver aboard the tug is to take what it carries.
-    - when:
-        all:
-          - judged: { id: "wayOn", equals: "upriver" }
-          - not:
-              judged: { id: "stone", equals: "sunk" }
-          - not:
-              judged: { id: "stone", equals: "ashore" }
-      setFlags:
-        crate.custody: "taken-upriver"
     # Blackthorn's men come at nightfall. What lies in the river takes them longer.
     - when:
         judged: { id: "wayOn", equals: "wait" }
@@ -116,49 +87,11 @@ judge:
       setFlags:
         crate.reachedKordavos: true
         crate.custody: "blackthorn-tug"
-    # The one warning. Whoever had chosen to sail before it chooses again.
-    - when:
-        judged: "dockWarned"
-      setFlags:
-        cargo.dockWarned: true
-      reopens: { id: "wayOn", equals: "sail" }
-    # Nobody has told them yet, so the game does.
-    - when:
-        all:
-          - judged: { id: "wayOn", equals: "sail" }
-          - notFlag: "cargo.dockWarned"
-          - not: { judged: "dockWarned" }
-      setFlags:
-        cargo.dockWarned: true
-      reopens: { id: "wayOn", equals: "sail" }
-      tells: "The tug is still tied to the pier, and House Blackthorn’s black-tree pennant hangs at its mast. The river watch looks over every boat at the water gate of Kordavos, and the watch is in Blackthorn’s pay. Strangers who bring this one in will be taken for thieves, and the tug and whatever it carries will go back to the house."
-    - when:
-        all:
-          - judged: { id: "wayOn", equals: "sail" }
-          - flag: "cargo.dockWarned"
-      setFlags:
-        cargo.sailedIn: true
-    # The crate goes back to Blackthorn with the boat, unless it is off it already.
-    - when:
-        all:
-          - judged: { id: "wayOn", equals: "sail" }
-          - flag: "cargo.dockWarned"
-          - not:
-              judged: { id: "stone", equals: "sunk" }
-          - not:
-              judged: { id: "stone", equals: "ashore" }
-      setFlags:
-        crate.reachedKordavos: true
-        crate.custody: "blackthorn-tug"
     # Kordavos takes an unpaid case for one Silas brought home, if the boat came in and nobody says otherwise. Dead,
     # he left it with the heroes. Alive, he got away with it, and does bring it home.
     - when:
         all:
-          - any:
-              - judged: { id: "wayOn", equals: "wait" }
-              - all:
-                  - judged: { id: "wayOn", equals: "sail" }
-                  - flag: "cargo.dockWarned"
+          - judged: { id: "wayOn", equals: "wait" }
           - notFlag: "cargo.paid"
           - dead: "npcs-1749181492795"
       setFlags:
@@ -201,9 +134,14 @@ variants:
         - notFlag: "cargo.paid"
         - notFlag: "cargo.caseStolen"
     gmNotes: "**Unpaid Scrollcase Recovered:** Because Silas never paid Aelar and the case was not lifted earlier, the waxed Blackthorn sealed scrollcase is recovered from Silas's coat aboard the tug (already placed in a hero's pack). Record `cargo.caseStolen: true` in `flagChanges` if the party keeps it. Breaking the black wax reveals a heavy iron signet stamped with two clasped hands (Detect Magic shows a faint old enchantment; nothing here reveals Drakovan or the six-seal ritual)."
+  # Nobody brought the loose tug in.
   - when:
-      flag: "cargo.dockWarned"
-    gmNotes: "**They have been warned.** The heroes know that the river watch at Kordavos looks out for this boat, and will take them for thieves. Do not warn them again or argue against it. If they still mean to sail it in, they cast off."
+      flag: "cargo.aground"
+    opening: |
+      The tug swings round on the current, and its keel grinds into the mud of the shallows by the pier. It leans a little and stops. No pole will shift it now.
+
+      {place: crate} The sealed crate sits where it was, still aboard.
+    gmNotes: "**The tug is aground.** It lies fast in the mud beside the pier, near enough to step across, with water knee-deep round it. Nothing the heroes have here will float it again. They can board it, search it and take the crate off it as if it were tied up."
 locks:
   - id: "crate-iron-lock"
     label: "Sealed Crate"
@@ -234,8 +172,8 @@ hotspots:
   - id: "helm"
     kind: "prop"
     label: "Cabin Lockers, Helm & Mooring Line"
-    prompt: "Check the helm, deck gear, crowbars, poles, and mooring line to pilot or scuttle the riverboat"
-    note: "Intact river tug with tiller, long river poles, coiled rope, block-and-tackle, and crowbars — enough to cast off upriver, scuttle the boat, or haul the heavy crate ashore or overboard."
+    prompt: "Check the helm, deck gear, crowbars, poles, and mooring line, and see what might shift the crate"
+    note: "Intact river tug with tiller, long river poles, coiled rope, block-and-tackle, and crowbars — enough to scuttle the boat, or haul the heavy crate ashore or overboard."
     at: [6.2, 1.15]
     radius: 1.3
     height: 1.5
@@ -273,7 +211,7 @@ hotspots:
 
 ## GM Notes
 
-The tug lies at the pier as this scene opens. If the mooring line was cut, a hero has already brought the tug back and it is tied with spare rope. That was played out in the fight, so do not tell it again, and credit nobody else with it.
+The tug lies at the pier as this scene opens, tied up or aground. If the mooring line was cut and it is tied up, a hero has already brought the tug back and it is tied with spare rope. That was played out in the fight, so do not tell it again, and credit nobody else with it.
 
 **The crate stays shut.** It is bound in heavy iron chains and sealed by an Arcane Lock. Picks slide off it, crowbars slip, and blades leave no mark on lid, chains or boards. The first time a hero tries to open it, show plainly that magic holds it, so nobody spends a second turn on it. Detect Magic shows a plain locking spell on the lid (Abjuration) over the strong, old enchantment within, and an Intelligence (Arcana) check of 18 or higher ties that one to promises, loyalty and solemn vows. Nobody here knows the password or who cast the spell, and no corpse, tally or bird can tell them. No spell, tool or blow opens it in this adventure. Never describe, name or hint at what is inside, its shape or what it is made of. What it holds is for Kordavos to show.
 
@@ -283,15 +221,13 @@ If the watchers struck a deal, the crate tests it. Did the bowman ask the thief 
 
 **Real situation, real choices, and `crate.custody`.** The riverboat is intact, afloat, and moored to the pier. Put the crate's weight, the shallow river and the tackle in plain view and honor whatever plausible custody plan the party executes. Never claim the crate cannot leave the boat, and never force an exit on a timer. House Blackthorn will come for it, and whatever they do here only slows that. Do not tell them so as a fact. Show what gives a hiding place away, and let them judge:
 - **Nobody comes by day:** This fork is out of the way, and no boat passes it. Nobody is near to help, to sell them a cart, or to see them. On the main river folk keep out of Blackthorn business, and would not touch a crate with that seal.
-- **Take the tug upriver (`crate.custody: "taken-upriver"`):** Heroes can untie or cut the mooring line and pole/steer the tug upriver into the Valkarr reed bends (Athletics, Survival, or Water Vehicles DC 12 against the mild morning current). It can be tucked under the willows there, though a boat this size shows through them. Resolve the attempt fairly and record `crate.custody: "taken-upriver"`. From there they can still go on to Kordavos on foot, by the ridge.
-- **Bringing the crate to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the elves who sold it would see a tug coming up to Faelendar. If Thalbern means to go to her, or take it to her, remind him of that before they cast off, in words only he reads if the others have not heard of her. They can still hide it, here or upriver. If he goes looking for her all the same, he does not find her.
+- **Taking the tug anywhere:** No hero can. This fork is a maze of shallows, only Silas and Reinhard know the channel, and a Sailor's training is no help with mud that nobody has charted. Say so if a hero asks or looks over the water first. If they cast off all the same, upriver or down, it needs no check: the tug runs aground in the shallows before it has gone its own length. Tell what they did and that the tug is stuck fast by the pier, crate aboard, and set `cargo.aground` to true. The scene goes on. Never tell the tug getting away from here, and never tell them it is stuck before they have tried.
+- **Bringing the crate to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the crate cannot be carried to her. If Thalbern means to go to her, or take it to her, remind him of that, in words only he reads if the others have not heard of her. They can still hide it here. If he goes looking for her all the same, he does not find her.
 - **Drag the crate ashore (`crate.custody: "hidden-ashore"`):** It slides over the gangway with ropes and crowbars, or swings across on the block and tackle: an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). On a failure it jams and can be tried again. With neither gangway nor tackle it drops into the river beside the pier. Once ashore it can go under bracken or behind a fallen trunk, no farther than a stone's throw, and it leaves drag marks in the soft bank that branches cover only in part.
 - **Sink the crate (`crate.custody: "hidden-sunk"`):** Levering the 500-pound crate overboard, whole and still sealed, or scuttling the tug with it aboard, takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). No water here is deep. The crate goes under, but lies where a boat hook could find it, and a scuttled tug leaves its mast and cabin roof showing. Resolve it honestly and record `crate.custody: "hidden-sunk"`.
 - **Wait for whoever comes:** They may keep watch here, hidden or in the open, or lie in ambush. Nobody comes in daylight. Once most of them settle on waiting, the scene ends as they settle in. The game tells who comes at nightfall, so tell nobody coming.
 - **Leave the crate at the pier (`crate.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `crate.custody: "left-at-pier"`.
-- **Sail the tug into Kordavos (`crate.custody: "blackthorn-tug"`):** Kordavos's river docks lie three miles downstream, and the current does the work, with no check. But this tug flies House Blackthorn's black-tree pennant and hull marks, and the river watch looks over every boat at the water gate and is in Blackthorn's pay. The first time the party settles on sailing it there, the game tells them so, and that they will be taken for thieves and the boat and whatever is on it handed back. The tug stays tied up that round, and each of them chooses afresh. Tell no casting off before then, and leave the warning to the game, unless a hero asks what waits downriver. If they still mean to sail, they cast off, and the scene ends as the pier falls behind. Do not tell the tug coming in to Kordavos: the game tells it.
-- **Hiding the tug on the way down:** This quiet fork is the last cover above Kordavos. Below it the Mordava runs wide between open banks, with barges in sight all the way to the harbor, and a boat under Blackthorn's pennant is seen wherever it ties up. If a hero means to stop short and hide it, tell them so before they cast off, as anyone can see it looking downstream. The tug stays tied up, and they can still hide it here or upriver.
-- **Heading for Kordavos without the tug:** Once they secure, hide, or leave the crate here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the crate or commit to Kordavos unless they choose to set out.
+- **Heading for Kordavos:** Once they secure, hide, or leave the crate here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the crate or commit to Kordavos unless they choose to set out.
 
 **Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."*
 
@@ -305,10 +241,10 @@ If the watchers struck a deal, the crate tests it. Did the bowman ask the thief 
 
 **Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to pole the tug upriver, sink or hide the crate, wait for whoever comes, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues or pole the tug into the upriver reeds and leave as little trace as they can. **Fight:** Silas and Reinhard are already dealt with; hacking at the crate does nothing to it.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to sink or hide the crate, wait for whoever comes, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues and leave as little trace as they can. **Fight:** Silas and Reinhard are already dealt with; hacking at the crate does nothing to it.
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the party has resolved what to do with the crate (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate, when they take the tug upriver to hide it, or when they wait at the pier to see who comes.
-- To [[encounter:down-the-mordava]] when the party has resolved what to do with the crate and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay, or when they sail the captured tug down to Kordavos after hearing that the river watch looks out for it.
+- To [[encounter:return-to-the-city]] when the party has resolved what to do with the crate (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate, or when they wait at the pier to see who comes.
+- To [[encounter:down-the-mordava]] when the party has resolved what to do with the crate and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay.
 - To [[encounter:the-end]] when the party turns away from Kordavos altogether, into the Valkarr woods or home, whatever they did with the crate.

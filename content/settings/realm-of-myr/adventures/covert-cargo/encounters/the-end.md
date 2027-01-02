@@ -13,16 +13,20 @@ landmark: "valkarr-woods/forest-pier"
 lighting: "sunlight"
 variants:
   - when:
-      flag: { id: "crate.custody", equals: "taken-upriver" }
-    intro: "Upstream, the riverboat lies under overhanging willows with the sealed crate aboard. Its mast stands a little higher than the leaves."
-  - when:
       flag: { id: "crate.custody", equals: "hidden-sunk" }
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
       flag: { id: "crate.custody", equals: "hidden-ashore" }
     intro: "Back among the trees the sealed crate lies under cut bracken. The marks where it was dragged still show in the soft bank."
   - when:
-      flag: { id: "crate.custody", equals: "left-at-pier" }
+      all:
+        - flag: "cargo.aground"
+        - flag: { id: "crate.custody", equals: "left-at-pier" }
+    intro: "The boat lies fast in the mud by the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."
+  - when:
+      all:
+        - notFlag: "cargo.aground"
+        - flag: { id: "crate.custody", equals: "left-at-pier" }
     intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
       all:
@@ -32,9 +36,12 @@ variants:
   - when:
       flag: "crate.reachedKordavos"
     intro: "Far below, a wake runs along the reeds. The tug has the current with it, while they leave the city and its conspiracies behind."
+leaves:
+  - by: "woods"
 lands:
-  unseen: "Where the tug ties up in the harbor, {hero} slips over the rail before the Blackthorn men come aboard, alone in Kordavos."
-  seen: "Where the tug ties up in the harbor, a shout goes up as {hero} goes over the rail. The river watch hauls {hero} out of the water and into irons, for entering the city without leave."
+  leaves: "boat"
+  unseen: "{hero} rides on hidden aboard the tug. The river watch sees the black-tree pennant and waves it through the water gate without a look inside. It ties up at the quiet end of the quay. While its crew goes for help with the crate, {hero} slips over the rail and in among the stacked cargo. From there {hero} sees where it goes: the sealed crate goes into a shed marked 14, with a tall man with a jagged scar left to guard it."
+  seen: "{hero} rides on hidden aboard the tug. The river watch sees the black-tree pennant and waves it through the water gate without a look inside. At the quiet end of the quay a shout goes up as {hero} goes over the rail. {hero} loses the Blackthorn men among the stacked cargo. Looking back from the far end, {hero} sees where the crate goes: the sealed crate goes into a shed marked 14, with a tall man with a jagged scar left to guard it."
 onEnter:
   setFlags:
     cargo.path: "woods-hiding"

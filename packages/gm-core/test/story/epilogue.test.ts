@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { heroEpiloguesOf, type EpilogueHero } from "../../src/story/epilogue"
 import { partedFlag } from "../../src/story/judged"
+import { leftFlag } from "../../src/story/world-state"
 
 const THALBERN: EpilogueHero = { id: "thalbern", name: "Thalbern", type: "pc", race: "Human", archetype: "Ranger" }
 const LYRA: EpilogueHero = { id: "1749159962941", name: "Lyra Silvanus", type: "pc", race: "Elf", archetype: "Wizard" }
@@ -103,7 +104,7 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     }).map(h => h.text)
     const held = { "crate.reachedKordavos": false, "cargo.outcome": "held-boat" }
     assert.doesNotMatch(ending(held)[0], /damp|dry/)
-    assert.match(ending(held)[1], /moored boat/)
+    assert.match(ending(held)[1], /back to the boat/)
     assert.match(ending({ ...held, "cargo.lyraWet": true })[0], /damp/)
     const ran = ending({ "crate.reachedKordavos": true, "cargo.outcome": "escaped" })
     assert.match(ran[0], /pine needles/)
@@ -118,28 +119,29 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     for (const custody of ["blackthorn-tug", "hidden-sunk"]) assert.match(ending({ "cargo.waited": true, "crate.custody": custody })[1], /eight men with lanterns/)
   }
 
-  // Those who came in on Blackthorn's tug were not on the bank to watch it go.
-  for (const flags of [{ "cargo.allAboard": true, "cargo.outcome": "escaped" }, { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "cargo.caseStolen": true }]) {
+  // Those who rode in hidden on Blackthorn's tug were not on the bank to watch it go, wherever the others went.
+  for (const endingEncounterId of ["down-the-mordava", "return-to-the-city", "the-end"]) {
+    const heroes = [LYRA, THALBERN, POPPEN, CUSTOM]
     const rode = heroEpiloguesOf({
-      planId: "covert-cargo", endingEncounterId: "down-the-mordava", characters: [LYRA, THALBERN, POPPEN, CUSTOM],
-      worldState: { flags: { ...flags, "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" } as never },
-    }).map(h => h.text)
-    assert.doesNotMatch(rode.join("\n"), /pine needles|tug disappear|bank trail|miss that case/)
-    assert.match(rode[1], /make their tug fast/)
-    // Those who sailed it in themselves were taken for thieves. The stowaways were not seen.
-    if ("cargo.sailedIn" in flags) {
-      for (const [n, words] of [/the sergeant/, /two dock guards/, /his irons/, /taken for a thief/].entries()) assert.match(rode[n], words)
-      assert.doesNotMatch(rode.join("\n"), /barge|unseen|no name/)
-    } else assert.match(rode[3], /into a passing barge, .* steps ashore/)
+      planId: "covert-cargo", endingEncounterId, characters: heroes,
+      worldState: { flags: { ...Object.fromEntries(heroes.map(({ id }) => [leftFlag(id), "boat"])), "cargo.outcome": "escaped", "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" } },
+    })
+    for (const { text } of rode) assert.doesNotMatch(text, /pine needles|tug disappear|bank trail|barge/)
+    assert.equal(new Set(rode.map(({ epithet }) => epithet)).size, 4)
+    assert.match(rode[3].text, /slips off Blackthorn’s own tug/)
   }
 
-  // One who parted from the others closes where their own choice led, and not aboard with them.
-  const flags = { "cargo.sailedIn": true, "cargo.outcome": "held-boat", "crate.reachedKordavos": false, "crate.custody": "taken-upriver", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }
+  // Silas, killed, never missed his case.
+  const robbed = (deadNpcs: Record<string, { atEncounterId: string; round: number }>) => heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [POPPEN], worldState: { deadNpcs, flags: { "cargo.caseStolen": true } } })[0].text
+  assert.match(robbed({}), /miss that case/)
+  assert.doesNotMatch(robbed({ "npcs-1749163978757": { atEncounterId: "battle-on-the-boat", round: 3 } }), /miss that case/)
+
+  // One who parted from the others closes where their own choice led.
+  const flags = { "cargo.outcome": "held-boat", "crate.reachedKordavos": false, "crate.custody": "left-at-pier", [partedFlag(CUSTOM.id)]: "down-the-mordava", [partedFlag(THALBERN.id)]: "the-end" }
   const parted = heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [POPPEN, CUSTOM, THALBERN], worldState: { flags } })
   assert.match(parted[0].text, /Festival crowd/)
   assert.match(parted[1].text, /follows the Mordava bank trail/)
   assert.equal(parted[2].epithet, "Watcher of the Valkarr Woods")
-  assert.doesNotMatch(parted[2].text, /captured tug/)
   assert.equal(heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: "return-to-the-city", characters: [{ ...THALBERN, dead: true }], worldState: { flags } })[0].fallen, true)
 
   // MS-2 & RK-3: back-home honors refusal without reversing it; river approach does not assume silver paid over rowing

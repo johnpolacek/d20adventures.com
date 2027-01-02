@@ -5,6 +5,10 @@ import { z } from "zod"
 
 export type FlagValue = boolean | string | number
 
+/** The flag that keeps how a hero left an adventure (./leaving). It goes on to the next one without being declared. */
+export const leftFlag = (hero: string) => `left.${hero}`
+export const isLeftFlag = (flag: string) => flag.startsWith("left.")
+
 export const NPC_ATTITUDES = ["hostile", "unfriendly", "indifferent", "friendly", "helpful"] as const
 export type NpcAttitude = (typeof NPC_ATTITUDES)[number]
 
@@ -549,7 +553,7 @@ export function mergeWorldState(
 /**
  * Extract world state that carries into the next adventure in a campaign:
  * - all `deadNpcs`
- * - `flags` whose manifest declaration has `carryToNext === true`
+ * - `flags` whose manifest declaration has `carryToNext === true`, and how each hero left (./leaving)
  * - all `factions`, `attitudes`, recruited `companions`, `approval`, `campTalks`, and `npcGoals`
  */
 export function carryWorldState(
@@ -557,7 +561,7 @@ export function carryWorldState(
   worldFlags?: Record<string, WorldFlagDecl>
 ): WorldState {
   const ws = normalizeWorldState(state)
-  const carriedFlags: Record<string, FlagValue> = {}
+  const carriedFlags: Record<string, FlagValue> = Object.fromEntries(Object.entries(ws.flags).filter(([id]) => isLeftFlag(id)))
   if (worldFlags) {
     for (const [id, decl] of Object.entries(worldFlags)) {
       if (decl.carryToNext && id in ws.flags) {

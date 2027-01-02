@@ -11,6 +11,7 @@ import type { EncounterTraversalRule } from "../sheet/traversal-types"
 import type { RuntimeTagOption, TagRequirement } from "../story/identity-tags"
 import type { KnownLore } from "../story/journal"
 import type { CastOffRule, RuntimeJudge, SearchRule, ThrowRule } from "../story/judged"
+import type { Leaves, Recalls } from "../story/leaving"
 import type { RelationshipDecl } from "../story/relationships"
 import type { EncounterLeaveEffect, EncounterVariant, FactionDecl, WorldCondition, WorldFlagDecl, WorldStateEffects } from "../story/world-state"
 import type { npcSchema, pcTemplateSchema } from "../types/character"
@@ -229,6 +230,10 @@ export type RuntimeEncounter = {
   tagOptions?: RuntimeTagOption[]
   // On leaving this scene the heroes may choose their first party name.
   startWhen?: WorldCondition
+  // The ways a whole party must have left the last adventure by to open here, in place of `startWhen` where any is recorded,
+  // and what each way leaves a hero remembering (../story/leaving).
+  opensFor?: string[]
+  recalls?: Recalls
   partyNaming?: boolean
   // Rounds the scene should take before the round-end GM is pressed toward a way out. See wiki-adventures/runtime-context.ts.
   roundBudget?: number
@@ -271,6 +276,8 @@ export type RuntimeEncounter = {
   // it opens, how they left the boat (../sheet/stowaways).
   stowaways?: Stowaways
   lands?: Lands
+  // Where the adventure ends: how its heroes leave, kept for each of them (../story/leaving).
+  leaves?: Leaves
   // Deterministic world-state mutations on entering/leaving this encounter, closed allowlists for round-end GM patches,
   // and condition-gated scene variants (../story/world-state).
   onEnter?: WorldStateEffects

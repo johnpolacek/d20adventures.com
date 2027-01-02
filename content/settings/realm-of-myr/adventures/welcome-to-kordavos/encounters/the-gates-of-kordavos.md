@@ -50,6 +50,11 @@ hotspots:
     radius: 0.46
     height: 1.4
 image: "https://s3.us-east-1.amazonaws.com/d20-public/images/d20/1725044729016"
+# How a hero left Covert Cargo, read by that hero alone where it is not by this road.
+recalls:
+  boat: "{hero} rode into Kordavos hidden aboard Blackthorn’s tug, and saw the sealed crate go into a shed marked 14, with a tall man with a jagged scar left to guard it. Nobody may go about the city alone during the Festival, so {hero} has slipped back out with the empty carts to find a company."
+  river: "{hero} came down the river by barge. Nobody may go about the city alone during the Festival, so {hero} has walked round to the gate to find a company."
+  woods: "{hero} turned away from Kordavos at the hidden pier, and has thought better of it since."
 variants:
   - when:
       flag:

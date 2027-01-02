@@ -11,6 +11,10 @@ adventureId: "welcome-to-kordavos"
 location: "south-gate"
 landmark: "kordavos/south-gate"
 partyNaming: true
+# Some of them may have come down the river. All of them are in the gate book now.
+onEnter:
+  setFlags:
+    road.approach: "south-gate"
 roundBudget: 2
 mode: "exploration"
 lighting: "sunlight"

@@ -192,7 +192,7 @@ test("the tug goes without Reinhard, and the fight with him ashore is finished f
   assert.equal(bank({ flags: { "cargo.adrift": true }, aboard: [LYRA, SILAS, REINHARD], ashore: ["heroes"], out: [LYRA] }), undefined)
 })
 
-test("a tug cut loose comes back only if a hero brings it back, and the river takes it after two warnings", () => {
+test("a tug cut loose comes back only if a hero brings it back, and runs aground after two warnings", () => {
   const won = (told: Parameters<typeof wayOf>[1]) => wayOf("battle-on-the-boat", { aboard: ["heroes", LYRA], out: [SILAS, REINHARD], ...told, flags: { "cargo.adrift": true, ...told.flags } })
   const [loose, last] = [{ "cargo.tugLoose": true }, { "cargo.tugLoose": true, "cargo.tugLast": true }]
   for (const flags of [{}, loose]) {
@@ -201,16 +201,19 @@ test("a tug cut loose comes back only if a hero brings it back, and the river ta
   }
   assert.equal(won({ flags: last, midRound: true }), undefined, "the last round is theirs to play out")
   for (const flags of [{}, loose, last]) assert.equal(won({ flags, midRound: true, answers: { tugHeld: "yes" } }), "the-crate")
-  assert.equal(won({ flags: last }), "down-the-mordava")
-  assert.equal(won({ flags: { ...last, "cargo.lyraWet": true }, aboard: ["heroes"], ashore: ["heroes", LYRA] }), "down-the-mordava", "some aboard and some ashore")
-  assert.equal(won({ flags: { ...last, "cargo.searched": true }, aboard: ["heroes"], ashore: ["heroes", LYRA], hidden: ["heroes"] }), "down-the-mordava", "no man is left to hide from")
-  assert.equal(won({ flags: last, aboard: [], ashore: ["heroes", LYRA] }), "the-escape")
-  assert.equal(won({ flags: { ...last, "cargo.lyraWet": true }, aboard: [], ashore: ["heroes", LYRA] }), "overboard")
+  assert.equal(won({ flags: last }), "the-crate")
+  assert.equal(won({ flags: { ...last, "cargo.lyraWet": true }, aboard: ["heroes"], ashore: ["heroes", LYRA] }), "the-crate", "some aboard and some ashore")
+  assert.equal(won({ flags: { ...last, "cargo.searched": true }, aboard: ["heroes"], ashore: ["heroes", LYRA], hidden: ["heroes"] }), "the-crate", "no man is left to hide from")
+  for (const lyraWet of [false, true]) assert.equal(won({ flags: { ...last, "cargo.lyraWet": lyraWet }, aboard: [], ashore: ["heroes", LYRA] }), "the-crate", "nobody is aboard, and it goes no farther")
+  const alive = { flags: last, out: [SILAS], aboard: ["heroes"], ashore: [LYRA] }
+  assert.equal(won(alive), "the-crate", "Reinhard is in the river")
+  assert.equal(won({ ...alive, ashore: [LYRA, REINHARD] }), "the-crate", "left on the bank as they drift, he gets away")
+  assert.equal(won({ ...alive, aboard: [], ashore: ["heroes", LYRA, REINHARD] }), undefined, "he is on the bank with them, still on his feet")
 })
 
 const POPPEN = "1749307435667"
 for (const brought of [true, false])
-  test(`with both men dead as the line is cut, the heroes are warned, and ${brought ? "bring the tug in" : "drift to Kordavos"}`, async () => {
+  test(`with both men dead as the line is cut, the heroes are warned, and ${brought ? "bring the tug in" : "run aground"}`, async () => {
     const dir = mkdtempSync(join(tmpdir(), "d20-loose-"))
     const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
     const teller: Llm = {
@@ -243,16 +246,13 @@ for (const brought of [true, false])
       if (brought) answers.tugHeld = "yes"
       else {
         assert.equal(await round(), "battle-on-the-boat")
-        assert.match(told(), /last chance to bring the tug in/)
+        assert.match(told(), /last chance to bring it in, or it will run aground/)
         assert.doesNotMatch(told(), /Someone must bring it back now/)
       }
-      assert.equal(await round(), brought ? "the-crate" : "down-the-mordava")
+      assert.equal(await round(), "the-crate")
       const flags = store.state!.adventure.worldState!.flags
-      assert.deepEqual([flags["cargo.driftedIn"], flags["crate.custody"]], brought ? [undefined, "left-at-pier"] : [true, "blackthorn-tug"])
-      if (!brought) {
-        assert.match(told(), /nobody at the tiller/)
-        assert.doesNotMatch(told(), /follow the reed-lined|already made port|arrest/)
-      }
+      assert.deepEqual([flags["cargo.aground"], flags["crate.custody"]], [brought ? undefined : true, "left-at-pier"])
+      assert.equal(/its keel grinds into the mud/.test(told()), !brought)
     } finally {
       store.close()
       rmSync(dir, { recursive: true, force: true })
@@ -417,7 +417,6 @@ const DEAD_ENDS: [gap: number, what: string, scene: string, told: Parameters<typ
   [6, "Silas is charmed and refuses, and Lyra stays aboard once he has told her to go", "the-fake", { aboard: ["heroes", LYRA], charmed: [SILAS], flags: { "cargo.lyraWarned": true }, answers: { silasDecides: "refuse" } }, "battle-on-the-boat"],
   ...["the-shipment", "the-disturbance"].map((scene): (typeof DEAD_ENDS)[number] => [7, "Lyra never gives a verdict, and Silas pays all the same", scene, { aboard: ["heroes", LYRA], answers: { paysAnyway: "yes" } }, "the-transaction"]),
   [8, "Lyra runs before her verdict", "the-shipment", { answers: { lyraFled: "yes" } }, "the-escape"],
-  [9, "the heroes sail the captured tug to Kordavos, warned and all the same", "the-crate", { flags: { "cargo.dockWarned": true }, answers: { wayOn: "sail" } }, "down-the-mordava"],
   ...BEFORE_THE_FIGHT.map((scene): (typeof DEAD_ENDS)[number] => [12, "the tug is cut loose before the fight", scene, { aboard: ["heroes", LYRA], flags: { "cargo.lineCut": true } }, "battle-on-the-boat"]),
 ]
 test("the dead ends are the ones written down", () => {
@@ -513,6 +512,7 @@ test("two heroes of three take the road a round after it is said, and the third 
     const { adventure, turns } = store.state!
     assert.equal(adventure.status, "completed")
     assert.equal(adventure.worldState!.flags[`parted.${POPPEN}`], "the-end")
+    assert.deepEqual([LYRA, "thalbern", POPPEN].map((id) => adventure.worldState!.flags[`left.${id}`]), ["road", "road", "woods"])
     const { characters, encounterId } = store.current()
     assert.ok(!characters.find((c) => c.id === POPPEN)!.position, "not among those on the road")
     const closing = heroEpiloguesOf({ planId: "covert-cargo", endingEncounterId: encounterId, characters, turns, worldState: adventure.worldState })
@@ -523,77 +523,10 @@ test("two heroes of three take the road a round after it is said, and the third 
   }
 })
 
-for (const [stone, dead] of [[undefined, false], ["sunk", true]] as const)
-  test(`the heroes sail the captured tug to Kordavos once they are warned and still mean to, with the stone ${stone ? "sunk" : "aboard"} and Silas ${dead ? "dead" : "away"}`, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "d20-sail-"))
-    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
-    const prompts: string[] = []
-    const teller: Llm = {
-      generateText: async () => ({ text: "", usage: undefined }) as never,
-      generateObject: async ({ schema, prompt }) => {
-        prompts.push(prompt)
-        const nextEncounterId = prompt.includes("the story goes on to 'down-the-mordava'") ? "down-the-mordava" : "the-crate"
-        const parsed = schema.safeParse({ nextEncounterId, beats: [{ kind: "narration", text: "The round ends." }], adventurePatch: {} })
-        return { object: parsed.success ? parsed.data : schema.parse({}) }
-      },
-    }
-    const answers: Record<string, string> = { wayOn: "sail", ...(stone ? { stone } : {}) }
-    const play = (command: object) => game(store, packs, judgeSays(answers, teller), { dropIn: true })(commandSchema.parse(command))
-    const flags = () => store.state!.adventure.worldState!.flags
-    const round = async () => {
-      const turn = store.current()
-      turn.story.push({ kind: "narration", by: { step: "npc" }, text: "The heroes talk of the river." })
-      for (const c of turn.characters) Object.assign(c, { hasReplied: true, isComplete: true })
-      store.save()
-      prompts.length = 0
-      await play({ kind: "continue", turnId: turn._id })
-      return store.current().encounterId
-    }
-    const warnedNote = () => prompts.some((prompt) => prompt.includes("They have been warned"))
-    try {
-      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [LYRA, POPPEN, "thalbern"].map((id) => ({ id, ai: false })), dropIn: { encounter: "the-crate" } })
-      if (dead) {
-        store.state!.adventure.worldState = { ...store.state!.adventure.worldState, deadNpcs: { [SILAS]: { atEncounterId: "battle-on-the-boat", round: 9 } } } as never
-        store.save()
-      }
-      // With Silas dead, someone has told them by then. Otherwise the game does, as they settle on sailing.
-      if (dead) answers.dockWarned = "yes"
-      assert.equal(await round(), "the-crate", "they hear who waits there as this round ends, so the next is theirs")
-      assert.equal(/river watch looks over every boat at the water gate of Kordavos/.test(JSON.stringify(store.current().story)), !dead)
-      const notes = (words: string) => prompts.some((prompt) => prompt.includes(words))
-      assert.deepEqual([notes("Silas got away"), notes("He took the unpaid Blackthorn scrollcase"), notes("Unpaid Scrollcase Recovered")], [!dead, !dead, dead])
-      assert.equal(flags()["cargo.dockWarned"], true)
-      assert.ok(!warnedNote())
-      assert.deepEqual(Object.keys(store.current().judged ?? {}).filter((id) => id.startsWith("wayOn")), [], "and they choose afresh")
-      assert.deepEqual(offersIn(store.state, packs), {})
-      delete answers.wayOn
-      assert.equal(await round(), "the-crate", "they think it over")
-      assert.ok(warnedNote())
-      assert.ok(!flags()["cargo.sailedIn"])
-      answers.wayOn = "sail"
-      assert.equal(await round(), "down-the-mordava")
-      const told = JSON.stringify(store.current().story)
-      assert.match(told, /arrest the heroes as thieves/)
-      assert.doesNotMatch(told, /follow the reed-lined|already made port|still tied to the hidden pier|passing barge/)
-      assert.equal(/up the quay on a cart/.test(told), !stone)
-      assert.equal(/It is not deep there/.test(told), !!stone)
-      assert.deepEqual(
-        ["cargo.sailedIn", "cargo.outcome", "cargo.caseStolen", "crate.reachedKordavos", "crate.custody", "road.approach"].map((flag) => flags()[flag]),
-        // Alive, he got home with an unpaid case, as Kordavos supposes.
-        [true, "held-boat", dead || undefined, !stone, stone ? "hidden-sunk" : "blackthorn-tug", "river-bank"]
-      )
-    } finally {
-      store.close()
-      rmSync(dir, { recursive: true, force: true })
-    }
-  })
-
 const LEFT_BEHIND: { wayOn: string; stone?: string; to: string; custody: string; told: RegExp; not?: RegExp }[] = [
-  { wayOn: "upriver", to: "return-to-the-city", custody: "taken-upriver", told: /work the tug up against the current/, not: /leave the hidden pier behind/ },
-  { wayOn: "upriver", stone: "sunk", to: "return-to-the-city", custody: "hidden-sunk", told: /It is not deep there/ },
   { wayOn: "road", stone: "ashore", to: "return-to-the-city", custody: "hidden-ashore", told: /marks where it was dragged/ },
   { wayOn: "away", stone: "ashore", to: "the-end", custody: "hidden-ashore", told: /marks where it was dragged/ },
-  { wayOn: "wait", to: "return-to-the-city", custody: "blackthorn-tug", told: /make it fast aboard the tug/, not: /a wake runs along the reeds|boat hook/ },
+  { wayOn: "wait", to: "return-to-the-city", custody: "blackthorn-tug", told: /have it away down the river aboard the tug/, not: /a wake runs along the reeds|boat hook/ },
   { wayOn: "wait", stone: "ashore", to: "return-to-the-city", custody: "blackthorn-tug", told: /They find the crate/, not: /dragged/ },
   { wayOn: "wait", stone: "sunk", to: "return-to-the-city", custody: "hidden-sunk", told: /a day late/, not: /It is not deep there|is there before them/ },
 ]

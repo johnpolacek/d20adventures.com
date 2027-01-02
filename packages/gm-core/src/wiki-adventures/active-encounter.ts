@@ -1,3 +1,4 @@
+import { allCameBy } from "../story/leaving"
 import { activeVariants, evaluateCondition, type WorldState } from "../story/world-state"
 import type { RuntimeArtifacts, RuntimeEncounter } from "./types"
 
@@ -29,8 +30,10 @@ export function openingOf(encounter: Pick<RuntimeEncounter, "sections" | "varian
   return activeVariants(world, encounter?.variants).matched.find((variant) => variant.opening?.trim())?.opening ?? encounter?.sections.intro
 }
 
-// Select the opening before building the first floor, cast, journal or lobby preview.
-export function openingEncounter({ encounters, manifest }: RuntimeArtifacts, world?: Partial<WorldState>) {
-  const alternate = world && Object.values(encounters).find(e => e.startWhen && evaluateCondition(world, e.startWhen))
+// Select the opening before building the first floor, cast, journal or lobby preview. How the heroes of this party left
+// the last adventure decides it where that is known, since some may be new and others may have gone their own way.
+export function openingEncounter({ encounters, manifest }: RuntimeArtifacts, world: Partial<WorldState> | undefined, heroes: readonly string[]) {
+  const alternate =
+    world && Object.values(encounters).find((e) => e.startWhen && ((e.opensFor && allCameBy(e.opensFor, heroes, world)) ?? evaluateCondition(world, e.startWhen)))
   return alternate ?? encounters[manifest.startEncounterId]
 }

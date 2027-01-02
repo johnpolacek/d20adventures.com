@@ -62,9 +62,9 @@ test("the made rounds give every question asked of them a yes and a not yet, and
   assert.equal(new Set(rows.map((row) => row.id)).size, rows.length, "no two rounds share an id")
   const given = new Map<string, Set<string>>()
   for (const row of made) for (const [id, { answer }] of Object.entries(row.answers)) given.set(labelOf(id), (given.get(labelOf(id)) ?? new Set()).add(answer))
-  for (const id of ["foundSlip", "offBoat", "elvesWarned", "elvesFollowed", "dockWarned", "caseMissed", "lyraWarned", "paysAnyway", "lyraFled"]) assert.deepEqual([...given.get(id)!].sort(), [NOT_YET, "yes"], id)
-  assert.deepEqual([...given.get("wayOn")!].sort(), ["away", NOT_YET, "river", "road", "sail"])
-  assert.deepEqual([...given.get("stone")!].sort(), [NOT_YET, "sunk", "upriver"])
+  for (const id of ["foundSlip", "offBoat", "elvesWarned", "elvesFollowed", "caseMissed", "lyraWarned", "paysAnyway", "lyraFled"]) assert.deepEqual([...given.get(id)!].sort(), [NOT_YET, "yes"], id)
+  assert.deepEqual([...given.get("wayOn")!].sort(), ["away", NOT_YET, "river", "road"])
+  assert.deepEqual([...given.get("stone")!].sort(), [NOT_YET, "sunk"])
   assert.deepEqual([...given.get("silasDecides")!].sort(), [NOT_YET, "pay", "refuse"])
 
   const cases = casesOf(made)

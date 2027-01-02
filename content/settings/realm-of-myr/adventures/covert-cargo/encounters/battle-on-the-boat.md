@@ -37,23 +37,22 @@ transitionRules:
                 - flag: "cargo.adrift"
                 - aboard: "heroes"
                 - not: { aboard: "npcs-1749181492795" }
-        # Cut loose, the tug comes back only if a hero brings it back.
+        # Cut loose, the tug comes back only if a hero brings it back. Left to itself, it runs aground.
         - any:
             - notFlag: "cargo.adrift"
             - judged: "tugHeld"
+            - all:
+                - flag: "cargo.tugLast"
+                - roundOver: true
   - to: "overboard"
     takenWhen:
       all:
-        # Loose on the river with neither man aboard, the tug is the heroes' to save, until their last chance is gone.
+        # Loose on the river with neither man aboard, the tug goes nowhere without the heroes: the way out is The Crate.
         - not:
             all:
               - flag: "cargo.adrift"
               - any: [{ out: "npcs-1749163978757" }, { not: { aboard: "npcs-1749163978757" } }]
               - any: [{ out: "npcs-1749181492795" }, { not: { aboard: "npcs-1749181492795" } }]
-              - any:
-                  - notFlag: "cargo.tugLast"
-                  - not: { roundOver: true }
-                  - aboard: "heroes"
         # A man the tug has left ashore, or who is held or fought there, is dealt with first.
         - not:
             all:
@@ -82,16 +81,12 @@ transitionRules:
   - to: "the-escape"
     takenWhen:
       all:
-        # Loose on the river with neither man aboard, the tug is the heroes' to save, until their last chance is gone.
+        # Loose on the river with neither man aboard, the tug goes nowhere without the heroes: the way out is The Crate.
         - not:
             all:
               - flag: "cargo.adrift"
               - any: [{ out: "npcs-1749163978757" }, { not: { aboard: "npcs-1749163978757" } }]
               - any: [{ out: "npcs-1749181492795" }, { not: { aboard: "npcs-1749181492795" } }]
-              - any:
-                  - notFlag: "cargo.tugLast"
-                  - not: { roundOver: true }
-                  - aboard: "heroes"
         # A man the tug has left ashore, or who is held or fought there, is dealt with first.
         - not:
             all:
@@ -127,30 +122,21 @@ transitionRules:
                 - any:
                     - flag: "cargo.searched"
                     - searched: ["npcs-1749181492795", "npcs-1749163978757"]
-  # Every hero able to act is hidden aboard, or nobody stopped the loose tug, so the story rides to the quay.
+  # Every hero able to act is hidden aboard with a man at the tiller, so the story rides with them to the quay.
   - to: "down-the-mordava"
     takenWhen:
-      any:
-        - all:
-            - adriftFor: 4
-            - flag: "cargo.searched"
-            - hiddenAboard: "heroes"
-            - not: { ashore: "heroes" }
-            - any:
-                - not: { aboard: "1749159962941" }
-                - has: { id: "1749159962941", condition: "invisible" }
-            # A man is still at the tiller.
-            - any:
-                - aboard: "npcs-1749163978757"
-                - aboard: "npcs-1749181492795"
-        # Nobody brought the loose tug in, and a hero is still on it.
-        - all:
-            - flag: "cargo.adrift"
-            - any: [{ out: "npcs-1749163978757" }, { not: { aboard: "npcs-1749163978757" } }]
-            - any: [{ out: "npcs-1749181492795" }, { not: { aboard: "npcs-1749181492795" } }]
-            - flag: "cargo.tugLast"
-            - roundOver: true
-            - aboard: "heroes"
+      all:
+        - adriftFor: 4
+        - flag: "cargo.searched"
+        - hiddenAboard: "heroes"
+        - not: { ashore: "heroes" }
+        - any:
+            - not: { aboard: "1749159962941" }
+            - has: { id: "1749159962941", condition: "invisible" }
+        # A man is still at the tiller.
+        - any:
+            - aboard: "npcs-1749163978757"
+            - aboard: "npcs-1749181492795"
     sets:
       setFlags:
         cargo.outcome: "escaped"
@@ -189,17 +175,21 @@ judge:
               - aboard: "npcs-1749181492795"
       setFlags:
         cargo.allAboard: true
+    # Nobody brought it in. The same as the way to The Crate, for a tug that nobody holds.
     - when:
         all:
           - flag: "cargo.adrift"
-          - any: [{ out: "npcs-1749163978757" }, { not: { aboard: "npcs-1749163978757" } }]
-          - any: [{ out: "npcs-1749181492795" }, { not: { aboard: "npcs-1749181492795" } }]
+          - any:
+              - out: "npcs-1749163978757"
+              - all: [{ aboard: "heroes" }, { not: { aboard: "npcs-1749163978757" } }]
+          - any:
+              - out: "npcs-1749181492795"
+              - all: [{ aboard: "heroes" }, { not: { aboard: "npcs-1749181492795" } }]
           - flag: "cargo.tugLast"
           - roundOver: true
-          - aboard: "heroes"
           - not: { judged: "tugHeld" }
       setFlags:
-        cargo.driftedIn: true
+        cargo.aground: true
     # Two warnings, a round apart, and the round after each is the heroes' own.
     - when:
         all:
@@ -210,7 +200,7 @@ judge:
           - not: { judged: "tugHeld" }
       setFlags:
         cargo.tugLast: true
-      tells: "The pier is almost lost in the mist. This is the last chance to bring the tug in. After this the river carries it down to Kordavos, and the crate is lost."
+      tells: "The tug is turning broadside to the current, and nobody aboard knows this channel. Mud shows through the water ahead. This is the last chance to bring it in, or it will run aground."
     - when:
         all:
           - flag: "cargo.adrift"
@@ -219,7 +209,7 @@ judge:
           - not: { judged: "tugHeld" }
       setFlags:
         cargo.tugLoose: true
-      tells: "Nobody has the tug in hand. It is loose on the current, and the pier is slipping away. Someone must bring it back now, or the river will take it. Long poles and spare rope lie on the deck."
+      tells: "Nobody has the tug in hand. It is loose on the current, and the pier is slipping away. Someone must bring it back now. Long poles and spare rope lie on the deck."
     - when:
         all:
           - searched: ["npcs-1749181492795", "npcs-1749163978757"]
@@ -534,11 +524,11 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Adrift.** Set `cargo.adrift` true the moment the mooring line is cut, whoever cuts it, and never before. The game then moves the tug as each round ends, first out from the pier and then downstream, and tells you how much open water lies between. Tell the player that the tug is moving and how wide the water is, and never put it farther off than the game does. It cannot be tied up again while either man fights on. Never take a conscious hero off the boat by narration. Each hero aboard chooses to jump or to stay. A jump to the pier or bank follows the rules for a jump over the water there is by then, and one that falls short only means a cold swim ashore. A hero on the pier or bank may leap aboard on the same terms. Both men try to throw off any hero who stays, with the same Shove, and heave an unconscious one over within easy reach of the bank.
 
-**Nobody at the pole.** With both men dead, gone or off the tug and the line cut, the fight is won and the tug is not. The tug comes back only if a hero brings it back. Never tell it poled back, tied up or stopped by itself, between rounds, or by a hero who has not said so. It keeps drifting each round, and the game warns the heroes twice, a round apart. After that the river has it. The game gives both warnings in its own words as the round ends, so do not word one yourself, and do not name the poles and rope there. In what you tell of a hero's turn, show the pier falling behind and the water growing. Never call the gap small, a mere foot or an easy leap: what is being lost is the pier, and a tug past the pier is past saving.
-- **Bringing it in:** it takes one hero one action, and the tug lies against the pier, tied with the spare rope, by the end of that turn. Poling it in works, and so does a line made fast to the pier, a tree or anything else ashore, and so does anything else that plausibly would. Once it is held, it stays held: never tell it torn loose again. It takes no check at first, in the mild current. Once the game has given the last warning, it takes a Strength (Athletics) check, DC 12, with Advantage if another hero helps.
+**Nobody at the pole.** With both men dead, gone or off the tug and the line cut, the fight is won and the tug is not. The tug comes back only if a hero brings it back. Never tell it poled back, tied up or stopped by itself, between rounds, or by a hero who has not said so. It keeps drifting each round, and the game warns the heroes twice, a round apart. After that it runs aground in the shallows by the pier, and stays there: the game tells it, so do not. None of the heroes knows this river, and only Silas and Reinhard can take the tug down it. The game gives both warnings in its own words as the round ends, so do not word one yourself, and do not name the poles and rope there. In what you tell of a hero's turn, show the pier falling behind and the water growing. Never call the gap small, a mere foot or an easy leap: what is being lost is a boat that floats.
+- **Bringing it in:** it takes one hero one action, and the tug lies against the pier, tied with the spare rope, by the end of that turn. Poling it in works, and so does a line made fast to the pier, a tree or anything else ashore, and so does anything else that plausibly would. Once it is held, it stays held: never tell it torn loose again. It takes no check at first, in the mild current. Once the game has given the last warning, it takes a Strength (Athletics) check, DC 10, with Advantage if another hero helps.
 - **From ashore:** a hero on the bank can leap or swim to it on the same terms as in the fight, or catch a line.
 - **Nobody is moved by it:** a hero on the bank stays on the bank as the tug comes in, until they say they board. Tell nobody coming aboard or going ashore unasked.
-- **Letting it go:** a hero may jump for the bank, or stay aboard and ride. Do not tell the tug coming in to Kordavos: the game tells it.
+- **Letting it go:** a hero may jump for the bank, or stay aboard. Never tell the tug carrying them to Kordavos.
 
 **The crate stays shut.** An Arcane Lock holds lid, chains and boards alike. Picks slide off it, crowbars slip, and blades leave no mark. Tell that plainly the first time a hero tries, with no roll, and never show a seal broken, a band loosened or a lid lifting. Never hint at what is inside.
 
@@ -569,6 +559,6 @@ When the door shuts, bring any deal on the bank back to those who made it. If on
 ## Transitions
 
 - To [[encounter:overboard]] when Lyra is thrown, falls or jumps into the river and no conscious hero remains aboard the tug unless hidden and not found, whether or not the line was already cut. This is the most likely outcome.
-- To [[encounter:the-crate]] when the heroes plainly overcome both Silas and Reinhard and hold the boat, and, if the line was cut, a hero has brought the tug back to the pier
+- To [[encounter:the-crate]] when the heroes plainly overcome both Silas and Reinhard and hold the boat, and, if the line was cut, a hero has brought the tug in or it has run aground by the pier
 - To [[encounter:the-escape]] when Lyra gets off the boat onto the pier or bank by her own doing and evades capture, and no conscious hero remains aboard the tug unless hidden and not found
-- To [[encounter:down-the-mordava]] when every hero able to act is hidden aboard the drifting tug, has not been found, and rides it all the way to Kordavos, or when both men are beaten, nobody brings the loose tug in, and a hero is still aboard
+- To [[encounter:down-the-mordava]] when every hero able to act is hidden aboard the drifting tug, has not been found, and rides it all the way to Kordavos, with Silas or Reinhard at the tiller

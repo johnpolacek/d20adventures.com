@@ -70,28 +70,24 @@ worldFlags:
     type: "boolean"
   cargo.tugLast:
     type: "boolean"
-  cargo.driftedIn:
+  cargo.aground:
     type: "boolean"
     journal:
-      "true": "Nobody stopped the loose tug. The river carried it and the sealed crate down to Kordavos, and House Blackthorn has them back."
+      "true": "The tug ran aground by the hidden pier, with the sealed crate aboard. Nobody will float it without men and ropes."
   cargo.searched:
     type: "boolean"
   cargo.stowaway:
     type: "boolean"
   cargo.allAboard:
     type: "boolean"
+    journal:
+      "true": "You rode into Kordavos hidden aboard Blackthorn’s tug, and saw the sealed crate go into a shed marked 14 on the quay."
   cargo.lyraOut:
     type: "boolean"
   cargo.lyraWarned:
     type: "boolean"
   cargo.silasCharmed:
     type: "boolean"
-  cargo.dockWarned:
-    type: "boolean"
-  cargo.sailedIn:
-    type: "boolean"
-    journal:
-      "true": "You sailed the captured tug to Kordavos. The dock guards arrested you for stealing it, and House Blackthorn has it back."
   cargo.waited:
     type: "boolean"
     journal:
@@ -119,12 +115,11 @@ worldFlags:
       "false": "The crate did not reach Kordavos on Blackthorn's riverboat."
   crate.custody:
     type: "enum"
-    values: ["blackthorn-tug", "left-at-pier", "taken-upriver", "hidden-sunk", "hidden-ashore"]
+    values: ["blackthorn-tug", "left-at-pier", "hidden-sunk", "hidden-ashore"]
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
-      left-at-pier: "You secured the riverboat and left the sealed crate moored at the hidden pier."
-      taken-upriver: "You took the riverboat and its sealed crate upriver, and hid them under the willows."
+      left-at-pier: "You left the sealed crate aboard the riverboat, at the hidden pier."
       hidden-sunk: "You sank the sealed crate in the shallows of the Mordava, by the hidden pier."
       hidden-ashore: "You dragged the sealed crate ashore and hid it in the woods by the pier."
   cargo.path:

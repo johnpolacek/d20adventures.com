@@ -1,6 +1,7 @@
 import type { StoryBeat } from "./beats"
 import { partedFlag } from "./judged"
 import type { WorldState } from "./world-state"
+import { leftFlag } from "./world-state"
 
 /**
  * Deterministic per-hero epilogues shown when an adventure ends.
@@ -48,6 +49,7 @@ const LYRA = "1749159962941"
 const POPPEN = "1749307435667"
 const BRANKA = "branka-stoneveil"
 const MILOS = "milos-radan"
+const SILAS = "npcs-1749163978757"
 
 type EndingContext = {
   planId: string
@@ -287,36 +289,37 @@ const PREMADE_EPILOGUES: Record<string, Record<string, { epithet: string; text: 
   },
 }
 
-/** For those who sailed Blackthorn's tug to Kordavos themselves, and were arrested at the docks. */
-const ARRESTED_EPILOGUES: Record<string, { epithet: string; text: string }> = {
+/** For those who came into Kordavos hidden aboard Blackthorn's tug, and saw where the crate went. */
+const STOWAWAY_EPILOGUES: Record<string, { epithet: string; text: string }> = {
   [THALBERN]: {
-    epithet: "Ranger in Irons",
-    text: "Thalbern walks between two dock guards with his wrists chained, and counts the turns from the water. A trail is a trail, even on cobbles.",
+    epithet: "The Tracker Nobody Saw",
+    text: "Thalbern walks off the quay behind a cart of apples, smelling of tar and river water. He has followed the crate to its den. Now he knows which door to watch, and who sits behind it.",
   },
   [LYRA]: {
-    epithet: "Scholar Under Arrest",
-    text: "Lyra tells the sergeant that the crate matters more than the boat. Nobody writes that down, and she wonders who told them not to.",
+    epithet: "Witness at Warehouse 14",
+    text: "Lyra writes one number inside the cover of her spellbook, and under it a tall man with a scar. Someone in Kordavos has put a guard on what she read. She means to learn why.",
   },
   [POPPEN]: {
-    epithet: "Master Purloiner, Caught",
-    text: "Poppen has been called a thief before, though never over anything so large. He takes a good look at the lock on his irons as they lead him up from the docks.",
+    epithet: "Blackthorn's Unpaid Passenger",
+    text: "Poppen has crossed half the March without paying for it, but never in such style. He strolls off the quay whistling, and counts the locks on the shed marked 14 as he goes.",
   },
 }
 
-const arrested = ({ planId, endingEncounterId, worldState, parted }: EndingContext) =>
-  !parted && planId === "covert-cargo" && endingEncounterId === "down-the-mordava" && worldState?.flags?.["cargo.sailedIn"] === true
-
-/** Nobody stopped the loose tug. A barge took the heroes off it or off the bank, and the watch brought the tug in. */
-const driftedIn = ({ worldState, parted }: EndingContext) => !parted && worldState?.flags?.["cargo.driftedIn"] === true
-
-/** Whether the hero came into Kordavos on Blackthorn's tug with the party, hidden aboard or at its tiller, and not along the bank. */
-const rodeTheTug = ({ worldState, parted }: EndingContext) => !parted && (worldState?.flags?.["cargo.allAboard"] === true || worldState?.flags?.["cargo.sailedIn"] === true)
+/** Whether the hero came into Kordavos hidden on Blackthorn's tug, with the whole party or alone. */
+const rodeTheTug = ({ planId, worldState }: EndingContext, hero: EpilogueHero) =>
+  planId === "covert-cargo" && worldState?.flags?.[leftFlag(hero.id)] === "boat"
 
 function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: string; text: string } {
   const first = firstNameOf(hero.name)
   const role = roleLabel(hero)
   const bg = hero.sheet?.background ? ` with a ${hero.sheet.background.toLowerCase()}'s eye` : ""
   const level = hero.sheet?.level && hero.sheet.level > 1 ? ` (Level ${hero.sheet.level})` : ""
+
+  if (rodeTheTug(ctx, hero))
+    return {
+      epithet: `Stowaway on the Mordava${level}`,
+      text: `${hero.name} slips off Blackthorn’s own tug at Kordavos’s quay and walks away among the festival crowd, knowing which shed the sealed crate went into.`,
+    }
 
   switch (ctx.endingEncounterId) {
     case "preparing-for-the-city":
@@ -335,14 +338,9 @@ function customHeroEnding(hero: EpilogueHero, ctx: EndingContext): { epithet: st
         text: `Leaving the hidden pier behind at dawn, ${hero.name} steps onto the Marquis Road${bg}, joining the Festival stream toward Kordavos's South Gate.`,
       }
     case "down-the-mordava":
-      if (arrested(ctx))
-        return {
-          epithet: `Prisoner of the River Watch${level}`,
-          text: `${hero.name} sails Blackthorn’s own tug in through the water gate, and leaves the docks of Kordavos in irons, taken for a thief.`,
-        }
       return {
         epithet: `Unlisted Arrival${level}`,
-        text: `${driftedIn(ctx) ? `Out of an unmarked barge, ${hero.name}` : rodeTheTug(ctx) ? `Off Blackthorn’s own tug and into a passing barge, ${hero.name}` : `Keeping off the Marquis Road, ${hero.name} follows the Mordava bank trail and`} steps ashore at Kordavos's foggy eastern quay uncounted and ready for what waits inside the walls.`,
+        text: `Keeping off the Marquis Road, ${hero.name} follows the Mordava bank trail and steps ashore at Kordavos's foggy eastern quay uncounted and ready for what waits inside the walls.`,
       }
     case "the-end":
       return {
@@ -392,18 +390,17 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
   const first = firstNameOf(hero.name)
   if (ctx.planId === "covert-cargo") {
     if (hero.id === LYRA && flags["cargo.lyraWet"] === true) return " She lays the damp leaves of her spellbook out to dry."
-    if (hero.id === LYRA && flags["cargo.outcome"] === "escaped" && !rodeTheTug(ctx) && !driftedIn(ctx)) return " There are pine needles in her shoes from the dash up the bank."
-    // Sailed in, the case may have come off Silas beaten, who never missed it.
-    if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && flags["cargo.sailedIn"] !== true && !driftedIn(ctx)) return " He wonders how long it took Silas to miss that case."
-    if (hero.id === THALBERN) {
+    if (hero.id === LYRA && flags["cargo.outcome"] === "escaped" && !rodeTheTug(ctx, hero)) return " There are pine needles in her shoes from the dash up the bank."
+    // Off Silas dead, he never missed it.
+    if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && !ctx.worldState?.deadNpcs?.[SILAS]) return " He wonders how long it took Silas to miss that case."
+    if (hero.id === THALBERN && !rodeTheTug(ctx, hero)) {
       const custody = flags["crate.custody"]
       if (flags["cargo.waited"] === true && !ctx.parted) return " He counted eight men with lanterns on the pier, and heard where the crate was bound."
       if (custody === "taken-upriver" && !ctx.parted) return " He looks back once toward the bend where the captured tug lies under the willows."
       if (custody === "hidden-sunk") return " He marks the place where the sealed crate lies under the shallow water."
       if (custody === "hidden-ashore") return " He knows how plainly the drag marks lead to the sealed crate."
       if (custody === "returned-wollandora") return " He heads upriver with the sealed crate bound back for Wollandora's keeping."
-      if (custody === "left-at-pier" || (!custody && flags["crate.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
-      if (rodeTheTug(ctx) || driftedIn(ctx)) return " He marks the quay where Blackthorn’s men make their tug fast."
+      if (custody === "left-at-pier" || (!custody && flags["crate.reachedKordavos"] === false)) return " He marks the way back to the boat and its crate."
       if (custody === "blackthorn-tug" || (!custody && flags["crate.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."
     }
   }
@@ -459,7 +456,7 @@ export function heroEpiloguesOf(input: {
       parted: typeof own === "string",
     }
     if (isHeroFallen(hero)) return fallenEpilogue(hero, ctx)
-    const premade = arrested(ctx) ? ARRESTED_EPILOGUES[hero.id] : PREMADE_EPILOGUES[ctx.endingEncounterId]?.[hero.id]
+    const premade = rodeTheTug(ctx, hero) ? STOWAWAY_EPILOGUES[hero.id] : PREMADE_EPILOGUES[ctx.endingEncounterId]?.[hero.id]
     const base = premade ?? customHeroEnding(hero, ctx)
     const extra = deedTag(hero, ctx)
     return {

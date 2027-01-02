@@ -25,6 +25,7 @@ import { sceneStateNote, sceneTurnsOf } from "@d20/gm-core/story/scene-state"
 import { standingOrdersSchema } from "@d20/gm-core/sheet/turn-effect"
 import { slotFlags, slotOf } from "@d20/gm-core/sheet/turn-slot"
 import { withArrivals } from "@d20/gm-core/story/authored"
+import { recallBeats } from "@d20/gm-core/story/leaving"
 import { namesMetBefore } from "@d20/gm-core/story/names"
 import { carriedCompanionRelationships, mergeRelationships } from "@d20/gm-core/story/relationships"
 import { introTurn } from "@d20/gm-core/story/turn"
@@ -419,7 +420,7 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
       const story = storyInto(plan, before, prevManifest?.nextAdventureId, prevManifest?.worldFlags)
       let initialWorldState = seedWorldStateFromChapters(story)
       if (dropIn) initialWorldState = dropInFlags(artifacts, initialWorldState, dropIn)
-      const encounter = dropIn ? dropInEncounter(artifacts, dropIn) : openingEncounter(artifacts, initialWorldState)
+      const encounter = dropIn ? dropInEncounter(artifacts, dropIn) : openingEncounter(artifacts, initialWorldState, choices.map((c) => c.id))
       if (encounter.onEnter) {
         initialWorldState = applyWorldEffects(initialWorldState, encounter.onEnter)
       }
@@ -453,6 +454,10 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
         : artifacts.manifest.strangers && last
           ? namesMetBefore([last.heroes.map((h) => h.id)], heroes)
           : []
+      const opened = introTurn(
+        applyIntroVariants(withArrivals(openingOf(encounter, initialWorldState) ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
+        { cast: characters, places: scenePlaces(encounter.id), staged: floor?.cast }
+      )
       const startTransitions = encounter.transitions.filter((t) => evaluateCondition(initialWorldState, t.requires))
       const startHotspots = activeHotspots(encounter.hotspots, startTransitions, initialWorldState)
       store.replace({
@@ -497,10 +502,8 @@ export function game(store: LocalStore, packs: Packs, llm: Llm, opts?: { meter?:
             title: encounter.title,
             mode: encounter.mode ?? modeOf({ characters }),
             ...(startHotspots.length ? { hotspots: startHotspots } : {}),
-            ...introTurn(
-              applyIntroVariants(withArrivals(openingOf(encounter, initialWorldState) ?? "", encounter.startWhen ? {} : party.arrivals), startVariants.intro),
-              { cast: characters, places: scenePlaces(encounter.id), staged: floor?.cast }
-            ),
+            ...opened,
+            story: [...opened.story, ...recallBeats(encounter.recalls, characters, initialWorldState)],
             characters,
             order: 1,
           },

@@ -202,6 +202,43 @@ test("each ending opens the next adventure differently across both Realm of Myr 
   }
 })
 
+// How each hero left Covert Cargo, who plays on, the scene that opens, and what each of them alone remembers.
+const WAYS: { what: string; left: Record<string, string>; party: string[]; opens: string; recalls: Record<string, RegExp> }[] = [
+  { what: "all by barge", left: { [LYRA]: "river", [POPPEN]: "river", [THALBERN]: "river" }, party: [LYRA, POPPEN, THALBERN], opens: "the-eastern-quay", recalls: {} },
+  { what: "all stowed away", left: { [LYRA]: "boat", [POPPEN]: "boat", [THALBERN]: "boat" }, party: [LYRA, POPPEN, THALBERN], opens: "the-eastern-quay", recalls: { [LYRA]: /marked 14/, [POPPEN]: /marked 14/, [THALBERN]: /marked 14/ } },
+  { what: "one stowed away and the others by barge", left: { [LYRA]: "river", [POPPEN]: "boat", [THALBERN]: "river" }, party: [LYRA, POPPEN, THALBERN], opens: "the-eastern-quay", recalls: { [POPPEN]: /marked 14/ } },
+  { what: "one stowed away and the others by road", left: { [LYRA]: "road", [POPPEN]: "boat", [THALBERN]: "road" }, party: [LYRA, POPPEN, THALBERN], opens: "the-gates-of-kordavos", recalls: { [POPPEN]: /marked 14.*slipped back out/ } },
+  { what: "one into the woods and the others by barge", left: { [LYRA]: "river", [POPPEN]: "river", [THALBERN]: "woods" }, party: [LYRA, POPPEN, THALBERN], opens: "the-gates-of-kordavos", recalls: { [LYRA]: /walked round to the gate/, [POPPEN]: /walked round to the gate/, [THALBERN]: /thought better of it/ } },
+  { what: "the one by road left out", left: { [LYRA]: "road", [POPPEN]: "river", [THALBERN]: "river", "milos-radan": "river" }, party: [POPPEN, THALBERN, "milos-radan"], opens: "the-eastern-quay", recalls: {} },
+  { what: "a new hero with two by barge", left: { [LYRA]: "river", [POPPEN]: "river", [THALBERN]: "river" }, party: [LYRA, POPPEN, "milos-radan"], opens: "the-gates-of-kordavos", recalls: { [LYRA]: /walked round to the gate/, [POPPEN]: /walked round to the gate/ } },
+]
+for (const { what, left, party, opens, recalls } of WAYS)
+  test(`Kordavos opens on ${opens} for a party with ${what}`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "d20-ways-"))
+    const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+    try {
+      const play = game(store, packs, offline)
+      await play({ kind: "start", provider: "claude", adventure: "covert-cargo", party: [you(LYRA), ai(POPPEN), ai(THALBERN)] })
+      const finished = structuredClone(store.state!)
+      finished.adventure.status = "completed"
+      // The ending most of them came to, which no longer decides it by itself.
+      const approach = Object.values(left).filter((way) => way === "river").length > 1 || left[LYRA] === "boat" ? "river-bank" : "south-gate"
+      finished.adventure.worldState = { deadNpcs: {}, flags: { "road.approach": approach, ...Object.fromEntries(Object.entries(left).map(([id, way]) => [`left.${id}`, way])) }, factions: {}, attitudes: {} }
+      store.replace(finished)
+      await play({ kind: "start", provider: "claude", adventure: "welcome-to-kordavos", party: party.map((id, n) => ({ id, ai: n > 0 })), replace: true, continues: true })
+      const turn = store.current()
+      assert.equal(turn.encounterId, opens)
+      const alone = turn.story.flatMap((beat) => (beat.kind === "action" && beat.private ? [beat] : []))
+      assert.deepEqual(alone.map((beat) => beat.actor).sort(), Object.keys(recalls).sort())
+      for (const beat of alone) assert.match(beat.text, recalls[beat.actor])
+      const told = turn.story.flatMap((beat) => ("text" in beat && !alone.includes(beat as never) ? [beat.text] : [])).join(" ")
+      assert.doesNotMatch(told, /14/)
+    } finally {
+      store.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
 test("the party carries what happened at the pier into Welcome to Kordavos, without putting the tally in every biography", async () => {
   const dir = mkdtempSync(join(tmpdir(), "d20-pier-memories-"))
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
