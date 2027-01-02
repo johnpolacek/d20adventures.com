@@ -1820,7 +1820,7 @@ export function solveTraversal(args: TraversalSolveOptions): TraversalSolveResul
     }
 
     if (!candidates.length) {
-      return failResult(`No clear path reaches ${matching[0].label} and continues to the destination.`, {
+      return failResult(`There is no clear way there by ${matching[0].label}.`, {
         alternatives: computeAlternatives(constraint.viaLinkId, constraint.viaKind),
       })
     }

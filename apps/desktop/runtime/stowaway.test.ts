@@ -36,12 +36,15 @@ async function table(stand: Record<string, { at: string; hides?: number }>, flag
   const answers: Record<string, string> = {}
   // Whom the end of a round tells giving up.
   const yields: string[] = []
+  // How a hero's next words are told, and where the story leaves them.
+  const told: { beats?: object[]; ends?: string; pick?: object } = {}
   const teller: Llm = {
     generateText: async () => ({ text: "", usage: undefined }) as never,
     generateObject: async ({ schema, prompt }) => {
       const to = /the story goes on to '([\w-]+)'/.exec(prompt)?.[1] ?? store.current().encounterId
       const beats = [{ kind: "narration", text: "The water slides by." }]
-      for (const reply of [{ actionSummary: "Waits.", beats, actionType: "pass" }, { actionSummary: "Looks about.", beats, actionType: "search" }, { nextEncounterId: to, beats, adventurePatch: {}, yields }, { check: "none", difficulty: "very-easy" }, { beats, effects: [] }, {}]) {
+      if (told.beats && /A player has written what their hero does/.test(prompt)) return { object: schema.parse({ beats: told.beats, ends: told.ends }) }
+      for (const reply of [{ actionSummary: "Waits.", beats, actionType: "pass" }, { actionSummary: "Looks about.", beats, actionType: "search" }, { nextEncounterId: to, beats, adventurePatch: {}, yields }, { check: "none", difficulty: "very-easy", ...told.pick }, { beats, effects: [] }, {}]) {
         const parsed = schema.safeParse(reply)
         if (parsed.success) return { object: parsed.data }
       }
@@ -68,7 +71,7 @@ async function table(stand: Record<string, { at: string; hides?: number }>, flag
   store.save()
   const who = (id: string) => store.current().characters.find((c) => c.id === id) as TurnCharacter
   return {
-    store, prompts, answers, yields, play, who,
+    store, prompts, answers, yields, told, play, who,
     flags: () => store.state!.adventure.worldState!.flags,
     /** Everyone has had their say, and the round plays out to the next. */
     async round() {
@@ -180,6 +183,18 @@ test("nobody is made to search with a hero in plain sight aboard, and a man may 
   }))
 
 test("a stowaway who goes over the side is back with the others", () =>
+test("a hero told running for the bank, and left on the drifting tug, is told still aboard", () =>
+  at({ [LYRA]: { at: "bank" }, [POPPEN]: { at: "foredeck" }, thalbern: { at: "stern" } }, async ({ store, told, play }) => {
+    const turn = store.current()
+    // Nobody's turn comes before his.
+    for (const c of turn.characters) if (c.id !== "thalbern") Object.assign(c, { hasReplied: true, isComplete: true })
+    store.save()
+    Object.assign(told, { beats: [{ kind: "action", who: "thalbern", text: "Thalbern runs for the bank, to follow along it after the tug." }], ends: "bank", pick: { moveTo: POPPEN, fight: true } })
+    await play({ kind: "reply", turnId: turn._id, characterId: "thalbern", text: "I run along the bank after the tug." })
+    const story = words(store.state!.turns.find((t) => t._id === turn._id)!.story)
+    assert.match(story, /after the tug\.\nThalbern[^.\n]* is still aboard the tug\./)
+  }))
+
   at({ ...ashore, [POPPEN]: { at: "foredeck", hides: 40 } }, async ({ store, answers, round, who, flags }) => {
     await round()
     assert.equal(who(POPPEN).position, undefined)

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { Moved } from "../../src/sheet/moves"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { Sheet } from "../../src/sheet/sheet"
-import { shortWalk, shortWalkWords, stillAshore, walkTold } from "../../src/sheet/short-walk"
+import { shortWalk, shortWalkWords, stillAboard, stillAshore, walkTold } from "../../src/sheet/short-walk"
 import type { StoryBeat } from "../../src/story/beats"
 import { withShortWalk } from "../../src/story/turn"
 
@@ -112,6 +112,20 @@ test("nothing is said of one who gets aboard, goes away from the boat, comes off
   assert.equal(ashore({ ...walked(40), teleport: true }), undefined)
   assert.equal(ashore(undefined), undefined)
   assert.equal(ashore(walked(40), { floor }), undefined, "no boat")
+})
+
+test("one told going ashore who ends the turn on the boat is told still aboard", () => {
+  const stays = (args: Partial<Parameters<typeof stillAboard>[0]> = {}) => stillAboard({ floor: moored, from: { x: 50, y: 0 }, check: "none", moved: walked(55), ends: "bank", ...args })
+  assert.deepEqual(stays(), { boat: "the tug", aboard: true, beside: true })
+  assert.deepEqual(stays({ check: "dash" }), { boat: "the tug", aboard: true })
+  assert.deepEqual(stays({ moved: undefined }), { boat: "the tug", aboard: true, beside: true }, "the reader had them go nowhere")
+  assert.equal(shortWalkWords("Thalbern", stays()!), "Thalbern is still aboard the tug.")
+  assert.equal(stays({ moved: walked(25) }), undefined, "ashore")
+  assert.equal(stays({ from: { x: 20, y: 0 } }), undefined, "never aboard")
+  assert.equal(stays({ ends: "deck" }), undefined, "bound for the deck")
+  assert.equal(stays({ ends: undefined }), undefined)
+  assert.equal(stays({ check: "athletics" }), undefined, "a roll decides it")
+  assert.equal(stays({ floor }), undefined, "no boat")
 })
 
 test("the story keeps what a hero said and tells where they got to", () => {

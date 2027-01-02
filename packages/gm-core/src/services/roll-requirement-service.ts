@@ -35,7 +35,7 @@ import { canHold, HOLD_IDS, HOLD_LINES, type HoldId, holdBarred, isHold } from "
 import { ruledReading } from "../sheet/ruled-turns"
 import { auraOnSave } from "../sheet/save-rules"
 import { shapeOf } from "../sheet/shape"
-import { type ShortWalk, shortWalk, stillAshore, walkTold } from "../sheet/short-walk"
+import { type ShortWalk, shortWalk, stillAboard, stillAshore, walkTold } from "../sheet/short-walk"
 import type { OwnedItem } from "../sheet/sheet"
 import { areEnemies, type Side, sameSide, sideWord } from "../sheet/sides"
 import { lightingWords, type Lighting, obscurementAround, senseWords, sightCheckModes, sightFailedBy, type SightContext, type SightCreature } from "../sheet/sight"
@@ -1354,7 +1354,8 @@ Action: "${action}"
       // What the menus built for this read add to the pick.
       const pick = read as typeof read & { check: string } & Record<string, unknown>
       // In a judged scene the game goes by where a hero stands, so they go where the story says they do.
-      const onward = options?.judged && mover && floor ? walkTold({ floor, from: mover.position, read: pick, ends: await options.ends }) : undefined
+      const toldEnds = options?.judged && mover && floor ? await options.ends : undefined
+      const onward = mover && floor ? walkTold({ floor, from: mover.position, read: pick, ends: toldEnds }) : undefined
       if (onward) {
         console.log("[LLM] The story goes further than the read:", { character: character.name, read: pick.moveTo ?? pick.moveVia ?? "no move", told: onward })
         pick.moveTo = onward
@@ -1756,7 +1757,9 @@ Action: "${action}"
         else delete also.move
         // A move held back for after the roll may yet take them aboard.
         const ashore = () => (floor && !outOfFight && !pick.moveAfterTo && !pick.moveAfterAway ? stillAshore({ floor, from: activeMover?.position, check: pick.check, moved: move }) : undefined)
-        const short = options?.judged && activeMover && floor ? (shortWalk({ floor, mover: activeMover, others: onFloor, ask, moved: move }) ?? ashore()) : undefined
+        // Nor one that may yet take them off it, as a leap may.
+        const stays = () => (floor && !outOfFight && !pick.moveAfterTo && !pick.moveAfterAway && !ask.jump ? stillAboard({ floor, from: activeMover?.position, check: pick.check, moved: move, ends: toldEnds }) : undefined)
+        const short = options?.judged && activeMover && floor ? (stays() ?? shortWalk({ floor, mover: activeMover, others: onFloor, ask, moved: move }) ?? ashore()) : undefined
         if (short) also.short = short
         else delete also.short
         return move

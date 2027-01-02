@@ -6,9 +6,10 @@ import type { TraversalKind } from "./traversal-types"
 
 /**
  * A walk that ended before it got where it was bound: the place reached, if one is near, and what is still ahead. Or one
- * toward a boat that ended ashore, told beside the hero's words when `beside`, and in place of them otherwise.
+ * toward a boat that ended ashore, or off one that ended `aboard`, told beside the hero's words when `beside`, and in
+ * place of them otherwise.
  */
-export type ShortWalk = { at?: string; to: string; feet: number } | { at?: string; boat: string; beside?: true }
+export type ShortWalk = { at?: string; to: string; feet: number } | { at?: string; boat: string; aboard?: true; beside?: true }
 
 // The checks a walk does not hang on: whatever comes of them, the hero goes. A jump, a shove past someone or a blow is
 // told by what comes of it.
@@ -78,10 +79,23 @@ export function stillAshore({ floor, from, check, moved }: { floor: EncounterFlo
 }
 
 /**
+ * One told going ashore who is still on the boat as their turn ends, in a fight. Thalbern's words ran him "along the bank
+ * after the tug", the story told him running for it, and the reader walked him to the rail. Poppen threw a rope to him on
+ * the bank, where he was not. `ends` is the place the story leaves them (`walkTold`).
+ */
+export function stillAboard({ floor, from, check, moved, ends }: { floor: EncounterFloor; from: Point | undefined; check: string; moved: Moved | undefined; ends: string | undefined }): ShortWalk | undefined {
+  const { vessel } = floor
+  const goal = floor.places.find((place) => place.id === ends)
+  if (!vessel || !from || !goal || moved?.teleport || !WALKS.has(check)) return undefined
+  if (aboard(vessel, goal.at) || !aboard(vessel, from) || !aboard(vessel, moved?.at ?? from)) return undefined
+  return { boat: vessel.name, aboard: true, ...(check === "none" ? { beside: true as const } : {}) }
+}
+
+/**
  * A short walk as the story is told it: "Poppen gets as far as the riverbank, still 27 feet from the tug's foredeck", or
- * "Poppen gets as far as the gangway, not yet aboard the tug."
+ * "Poppen gets as far as the gangway, not yet aboard the tug", or "Thalbern is still aboard the tug."
  */
 export function shortWalkWords(name: string, short: ShortWalk): string {
-  const left = "boat" in short ? `not yet aboard ${short.boat}` : `still ${short.feet} feet from ${short.to}`
+  const left = "boat" in short ? `${short.aboard ? "still" : "not yet"} aboard ${short.boat}` : `still ${short.feet} feet from ${short.to}`
   return short.at ? `${name} gets as far as ${short.at}, ${left}.` : `${name} is ${left}.`
 }
