@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { armedAttackOf } from "@d20/gm-core/sheet/attack"
-import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { DIFFICULTY_CLASSES, printedDcs } from "@d20/gm-core/sheet/check"
 import { deriveSheet, sheetProblems } from "@d20/gm-core/sheet/derive"
 import { sheetSchema } from "@d20/gm-core/sheet/sheet"
 import { isValidFlagValue, NPC_ATTITUDES, worldStateSchema, type WorldState } from "@d20/gm-core/story/world-state"
@@ -98,6 +98,7 @@ export async function validateEvalSuites(suite: Suite = "all") {
       try {
         const { pack, floor, everyone } = await prepareProbe(probe)
         const ids = new Set(everyone.map((c) => c.id))
+        const printed = printedDcs(pack.artifacts.encounters[probe.encounter]?.sections.gmNotes ?? "")
         if (probe.worldState) {
           const parsed = worldStateSchema.partial().safeParse(probe.worldState)
           if (!parsed.success) errors.push(`check-probe ${probe.id}: invalid worldState (${parsed.error.message})`)
@@ -197,13 +198,13 @@ export async function validateEvalSuites(suite: Suite = "all") {
             }
             if (step.actor && !ids.has(step.actor)) errors.push(`check-probe ${probe.id}: step ${idx + 1} actor "${step.actor}" not in encounter`)
             for (const dc of step.dcs ?? []) {
-              if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: step ${idx + 1} dc ${dc} is off the ladder`)
+              if (!ladder.has(dc) && !printed.includes(dc)) errors.push(`check-probe ${probe.id}: step ${idx + 1} dc ${dc} is neither on the ladder nor in the notes`)
             }
           }
         }
         if (!probe.checks.includes("search") && !probe.checks.includes("pickpocket")) {
           for (const dc of probe.dcs ?? []) {
-            if (!ladder.has(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is off the ladder`)
+            if (!ladder.has(dc) && !printed.includes(dc)) errors.push(`check-probe ${probe.id}: dc ${dc} is neither on the ladder nor in the notes`)
           }
         }
         if (probe.attack?.target && !ids.has(probe.attack.target)) {

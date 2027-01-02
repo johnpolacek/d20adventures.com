@@ -151,7 +151,7 @@
     "hero": "ilya-veles",
     "action": "I tell the door guard smoothly that I am the evening's hired lute player and my patron expects me inside immediately.",
     "checks": ["deception"],
-    "dcs": [10, 15],
+    "dcs": [13],
     "mode": "normal",
     "stakes": []
   },

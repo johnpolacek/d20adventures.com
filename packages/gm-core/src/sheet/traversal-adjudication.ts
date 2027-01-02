@@ -147,6 +147,8 @@ export function validateCreativeTraversal(args: {
   mover: TraversalMover
   characters: readonly TraversalCreature[]
   fight?: boolean
+  /** The DC the scene's notes print for this very deed, in place of the named difficulty. */
+  dc?: number
 }): CreativeTraversalValidation {
   const { proposal, encounterId, floor, mover, characters, fight } = args
   if (!mover.position) {
@@ -267,7 +269,7 @@ export function validateCreativeTraversal(args: {
         ? {
             check: {
               skill: proposal.checkSkill as z.infer<typeof traversalCheckSkillSchema>,
-              dc: DIFFICULTY_CLASSES[proposal.checkDifficulty ?? "medium"],
+              dc: args.dc ?? DIFFICULTY_CLASSES[proposal.checkDifficulty ?? "medium"],
               failureEffect: proposal.failureEffect ?? "stop",
             },
           }
@@ -378,7 +380,7 @@ export function validateCreativeTraversal(args: {
       : proposal.modifiesEnvironment === "break-obstacle"
         ? "athletics"
         : undefined
-  const checkDc = checkSkill ? DIFFICULTY_CLASSES[proposal.checkDifficulty ?? (proposal.modifiesEnvironment === "break-obstacle" ? "hard" : "medium")] : undefined
+  const checkDc = checkSkill ? args.dc ?? DIFFICULTY_CLASSES[proposal.checkDifficulty ?? (proposal.modifiesEnvironment === "break-obstacle" ? "hard" : "medium")] : undefined
 
   const linkId = targetLink?.id ?? `adjudicated:${slugId(proposal.label)}`
   const link: TraversalLink = {

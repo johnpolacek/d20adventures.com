@@ -56,7 +56,7 @@ const asked = {
   // (../host/jobs.ts `jobLane`). The engine's, never the model's.
   target: z.object({ id: z.string(), kind: z.enum(["npc", "prop", "exit", "place"]), label: z.string() }).optional(),
   rollType: z.string().describe('The roll\'s name on screen and in the story: "Stealth", "Wisdom Saving Throw", "Fog Cloud (Intelligence)", "Longbow"'),
-  difficulty: z.number().int().describe("The target: a check's Difficulty Class from the SRD ladder, or the Armor Class an attack is rolled against"),
+  difficulty: z.number().int().describe("The target: a check's Difficulty Class from the SRD ladder or the encounter's notes, or the Armor Class an attack is rolled against"),
   modifier: z.number().int().describe("The bonus from the roller's sheet or stat block"),
   modifierParts: z
     .array(z.object({ from: z.string(), value: z.number() }))

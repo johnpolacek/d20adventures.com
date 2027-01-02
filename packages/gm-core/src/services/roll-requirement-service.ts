@@ -9,7 +9,7 @@ import { checkModesFromActions, dazedBlocks, HIDE_DC, hideRoll, type TakenAction
 import { attackStockRuling, isOutOf, stockWords } from "../sheet/ammunition"
 import { armedAttackOf, attacksOf } from "../sheet/attack"
 import { attackAfter, attackRequirement, followRule, type InScene } from "../sheet/attack-roll"
-import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
+import { type Check, checkBonusParts, checkFromMenu, checkMenu, checkMenuIds, checkName, combineModes, DIFFICULTY_CLASSES, difficulties, printedDcs, rollModes, sheetModes, spellcastingAbilityOf } from "../sheet/check"
 import { type ChoiceRule, choiceRules, classBonusCast, classCastingBar, classCheckBonus, classCheckModes, classSkipsMaterial, type Featured, seesRules, shapedCast, withAdvantageBarred } from "../sheet/class-rules"
 import { type ConditionEntry, conditionSpans } from "../sheet/condition-entry"
 import { costlyMaterial, packSpends, payMaterial, valuableWords } from "../sheet/costly-materials"
@@ -115,14 +115,14 @@ const NPC_FIXED_OUTCOME =
   "   This character is an NPC. When the encounter instructions say an unopposed narrative action happens automatically unless a hero checks or intervenes, choose no roll for the NPC, but when a hero actively contests, blocks, charms, or resists the NPC with a spell, feature, or opposed action, adjudicate it normally by 5e rules."
 
 // What the game master picks, each from a fixed menu. The engine works out the rest: the bonus from the roller's sheet
-// or stat block, the target number from the difficulty's name, and the dice.
+// or stat block, the target number from the difficulty's name or the DC the notes print, and the dice.
 const rollPickSchema = z.object({
   check: z
     .enum(["none", "attack", "cast", "hide", "short-rest", "long-rest", ...actionIds, ...checkMenuIds])
     .describe(
       'The check\'s id from the menu, "attack" for an attack, "cast" for one of the character\'s own spells, an action of a fight ("hide", "dodge", "help", "dash", "disengage"), or "none" when nothing is rolled'
     ),
-  difficulty: z.enum(difficulties).optional().describe("How hard the task is, by name. Needed for every check"),
+  difficulty: z.enum(difficulties).optional().describe("How hard the task is, by name. Needed for every check, save one given a \"dc\""),
   mode: z.enum(rollModes).optional().describe('"advantage" or "disadvantage" when this moment\'s circumstances clearly help or hinder, else "normal"'),
   reason: z.string().max(120).optional().describe("What gives the Advantage or Disadvantage, in a few words"),
   spell: z.string().max(80).optional().describe('For "cast": the id of one of the character\'s own spells, from Their Spells'),
@@ -830,6 +830,7 @@ export function createRollRequirementService(ports: GmPorts) {
     ].filter(Boolean)
     const characterContext = contextLines.length > 0 ? `Character Context:\n${contextLines.join("\n")}\n` : ""
 
+    const dcs = printedDcs([encounterInstructions, ...(options?.hotspots ?? []).map((spot) => spot.note ?? "")].join("\n"))
     const encounterStableContext =
       `${encounterIntro ? `Encounter Intro:\n${encounterIntro}\n` : ""}` +
       `${encounterInstructions ? `Encounter Instructions:\n${encounterInstructions}\n` : ""}`
@@ -971,7 +972,7 @@ ${MENU("save")}
    - very-easy (target 5), easy (10), medium (15), hard (20), very-hard (25), nearly-impossible (30).
    - Most checks are easy or medium. Hard is a task that tests an expert. Very-hard and nearly-impossible are rare.
    - Physically impossible non-magical feats (such as leaping 80 feet or lifting a building), demands ruled out by an NPC's limits (such as haggling a fixed price), and spending coin or using items the character does not own take no roll ("check": "none").
-   - Encounter instructions that set a difficulty come first. A DC they give is its rung (DC 15 is medium). "Low" is easy, "medium" or "moderate" is medium, "high" is hard.
+   - Encounter instructions that set a difficulty come first. Where they, or the note of an interactive scene feature, print a DC for what the character does, give that number as "dc", exactly as printed, and leave "difficulty" out: "Stealth DC 13" is "dc": "13". Where they print more than one for it, give the one whose terms the character has met. A DC printed for some other task is not this one's: then name the "difficulty" and leave "dc" out. "Low" is easy, "medium" or "moderate" is medium, "high" is hard.
 
 9) Set "mode" for the circumstances of this moment. Circumstances never change the difficulty.
    - "advantage" when something in the scene clearly helps: the target is distracted or unaware, total darkness or loud noise covers a sneak, an ally is helping, the right tool is at hand.
@@ -1019,7 +1020,7 @@ ${
 `
     : ""
 }${lightPromptBlock}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
-     "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
+     "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none, unless the encounter instructions print a Stealth DC for going unseen here: then give that as "dc".
 ${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. Staying hidden, keeping still, waiting, watching or doing nothing is "none", with no stealth check. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud. "shows" is true when they come out of hiding on purpose, such as standing up in the open or walking up to someone to be seen. Creeping closer, peering out and slipping past are not.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}.\n`).join("")}${holdOptions.length ? `     Grabbing hold of someone or shoving them is one of these, in a fight or out of one, never a strength check or an attack. It is the whole action, and the game rolls the saving throw against it. "target" is the id of who, from Who Is Here. A friendly touch, such as a hand on a shoulder or a handshake, is not.\n` : ""}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
@@ -1230,6 +1231,12 @@ Action: "${action}"
           .optional()
           .describe('For "pickpocket": the id of the listed carried pocket item being lifted')
       }
+      // Only what the notes print can be picked, so a DC of the game master's own making never stands.
+      if (dcs.length)
+        chosen.dc = z
+          .enum(dcs.map(String) as [string, ...string[]])
+          .optional()
+          .describe('The DC the encounter instructions or the note of a scene feature print for this very task, in place of "difficulty". Left out when they print none for it')
       if (isHidden(character)) chosen.shows = z.boolean().optional().describe("True when this turn they give up hiding and come out where others here plainly see them")
       if (isHidden(character)) chosen.loud = z.boolean().optional().describe("True when this turn they speak above a whisper, call out or make a noise others here would hear")
       if (askRequires.length)
@@ -1353,6 +1360,9 @@ Action: "${action}"
       const read = decided ?? (await generateObject({ schema: asked, prompt })).object
       // What the menus built for this read add to the pick.
       const pick = read as typeof read & { check: string } & Record<string, unknown>
+      // What a check is rolled against: the DC the notes print for it, and then the difficulty by its name.
+      const printed = dcs.find((dc) => String(dc) === pick.dc)
+      const target = printed ?? (pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])
       // In a judged scene the game goes by where a hero stands, so they go where the story says they do.
       const toldEnds = options?.judged && mover && floor ? await options.ends : undefined
       const onward = mover && floor ? walkTold({ floor, from: mover.position, read: pick, ends: toldEnds }) : undefined
@@ -1577,7 +1587,7 @@ Action: "${action}"
         const bound = ask.at ?? (ask.to && floor ? placeAsked(floor, ask, activeMover?.position)?.at : undefined)
         const there = !!bound && !!activeMover?.position && between(activeMover.position, bound) <= 5
         const goes = !pick.staysPut && !there && !!(sneaks || ask.at || ask.to || ask.away || ask.spot || ask.feet || ask.jump)
-        const holds = hideRolled(character) && (!sneaks || hideTotal(character) >= ((pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty]) || HIDE_DC))
+        const holds = hideRolled(character) && (!sneaks || hideTotal(character) >= (target ?? HIDE_DC))
         if (goes && holds) also.ruling = { name: STILL_HIDDEN, text: `${character.name ?? "They"} goes on unseen: the Stealth roll of ${hideTotal(character)} still holds.` }
         if (!goes || holds || (pick.check === "hide" && hideRolled(character))) pick.check = "none"
         if (!goes) for (const key of ["at", "to", "away", "spot", "feet", "stance", "other"] as const) delete ask[key]
@@ -1603,6 +1613,7 @@ Action: "${action}"
           mover: activeMover as TraversalMover,
           characters: onFloor as readonly TraversalCreature[],
           fight: !outOfFight,
+          ...(printed ? { dc: printed } : {}),
         })
         if (!validated.ok) {
           return {
@@ -2656,7 +2667,7 @@ Action: "${action}"
             // Handling the door or chest takes no roll, and the rest of the turn may still ask for one: Branka loots the
             // drawer and then creeps out past the guard. The prop is handled first, and the check goes on below.
             also.propAttempt = propEval.attempt
-            const rollsToo = pick.check === "hide" || pick.check === "search" || pick.check === "pickpocket" || (pick.check !== "none" && Boolean(pick.difficulty))
+            const rollsToo = pick.check === "hide" || pick.check === "search" || pick.check === "pickpocket" || (pick.check !== "none" && target !== undefined)
             if (!rollsToo) {
               console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, propAttempt: propEval.attempt })
               return { roll: null, ...also }
@@ -2693,7 +2704,7 @@ Action: "${action}"
       }
 
       // Hide is a Stealth check the rules set: its target and what a success gives are the engine's.
-      // So is one made to go unseen, at the scene's own difficulty where it gives one.
+      // So is one made to go unseen. Either is at the scene's own DC where its notes print one.
       const goingUnseen = sneaks && pick.check === "stealth"
       const hiding = !hazardCheck && (pick.check === "hide" || goingUnseen) && self ? hideRoll({ ...character, id: self }) : undefined
       // Search is a Perception check against the Stealth total of whoever hides from the roller, and finds everyone
@@ -2737,7 +2748,7 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${senseless.name.toLowerCase()} check` })
         return { roll: null, ...also }
       }
-      let difficulty: number | undefined = hazardDifficulty ?? (hiding && !(goingUnseen && pick.difficulty) ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])
+      let difficulty: number | undefined = hazardDifficulty ?? (hiding ? ((goingUnseen ? target : printed) ?? HIDE_DC) : seeking ? seeking.difficulty : target)
       // A search with no one hidden and no difficulty given finds what is there to see: nothing is rolled.
       if (!difficulty && pick.check === "search") {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })

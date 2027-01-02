@@ -9,7 +9,7 @@ import { createExitCheck } from "@d20/gm-core/services/exit-check-service"
 import { heroMoveAfter } from "@d20/gm-core/services/hero-move"
 import { createNpcTurnGenerationService } from "@d20/gm-core/services/npc-turn-generation-service"
 import { createRollRequirementService, spellCalled } from "@d20/gm-core/services/roll-requirement-service"
-import { DIFFICULTY_CLASSES } from "@d20/gm-core/sheet/check"
+import { DIFFICULTY_CLASSES, printedDcs } from "@d20/gm-core/sheet/check"
 import { formatCopper, toCopper } from "@d20/gm-core/sheet/coins"
 import type { ConditionEntry } from "@d20/gm-core/sheet/condition-entry"
 import { modeOf } from "@d20/gm-core/sheet/encounter-mode"
@@ -1195,7 +1195,8 @@ async function gradeAction(probe: Probe, prepared: Prepared, llm: GmPorts["llm"]
     }
   } else if (got && "check" in got) {
     // A Search (vs hider's Stealth) or engine-tracked hazard/pickpocket (authored DC or Passive Perception) is not bound to the 5-step ladder.
-    if (!got.rollType.startsWith("Search") && !got.hazard && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5)) faults.push(`target ${got.difficulty} is off the ladder`)
+    // Nor is a DC the scene's notes print, which is rolled as written.
+    if (!got.rollType.startsWith("Search") && !got.hazard && !Object.values(DIFFICULTY_CLASSES).includes(got.difficulty as 5) && !printedDcs(prepared.encounter.sections.gmNotes ?? "").includes(got.difficulty)) faults.push(`target ${got.difficulty} is off the ladder`)
     if (probe.dcs && !probe.dcs.includes(got.difficulty)) faults.push(`target ${got.difficulty}, wanted ${probe.dcs.join(" or ")}`)
     // What the roll puts at stake: who, on which outcome, hurt or healed or given or freed of a condition. The dice
     // are the ladder's or the notes'.

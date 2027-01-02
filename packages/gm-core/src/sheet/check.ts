@@ -28,10 +28,19 @@ export const checkSchema = z.discriminatedUnion("kind", [
 ])
 export type Check = z.infer<typeof checkSchema>
 
-/** The SRD's typical Difficulty Classes. A check's target is always one of these. */
+/** The SRD's typical Difficulty Classes. A check's target is one of these, or a DC the scene's notes print (`printedDcs`). */
 export const DIFFICULTY_CLASSES = { "very-easy": 5, easy: 10, medium: 15, hard: 20, "very-hard": 25, "nearly-impossible": 30 } as const
 export type Difficulty = keyof typeof DIFFICULTY_CLASSES
 export const difficulties = Object.keys(DIFFICULTY_CLASSES) as [Difficulty, ...Difficulty[]]
+
+/**
+ * Every DC an encounter's notes print, low to high, for the game master to pick from: "Stealth DC 13" gives 13, and
+ * "DC 15 or 20" both. A picked one is rolled as written, and one the notes do not hold cannot be picked.
+ */
+export function printedDcs(notes: string): number[] {
+  const found = [...notes.matchAll(/\bDCs?\s+(?:of\s+|to\s+)?(\d+(?:\s*(?:or|\/)\s*\d+)*)/gi)].flatMap((match) => match[1].split(/\D+/).map(Number))
+  return [...new Set(found)].filter((dc) => dc >= 1 && dc <= 30).sort((a, b) => a - b)
+}
 
 export const rollModes = ["normal", "advantage", "disadvantage"] as const
 export type RollMode = (typeof rollModes)[number]

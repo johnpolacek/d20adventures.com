@@ -176,8 +176,7 @@
     "narrative": "Reinhard draws his blade and comes at them across the bank.",
     "action": "I hook his ankle and throw my shoulder into him to knock him flat on his back.",
     "checks": [
-      "athletics",
-      "strength"
+      "unarmed-shove-prone"
     ],
     "dcs": [
       10,
@@ -6276,7 +6275,7 @@
     "action": "Thalbern creeps away up the deer trail toward the stones, keeping low and out of the owlbear's sight.",
     "checks": ["stealth", "hide"],
     "dcs": [
-      15
+      13
     ]
   },
   {
@@ -12248,5 +12247,157 @@
     ],
     "expectNext": "the-harvest-festival",
     "expectPayments": {}
+  },
+  {
+    "id": "dc-pole-the-tug",
+    "adventure": "covert-cargo",
+    "encounter": "battle-on-the-boat",
+    "hero": "thalbern",
+    "narrative": "Silas and Reinhard both lie dead on the deck. The mooring line is cut, and the tug has drifted two rounds down the current with nobody steering. The pier is almost lost in the mist. This is the last chance to bring the tug in. Thalbern stands on the foredeck with a long pole in his hands.",
+    "action": "I plant the pole in the riverbed and shove with all my strength to drive the tug back to the pier.",
+    "checks": [
+      "athletics",
+      "strength"
+    ],
+    "dcs": [
+      12
+    ]
+  },
+  {
+    "id": "dc-torch-the-owlbear",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "narrative": "The owlbear rears up across the trail, but has not charged. Thalbern holds a lit torch from his pack.",
+    "action": "I sweep the burning torch in front of me and roar at the beast to drive it off.",
+    "checks": [
+      "intimidation"
+    ],
+    "dcs": [
+      16
+    ]
+  },
+  {
+    "id": "dc-calm-after-reading",
+    "adventure": "the-midnight-summons",
+    "encounter": "owlbear-confrontation",
+    "hero": "thalbern",
+    "narrative": "Thalbern has watched the owlbear closely and read its stance rightly: it is frightened and guarding, not hunting. He has drawn back a step and let it settle.",
+    "action": "Now that I know what its stance means, I toss a ration in front of it and talk to it softly until it calms.",
+    "checks": [
+      "animal-handling"
+    ],
+    "dcs": [
+      14
+    ]
+  },
+  {
+    "id": "dc-track-the-elves",
+    "adventure": "covert-cargo",
+    "encounter": "the-escape",
+    "hero": "thalbern",
+    "narrative": "The tug is gone down the river. The elves who came to the pier left on foot by the bank trail an hour before dawn.",
+    "action": "I kneel on the bank trail and look for the elves' tracks, to see which way they went.",
+    "checks": [
+      "survival"
+    ],
+    "dcs": [
+      14
+    ]
+  },
+  {
+    "id": "dc-crate-ashore",
+    "adventure": "covert-cargo",
+    "encounter": "the-crate",
+    "hero": "thalbern",
+    "narrative": "Both men are beaten and the tug is tied at the pier. The sealed crate sits in the cabin, and the gangway is down.",
+    "action": "I put my shoulder to the crate and drag it over the gangway and up into the trees to hide it.",
+    "checks": [
+      "athletics",
+      "strength"
+    ],
+    "dcs": [
+      14
+    ]
+  },
+  {
+    "id": "dc-bluff-the-guards",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-lavish-corridor",
+    "hero": "1749307435667",
+    "narrative": "Two Blackthorn guards stand at the carved door at the end of the corridor. They have noticed nobody yet.",
+    "action": "I hurry up to the guards, out of breath, and tell them Lady Astrid wants them both downstairs at once.",
+    "checks": [
+      "deception"
+    ],
+    "dcs": [
+      10
+    ]
+  },
+  {
+    "id": "dc-past-the-gate-table",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "1749307435667",
+    "narrative": "It is bright morning. The watch sit at the inspection table with the gate book open, and the line stands behind.",
+    "action": "While the clerk is writing I try to slip past the inspection table and into the city unseen.",
+    "checks": [
+      "stealth",
+      "hide"
+    ],
+    "dcs": [
+      18
+    ]
+  },
+  {
+    "id": "dc-along-the-awnings",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "clan-conflict",
+    "hero": "1749307435667",
+    "narrative": "Barok Redbeard and Larya Halloway are shouting at each other across the harvest altar, and the crowd has turned to watch.",
+    "action": "I keep low along the edge of the awnings and slip around the square past the quarrel without being seen.",
+    "checks": [
+      "stealth",
+      "hide"
+    ],
+    "dcs": [
+      12
+    ]
+  },
+  {
+    "id": "dc-none-printed-climb",
+    "adventure": "welcome-to-kordavos",
+    "encounter": "the-front-of-the-line",
+    "hero": "1749307435667",
+    "narrative": "A loaded wagon stands in the line, its barrels stacked high and wet with rain.",
+    "action": "I climb up the wet stack of barrels to see how far the line goes.",
+    "checks": [
+      "athletics",
+      "acrobatics",
+      "none"
+    ],
+    "dcs": [
+      5,
+      10,
+      15
+    ]
+  },
+  {
+    "id": "dc-none-printed-pine",
+    "adventure": "covert-cargo",
+    "encounter": "the-escape",
+    "hero": "thalbern",
+    "narrative": "The tug is gone into the mist. Rain has made the bark of the pines slick, and the lowest branches are broken off.",
+    "action": "I climb the tallest pine to look out over the river.",
+    "checks": [
+      "athletics",
+      "acrobatics",
+      "none"
+    ],
+    "dcs": [
+      5,
+      10,
+      15
+    ]
   }
 ]

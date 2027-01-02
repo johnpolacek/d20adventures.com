@@ -166,3 +166,20 @@ test("tryDecideRollPick falls back on transient error and rethrows BudgetError",
   const budgeted: Decider = { async decide() { throw budgetErr } }
   await assert.rejects(() => tryDecideRollPick({ decider: budgeted, prompt: "test", schema: testRollSchema, present }), { name: "BudgetError" })
 })
+
+test("tryDecideRollPick takes a DC the notes print only when sure the task is the one it is printed for", async () => {
+  const schema = testRollSchema.extend({ dc: z.enum(["12", "13"]).optional() })
+  const choice = (value: string, confidence = 0.95) => ({ type: "choice", choice: value, probabilities: { [value]: confidence }, confidence })
+  const pick = (dc: object, difficulty: object) =>
+    tryDecideRollPick({
+      decider: { decide: async () => ({ answers: { check: choice("perception"), dc, difficulty, __escalate_complex__: { type: "noul", noul: 0.05, confidence: 0.95 } } as never }) },
+      prompt: "listen",
+      schema,
+      present,
+    })
+  assert.deepEqual(await pick(choice("13"), choice("__none__")), { check: "perception", dc: "13" })
+  assert.deepEqual(await pick(choice("__none__"), choice("easy")), { check: "perception", difficulty: "easy" })
+  assert.equal(await pick(choice("13", 0.6), choice("easy")), undefined, "not sure it is this task's")
+  assert.equal(await pick(choice("__none__", 0.6), choice("easy")), undefined, "not sure it is not")
+  assert.equal(await pick(choice("__none__"), choice("__none__")), undefined)
+})

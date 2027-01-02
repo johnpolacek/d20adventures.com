@@ -62,7 +62,7 @@ Done 2026-11-11. `packages/gm-core/src/sheet`: one pure function derives hit poi
 
 ### 3. Checks
 
-Done 2026-11-11. The model picks a skill, ability or save off a fixed menu (`checkMenu` in `sheet/check.ts`), a difficulty from the SRD ladder and a mode. The engine adds the bonus (`checkBonus`, `resolveCheck`). The situational modifier call is gone.
+Done 2026-11-11. The model picks a skill, ability or save off a fixed menu (`checkMenu` in `sheet/check.ts`), a difficulty from the SRD ladder and a mode. A DC the scene notes print for the task is used as printed (`printedDcs`), and the model can pick no other number. The engine adds the bonus (`checkBonus`, `resolveCheck`). The situational modifier call is gone.
 
 - A natural 20 or 1 has no special effect on a check. The player still sees the target number.
 - Advantage and Disadvantage replace any free modifier. Typed sources such as armor that hinders Stealth add them with no model.

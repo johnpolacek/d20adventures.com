@@ -13,6 +13,7 @@ const SKIP_FIELDS = new Set(["reason", "spellNamed", "harm", "targets", "bonusTa
 const STANDARD_FIELDS = new Set([
   "check",
   "difficulty",
+  "dc",
   "mode",
   "spell",
   "ritual",
@@ -153,8 +154,12 @@ export async function tryDecideRollPick<T extends z.ZodObject<z.ZodRawShape>>(ar
     if (targetAns?.type !== "choice" || targetAns.choice === "__none__") return undefined
     coreKeys.push("target")
   } else if (!NO_DIFFICULTY_CHECKS.has(check)) {
+    // A DC the scene's notes print is rolled as written, so whether this task is the one it is printed for must be sure.
+    const dcAns = answers.dc
+    const printed = dcAns?.type === "choice" && dcAns.choice !== "__none__"
+    if (questions.dc) coreKeys.push("dc")
     const diffAns = answers.difficulty
-    if (diffAns?.type !== "choice" || diffAns.choice === "__none__") return undefined
+    if (!printed && (diffAns?.type !== "choice" || diffAns.choice === "__none__")) return undefined
   }
 
   const confs = coreKeys.map((key) => answers[key]?.confidence).filter((v): v is number => typeof v === "number")
