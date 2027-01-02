@@ -29,10 +29,10 @@ test("every judged encounter is played on a floor that can answer what it asks",
   }
 })
 
-test("Covert Cargo's eight scenes with a choice to judge are judged, and no other adventure is", () => {
+test("Covert Cargo's ten scenes with a choice to judge are judged, and no other adventure is", () => {
   assert.deepEqual(
     judged.map((encounter) => `${encounter.adventureId}/${encounter.id}`).sort(),
-    ["battle-on-the-boat", "overboard", "the-crate", "the-disturbance", "the-escape", "the-fake", "the-shipment", "the-transaction"].map((id) => `covert-cargo/${id}`)
+    ["battle-on-the-boat", "nightfall-at-the-pier", "overboard", "the-crate", "the-disturbance", "the-empty-pier", "the-escape", "the-fake", "the-shipment", "the-transaction"].map((id) => `covert-cargo/${id}`)
   )
 })
 
@@ -526,9 +526,6 @@ test("two heroes of three take the road a round after it is said, and the third 
 const LEFT_BEHIND: { wayOn: string; stone?: string; to: string; custody: string; told: RegExp; not?: RegExp }[] = [
   { wayOn: "road", stone: "ashore", to: "return-to-the-city", custody: "hidden-ashore", told: /marks where it was dragged/ },
   { wayOn: "away", stone: "ashore", to: "the-end", custody: "hidden-ashore", told: /marks where it was dragged/ },
-  { wayOn: "wait", to: "return-to-the-city", custody: "blackthorn-tug", told: /have it away down the river aboard the tug/, not: /a wake runs along the reeds|boat hook/ },
-  { wayOn: "wait", stone: "ashore", to: "return-to-the-city", custody: "blackthorn-tug", told: /They find the crate/, not: /dragged/ },
-  { wayOn: "wait", stone: "sunk", to: "return-to-the-city", custody: "hidden-sunk", told: /a day late/, not: /It is not deep there|is there before them/ },
 ]
 for (const { wayOn, stone, to, custody, told: tells, not } of LEFT_BEHIND)
   test(`from the pier by “${wayOn}”, with the crate ${stone ?? "aboard"}, the story goes to ${to} and tells what becomes of it`, async () => {
@@ -552,7 +549,7 @@ for (const { wayOn, stone, to, custody, told: tells, not } of LEFT_BEHIND)
       await play({ kind: "continue", turnId: turn._id })
       assert.equal(store.current().encounterId, to)
       const flags = store.state!.adventure.worldState!.flags
-      assert.deepEqual([flags["crate.custody"], flags["crate.reachedKordavos"], flags["cargo.waited"]], [custody, custody === "blackthorn-tug", wayOn === "wait" || undefined])
+      assert.deepEqual([flags["crate.custody"], flags["crate.reachedKordavos"], flags["cargo.waited"]], [custody, false, undefined])
       const told = JSON.stringify(store.current().story)
       assert.match(told, tells)
       if (not) assert.doesNotMatch(told, not)

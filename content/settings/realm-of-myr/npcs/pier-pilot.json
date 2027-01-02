@@ -1,0 +1,13 @@
+{
+  "id": "pier-pilot",
+  "name": "River Pilot",
+  "voice": "mx_smuggler",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "An old riverman in a green knitted cap and a patched linen tunic, a long pole over his shoulder.",
+  "behavior": "Knows the shallows of this fork, and would rather be on them than on the pier.",
+  "statBlock": "bandit"
+}

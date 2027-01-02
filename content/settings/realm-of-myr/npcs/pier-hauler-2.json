@@ -1,0 +1,13 @@
+{
+  "id": "pier-hauler-2",
+  "name": "Bearded Hauler",
+  "voice": "mx_cellar",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A brown-bearded porter in a blue wool tunic, a crowbar in his fist.",
+  "behavior": "Paid to lift, not to bleed. Runs if the thugs fall.",
+  "statBlock": "bandit"
+}

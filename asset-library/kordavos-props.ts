@@ -58,6 +58,11 @@ export function prepareStoryProps(set: LookSet, scene: string | undefined, chang
       parts.push({ type: "box", at: [-5.68, 0.013, -4.15], size: [0.48, 0.018, 0.34], material: "rut" })
     }
   }
+  // Moved off the tug by day, the crate is not in its cabin when Blackthorn's men come for it.
+  if (scene === "covert-cargo/nightfall-at-the-pier" && has("crate-lost")) {
+    const crate = parts.findIndex(p => p.id === "shipment")
+    if (crate >= 0) parts.splice(crate, 1)
+  }
   const pier = scene === "covert-cargo/the-crate"
   const opened = pier && (has("crate-iron-lock:unlocked") || has("crate-iron-lock:broken"))
   const tally = pier && has("crate-shipping-tally:found")

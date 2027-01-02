@@ -12,31 +12,36 @@ location: "marquis-road"
 landmark: "valkarr-woods/marquis-road"
 lighting: "sunlight"
 variants:
-  # They stayed to see who came for it. Until Nightfall at the Pier is a scene of its own, the game tells it.
+  # They waited, and left the pier to the eight who came by night.
   - when:
       all:
         - flag: "cargo.waited"
         - flag: "crate.reachedKordavos"
-    opening: |
-      Nobody comes all day. At nightfall lanterns show on the trail, and the heroes lie still in the dark under the trees. Eight men in Blackthorn colors walk out onto the pier, too many to fight. They find the crate, curse its weight, and by midnight they have it away down the river aboard the tug. One of them says it must be in Warehouse 14 before sunrise.
-
-      {place: roadAhead} In the morning the heroes climb the ridge trail out of the trees. The Marquis Road is already busy with wagons, pilgrims, and travelers bound for Kordavos and the Harvest Festival.
-
-      Three miles to the west, Kordavos's watchtowers rise above the river mist. The crate is there before them.
+        - flag: "cargo.menGone"
+    intro: "The tug has hours on them. Wherever House Blackthorn wanted its crate, it is there by now."
   - when:
       all:
         - flag: "cargo.waited"
-        - flag: { id: "crate.reachedKordavos", equals: false }
-    opening: |
-      Nobody comes all day. At nightfall lanterns show on the trail, and the heroes lie still in the dark under the trees. Eight men in Blackthorn colors walk out onto the pier, too many to fight. One of them feels about in the shallows with a boat hook until it knocks on wood. Half of them stay to stand guard. The rest go back for chains and a winch, and one says Warehouse 14 will have its crate a day late.
-
-      {place: roadAhead} In the morning the heroes climb the ridge trail out of the trees. The Marquis Road is already busy with wagons, pilgrims, and travelers bound for Kordavos and the Harvest Festival.
-
-      Three miles to the west, Kordavos's watchtowers rise above the river mist.
+        - notFlag: "cargo.menGone"
+        - notFlag: "cargo.menBeaten"
+        - notFlag: "cargo.allAboard"
+    intro: "Behind them the lanterns were still moving on the pier when the trees closed in. House Blackthorn has found its crate."
+  - when:
+      all:
+        - flag: "cargo.menBeaten"
+        - notFlag: "cargo.menGone"
+    intro: "Nobody came back for the eight in the night. Somebody will, once they are missed."
+  - when:
+      all:
+        - flag: "cargo.menGone"
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
+    intro: "The river could not keep the sealed crate. House Blackthorn has it again."
   - when:
       all:
         - flag: { id: "crate.custody", equals: "hidden-sunk" }
-        - notFlag: "cargo.waited"
+        - any:
+            - notFlag: "cargo.waited"
+            - flag: "cargo.menBeaten"
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
       flag: { id: "crate.custody", equals: "hidden-ashore" }

@@ -75,6 +75,8 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     const question = reopens && questions.get(reopens.id)
     if (reopens && (!question || !answersOf(question).includes(reopens.equals))) wrong(`judge.sets.${i} reopens "${reopens.equals}" of "${reopens.id}", which is no answer the judge gives.`)
   }
+  const npcs = new Set(encounter.npcRefs.map((ref) => ref.id))
+  for (const [i, { moves }] of (judge.sets ?? []).entries()) for (const { who } of moves ?? []) if (!npcs.has(who)) wrong(`judge.sets.${i} moves "${who}", who is no NPC of this encounter.`)
   const asked = new Map<string, Set<string>>()
   for (const [label, condition] of reads) {
     const refs = sceneConditionRefs(condition)
@@ -115,8 +117,12 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     if (question.mostDecide) {
       if (!question.offer) wrong(`The question "${question.id}" has mostDecide, so it needs offer: the game tells the others the way most have chosen in those words.`)
       for (const { to, when } of judge.ways)
-        if (known.goesOn.has(to) && sceneConditionRefs(when).judged.some(({ id }) => id === question.id))
-          wrong(`The question "${question.id}" has mostDecide and leads to "${to}", where the story goes on. One who parts from the others has no part in it.`)
+        if (known.goesOn.has(to) && sceneConditionRefs(when).judged.some(({ id, equals }) => id === question.id && !question.stays?.[equals]))
+          wrong(`The question "${question.id}" has mostDecide and leads to "${to}", where the story goes on. One who parts from the others has no part in it. Name the answer in stays, with an ending.`)
+    }
+    for (const [answer, ending] of Object.entries(question.stays ?? {})) {
+      if (!question.mostDecide || !answersOf(question).includes(answer)) wrong(`The question "${question.id}" stays for "${answer}", which needs mostDecide and an answer of that name.`)
+      if (!targets.has(ending) || known.goesOn.has(ending)) wrong(`The question "${question.id}" ends "${answer}" at "${ending}", which is no ending the Transitions name.`)
     }
     if (!asked.has(question.id) && !question.eachRider) wrong(`Nothing reads the answer to "${question.id}". Drop the question.`)
     for (const answer of asked.has(question.id) ? answersOf(question) : [])

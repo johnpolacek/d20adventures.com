@@ -87,6 +87,28 @@
       "thalbern"
     ]
   },
+  "nightfall-at-the-pier": {
+    "set": "realm-of-myr/mordava-river-pier",
+    "staging": "nightfall-at-the-pier",
+    "location": "Mordava pier",
+    "where": "The hidden pier after dark. The tug lies at the end of the gangway with its cabin lamps lit. The bushes at the treeline lie above the gangway, a thicket sits on the bank below the stern, and the bank trail climbs into the woods, where the lanterns are.",
+    "party": [
+      "lyra",
+      "poppen",
+      "thalbern"
+    ]
+  },
+  "the-empty-pier": {
+    "set": "realm-of-myr/mordava-river-pier-empty",
+    "staging": "the-empty-pier",
+    "location": "Mordava pier",
+    "where": "The hidden pier at night, after the tug has gone downstream. The gangway ends over open water. The bushes at the treeline lie above it, a thicket sits on the bank downstream, and the bank trail climbs into the woods.",
+    "party": [
+      "lyra",
+      "poppen",
+      "thalbern"
+    ]
+  },
   "return-to-the-city": {
     "set": "realm-of-myr/marquis-road",
     "staging": "return-to-the-city",

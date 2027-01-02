@@ -1,0 +1,13 @@
+{
+  "id": "pier-hauler",
+  "name": "Grizzled Hauler",
+  "voice": "mx_gravel",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A broad, grey-haired carter in a leather apron hung with tools, a coil of rope over one shoulder.",
+  "behavior": "Paid to lift, not to bleed. Runs if the thugs fall.",
+  "statBlock": "bandit"
+}

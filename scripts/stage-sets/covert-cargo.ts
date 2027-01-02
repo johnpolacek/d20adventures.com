@@ -55,6 +55,10 @@ const base = (id: string, locationId: string, title: string) => ({ format: "d20.
 // ── Cast ──
 const ART = "/stage/fixtures/covert-cargo"
 const art = (name: string) => ({ front: `${ART}/${name}-front.webp`, back: `${ART}/${name}-back.webp`, portrait: `${ART}/${name}-portrait.jpg` })
+const cards = (name: string) => {
+  const at = `/stage/fixtures/${name}`
+  return { front: `${at}-front.webp`, back: `${at}-back.webp`, portrait: `${at}-portrait.jpg` }
+}
 const CAST = {
   lyra: { id: "lyra", name: "Lyra Silvanus", role: "Asterian arcanist", height: 1.7, art: art("lyra") },
   poppen: { id: "poppen", name: "Poppen Quickfoot", role: "Halfling rogue", height: 1.06, art: art("poppen") },
@@ -74,6 +78,15 @@ const CAST = {
       portrait: "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg",
     },
   },
+  // The eight House Blackthorn sends by night. Everyone is a figure the library already had. None of those with a tankard in hand will do.
+  sergeant: { id: "pier-sergeant", name: "Blackthorn Sergeant", role: "House Blackthorn's sergeant", height: 1.85, art: cards("welcome-to-kordavos/blackthorn-guard") },
+  thugA: { id: "pier-thug", name: "Shaven Thug", role: "Hired blade", height: 1.82, art: cards("welcome-to-kordavos/warehouse-thug") },
+  thugB: { id: "pier-thug-2", name: "Long-Haired Thug", role: "Hired blade", height: 1.82, art: cards("welcome-to-kordavos/thug-b") },
+  thugC: { id: "pier-thug-3", name: "Red-Haired Thug", role: "Hired blade", height: 1.82, art: cards("welcome-to-kordavos/thug-c") },
+  haulerA: { id: "pier-hauler", name: "Grizzled Hauler", role: "Carter", height: 1.76, art: cards("the-road-to-kordavos/teamster") },
+  haulerB: { id: "pier-hauler-2", name: "Bearded Hauler", role: "Porter", height: 1.74, art: { ...cards("stock/townsman"), portrait: `${ART}/hauler-townsman-portrait.jpg` } },
+  haulerC: { id: "pier-hauler-3", name: "Aproned Hauler", role: "Porter", height: 1.64, art: art("hauler-woman") },
+  pilot: { id: "pier-pilot", name: "River Pilot", role: "Riverman", height: 1.64, art: art("river-pilot") },
 }
 type Who = keyof typeof CAST
 const on = (who: Who, at: string | V2, facing: string | number | V2) => ({ ...CAST[who], at, facing: typeof facing === "string" && facing in CAST ? CAST[facing as Who].id : facing })
@@ -804,6 +817,42 @@ function pierSet() {
       thalbern: close("thalbern", 2.1, 25, 1.6, 1.49),
     },
     "crate"
+  )
+  // Nightfall, and eight lanterns on the bank trail. The eight are in pairs coming down it, and reach the pier when the
+  // first round ends. Heroes coming out of The Crate stand where they stood there, hidden or not.
+  staging(
+    "nightfall-at-the-pier",
+    "mordava-river-pier",
+    [
+      on("lyra", [-3.2, 8.9], "trail"),
+      on("poppen", [-4.6, 8.2], "trail"),
+      on("thalbern", [-4.9, 9.6], "trail"),
+      on("sergeant", [-4.0, 18.2], "pier"),
+      { ...on("pilot", [-4.9, 18.7], "pier"), lantern: true },
+      on("thugA", [-4.4, 19.7], "pier"),
+      on("thugB", [-5.4, 20.3], "pier"),
+      { ...on("haulerA", [-4.7, 21.5], "pier"), lantern: true },
+      on("haulerB", [-5.7, 22.1], "pier"),
+      on("haulerC", [-4.9, 23.3], "pier"),
+      { ...on("thugC", [-5.9, 23.9], "pier"), lantern: true },
+    ],
+    {
+      // From the foot of the trail, up it at the ones in front.
+      lanterns: { subjects: [CAST.sergeant.id, CAST.pilot.id, CAST.thugA.id, CAST.thugB.id], offset: [1.9, 1.7, -5.6], target: [0, 1.25, 0.4], fov: 50, label: "Lanterns on the trail" },
+      sergeant: close("sergeant", 2.8, 20),
+      lyra: close("lyra"),
+      poppen: close("poppen", 2.4, 20, 1.15, 0.85),
+      thalbern: close("thalbern", 3, -20),
+    },
+    "river"
+  )
+  // The tug has gone again, with the crate and the eight.
+  staging(
+    "the-empty-pier",
+    "mordava-river-pier-empty",
+    [on("lyra", [-2.0, 9.6], [6, -12]), on("poppen", [-4.6, 8.2], [6, -12]), on("thalbern", [-4.9, 9.6], [6, -12])],
+    { lyra: close("lyra"), poppen: close("poppen", 2.4, 20, 1.15, 0.85), thalbern: close("thalbern", 3, -20) },
+    "river"
   )
   staging(
     "the-escape",

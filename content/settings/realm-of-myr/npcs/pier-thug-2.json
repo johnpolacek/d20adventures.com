@@ -1,0 +1,13 @@
+{
+  "id": "pier-thug-2",
+  "name": "Long-Haired Thug",
+  "voice": "am_puck",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A lean man with long hair, a thin moustache and a red band round one arm, a mace at his belt.",
+  "behavior": "Talks too much, and hopes for a fight.",
+  "statBlock": "tough"
+}

@@ -107,6 +107,8 @@ export function extractStoryLighting(args: {
   worldObjects?: WorldObjectsState
   encounterId?: string
   characters?: readonly LightingCharacterLike[]
+  /** Characters the scene is staged with a lit Hooded Lantern in hand. It goes out of the picture as they fall or leave. */
+  lanterns?: readonly string[]
 }): ExtractedStoryLighting {
   const clockSeconds = Math.max(0, args.clock?.seconds ?? 0)
   const sources: ExtractedLightSource[] = []
@@ -158,6 +160,19 @@ export function extractStoryLighting(args: {
 
   for (const character of characters) {
     if (character.fled) continue
+
+    if (args.lanterns?.includes(character.id) && !character.dead && !sources.some((s) => s.carrierId === character.id && s.handProp)) {
+      sources.push({
+        id: `staged:lantern:${character.id}`,
+        // Turned low, as several walk together: a full lantern each burns out the faces beside it.
+        kind: "candle",
+        carrierId: character.id,
+        ...(character.position ? { atMeters: floorPointToStageMeters(character.position) } : {}),
+        brightMeters: metres(10),
+        dimMeters: metres(20),
+        handProp: "lantern",
+      })
+    }
 
     for (const effect of character.spellEffects ?? []) {
       if (effect.expiresAtSeconds !== undefined && effect.expiresAtSeconds <= now) continue

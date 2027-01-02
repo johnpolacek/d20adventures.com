@@ -69,6 +69,14 @@ worldFlags:
   cargo.waited:
     type: "boolean"
     carryToNext: true
+  cargo.menBeaten:
+    type: "boolean"
+    carryToNext: true
+  cargo.menOverheard:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You heard at the pier that the sealed crate was bound for Warehouse 14."
   cargo.caseStolen:
     type: "boolean"
     carryToNext: true

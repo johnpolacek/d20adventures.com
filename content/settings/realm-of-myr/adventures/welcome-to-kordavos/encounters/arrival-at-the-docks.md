@@ -75,6 +75,11 @@ variants:
   - when:
       flag: "cargo.waited"
     gmNotes: "Eight Blackthorn men brought the river crate in, and not two. Loric names none of them."
+  - when:
+      all:
+        - flag: "crate.late"
+        - flag: "cargo.menBeaten"
+    gmNotes: "These were the second eight. Loric adds that another lot went up by the trail the night before and came back beaten, or not at all. He would like to shake the hand of whoever did that, and never to be seen doing it."
 # A hero who rode in hidden on the tug has seen this quay before.
 recalls:
   boat: "{hero} has seen this quay before, from behind a stack of cargo. The low grey shed set back from the others is the one marked 14. The sealed crate went in there."

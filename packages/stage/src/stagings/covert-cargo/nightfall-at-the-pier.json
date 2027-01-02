@@ -1,0 +1,246 @@
+{
+  "format": "d20.stage.staging",
+  "version": 1,
+  "id": "covert-cargo/nightfall-at-the-pier",
+  "set": "realm-of-myr/mordava-river-pier",
+  "cast": [
+    {
+      "id": "lyra",
+      "name": "Lyra Silvanus",
+      "role": "Asterian arcanist",
+      "height": 1.7,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/lyra-front.webp",
+        "back": "/stage/fixtures/covert-cargo/lyra-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
+      },
+      "at": [
+        -3.2,
+        8.9
+      ],
+      "facing": "trail"
+    },
+    {
+      "id": "poppen",
+      "name": "Poppen Quickfoot",
+      "role": "Halfling rogue",
+      "height": 1.06,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/poppen-front.webp",
+        "back": "/stage/fixtures/covert-cargo/poppen-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
+      },
+      "at": [
+        -4.6,
+        8.2
+      ],
+      "facing": "trail"
+    },
+    {
+      "id": "thalbern",
+      "name": "Thalbern",
+      "role": "Ranger of the Valkarr woods",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/the-midnight-summons/thalbern-front.webp",
+        "back": "/stage/fixtures/the-midnight-summons/thalbern-back.webp",
+        "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
+      },
+      "at": [
+        -4.9,
+        9.6
+      ],
+      "facing": "trail"
+    },
+    {
+      "id": "pier-sergeant",
+      "name": "Blackthorn Sergeant",
+      "role": "House Blackthorn's sergeant",
+      "height": 1.85,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/blackthorn-guard-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/blackthorn-guard-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/blackthorn-guard-portrait.jpg"
+      },
+      "at": [
+        -4,
+        18.2
+      ],
+      "facing": "pier"
+    },
+    {
+      "id": "pier-pilot",
+      "name": "River Pilot",
+      "role": "Riverman",
+      "height": 1.64,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/river-pilot-front.webp",
+        "back": "/stage/fixtures/covert-cargo/river-pilot-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/river-pilot-portrait.jpg"
+      },
+      "at": [
+        -4.9,
+        18.7
+      ],
+      "facing": "pier",
+      "lantern": true
+    },
+    {
+      "id": "pier-thug",
+      "name": "Shaven Thug",
+      "role": "Hired blade",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/warehouse-thug-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/warehouse-thug-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/warehouse-thug-portrait.jpg"
+      },
+      "at": [
+        -4.4,
+        19.7
+      ],
+      "facing": "pier"
+    },
+    {
+      "id": "pier-thug-2",
+      "name": "Long-Haired Thug",
+      "role": "Hired blade",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/thug-b-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/thug-b-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/thug-b-portrait.jpg"
+      },
+      "at": [
+        -5.4,
+        20.3
+      ],
+      "facing": "pier"
+    },
+    {
+      "id": "pier-hauler",
+      "name": "Grizzled Hauler",
+      "role": "Carter",
+      "height": 1.76,
+      "art": {
+        "front": "/stage/fixtures/the-road-to-kordavos/teamster-front.webp",
+        "back": "/stage/fixtures/the-road-to-kordavos/teamster-back.webp",
+        "portrait": "/stage/fixtures/the-road-to-kordavos/teamster-portrait.jpg"
+      },
+      "at": [
+        -4.7,
+        21.5
+      ],
+      "facing": "pier",
+      "lantern": true
+    },
+    {
+      "id": "pier-hauler-2",
+      "name": "Bearded Hauler",
+      "role": "Porter",
+      "height": 1.74,
+      "art": {
+        "front": "/stage/fixtures/stock/townsman-front.webp",
+        "back": "/stage/fixtures/stock/townsman-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/hauler-townsman-portrait.jpg"
+      },
+      "at": [
+        -5.7,
+        22.1
+      ],
+      "facing": "pier"
+    },
+    {
+      "id": "pier-hauler-3",
+      "name": "Aproned Hauler",
+      "role": "Porter",
+      "height": 1.64,
+      "art": {
+        "front": "/stage/fixtures/covert-cargo/hauler-woman-front.webp",
+        "back": "/stage/fixtures/covert-cargo/hauler-woman-back.webp",
+        "portrait": "/stage/fixtures/covert-cargo/hauler-woman-portrait.jpg"
+      },
+      "at": [
+        -4.9,
+        23.3
+      ],
+      "facing": "pier"
+    },
+    {
+      "id": "pier-thug-3",
+      "name": "Red-Haired Thug",
+      "role": "Hired blade",
+      "height": 1.82,
+      "art": {
+        "front": "/stage/fixtures/welcome-to-kordavos/thug-c-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/thug-c-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/thug-c-portrait.jpg"
+      },
+      "at": [
+        -5.9,
+        23.9
+      ],
+      "facing": "pier",
+      "lantern": true
+    }
+  ],
+  "shots": {
+    "lanterns": {
+      "subjects": [
+        "pier-sergeant",
+        "pier-pilot",
+        "pier-thug",
+        "pier-thug-2"
+      ],
+      "offset": [
+        1.9,
+        1.7,
+        -5.6
+      ],
+      "target": [
+        0,
+        1.25,
+        0.4
+      ],
+      "fov": 50,
+      "label": "Lanterns on the trail"
+    },
+    "sergeant": {
+      "subject": "pier-sergeant",
+      "distance": 2.8,
+      "angle": 20,
+      "height": 1.6,
+      "lookHeight": 1.517,
+      "fov": 44,
+      "label": "Blackthorn"
+    },
+    "lyra": {
+      "subject": "lyra",
+      "distance": 3.2,
+      "angle": 22,
+      "height": 1.6,
+      "lookHeight": 1.394,
+      "fov": 44,
+      "label": "Lyra"
+    },
+    "poppen": {
+      "subject": "poppen",
+      "distance": 2.4,
+      "angle": 20,
+      "height": 1.15,
+      "lookHeight": 0.85,
+      "fov": 44,
+      "label": "Poppen"
+    },
+    "thalbern": {
+      "subject": "thalbern",
+      "distance": 3,
+      "angle": -20,
+      "height": 1.6,
+      "lookHeight": 1.4924,
+      "fov": 44,
+      "label": "Thalbern"
+    }
+  },
+  "shot": "river"
+}

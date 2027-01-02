@@ -92,6 +92,8 @@ export type SceneVerdict = {
   slain?: Slain[]
   /** What the game tells of where the heroes stand, once most have chosen a way or the party is split (../story/judged `mostDecided`), and with a flag it has just set (`tells`). */
   told?: string[]
+  /** The NPCs a flag it has just set walks somewhere. */
+  moves?: { who: string; to: string }[]
   /** Heroes who chose another way than most, and do not go with them. */
   parted?: Parted[]
 }
@@ -397,6 +399,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     }
     const fired = holding.filter((effect) => unset.includes(effect))
     const tells = [...told, ...fired.flatMap((effect) => effect.tells ?? [])]
-    return { judged: reopened(fired, answers), setFlags, ...(tells.length ? { told: tells } : {}) }
+    const moves = fired.flatMap((effect) => effect.moves ?? [])
+    return { judged: reopened(fired, answers), setFlags, ...(tells.length ? { told: tells } : {}), ...(moves.length ? { moves } : {}) }
   }
 }

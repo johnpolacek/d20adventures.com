@@ -1,6 +1,6 @@
 # Covert Cargo's Ending, and Opening Kordavos
 
-2027-01-01. Built: the sealed crate (`f46e62cb6`), what each action at the pier does (`74d88da41`), and steps 1 and 2 below. An AI has played the grounding in step 1. None has played step 2.
+2027-01-01. Built: the sealed crate (`f46e62cb6`), what each action at the pier does (`74d88da41`), and steps 1, 2 and 4 below. An AI has played the grounding in step 1. None has played steps 2 and 4.
 
 ## The Idea
 
@@ -18,7 +18,7 @@ The ending sets up the next adventure and never gives the crate's contents away.
 | Cast off, upriver or down | The tug runs aground beside the pier, crate aboard. The scene goes on. |
 | Let the tug drift with both men gone | Two warnings, a round apart. Then it runs aground beside the pier (`cargo.aground`). |
 | Leave it and go | Blackthorn's men fetch it at nightfall. |
-| Wait | Told as a cut scene until Nightfall at the Pier is built. |
+| Wait | A daylight round of their own, to rest or get ready. Then Nightfall at the Pier, below. |
 | Stay hidden aboard with Silas or Reinhard at the tiller | The ride to Warehouse 14, below. |
 
 - **No hero can steer the tug.** The fork is a maze of shallows, and only Silas and Reinhard know the channel. A Sailor background is no help.
@@ -56,16 +56,31 @@ The whole table shares one opening scene, and everyone brought to Kordavos start
 - A stowaway remembers the shed at the docks and Alaric at his door, the first time each scene opens (`recalls`).
 - The Lost Upriver lines stay only for saves made when the tug could be sailed away.
 
-## Nightfall at the Pier (New Scene)
+## Nightfall at the Pier
 
-The pier at night, on the same set, with eight Blackthorn thugs who come down the trail on foot with lanterns. The heroes hear them first.
+Two scenes, `nightfall-at-the-pier` and `the-empty-pier`, on the pier's own two sets. Eight of House Blackthorn's people come down the trail on foot with lanterns: a sergeant, three thugs, three haulers and a pilot.
 
-- **The crate is aboard:** they work the tug free with ropes and a pilot, and take it home.
-- **The crate is sunk:** some stand guard while others fetch gear to raise it.
-- **The crate is ashore:** they search along the drag marks.
-- **Hide and watch:** one of them names Warehouse 14.
-- **Attack:** a real fight at long odds, with a fair chance to run.
-- **The heroes win:** more men come once they have gone.
+**The day before it.** Once most of them choose to wait, the game tells them that it is hours until dark (`cargo.waiting`), and the next round is theirs.
+
+- A Long Rest is offered as a choice, with a place to click. The game never says they slept unless they said so.
+- Sleeping in shifts costs nothing: whoever is on watch hears the eight first.
+- With nobody on watch, a hero alone among them, they wake with the lanterns close (`cargo.unwatched`). Hiding in that first round has Disadvantage.
+- Nobody rests once the lanterns show.
+
+**The night.** The first round is the heroes' own. The game walks the eight to the pier as it ends (`moves` in the judge block).
+
+| What happens | Where it goes |
+| --- | --- |
+| The tug leaves with the crate, a hero ashore | The Empty Pier. One hidden aboard rides along, as in Overboard. |
+| The tug leaves with every hero hidden aboard | The ride to Warehouse 14, above |
+| All the heroes are beaten down | The Empty Pier, alive, with all their gear |
+| They slip away | The ending they chose, and the crate goes home |
+| All eight are beaten or gone | The crate stays (`cargo.menBeaten`) and comes late to Kordavos |
+| The crate is in the river | Four go for chains and a winch. Four stand guard. It comes late to Kordavos. |
+
+- The sergeant says in earshot that the crate is for Warehouse 14 (`cargo.menOverheard`).
+- Only the sergeant and the thugs take turns in a fight. The haulers and the pilot run once two thugs are down.
+- The eight are figures the library already had, so the scene needed no new models. A cast member marked `lantern` in the staging carries a lit one.
 
 ## Build Order
 
@@ -73,7 +88,7 @@ The pier at night, on the same set, with eight Blackthorn thugs who come down th
 2. **Built.** Warehouse 14 with a crate that came late, and for heroes who saw it arrive.
 3. Gear taken on arrest in Kordavos's cell scene, and given back.
    - It lies in a locked chest, and every way out passes it. Needs saved state, so check both hosts and `convex/schema.ts`.
-4. Nightfall at the Pier. Check that eight thugs on screen run smoothly.
+4. **Built.** Nightfall at the Pier, with the day before it and the empty pier after it.
 
 Each step gets its own tests, and probes or a playtest with John's agreement on usage.
 

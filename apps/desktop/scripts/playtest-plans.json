@@ -810,6 +810,53 @@
       "thalbern": "Thalbern keeps an eye on the river."
     }
   },
+  "cargo-nightfall": {
+    "startAt": "the-crate",
+    "dropIn": {
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he paid the elves with the sealed scrollcase. Then Silas and Reinhard turned on her. Poppen and Thalbern came to her help, and together the three drove both men off the boat. Silas and Reinhard ran into the woods without the crate. The three have told each other their names."
+    },
+    "expectWorld": {
+      "visited": ["nightfall-at-the-pier", "the-empty-pier"],
+      "flags": { "cargo.waited": true, "cargo.menOverheard": true, "crate.reachedKordavos": true, "crate.custody": "blackthorn-tug" }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 70,
+    "rolls": [16, 18, 17, 15, 19, 16],
+    "lines": {
+      "the-crate": {
+        "1749159962941": [
+          "“Somebody will come for this. We stay here, out of sight, and see who.”",
+          "“Then we take a Long Rest until dark. We sleep in shifts.”"
+        ],
+        "1749307435667": [
+          "“I’m for waiting too. I want to see who pays for a box like that.”",
+          "Poppen takes the first watch and lets the others sleep."
+        ],
+        "thalbern": [
+          "“Agreed. We wait for them here.”",
+          "Thalbern takes the last watch, up by the trail."
+        ]
+      },
+      "nightfall-at-the-pier": {
+        "1749159962941": ["Lyra hides in the bushes at the treeline."],
+        "1749307435667": ["Poppen hides in the reeds by the gangway."],
+        "thalbern": ["Thalbern hides in the thicket on the bank."]
+      },
+      "the-empty-pier": {
+        "1749159962941": ["“Warehouse 14. We take the Marquis Road to Kordavos.”"],
+        "1749307435667": ["“To Kordavos, by the road. I’m coming.”"],
+        "thalbern": ["“The road, then. To Kordavos.”"]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra keeps still and listens.",
+      "1749307435667": "Poppen keeps still and watches.",
+      "thalbern": "Thalbern keeps still and counts the lanterns."
+    }
+  },
   "cargo-parting": {
     "startAt": "the-crate",
     "dropIn": {

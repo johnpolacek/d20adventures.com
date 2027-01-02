@@ -171,3 +171,9 @@ test("extractStoryLighting skips expired spell effects and burned-out light obje
 
   assert.deepEqual(out.sources, [])
 })
+
+test("one staged with a lit lantern carries its light until they fall or leave", () => {
+  const lit = (over: object) => extractStoryLighting({ encounterId: "pier", lanterns: ["sergeant"], characters: [{ id: "sergeant", position: { x: 0, y: 0 }, ...over }, { id: "thug", position: { x: 5, y: 0 } }] }).sources
+  assert.deepEqual(lit({}).map(({ carrierId, kind, handProp }) => [carrierId, kind, handProp]), [["sergeant", "candle", "lantern"]])
+  assert.deepEqual([lit({ dead: true }), lit({ fled: true })], [[], []])
+})

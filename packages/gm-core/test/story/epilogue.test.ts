@@ -116,7 +116,12 @@ test("Cargo separates the book, the boat and the path, including older saves", (
     assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "hidden-sunk" })[1], /under the shallow water/)
     assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "returned-wollandora" })[1], /Wollandora's keeping/)
     assert.match(ending({ "crate.reachedKordavos": false, "crate.custody": "hidden-ashore" })[1], /drag marks/)
-    for (const custody of ["blackthorn-tug", "hidden-sunk"]) assert.match(ending({ "cargo.waited": true, "crate.custody": custody })[1], /eight men with lanterns/)
+    for (const custody of ["blackthorn-tug", "hidden-sunk"]) {
+      const waited = { "cargo.waited": true, "crate.custody": custody }
+      assert.match(ending(waited)[1], /eight of them behind the lanterns on the trail\./)
+      assert.match(ending({ ...waited, "cargo.menOverheard": true })[1], /eight of them behind the lanterns on the trail, and heard where/)
+      assert.match(ending({ ...waited, "cargo.menOverheard": true, "cargo.menBeaten": true })[1], /how few of them walked back/)
+    }
   }
 
   // Those who rode in hidden on Blackthorn's tug were not on the bank to watch it go, wherever the others went.

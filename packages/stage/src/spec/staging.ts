@@ -83,6 +83,8 @@ const castMember = z
     holds: z.enum(weaponIds as [WeaponId, ...WeaponId[]]).optional(),
     // What they sound like when no person: a beast growls as it comes on and strikes, and cries out when struck.
     voice: z.enum(["beast", "owlbear"]).optional(),
+    // Carries a lit Hooded Lantern, in hand and lighting the ground round them.
+    lantern: z.literal(true).optional(),
     // Holds the standing idle pose completely still (background extras waiting in a line).
     still: z.boolean().optional(),
     // Height is measured to the crown while seated. A walk leaves the seat behind. "idle" is for a figure whose own idle

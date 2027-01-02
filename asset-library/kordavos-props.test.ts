@@ -14,7 +14,7 @@ async function visit(encounter: string, ...changes: string[]) {
   return visitWith(encounter, undefined, ...changes)
 }
 async function visitWith(encounter: string, look: Look | undefined, ...changes: string[]) {
-  const adventure = encounter === "well-met" ? "the-road-to-kordavos" : encounter === "the-crate" ? "covert-cargo" : "welcome-to-kordavos"
+  const adventure = encounter === "well-met" ? "the-road-to-kordavos" : ["the-crate", "nightfall-at-the-pier"].includes(encounter) ? "covert-cargo" : "welcome-to-kordavos"
   const staging = (await STAGINGS[adventure + "/" + encounter]()) as StagingSpecInput
   const result = await builtPlay(await SETS[staging.set](), staging, look ?? playedLook(staging.set)!, { changes })
   const room = parseSet(result.set)
@@ -33,6 +33,12 @@ test("The pier reveals the seat only on the opened turn and preserves the floor 
   const closed = await visit("the-crate", "crate-shipping-tally:found")
   assert.equal(closed.room.shots.oathStone, undefined)
   assert.deepEqual(closed.swaps, [])
+})
+
+test("A crate moved off the tug by day is not in its cabin at nightfall", async () => {
+  const aboard = (room: Awaited<ReturnType<typeof visit>>["room"]) => room.objects.some((o) => o.id === "shipment")
+  assert.ok(aboard((await visit("nightfall-at-the-pier")).room))
+  assert.ok(!aboard((await visit("nightfall-at-the-pier", "crate-lost")).room))
 })
 
 test("Warehouse 14 keeps the seat hidden until the padlock opens and respects lost cargo", async () => {

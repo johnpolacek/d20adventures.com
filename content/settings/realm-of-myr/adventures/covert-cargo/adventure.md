@@ -92,7 +92,25 @@ worldFlags:
     type: "boolean"
     carryToNext: true
     journal:
-      "true": "You waited at the hidden pier. At nightfall eight Blackthorn men came for the crate, and spoke of Warehouse 14."
+      "true": "You waited at the hidden pier. At nightfall eight of House Blackthorn's people came for the crate."
+  cargo.waiting:
+    type: "boolean"
+  cargo.unwatched:
+    type: "boolean"
+  cargo.menAtPier:
+    type: "boolean"
+  cargo.menGone:
+    type: "boolean"
+  cargo.menOverheard:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You heard at the pier that the sealed crate was bound for Warehouse 14."
+  cargo.menBeaten:
+    type: "boolean"
+    carryToNext: true
+    journal:
+      "true": "You drove off the eight who came to the hidden pier for the crate."
   cargo.elvesTracked:
     type: "boolean"
     journal:

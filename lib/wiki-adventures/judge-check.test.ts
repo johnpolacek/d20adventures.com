@@ -152,6 +152,14 @@ test("most heroes may settle only where the story ends, by a way offered to them
   assert.deepEqual(settled(asked), [])
   only(settled(`      eachHero: true\n      byWord: true\n      ask: "What has {hero} said?"`), /mostDecide/)
   only(settled(asked, { goesOn: "leave" }), /"leave", where the story goes on/)
+  only(settled(`      stays: { sold: leave }\n${asked}`), /stays for "sold"/)
+  only(settled(`      stays: { magic: nowhere }\n${asked}`), /ends "magic" at "nowhere", which is no ending/)
+})
+
+test("a flag walks only NPCs of the encounter", () => {
+  const walks = (who: string) => compile({ judge: `judge:\n  questions:\n${QUESTION}  sets:\n    - when: { judged: { id: verdict, equals: fake } }\n      setFlags: { stolen: true }\n      moves: [{ who: ${who}, to: pier }]\n` }).found
+  assert.deepEqual(walks("silas"), [])
+  only(walks("silus"), /judge\.sets\.0 moves "silus", who is no NPC/)
 })
 
 test("a flag the scene sets for itself is checked as any other", () => {

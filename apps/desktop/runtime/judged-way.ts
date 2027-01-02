@@ -40,6 +40,8 @@ const WAYS: Record<string, Record<string, Way>> = {
     "the-escape": { record: lyraAt(BANK), answers: { lyraClear: "yes" } },
   },
   "the-crate": roads,
+  "nightfall-at-the-pier": { ...roads, "the-empty-pier": { answers: { tugGone: "yes" } } },
+  "the-empty-pier": roads,
   overboard: roads,
   "the-escape": roads,
 }

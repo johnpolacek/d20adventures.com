@@ -299,6 +299,8 @@ async function main() {
   const aftermathSuites: ReadonlyArray<readonly [encounterId: string, setPlanFile: string, expectedHotspots: readonly string[]]> = [
     ["the-crate", "realm-of-myr-mordava-river-pier.json", ["crate", "helm", "cabinDoor", "reeds", "woods"]],
     ["overboard", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "reeds", "woods"]],
+    ["nightfall-at-the-pier", "realm-of-myr-mordava-river-pier.json", ["crate", "treeline", "thicket", "reeds", "woods"]],
+    ["the-empty-pier", "realm-of-myr-mordava-river-pier-empty.json", ["pierEnd", "trail", "reeds", "woods"]],
     ["the-escape", "realm-of-myr-mordava-river-pier-empty.json", ["bank", "trail", "reeds", "woods"]],
   ]
   for (const [encounterId, setPlanFile, expectedIds] of aftermathSuites) {

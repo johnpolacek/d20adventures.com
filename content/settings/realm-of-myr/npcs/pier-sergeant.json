@@ -1,0 +1,13 @@
+{
+  "id": "pier-sergeant",
+  "name": "Blackthorn Sergeant",
+  "voice": "mx_old_soldier",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Male",
+  "appearance": "A hard-faced man in plate and mail with a halberd, the black tree of House Blackthorn on his tabard.",
+  "behavior": "Leads the eight. Wants the crate away before sunrise and nothing else. Keeps his voice down and his people moving.",
+  "statBlock": "guard"
+}

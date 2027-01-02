@@ -395,7 +395,11 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     if (hero.id === POPPEN && flags["cargo.caseStolen"] === true && !ctx.worldState?.deadNpcs?.[SILAS]) return " He wonders how long it took Silas to miss that case."
     if (hero.id === THALBERN && !rodeTheTug(ctx, hero)) {
       const custody = flags["crate.custody"]
-      if (flags["cargo.waited"] === true && !ctx.parted) return " He counted eight men with lanterns on the pier, and heard where the crate was bound."
+      if (flags["cargo.waited"] === true && !ctx.parted) return flags["cargo.menBeaten"] === true
+          ? " Eight came down the trail for the crate, and he remembers how few of them walked back up it."
+          : flags["cargo.menOverheard"] === true
+            ? " He counted eight of them behind the lanterns on the trail, and heard where the crate was bound."
+            : " He counted eight of them behind the lanterns on the trail."
       if (custody === "taken-upriver" && !ctx.parted) return " He looks back once toward the bend where the captured tug lies under the willows."
       if (custody === "hidden-sunk") return " He marks the place where the sealed crate lies under the shallow water."
       if (custody === "hidden-ashore") return " He knows how plainly the drag marks lead to the sealed crate."

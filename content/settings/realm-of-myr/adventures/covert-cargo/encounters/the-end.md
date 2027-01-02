@@ -12,8 +12,36 @@ location: "forest-pier"
 landmark: "valkarr-woods/forest-pier"
 lighting: "sunlight"
 variants:
+  # They waited, and left the pier to the eight who came by night.
   - when:
-      flag: { id: "crate.custody", equals: "hidden-sunk" }
+      all:
+        - flag: "cargo.waited"
+        - flag: "crate.reachedKordavos"
+        - flag: "cargo.menGone"
+    intro: "The tug has hours on them. Wherever House Blackthorn wanted its crate, it is there by now."
+  - when:
+      all:
+        - flag: "cargo.waited"
+        - notFlag: "cargo.menGone"
+        - notFlag: "cargo.menBeaten"
+        - notFlag: "cargo.allAboard"
+    intro: "Behind them the lanterns were still moving on the pier when the trees closed in. House Blackthorn has found its crate."
+  - when:
+      all:
+        - flag: "cargo.menBeaten"
+        - notFlag: "cargo.menGone"
+    intro: "Nobody came back for the eight in the night. Somebody will, once they are missed."
+  - when:
+      all:
+        - flag: "cargo.menGone"
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
+    intro: "The river could not keep the sealed crate. House Blackthorn has it again."
+  - when:
+      all:
+        - flag: { id: "crate.custody", equals: "hidden-sunk" }
+        - any:
+            - notFlag: "cargo.waited"
+            - flag: "cargo.menBeaten"
     intro: "The river has the sealed crate now. It is not deep there, and the mud has already begun to settle."
   - when:
       flag: { id: "crate.custody", equals: "hidden-ashore" }
@@ -34,7 +62,9 @@ variants:
         - notFlag: "crate.custody"
     intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."
   - when:
-      flag: "crate.reachedKordavos"
+      all:
+        - flag: "crate.reachedKordavos"
+        - notFlag: "cargo.waited"
     intro: "Far below, a wake runs along the reeds. The tug has the current with it, while they leave the city and its conspiracies behind."
 leaves:
   - by: "woods"

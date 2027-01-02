@@ -577,7 +577,10 @@ export function createAdvanceTurn(ports: GmPorts) {
       const stayed = floor && berth && sameSet ? stayedFrom(stood, berth) : undefined
       const toldAway = mistold ? undefined : (proposed as { moves?: ToldMove[] }).moves
       // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
-      const moved = isTransition || waitsOnAnswer(turn.story) ? undefined : applyToldMoves({ moves: toldAway, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
+      // Those a judged scene walks somewhere itself go there whatever the telling says of them.
+      const sent = isTransition ? [] : (verdict?.moves ?? [])
+      const walks = [...sent, ...(waitsOnAnswer(turn.story) ? [] : (toldAway ?? []).filter((move) => !sent.some(({ who }) => who === move.who)))]
+      const moved = !walks.length ? undefined : applyToldMoves({ moves: walks, characters: nextCharacters, rollerId: "", turn, floor: floorNext, by: { step: "round" } })
       const unplaced = ({ position: _, ...rest }: TurnCharacter) => rest as TurnCharacter
       const standingOn = (on: NonNullable<typeof floor>) => {
         const spots = new Map(placeCharacters(nextCharacters.filter((c) => !elsewhere.has(c.id)), on, stayed).map((c) => [c.id, c]))

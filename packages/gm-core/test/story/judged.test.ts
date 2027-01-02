@@ -6,7 +6,7 @@ import { answersIn, createSceneJudge, heroesAsked, judgeAsk, type JudgeTurn, sce
 import { wayOffers } from "../../src/services/way-offer"
 import type { EncounterFloor } from "../../src/sheet/placement"
 import type { StoryBeat } from "../../src/story/beats"
-import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, mostDecided, needsBoat, reopened, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, slainBeats, waitsOn, wayTaken } from "../../src/story/judged"
+import { agreed, gmFlagsOf, judgeBlockSchema, judgedBeats, mostDecided, needsBoat, partedOn, reopened, type RuntimeJudge, type SceneCondition, sceneConditionSchema, sceneHolds, type SceneRecord, slainBeats, standingsTold, waitsOn, wayTaken } from "../../src/story/judged"
 
 // A judged encounter (plans/judged-encounters.md): a judge says what has happened, and the game picks the way out.
 
@@ -417,6 +417,32 @@ test("one who never says goes along with the rest", async () => {
   const alone = await roundOf(THREE, { lyra: "road" })
   assert.deepEqual([alone.told, alone.judged], [undefined, { wayOn_lyra: "road" }])
   assert.equal((await roundOf(THREE, {}, alone.judged)).way, undefined)
+})
+
+test("nobody parts over an answer that stays, and one who stays while most set out has an ending", async () => {
+  const camp = { ...most, choices: { ...most.choices, wait: "Nowhere yet." }, offer: { ...most.offer, wait: "wait here" }, stays: { wait: "fake" } }
+  const ways = [{ to: "deal", when: says("wayOn", "road") }, { to: "night", when: says("wayOn", "wait") }]
+  const heroes = THREE.map((id) => ({ id }))
+  const waits = { wayOn_lyra: "wait", wayOn_thalbern: "wait", wayOn_poppen: "road" }
+  const { answers, told } = mostDecided([camp], heroes, waits)
+  assert.deepEqual(told, ["The party is ready to wait here. Nobody sets out until most of them agree to."])
+  assert.ok(standingsTold([camp]).has(told[0]), "and the judge is not shown it")
+  const settled = mostDecided([camp], heroes, answers).answers
+  assert.equal(settled.wayOn, "wait")
+  assert.deepEqual(partedOn({ questions: [camp], ways } as never, "night", heroes, settled), [])
+  assert.deepEqual(partedOn({ questions: [camp], ways } as never, "deal", heroes, { wayOn: "road", wayOn_lyra: "road", wayOn_poppen: "wait" }), [{ id: "poppen", to: "fake" }])
+})
+
+test("a flag the scene sets walks its people where it says, once", async () => {
+  const moves = [{ who: "silas", to: "pier" }]
+  const walking = { ...(scene as object), judge: { questions: [wayOn], sets: [{ when: { roundOver: true }, setFlags: { come: true }, moves, tells: "They come." }], ways: [{ to: "deal", when: says("wayOn", "road") }] } } as never
+  const ended = async (flags: Record<string, boolean>) => {
+    const { judged } = court({ wayOn_lyra: none, wayOn_poppen: none, wayOn_thalbern: none })
+    return judged({ encounter: walking, turn: turnOf([line("Hm.")], { characters: three() }), open, final: true, worldState: { flags } })
+  }
+  const verdict = await ended({})
+  assert.deepEqual([verdict?.moves, verdict?.told], [moves, ["They come."]])
+  assert.equal((await ended({ come: true }))?.moves, undefined)
 })
 
 test("a party split down the middle is told so once, and waits", async () => {

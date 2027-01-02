@@ -652,13 +652,15 @@ export function StagePlay(props: {
   const risen = rising || alreadyAwake
   const displayed = searching ? previous : shown
   const lostCargo = mansion && (sceneId === "mystery-cargo" || sceneId === "arrival-at-the-docks") && save?.adventure.worldState?.flags?.["crate.reachedKordavos"] === false
+  // Hidden ashore or sunk in the scene before, it is not in the tug's cabin at nightfall.
+  const movedCrate = sceneId === "nightfall-at-the-pier" && /^hidden-/.test(String(save?.adventure.worldState?.flags?.["crate.custody"]))
   const pierChanges = pierCrate ? ((closingNow ? turn?.roomChanges : undefined) ?? displayed?.roomChanges) : undefined
   // A later discovery rebuilds the room. The chains should only fall on the turn that opened it.
   const openedEarlier = pierChanges?.includes("crate-shipping-tally:found") && save?.turns.some(t =>
     t.encounterId === sceneId && t.order < ((closingNow ? turn : displayed)?.order ?? 0) &&
     t.roomChanges?.some(c => c === "crate-iron-lock:unlocked" || c === "crate-iron-lock:broken")
   )
-  const changes = shrine ? (closingNow ? turn : displayed)?.roomChanges?.join(",") ?? "" : lostCargo ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
+  const changes = shrine ? (closingNow ? turn : displayed)?.roomChanges?.join(",") ?? "" : lostCargo || movedCrate ? "crate-lost" : pierCrate ? [...(pierChanges ?? []), ...(openedEarlier ? ["crate-settled"] : [])].join(",") : mansion
     ? undergroundChanges(displayed, save?.turns ?? [], closingNow ? turn?.encounterId : undefined) || mansionChanges(displayed, save?.turns ?? [])
     : ""
   const [storyFallback, setStoryFallback] = useState(false)
@@ -1521,9 +1523,10 @@ export function StagePlay(props: {
             worldObjects: save.adventure.worldObjects,
             encounterId: shown.encounterId,
             characters: shown.characters,
+            lanterns: stage?.staging?.cast.filter((c) => c.lantern).map((c) => c.id),
           })
         : null,
-    [toldSeconds, save?.adventure.worldObjects, shown?.encounterId, shown?.characters]
+    [toldSeconds, save?.adventure.worldObjects, shown?.encounterId, shown?.characters, stage?.staging]
   )
   // An object kept in hand, as the scroll case Aelar takes from Silas: handed-over items and carried story/light props
   // stay in hand till put away (ready: away) or the encounter ends. Transient solo implements (books, scrolls, potions,

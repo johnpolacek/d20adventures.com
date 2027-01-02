@@ -1,0 +1,13 @@
+{
+  "id": "pier-thug-3",
+  "name": "Red-Haired Thug",
+  "voice": "mx_shield_maiden",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "A woman with cropped red hair, leather bracers and a wide belt, a mace at her side.",
+  "behavior": "Watches the trees while the others watch the crate.",
+  "statBlock": "tough"
+}

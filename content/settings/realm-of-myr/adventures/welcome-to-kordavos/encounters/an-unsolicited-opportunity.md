@@ -32,6 +32,9 @@ variants:
             - flag: { id: "crate.custody", equals: "hidden-sunk" }
             - flag: { id: "crate.custody", equals: "hidden-ashore" }
     gmNotes: "**Men have gone for it (active world state):** The heroes left the crate at the hidden pier, and eight Blackthorn men went up the river for it at dusk. Beric has heard only that the people he works for sent men up the Mordava tonight. Told where the crate lies, he says so, grunts that they may have it by morning, and still wants the work done: see that it comes in, and find where it is put and who holds it. Eamon agrees. Neither asks a hero to fetch it."
+  - when:
+      flag: "cargo.menBeaten"
+    gmNotes: "The men who went up at dusk are a second lot. Beric has heard that the first eight met trouble at the pier, and that the house wants to know who from. He does not suspect the heroes. Told that it was them, he goes very quiet, and then pours them a drink."
 hotspots:
   - id: "backroomDoor"
     kind: "place"

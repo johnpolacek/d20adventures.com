@@ -37,6 +37,11 @@ export type JudgeQuestion = {
    */
   mostDecide?: true
   /**
+   * Beside `mostDecide`: the answers that lead to another scene and not to an ending, each with the ending of one who
+   * gives it while most set out. Nobody parts from the others over one of these: where most stay, all do.
+   */
+  stays?: Record<string, string>
+  /**
    * Asked as a round ends of each hero who rides apart from the others (../utils/turn-actors `isApart`), whom `ask` names
    * as {hero}. A yes puts that hero back with them (../sheet/stowaways).
    */
@@ -85,8 +90,9 @@ export type SceneCondition =
  * Flags the game sets by itself once their condition holds, whether or not the scene ends. `reopens` names an answer
  * that stands no longer once they are set, for a warning that lands after someone has chosen: they must choose again.
  * `tells` is what the players read as the flags are set, after the round's own story, for what must not wait on a model.
+ * `moves` walks NPCs of the scene to places on its floor as the flags are set, outside a fight.
  */
-export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string }; tells?: string }
+export type JudgedEffect = { when: SceneCondition; setFlags: Record<string, FlagValue>; reopens?: { id: string; equals: string }; tells?: string; moves?: { who: string; to: string }[] }
 
 /**
  * A death a hero is warned of and walks into: `warned` and `goesOn` are yes or no questions asked of each hero as a
@@ -176,6 +182,7 @@ export const judgeBlockSchema = z
           eachHero: z.literal(true).optional(),
           offer: z.record(z.string().min(1), z.string().min(1)).optional(),
           mostDecide: z.literal(true).optional(),
+          stays: z.record(z.string().min(1), idSchema).optional(),
           eachRider: z.literal(true).optional(),
         })
         .strict()
@@ -189,6 +196,7 @@ export const judgeBlockSchema = z
             setFlags: z.record(z.string(), flagValueSchema),
             reopens: z.object({ id: idSchema, equals: idSchema }).strict().optional(),
             tells: z.string().min(1).optional(),
+            moves: z.array(z.object({ who: idSchema, to: idSchema }).strict()).min(1).optional(),
           })
           .strict()
       )
@@ -224,10 +232,12 @@ export function agreed(questions: readonly JudgeQuestion[], heroes: readonly { i
 const mostKey = (question: string) => heroAnswer(question, "_most")
 const SPLIT = "The party is split over where to go. Nobody sets out until most of them agree."
 const readyTo = (way: string) => `The party is ready to ${way}. Anyone with other plans may still say so, and go their own way.`
+const stayingTo = (way: string) => `The party is ready to ${way}. Nobody sets out until most of them agree to.`
+const toldOf = (question: JudgeQuestion, answer: string) => (question.stays?.[answer] ? stayingTo : readyTo)(question.offer![answer])
 
 /** All the game may tell of where the heroes stand on a question. It is no hero's word, so the judge is not shown it. */
 export const standingsTold = (questions: readonly JudgeQuestion[]): Set<string> =>
-  new Set(questions.flatMap((question) => (question.mostDecide && question.offer ? [SPLIT, ...Object.values(question.offer).map(readyTo)] : [])))
+  new Set(questions.flatMap((question) => (question.mostDecide && question.offer ? [SPLIT, ...Object.keys(question.offer).map((answer) => toldOf(question, answer))] : [])))
 
 /**
  * Heads counted as a round ends, for the questions most decide, over answers `agreed` has been through. An answer leads
@@ -251,7 +261,7 @@ export function mostDecided(questions: readonly JudgeQuestion[], heroes: readonl
     if (lead) next[key] = lead
     else if (given.length && given.length === heroes.length) next[key] = NOT_YET
     if (lead && lead === stood) next[question.id] = lead
-    else if (next[key] && next[key] !== stood) told.push(lead ? readyTo(question.offer[lead]) : SPLIT)
+    else if (next[key] && next[key] !== stood) told.push(lead ? toldOf(question, lead) : SPLIT)
   }
   return { answers: next, told }
 }
@@ -266,12 +276,12 @@ export const partedFlag = (hero: string) => `parted.${hero}`
 export function partedOn(judge: RuntimeJudge, way: string, heroes: readonly { id: string }[], answers: JudgedAnswers): Parted[] {
   const ways = judge.ways.map(({ to, when }) => ({ to, reads: sceneConditionRefs(when).judged }))
   return judge.questions
-    .filter(({ id, mostDecide }) => mostDecide && answers[id] && ways.some(({ to, reads }) => to === way && reads.some((ref) => ref.id === id)))
+    .filter(({ id, mostDecide, stays }) => mostDecide && answers[id] && !stays?.[answers[id]] && ways.some(({ to, reads }) => to === way && reads.some((ref) => ref.id === id)))
     .flatMap((question) =>
       heroes.flatMap(({ id }) => {
         const own = answers[heroAnswer(question.id, id)]
         if (!own || own === answers[question.id]) return []
-        return [{ id, to: ways.find(({ reads }) => reads.some((ref) => ref.id === question.id && ref.equals === own))?.to ?? way }]
+        return [{ id, to: question.stays?.[own] ?? ways.find(({ reads }) => reads.some((ref) => ref.id === question.id && ref.equals === own))?.to ?? way }]
       })
     )
 }

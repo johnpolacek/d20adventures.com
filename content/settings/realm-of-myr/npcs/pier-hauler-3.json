@@ -1,0 +1,13 @@
+{
+  "id": "pier-hauler-3",
+  "name": "Aproned Hauler",
+  "voice": "mx_scout",
+  "type": "npc",
+  "image": "https://d20-public.s3.us-east-1.amazonaws.com/images/app/avatar/npc.png?v=1",
+  "archetype": "Fighter",
+  "race": "Human",
+  "gender": "Female",
+  "appearance": "A strong-armed woman in a red wool dress and a canvas apron, with a block and tackle on her back.",
+  "behavior": "Paid to lift, not to bleed. Runs if the thugs fall.",
+  "statBlock": "bandit"
+}
