@@ -14,6 +14,7 @@ import { isApart, isDown } from "../utils/turn-actors"
 import { authoredStory } from "./authored"
 import { type RollBeat, type StoryBeat, type StoryBy, storyOutputSchema } from "./beats"
 import { cleanStory, type StoryScene } from "./clean"
+import { spokenCast } from "./spell-words"
 import { characterStory, nameOf, type StoryNames, storyNames, storyParagraphs, storyText } from "./render"
 
 type StoryTurn = {
@@ -147,11 +148,18 @@ export function attackBeat(by: StoryBy, roller: { id: string; name: string; imag
   }
 }
 
-export function weaponSpellBeats(by: StoryBy, caster: { id: string; name: string }, target: { id: string; name: string }, blow: Strike): StoryBeat[] {
+export function weaponSpellBeats(
+  by: StoryBy,
+  caster: Parameters<typeof spokenCast>[1] & { name: string },
+  target: { id: string; name: string },
+  blow: Strike,
+  story?: readonly StoryBeat[]
+): StoryBeat[] {
   const beats: StoryBeat[] = []
   for (const id of blow.spells ?? []) {
     const spell = spellById.get(id)
     if (!spell) continue
+    beats.push(...spokenCast(by, caster, spell, story))
     beats.push({ kind: "feature", by, character: caster.id, name: spell.name, spell: id, target: target.id, text: `${caster.name} casts ${spell.name} on ${target.name}.` })
     const save = blow.riders?.find((rider) => rider.id === id)?.save
     const ability = spell.saves?.[0]?.ability

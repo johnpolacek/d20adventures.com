@@ -1,3 +1,4 @@
+import { isFlung } from "@d20/gm-core/story/spell-phrases"
 import { type AlteredVoiceId, alteredVoice, type MixedVoiceId, voiceById } from "./voices"
 
 // The altered voices: a Kokoro voice made into something Kokoro cannot say by itself, such as someone speaking
@@ -75,6 +76,12 @@ const RECIPES: Record<AlteredVoiceId, Recipe> & Partial<Record<MixedVoiceId, Rec
   mx_crone: shaped(0.94, 1.1, 0, { depth: 0.45, drive: 1.6 }),
 }
 
+// How an attack spell's words are said, over whatever voice says them: louder, and nothing else. Kokoro takes no
+// direction, and an exclamation mark changes nothing it does. John heard distortion once the words were also made
+// faster, higher, rough or given an echo (2027-01-01). No peak goes over `FLUNG_PEAK`, so none is clipped.
+const FLUNG_LOUD = 1.45
+const FLUNG_PEAK = 0.95
+
 /** The Kokoro voice that says the words, whether or not they are altered after. */
 export function baseVoice(voice: string): string {
   return alteredVoice(voice)?.base ?? voice
@@ -88,10 +95,21 @@ const recipeFor = (voice: string) => (RECIPES as Partial<Record<string, Recipe>>
 /** How fast Kokoro says the words for this voice, before they are altered. */
 export const speedOf = (voice: string) => recipeFor(voice)?.speed ?? 1
 
-/** The speech as this voice says it. A voice with nothing to change is given back as it came. */
-export function alterSpeech(spoken: Float32Array, rate: number, voice: string): Float32Array {
+/** The speech as this voice says it, and as an attack spell's words are flung when `text` is one. With nothing to change it is given back as it came. */
+export function alterSpeech(spoken: Float32Array, rate: number, voice: string, text = ""): Float32Array {
   const recipe = recipeFor(voice)
-  if (!recipe || !spoken.length) return spoken
+  const voiced = recipe ? altered(spoken, rate, recipe) : spoken
+  return isFlung(text) ? flung(voiced) : voiced
+}
+
+function flung(spoken: Float32Array): Float32Array {
+  const peak = spoken.reduce((top, v) => Math.max(top, Math.abs(v)), 0)
+  const by = Math.min(FLUNG_LOUD, FLUNG_PEAK / (peak || 1))
+  return spoken.map((v) => v * by)
+}
+
+function altered(spoken: Float32Array, rate: number, recipe: Recipe): Float32Array {
+  if (!spoken.length) return spoken
   const { layers, slow = 1, hall = 0, rasp, played = 1 } = recipe
   const audio = played === 1 ? spoken : slowed(spoken, played)
   const length = Math.round(audio.length * slow)

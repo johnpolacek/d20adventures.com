@@ -103,7 +103,7 @@ async function speak(tts: KokoroTTS, text: string, voice: string) {
   const { input_ids } = tts.tokenizer(sounds, { truncation: true })
   const style = await mixedStyle(chosen, input_ids.dims.at(-1) ?? 0, readSource)
   const out = style ? await sayWithStyle(tts, Tensor, input_ids, style, speedOf(chosen)) : await tts.generate_from_ids(input_ids, { voice: chosen as Voice })
-  return { audio: alterSpeech(out.audio as Float32Array, out.sampling_rate, voice), rate: out.sampling_rate }
+  return { audio: alterSpeech(out.audio as Float32Array, out.sampling_rate, voice, text), rate: out.sampling_rate }
 }
 
 const reply = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`)

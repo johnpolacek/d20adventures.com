@@ -91,7 +91,7 @@ Rules:
 - Name the target with "to" (and "alsoTo" for multiple targets) whenever the hero speaks to, replies to, looks at, or acts on another listed character — including fellow heroes — EXCEPT when the hero is hidden or watching unseen ("private": true), where omitting "to" keeps the watched character unaware. Never set "to" or "alsoTo" to an NPC who has not yet appeared in the Recent story above (e.g., an NPC still off-stage or coming down stairs later); when the hero addresses "friends" or their companions, include only the fellow heroes present. Name the effect of an attack or spell when the action shows one.
 - Never mention game mechanics, dice or rules.${
       spellWords(character)
-        ? `\n- A spell the player names that is not in Spells, or of a level with no slot left, is not cast: the game tells why after. Tell ${character.name} reaching for magic, and never that the spell is cast or what it does.`
+        ? `\n- A spell the player names that is not in Spells, or of a level with no slot left, is not cast: the game tells why after. Tell ${character.name} reaching for magic, and never that the spell is cast or what it does.\n- When ${character.name} casts a spell, never tell of them speaking, chanting or whispering its words, or in what tongue, unless the player did: the game gives those words.`
         : ""
     }${placed ? ENDS_RULE : ""}
 

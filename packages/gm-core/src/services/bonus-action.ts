@@ -12,6 +12,7 @@ import { castInSpace } from "../sheet/spell-space"
 import { againOf, attacksWhenCast, type CastCost, castAgain, castCost, castSpell, spellById, withCastPaid } from "../sheet/spells"
 import type { StoryBeat, StoryBy } from "../story/beats"
 import type { StoryNames } from "../story/render"
+import { spokenCast } from "../story/spell-words"
 import { castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import { hasFled, isDead, isDown } from "../utils/turn-actors"
@@ -35,6 +36,8 @@ export async function useBonus(args: {
   roll: (sides: number) => number
   by: StoryBy
   names: StoryNames
+  // The round so far, for the words a player gave their hero to say (../story/spell-words).
+  story?: readonly StoryBeat[]
   lighting?: Lighting
 }): Promise<{ characters: TurnCharacter[]; beats: StoryBeat[]; fact?: string }> {
   let characters = args.characters
@@ -87,7 +90,7 @@ export async function useBonus(args: {
   const quickBeats: StoryBeat[] = priced ? [{ kind: "feature", by: args.by, character: actor.id, name: "Quickened Spell", text: priced.fact }] : []
   const answered = paid ? reactionsToCast({ characters, casterId: actor.id, spell, targets, ask: args.ask, d20: args.d20, roll: args.roll, lighting: args.lighting }) : undefined
   if (answered) characters = answered.characters
-  const reacted = answered ? castAnswerBeats(args.by, answered, args.names) : []
+  const reacted = [...(paid && paid.cost.kind !== "item" ? spokenCast(args.by, actor, spell, args.story) : []), ...(answered ? castAnswerBeats(args.by, answered, args.names) : [])]
   // What paying for the cast comes to: an item's last charge may destroy it.
   let paidFacts: string[] = []
   const pay = (character: TurnCharacter, cost: CastCost): TurnCharacter => {

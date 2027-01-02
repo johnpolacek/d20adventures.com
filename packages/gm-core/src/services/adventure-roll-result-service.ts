@@ -61,6 +61,7 @@ import { namesHeard, namesNote } from "../story/names"
 import { storyRules } from "../story/prompt"
 import { lastStep, storyNames, storyText } from "../story/render"
 import { type SceneFact, sceneStateNote } from "../story/scene-state"
+import { spokenCast } from "../story/spell-words"
 import { reactionBeat, attackBeat, weaponSpellBeats, castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat, rollBeat, sceneFor, storyOutputObject, withoutCastEffect, withStory } from "../story/turn"
 import type { TurnCharacter } from "../types/adventure"
 import type { AdventurePlan } from "../types/adventure-plan"
@@ -337,7 +338,8 @@ export function createAdventureRollResultService(ports: GmPorts) {
           })
         : undefined
       if (answered) turnCharacters = answered.characters
-      const reacted = answered ? castAnswerBeats(by, answered, names) : []
+      // Their words come first: a countered spell was still spoken. An item is used with none.
+      const reacted = [...(cost && !required.cast.item ? spokenCast(by, args.character, shaped, args.turn.story) : []), ...(answered ? castAnswerBeats(by, answered, names) : [])]
       // What paying for the cast comes to: an item's last charge may destroy it.
       let paidFacts: string[] = []
       const pay = <C extends (typeof turnCharacters)[number]>(character: C, paying: CastCost): C => {
@@ -483,7 +485,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       )
       if (die && made.blow.inspired !== undefined) spendDie = (character) => die.spend(character, made.blow.roll.hit)
       turnCharacters = made.characters.map((character) => (character.id === required.attack.target ? afterHarm(character) : character))
-      rolls = [...made.reactions.map((taken) => reactionBeat(by, taken)), attackBeat(by, args.character, target.id, blow), ...weaponSpellBeats(by, args.character, target, blow)]
+      rolls = [...made.reactions.map((taken) => reactionBeat(by, taken)), attackBeat(by, args.character, target.id, blow), ...weaponSpellBeats(by, args.character, target, blow, args.turn.story)]
       struckIds = [target.id]
       numbers = { natural: blow.roll.natural, bonus: blow.roll.bonus, total: blow.roll.total, against: blow.roll.armorClass, success: blow.roll.hit }
     } else {

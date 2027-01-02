@@ -91,7 +91,7 @@ self.onmessage = (e: MessageEvent<Request>) => {
       const { input_ids } = tts.tokenizer(sounds, { truncation: true })
       const style = await mixedStyle(voice, input_ids.dims.at(-1) ?? 0, readSource)
       const out = style ? await sayWithStyle(tts, Tensor, input_ids, style, speedOf(voice)) : await tts.generate_from_ids(input_ids, { voice: voice as Voice })
-      const audio = alterSpeech(out.audio as Float32Array, out.sampling_rate, req.voice)
+      const audio = alterSpeech(out.audio as Float32Array, out.sampling_rate, req.voice, req.text)
       post({ type: "spoken", id: req.id, audio, rate: out.sampling_rate }, [audio.buffer])
     } catch (err) {
       post({ type: "spoken", id: req.id, error: String(err) })

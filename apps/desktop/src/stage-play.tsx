@@ -5,6 +5,7 @@ import { stageEffects } from "./stage-effects"
 import { activeMagic, syncFigureConditions } from "./stage-conditions"
 import { Heading } from "@d20/ui/typography/heading"
 import { activeConversationTarget, type ConversationVote, isHeroConversationPrivate, type PublicSuggestionChip, VOTE_STANCE_LABELS, type VoteStance } from "@d20/gm-core/host/conversation-votes"
+import { SPELL_WORD_SOUNDS } from "@d20/gm-core/story/spell-phrases"
 import { beatPrivateTo, type HostedJobLike, privateAudienceLabel } from "@d20/gm-core/host/private-view"
 import { hostWatches, type SeatedAdventure } from "@d20/gm-core/host/seating"
 import { inFight, levelOwed } from "@d20/gm-core/sheet/level-owed"
@@ -949,7 +950,7 @@ export function StagePlay(props: {
   const plan = save?.adventure.planId
   const characterNames = (turn?.characters ?? []).map((c) => c.name).sort().join("|")
   useEffect(() => {
-    if (plan) void loadPronunciations(plan).then((list) => setNarratorNames(withCharacters(list, characterNames.split("|"))))
+    if (plan) void loadPronunciations(plan).then((list) => setNarratorNames(withCharacters({ ...SPELL_WORD_SOUNDS, ...list }, characterNames.split("|"))))
   }, [plan, characterNames])
   // For an observing host, label private paragraphs ("Private · X & Y") so they know who saw them.
   const turnNames = useMemo(() => storyNames(turn?.characters ?? []), [turn?.characters])

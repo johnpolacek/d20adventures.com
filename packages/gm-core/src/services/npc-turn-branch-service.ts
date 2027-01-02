@@ -27,6 +27,7 @@ import { applySlotEvent } from "../sheet/turn-slot"
 import { moveBeats, type StoryBeat, type StoryBy, type StoryOutput } from "../story/beats"
 import { cleanStoryMetered, type StoryScene } from "../story/clean"
 import { storyNames } from "../story/render"
+import { spokenCast } from "../story/spell-words"
 import { reactionBeat, attackBeat, castAnswerBeats, castBeats, concentrationBeat, concentrationEndedBeat, rollBeat, turnScript, withoutCastEffect } from "../story/turn"
 import type { Turn, TurnCharacter } from "../types/adventure"
 import { isDead, isDown } from "../utils/turn-actors"
@@ -313,7 +314,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // the turn waits on the answer as it does for Shield against an attack.
       const answered = cost ? reactionsToCast({ characters: updatedCharacters, casterId: args.npc.id, spell, targets: casting.cast.targets, ask, d20: dice.d20, roll: dice.roll, lighting }) : undefined
       if (answered) updatedCharacters = answered.characters
-      const reacted = answered ? castAnswerBeats(npcStep(args.npc), answered, names) : []
+      const reacted = [...(cost ? spokenCast(npcStep(args.npc), args.npc, spell) : []), ...(answered ? castAnswerBeats(npcStep(args.npc), answered, names) : [])]
       const cast =
         answered?.countered || !(again || cost)
           ? undefined

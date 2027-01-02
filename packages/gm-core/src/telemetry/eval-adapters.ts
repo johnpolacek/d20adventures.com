@@ -37,7 +37,7 @@ export type BenchTranscriptEntry =
 function roundKind(mode: "exploration" | "combat" | undefined, story: StoryBeat[]): "combat" | "social" | "exploration" {
   if (mode === "combat") return "combat"
   if (story.some((b) => b.kind === "roll" && Boolean(b.attack))) return "combat"
-  if (story.some((b) => b.kind === "line")) return "social"
+  if (story.some((b) => b.kind === "line" && !b.spell)) return "social"
   return "exploration"
 }
 

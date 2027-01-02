@@ -98,8 +98,8 @@ export type ActionBeat = BodyCue & {
   sound?: StorySound
   private?: true
 }
-// Spoken words only, with no quote marks.
-export type LineBeat = BodyCue & { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true }
+// Spoken words only, with no quote marks. `spell` marks the words of a casting (./spell-words), which are talk to no one.
+export type LineBeat = BodyCue & { kind: "line"; by: StoryBy; text: string; speaker: string; to?: string; alsoTo?: string[]; delivery?: string; private?: true; spell?: string }
 export type RollBeat = {
   stabilized?: string[]
   kind: "roll"
@@ -246,7 +246,7 @@ export const storyBeatSchema = z.discriminatedUnion("kind", [
     sound: z.enum(SOUNDS).optional(),
     private: z.literal(true).optional(),
   }),
-  z.object({ ...bodyCue, kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), alsoTo: z.array(id).optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional() }),
+  z.object({ ...bodyCue, kind: z.literal("line"), by, text: z.string(), speaker: id, to: id.optional(), alsoTo: z.array(id).optional(), delivery: z.string().max(60).optional(), private: z.literal(true).optional(), spell: z.string().optional() }),
   z.object({
     kind: z.literal("roll"),
     by,

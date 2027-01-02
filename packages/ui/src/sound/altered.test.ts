@@ -29,6 +29,13 @@ test("a plain voice is given back untouched", () => {
   assert.equal(baseVoice("am_onyx"), "am_onyx")
 })
 
+test("an attack spell's words are said louder with nothing bent, and other words as ever", () => {
+  const loud = alterSpeech(speech, RATE, "am_onyx", "Virrel thayn!")
+  const by = loud[100] / speech[100]
+  assert.ok(by > 1.1 && loud.every((v, i) => Math.abs(v) <= 0.951 && Math.abs(v - speech[i] * by) < 1e-4))
+  for (const words of ["Amareth lissa.", "Look out!"]) assert.equal(alterSpeech(speech, RATE, "am_onyx", words), speech)
+})
+
 test("an altered voice speaks from a real one", () => {
   for (const { id, base } of ALTERED_VOICES) {
     assert.ok(isKokoroVoice(base))

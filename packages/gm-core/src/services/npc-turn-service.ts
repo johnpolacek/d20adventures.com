@@ -264,7 +264,7 @@ export function selectScopedNpcsForBeat(args: {
   )
   const proactive = active.filter((npc) => flag(npc, "proactive") && !spokeThisRound(npc.id) && !addressed.includes(npc))
   const chosen = [...addressed, ...proactive]
-  if (!chosen.length && args.clickedKind !== "exit" && !beat.some((b) => b.by.step === "roll" && b.kind === "line" && Boolean(b.speaker))) {
+  if (!chosen.length && args.clickedKind !== "exit" && !beat.some((b) => b.by.step === "roll" && b.kind === "line" && !b.spell && Boolean(b.speaker))) {
     const rank = (npc: TurnCharacter) => [args.hadTurn?.(npc.id) ? 1 : 0, spokeThisRound(npc.id) ? 1 : 0, args.held?.(npc.id) ? 1 : 0]
     const lead = active
       .filter((npc) => !flag(npc, "waits") && !flag(npc, "silent") && !args.hiddenFromNpc?.(npc))

@@ -384,6 +384,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
           roll: rollDie,
           by: { step: "reply", character: args.characterId },
           names: storyNames(turn.characters),
+          story: turn.story,
           lighting: args.lighting,
         })
       : undefined
