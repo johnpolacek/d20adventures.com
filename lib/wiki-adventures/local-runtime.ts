@@ -211,7 +211,8 @@ function compileLocalWikiAdventureRuntime(
   const artifacts = compileOnce(definition, files)
 
   if (artifacts.validationReport.status === "blocked") {
-    throw new Error(`${definition.planId} wiki source is not publish-valid: ${JSON.stringify(artifacts.validationReport.summary)}`)
+    const wrong = artifacts.validationReport.findings.filter((finding) => finding.severity === "error").map((finding) => `\n- ${finding.sourceId ?? finding.sourcePath}: ${finding.message}`)
+    throw new Error(`${definition.planId} wiki source is not publish-valid: ${JSON.stringify(artifacts.validationReport.summary)}${wrong.join("")}`)
   }
   const lore = settingLore(definition.settingId)
   if (lore.length) artifacts.lore = lore

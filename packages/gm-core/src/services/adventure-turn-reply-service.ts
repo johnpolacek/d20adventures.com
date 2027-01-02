@@ -2,7 +2,7 @@ import { activeEncounter, openingOf } from "../wiki-adventures/active-encounter"
 import { spellById } from "@d20/srd/spells"
 import type { GmPorts } from "../ports"
 import { diffCharacters } from "../story/merge-turn"
-import { takeAction } from "../sheet/actions"
+import { HIDE_ROLL, takeAction } from "../sheet/actions"
 import { withCondition, withoutCondition } from "../sheet/conditions"
 import type { DeathRules } from "../sheet/death"
 import { type Drift, floorOf } from "../sheet/drift"
@@ -356,7 +356,8 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
         by: { step: "reply", character: args.characterId },
         rules: args.rules,
         lighting: args.lighting,
-        turn,
+        // One who goes to hide goes alone: nobody trails after them to the spot.
+        turn: args.reading.roll?.rollType === HIDE_ROLL ? undefined : turn,
       })
       characters = went.characters
       leaving.push(...went.beats)

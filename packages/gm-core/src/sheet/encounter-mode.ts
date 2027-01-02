@@ -9,6 +9,7 @@
 
 import { evaluateCondition, type WorldCondition, type WorldState } from "../story/world-state"
 import { type Focus, isFocusGathering } from "./focus"
+import { isHidden } from "./hidden"
 import { type ReactionPhase, reactionPhaseOf } from "./reaction-state"
 import { type Sided, sideOf } from "./sides"
 import { applySlotEvent, slotOf, type TurnSlotFlags } from "./turn-slot"
@@ -407,9 +408,16 @@ export function harmedOther(before: readonly ModeCharacter[], after: readonly Mo
   return false
 }
 
+const allHidden = (characters: readonly ModeCharacter[]): boolean => {
+  const heroes = characters.filter((c) => c.type === "pc" && !isDead(c) && !hasFled(c) && !isDown(c))
+  return heroes.length > 0 && heroes.every(isHidden)
+}
+
 /** Mode for the next round of the same encounter when advancing from `turn`. */
 export function nextModeContinuing(turn: ModeTurn & { story?: readonly BeatLike[] }, nextCharacters: readonly ModeCharacter[]): EncounterMode {
-  if (hasActiveFoe(nextCharacters)) return "combat"
+  // Foes who have found nobody start no fight. While every hero able to act is hidden and no blow has landed, the scene
+  // plays on as it was, and a hero may watch, creep off or strike first.
+  if (hasActiveFoe(nextCharacters)) return turn.mode === "exploration" && allHidden(nextCharacters) && !hadCombatBeat(turn.story ?? []) ? "exploration" : "combat"
   // If combat broke out with a bystander (side: "none"), stay in combat while blows are still landing; drop back to
   // exploration once a round passes with no foes and no strikes.
   if (turn.mode === "combat" && hadCombatBeat(turn.story ?? [])) return "combat"

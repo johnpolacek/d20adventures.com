@@ -46,6 +46,12 @@ export type JudgeQuestion = {
    * as {hero}. A yes puts that hero back with them (../sheet/stowaways).
    */
   eachRider?: true
+  /**
+   * The game answers yes by itself as a round ends with this holding, whether or not the game master has told it yet.
+   * For an outside event the notes time, such as a boat casting off, which a model may put off round after round.
+   * It may wait on another question, for what the players do to stop it.
+   */
+  byGame?: SceneCondition
 }
 
 /**
@@ -149,7 +155,7 @@ export const sceneConditionSchema: z.ZodType<SceneCondition> = z.lazy(() =>
 export const searchRuleSchema = z
   .object({
     /** While it holds, the turn is a search for whoever hides on the NPC's side of the boat's rail. */
-    when: sceneConditionSchema,
+    when: sceneConditionSchema.optional(),
     /** While it holds and `when` does not, the NPC does not choose a search of its own. */
     never: sceneConditionSchema.optional(),
   })
@@ -184,6 +190,7 @@ export const judgeBlockSchema = z
           mostDecide: z.literal(true).optional(),
           stays: z.record(z.string().min(1), idSchema).optional(),
           eachRider: z.literal(true).optional(),
+          byGame: sceneConditionSchema.optional(),
         })
         .strict()
         .refine((question) => !(question.eachHero && question.eachRider), "a question is asked of each hero or of each rider, not both")
@@ -469,7 +476,7 @@ export function sceneConditionRefs(condition: SceneCondition): SceneRefs {
 }
 
 /** Whether any part of a judged scene asks who is aboard or in the water, which only a set with a boat can say. */
-export const needsBoat = (judge: RuntimeJudge): boolean => [...judge.ways, ...(judge.sets ?? [])].some(({ when }) => sceneConditionRefs(when).boat)
+export const needsBoat = (judge: RuntimeJudge): boolean => [...judge.ways, ...(judge.sets ?? [])].some(({ when }) => sceneConditionRefs(when).boat) || judge.questions.some(({ byGame }) => byGame && sceneConditionRefs(byGame).boat)
 
 /**
  * The beats a judge answers from, and those before them: how the last scene closed, and this one's intro, which can

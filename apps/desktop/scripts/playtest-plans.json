@@ -841,9 +841,9 @@
         ]
       },
       "nightfall-at-the-pier": {
-        "1749159962941": ["Lyra hides in the bushes at the treeline."],
-        "1749307435667": ["Poppen hides in the reeds by the gangway."],
-        "thalbern": ["Thalbern hides in the thicket on the bank."]
+        "1749159962941": ["Lyra hides in the bushes at the treeline.", "Lyra keeps still and listens to what the sergeant says."],
+        "1749307435667": ["Poppen hides in the reeds by the gangway.", "Poppen keeps still and watches them at the ropes."],
+        "thalbern": ["Thalbern hides in the thicket on the bank.", "Thalbern keeps still and counts the lanterns."]
       },
       "the-empty-pier": {
         "1749159962941": ["“Warehouse 14. We take the Marquis Road to Kordavos.”"],
@@ -855,6 +855,53 @@
       "1749159962941": "Lyra keeps still and listens.",
       "1749307435667": "Poppen keeps still and watches.",
       "thalbern": "Thalbern keeps still and counts the lanterns."
+    }
+  },
+  "cargo-nightfall-fight": {
+    "startAt": "the-crate",
+    "dropIn": {
+      "flags": { "cargo.paid": true },
+      "story": "Lyra told Silas the crate holds real magic, and he paid the elves with the sealed scrollcase. Then Silas and Reinhard turned on her. Poppen and Thalbern came to her help, and together the three drove both men off the boat. Silas and Reinhard ran into the woods without the crate. The three have told each other their names."
+    },
+    "expectWorld": {
+      "visited": ["nightfall-at-the-pier"],
+      "flags": { "cargo.waited": true }
+    },
+    "adventure": "covert-cargo",
+    "hero": "1749307435667",
+    "party": ["1749159962941", "1749307435667", "thalbern"],
+    "max": 70,
+    "rolls": [18, 11, 16, 7, 19, 13, 15, 9],
+    "lines": {
+      "the-crate": {
+        "1749159962941": [
+          "“Whoever owns this will send for it. We wait here and take them by surprise.”",
+          "Lyra stays awake. She looks over the gangway for the best place to strike from."
+        ],
+        "1749307435667": [
+          "“An ambush. I’m in. We wait.”",
+          "Poppen strings a trip line across the foot of the trail."
+        ],
+        "thalbern": [
+          "“We wait, then. They’ll come by the trail.”",
+          "Thalbern picks a spot in the thicket with a clear shot at the gangway."
+        ]
+      },
+      "nightfall-at-the-pier": {
+        "1749159962941": ["Lyra hides in the bushes at the treeline, ready to cast.", "Lyra casts Ray of Frost at the sergeant.", "Lyra casts Magic Missile at the sergeant."],
+        "1749307435667": ["Poppen hides in the reeds by the gangway.", "Poppen leaps out of the reeds and stabs the nearest thug."],
+        "thalbern": ["Thalbern hides in the thicket with an arrow on the string.", "Thalbern shoots the nearest thug he can see."]
+      },
+      "the-empty-pier": {
+        "1749159962941": ["“We’ve lost it. We take the Marquis Road to Kordavos.”"],
+        "1749307435667": ["“To Kordavos, by the road. I’m coming.”"],
+        "thalbern": ["“The road, then. To Kordavos.”"]
+      }
+    },
+    "fallback": {
+      "1749159962941": "Lyra casts Ray of Frost at the nearest of them still standing.",
+      "1749307435667": "Poppen attacks the nearest of them still standing.",
+      "thalbern": "Thalbern shoots the nearest of them still standing."
     }
   },
   "cargo-parting": {

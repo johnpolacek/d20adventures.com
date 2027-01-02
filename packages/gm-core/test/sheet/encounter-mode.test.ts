@@ -429,3 +429,16 @@ test("hadCombatBeat treats hostile spell saving throws as combat openers, but no
   ]
   assert.equal(hadCombatBeat(hazardSave), false)
 })
+
+test("foes who have found nobody start no fight while every hero is hidden and no blow has landed", () => {
+  const hero = (id: string, hidden: boolean) => ({ id, type: "pc", hitPoints: 8, ...(hidden ? { conditions: [{ id: "invisible", dc: 17 }] } : {}) })
+  const foe = { id: "thug", type: "npc", side: "foe" as const, hitPoints: 20 }
+  const next = (mode: "exploration" | "combat", hidden: boolean[], story: object[] = []) => {
+    const characters = [...hidden.map((each, i) => hero(`hero-${i}`, each)), foe]
+    return nextModeContinuing({ mode, characters, story } as never, characters as never)
+  }
+  assert.equal(next("exploration", [true, true]), "exploration")
+  assert.equal(next("exploration", [true, false]), "combat")
+  assert.equal(next("combat", [true, true]), "combat")
+  assert.equal(next("exploration", [true], [{ kind: "roll", by: { step: "roll" }, attack: { target: "thug" } }]), "combat")
+})

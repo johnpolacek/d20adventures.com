@@ -4,6 +4,7 @@ import { hasFled, isDead, isDown, isIncapacitated } from "../utils/turn-actors"
 import { blockOf } from "./blocks"
 import type { Check } from "./check"
 import { CONDITION_SPANS, type ConditionEntry, type ConditionSpan } from "./condition-entry"
+import { hiddenEntry, isHidden } from "./hidden"
 import { itemActiveConditionImmunities, itemConditionImmunities, itemMagicConditionImmunities } from "./item-effects"
 import { featureImmunities } from "./late-rules"
 import { packTacticsModes, sunlightSensitivityModes } from "./monster-traits"
@@ -389,12 +390,7 @@ export const conditionsAtEncounterEnd = <T extends Afflicted>(character: T, opti
     ? without(character, (entry) => !CONDITION_RULES[entry.id].passes || (entry.spell !== undefined && entry.turns === undefined) || (!!options.sameSet && hiddenEntry(entry)))
     : character
 
-/** Invisible from the Hide action: given by no spell and no class feature (Nature's Veil). */
-export const hiddenEntry = (entry: { id: string; spell?: string; feature?: string }): boolean =>
-  entry.id === "invisible" && entry.spell === undefined && entry.feature === undefined
-
-/** Whether a character is hidden by the Hide action: Invisible, and not by a spell or a class feature. */
-export const isHidden = (character: Afflicted): boolean => !!character.conditions?.some(hiddenEntry)
+export { hiddenEntry, isHidden }
 
 /** Whether a hidden character has thrown Stealth for it. One the scene opened on as hidden has not, and rolls once they move. */
 export const hideRolled = (character: Afflicted): boolean => character.conditions?.find(hiddenEntry)?.dc !== undefined

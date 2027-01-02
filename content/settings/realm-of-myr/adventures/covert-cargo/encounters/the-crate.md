@@ -60,6 +60,9 @@ judge:
     - id: "unwatched"
       ask: "Have all the heroes here gone to sleep at once, with nobody left awake on watch? If they sleep in shifts, or nobody has said how they sleep, they have not. A hero alone at the pier who sleeps has."
       from: "If everyone sleeps at once, or a hero alone here sleeps, nobody is on watch."
+    - id: "trapLaid"
+      ask: "Has a hero laid a trip line, a snare or another trap on the trail or by the pier, for whoever comes for the crate? It is laid, and not only planned, and the check for it, if there was one, did not fail."
+      from: "lay a trip line or pick a spot for an ambush"
     - id: "elvesWarned"
       ask: "Has {hero}, gone north after the elves, been told by a voice in the trees to turn back or be shot, or seen the bowmen in the trees ahead?"
       eachHero: true
@@ -94,6 +97,10 @@ judge:
         judged: "unwatched"
       setFlags:
         cargo.unwatched: true
+    - when:
+        judged: "trapLaid"
+      setFlags:
+        cargo.trapLaid: true
 onEnter:
   setFlags:
     cargo.outcome: "held-boat"
@@ -232,9 +239,9 @@ If the watchers struck a deal, the crate tests it. Did the bowman ask the thief 
 - **Bringing the crate to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the crate cannot be carried to her. If Thalbern means to go to her, or take it to her, remind him of that, in words only he reads if the others have not heard of her. They can still hide it here. If he goes looking for her all the same, he does not find her.
 - **Drag the crate ashore (`crate.custody: "hidden-ashore"`):** It slides over the gangway with ropes and crowbars, or swings across on the block and tackle: an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). On a failure it jams and can be tried again. With neither gangway nor tackle it drops into the river beside the pier. Once ashore it can go under bracken or behind a fallen trunk, no farther than a stone's throw, and it leaves drag marks in the soft bank that branches cover only in part.
 - **Sink the crate (`crate.custody: "hidden-sunk"`):** Levering the 500-pound crate overboard, whole and still sealed, or scuttling the tug with it aboard, takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). No water here is deep. The crate goes under, but lies where a boat hook could find it, and a scuttled tug leaves its mast and cabin roof showing. Resolve it honestly and record `crate.custody: "hidden-sunk"`.
-- **Wait for whoever comes:** They may keep watch here, hidden or in the open, or lie in ambush. Nobody comes in daylight. Once most of them settle on waiting, the game tells them that it is hours until dark, and they have one round to use the day. The scene closes as that round ends. The game tells who comes at nightfall, so tell nobody coming.
+- **Wait for whoever comes:** They may keep watch here, hidden or in the open, or lie in ambush. Nobody comes in daylight. Once most of them settle on waiting, the game tells them that it is hours until dark, and the round after is theirs to use the day. Never speak of rounds. The scene closes as that round ends. The game tells who comes at nightfall, so tell nobody coming.
 - **Resting by day:** There is time for a Long Rest before dark, and nothing disturbs it. Three heroes who sleep in shifts can each sleep six hours and watch for two, and all of them gain the rest. Resting is their choice: tell nobody asleep who has not said so. If everyone sleeps at once, or a hero alone here sleeps, nobody is on watch. Say nothing of what that may cost them.
-- **Getting ready:** A hero who does not rest can choose a hiding place, cover the drag marks, lay a trip line or pick a spot for an ambush. Settle it now, with a check where one is needed.
+- **Getting ready:** A hero who does not rest can choose a hiding place, cover the drag marks, lay a trip line or pick a spot for an ambush. Settle it now, with a check where one is needed. What a trap does to those who come is for the next scene.
 - **Leave the crate at the pier (`crate.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `crate.custody: "left-at-pier"`.
 - **Heading for Kordavos:** Once they secure, hide, or leave the crate here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the crate or commit to Kordavos unless they choose to set out.
 

@@ -67,6 +67,12 @@ export function checkJudge(encounter: RuntimeEncounter, file: ParsedMarkdownFile
     ...judge.ways.map(({ to, when }): [string, SceneCondition] => [`transitionRules(${to}).takenWhen`, when]),
     ...(judge.sets ?? []).map(({ when }, i): [string, SceneCondition] => [`judge.sets.${i}.when`, when]),
   ]
+  for (const { id, byGame, choices, eachHero, eachRider } of judge.questions) {
+    if (!byGame) continue
+    reads.push([`judge.questions(${id}).byGame`, byGame])
+    if (choices || eachHero || eachRider) wrong(`The game answers "${id}" by itself, so it must be a yes or no question asked once.`)
+    if (sceneConditionRefs(byGame).judged.some((ref) => ref.id === id)) wrong(`judge.questions(${id}).byGame waits on its own answer.`)
+  }
   const turns = encounter.npcRefs.flatMap(npcConditions)
   reads.push(...turns)
   const questions = new Map(judge.questions.map((question) => [question.id, question]))

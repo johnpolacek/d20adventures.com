@@ -211,7 +211,7 @@ export async function roundEndAsk<T>(
       for (const way of decided ? legalTransitions.filter((each) => each.toEncounterId === leaving) : legalTransitions) {
         const next = artifacts.encounters[way.toEncounterId]
         const opens = next && !next.rest ? await ports.content.floor?.(next.id) : undefined
-        if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens })
+        if (opens && sameFloor(floorNow, opens)) openings.push({ id: next.id, title: next.title, floor: opens, heroesStay: next.heroesStay })
       }
     }
     // One who goes with the boat is not among those the next scene opens on (../sheet/stowaways).
@@ -222,7 +222,9 @@ export async function roundEndAsk<T>(
       ask: {
         prompt: `${buildWikiEncounterProgressionPrompt(packet, scene, { purses, decided })}${whereabouts?.words ?? ""}${
           stowed.length ? `\nStill hidden aboard as it goes: ${stowed.map((c) => c.name).join(" and ")}. Nobody knows. Say nothing of where they are or of what becomes of them: the game tells them alone.\n` : ""
-        }${slain.length ? `\nKilled as this round ends, by what the GM notes warned them of: ${slain.map((c) => c.name).join(" and ")}. Say nothing of them or of their death, and give them no move: the game tells it.\n` : ""}${parted.length ? `\nNot going with the others: ${parted.map((c) => c.name).join(" and ")}, who chose another way. Tell the rest setting out, and say nothing of them or of where they go: the game tells it.\n` : ""}`,
+        }${slain.length ? `\nKilled as this round ends, by what the GM notes warned them of: ${slain.map((c) => c.name).join(" and ")}. Say nothing of them or of their death, and give them no move: the game tells it.\n` : ""}${parted.length ? `\nNot going with the others: ${parted.map((c) => c.name).join(" and ")}, who chose another way. Tell the rest setting out, and say nothing of them or of where they go: the game tells it.\n` : ""}${
+          leaving && artifacts.encounters[leaving]?.preRestHours ? "\nHours pass before the next scene opens. In \"clearSceneFacts\", drop every settled fact that will no longer be true by then, such as the time of day or how long there is to wait.\n" : ""
+        }`,
         schema: whereabouts ? (wikiEncounterProgressionSchema.extend(whereabouts.field) as unknown as typeof wikiEncounterProgressionSchema) : wikiEncounterProgressionSchema,
       },
     }
@@ -263,11 +265,11 @@ export async function roundEndAsk<T>(
   const after = taken && applyWorldEffects(applyWorldEffects(adventure.worldState, { setFlags: verdict?.setFlags }), taken.sets)
   const opening = taken && openingOf(artifacts.encounters[taken.toEncounterId], after)
   const opens = opening && opening !== openingOf(artifacts.encounters[taken.toEncounterId], adventure.worldState) ? authoredText(opening, storyNames(turn.characters)).trim() : undefined
-  const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason, opens }
+  const decided: DecidedWay | undefined = verdict && { way: verdict.way, held: !!verdict.way && held.has(verdict.way), improvised: verdict.improvised?.reason, opens, tells: verdict.tells }
   await guessing
   const among = (found: readonly { id: string }[] = []) => (turn.characters as TurnCharacter[]).filter((c) => found.some(({ id }) => id === c.id))
   const slain = among(verdict?.slain)
-  const goesOn = decided && !decided.way && !decided.improvised && !slain.length ? guess : undefined
+  const goesOn = decided && !decided.way && !decided.improvised && !decided.tells && !slain.length ? guess : undefined
   return {
     packet,
     scene,
@@ -574,7 +576,7 @@ export function createAdvanceTurn(ports: GmPorts) {
       // Where the next encounter is on the same set, the scene goes on: those it stages where the last one did stay
       // where they stood.
       const stood = floorNow ? berthed(turn.characters as TurnCharacter[], floorNow, floor) : (turn.characters as TurnCharacter[])
-      const stayed = floor && berth && sameSet ? stayedFrom(stood, berth) : undefined
+      const stayed = floor && berth && sameSet ? { ...stayedFrom(stood, berth), heroesStay: nextEncounter.heroesStay } : undefined
       const toldAway = mistold ? undefined : (proposed as { moves?: ToldMove[] }).moves
       // An NPC the round's telling moved within the scene is walked there, unless that telling is not shown (`roundEnd`).
       // Those a judged scene walks somewhere itself go there whatever the telling says of them.

@@ -97,7 +97,13 @@ worldFlags:
     type: "boolean"
   cargo.unwatched:
     type: "boolean"
+  cargo.trapLaid:
+    type: "boolean"
   cargo.menAtPier:
+    type: "boolean"
+  cargo.menRoused:
+    type: "boolean"
+  cargo.menLoading:
     type: "boolean"
   cargo.menGone:
     type: "boolean"

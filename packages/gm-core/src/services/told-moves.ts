@@ -112,7 +112,7 @@ export function applyToldMoves(args: {
 export const STAYS = "stay"
 
 /** A way on whose encounter opens on the floor the party stands on now. */
-export type Opening = { id: string; title: string; floor: EncounterFloor }
+export type Opening = { id: string; title: string; floor: EncounterFloor; heroesStay?: true }
 
 const positions = (characters: readonly TurnCharacter[]) => new Map(characters.flatMap((character) => (character.position ? [[character.id, character.position] as const] : [])))
 
@@ -134,7 +134,7 @@ export function roundMoves(args: { characters: readonly TurnCharacter[]; mode: E
   if (!openings.length) return told
   const goesOn = openings.map((opening) => {
     const back = berthed(here, floor, opening.floor)
-    const opens = positions(placeCharacters(back, opening.floor, stayedFrom(back, args.berth ?? floor)))
+    const opens = positions(placeCharacters(back, opening.floor, { ...stayedFrom(back, args.berth ?? floor), heroesStay: opening.heroesStay }))
     const lines = back.flatMap((character, i) => {
       const at = opens.get(character.id)
       if (!at) return []

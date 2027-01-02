@@ -921,7 +921,14 @@
   "drops": [
     {
       "id": "pier-water-edge",
-      "shape": { "kind": "rect", "x": 2.85, "z": 5.6, "hw": 0.4, "hd": 2.2, "ry": 0 },
+      "shape": { "kind": "rect", "x": 2.85, "z": 7.2, "hw": 0.4, "hd": 0.6, "ry": 0 },
+      "height": 1.5,
+      "water": true,
+      "label": "Pier Edge into the Mordava River"
+    },
+    {
+      "id": "pier-water-edge-bow",
+      "shape": { "kind": "rect", "x": 2.85, "z": 3.7, "hw": 0.4, "hd": 0.3, "ry": 0 },
       "height": 1.5,
       "water": true,
       "label": "Pier Edge into the Mordava River"

@@ -32,12 +32,12 @@ async function table(encounter: string, { stand = {}, flags = {}, party = [LYRA,
   const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
   const prompts: string[] = []
   const answers: Record<string, string> = {}
-  const told: { pick?: object } = {}
+  const told: { pick?: object; beats?: object[] } = {}
   const teller: Llm = {
     generateText: async () => ({ text: "", usage: undefined }) as never,
     generateObject: async ({ schema, prompt }) => {
       const to = /the story goes on to '([\w-]+)'/.exec(prompt)?.[1] ?? store.current().encounterId
-      const beats = [{ kind: "narration", text: "The water slides by." }]
+      const beats = told.beats ?? [{ kind: "narration", text: "The water slides by." }]
       for (const reply of [{ actionSummary: "Waits.", beats, actionType: "pass" }, { nextEncounterId: to, beats, adventurePatch: {} }, { check: "none", difficulty: "very-easy", ...told.pick }, { beats, effects: [] }, {}]) {
         const parsed = schema.safeParse(reply)
         if (parsed.success) return { object: parsed.data }
@@ -137,6 +137,7 @@ test("the first round is the heroes' own, and then the eight are at the pier, wi
     assert.equal(where(), NIGHT)
     assert.match(words(store.state!.turns.flatMap((turn) => turn.story)), /Eight people come out of the trees/)
     assert.equal(flags()["cargo.menAtPier"], true)
+    assert.ok(distance(men().find((man) => man.id === "pier-sergeant")!.position!, spot("pierEnd")) < 6, "the sergeant leads them in")
     for (const man of men()) assert.ok(distance(man.position!, spot("bank")) < 32, `${man.name} at ${JSON.stringify(man.position)}`)
     for (const id of [LYRA, THALBERN, POPPEN]) assert.ok(isHidden(who(id)), id)
     const walked = men().map((man) => ({ ...man.position }))
@@ -218,3 +219,97 @@ test("slipping away leaves them the crate, unless it is in the river", async () 
       assert.match(words(store.current().story), /lanterns were still moving on the pier/)
     })
 })
+
+const pier = (custody: string, more: Record<string, FlagValue> = {}) => ({ flags: { ...more, "crate.custody": custody } })
+const struck = (played: Table) =>
+  played.store.current().story.push({ kind: "roll", by: { step: "roll", character: POPPEN }, character: POPPEN, name: "Poppen", check: "Dagger", natural: 3, modifier: 5, total: 8, dc: 12, success: false, attack: { target: "pier-thug" } } as never)
+
+test("the game casts the tug off itself, after two quiet rounds at the pier, or three for a crate that was hidden", async () => {
+  for (const [custody, rounds] of [["left-at-pier", 3], ["hidden-ashore", 4]] as const)
+    await at(NIGHT, { stand: ashore, ...pier(custody) }, async ({ round, where, flags, men }) => {
+      for (let n = 1; n < rounds; n++) {
+        await round()
+        assert.equal(where(), NIGHT, `${custody}, round ${n}`)
+      }
+      if (custody === "left-at-pier") assert.equal(flags()["cargo.menLoading"], true)
+      await round()
+      assert.equal(where(), EMPTY, custody)
+      assert.equal(men().length, 0)
+      assert.equal(flags()["crate.reachedKordavos"], true)
+    })
+})
+
+test("a blow struck, a way found to hold it, or a crate in the river keeps the tug at the pier", async () => {
+  await at(NIGHT, { stand: ashore, ...pier("left-at-pier") }, async (played) => {
+    await played.round()
+    await played.round()
+    struck(played)
+    await played.round()
+    assert.equal(played.where(), NIGHT)
+    assert.equal(played.store.current().mode, "combat")
+  })
+  await at(NIGHT, { stand: ashore, ...pier("left-at-pier") }, async ({ round, where, answers }) => {
+    Object.assign(answers, { tugHeld: "yes" })
+    for (let n = 0; n < 4; n++) await round()
+    assert.equal(where(), NIGHT)
+  })
+  await at(NIGHT, { stand: ashore, ...pier("hidden-sunk") }, async ({ round, where }) => {
+    for (let n = 0; n < 5; n++) await round()
+    assert.equal(where(), NIGHT)
+  })
+})
+
+test("with every hero hidden no fight begins, nobody is searched for, and the hands go to their work", () =>
+  at(NIGHT, { stand: ashore, ...pier("left-at-pier") }, async ({ round, store, prompts, men, spot, flags }) => {
+    await round()
+    assert.equal(store.current().mode, "exploration")
+    await round()
+    assert.equal(store.current().mode, "exploration")
+    const hauler = men().find((man) => man.id === "pier-hauler")!
+    assert.ok(distance(hauler.position!, spot("saloon")) < 8, JSON.stringify(hauler.position))
+    assert.equal(flags()["cargo.menRoused"], undefined)
+    assert.ok(!prompts.some((prompt) => /gives its turn to searching/.test(prompt)))
+  }))
+
+test("the game master leaves the arrival to the game", () =>
+  at(NIGHT, { stand: ashore, ...pier("left-at-pier") }, async ({ round, prompts }) => {
+    await round()
+    assert.ok(prompts.some((prompt) => /the game tells the players this, word for word: "Eight people come out/.test(prompt)))
+  }))
+
+test("the heroes open the night where they chose to be, unless the eight come in there", () =>
+  at(CRATE, { stand: { [LYRA]: { at: "treeline" }, [POPPEN]: { at: "thicket" }, [THALBERN]: { at: "trail" } } }, async ({ answers, round, where, who, spot, men, store }) => {
+    Object.assign(answers, { wayOn: "wait" })
+    await round()
+    const stood = Object.fromEntries([LYRA, POPPEN].map((id) => [id, { ...who(id).position! }]))
+    await round()
+    assert.equal(where(), NIGHT)
+    for (const id of [LYRA, POPPEN]) assert.deepEqual({ ...who(id).position }, stood[id], id)
+    for (const man of men()) assert.ok(distance(who(THALBERN).position!, man.position!) > 20, `${man.name} on top of Thalbern`)
+    assert.ok(distance(who(THALBERN).position!, spot("trail")) > 20)
+    assert.ok(store.current().story.length)
+  }))
+
+test("a trap laid by day is met by those who come, who then know that somebody is here", async () => {
+  await at(CRATE, {}, async ({ answers, round, flags }) => {
+    Object.assign(answers, { wayOn: "wait", trapLaid: "yes" })
+    await round()
+    await round()
+    assert.equal(flags()["cargo.trapLaid"], true)
+  })
+  await at(NIGHT, { stand: ashore, ...pier("left-at-pier", { "cargo.trapLaid": true }) }, async ({ round, flags, store }) => {
+    await round()
+    assert.equal(flags()["cargo.menRoused"], true)
+    assert.match(words(store.state!.turns.flatMap((turn) => turn.story)), /gone down hard[^]*Eight people come out of the trees/)
+  })
+})
+
+test("a hero who hides with a weapon ready still owes the roll, and nobody trails after them", () =>
+  at(NIGHT, { stand: { [LYRA]: { at: "bank" }, [POPPEN]: { at: "bank" }, [THALBERN]: { at: "bank" } } }, async ({ play, store, told, who }) => {
+    const before = [LYRA, POPPEN].map((id) => ({ ...who(id).position }))
+    told.pick = { check: "hide", moveTo: "thicket" }
+    told.beats = [{ kind: "action", who: THALBERN, text: "Thalbern hides in the thicket with an arrow on the string.", ready: "bow" }]
+    await play({ kind: "reply", turnId: store.current()._id, characterId: THALBERN, text: "Thalbern hides in the thicket with an arrow on the string." })
+    assert.equal((who(THALBERN) as { rollRequired?: { rollType: string } }).rollRequired?.rollType, "Hide (Stealth)")
+    assert.deepEqual([LYRA, POPPEN].map((id) => ({ ...who(id).position })), before)
+  }))

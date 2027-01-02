@@ -2384,7 +2384,9 @@ Action: "${action}"
         if ("ruling" in made) {
           // With nothing left to shoot or throw, a hero is told before the turn is spent, as with no slot for a spell.
           const empty = isPcTurn && attackStockRuling(stood, attack)?.name === made.ruling.name
-          also.ruling = empty ? { ...made.ruling, revise: true } : orAfraid(made.ruling)
+          // So is one with no clear line to a target, where they have not moved for the shot.
+          const noLine = isPcTurn && made.ruling.name === "Total Cover" && !also.move
+          also.ruling = empty || noLine ? { ...made.ruling, revise: true } : orAfraid(made.ruling)
           delete also.choices
           console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
           return { roll: null, ...also }

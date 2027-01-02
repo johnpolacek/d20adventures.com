@@ -540,12 +540,13 @@ Whatever you decide, any rescue the GM notes describe is that intro. Tell none o
 /**
  * What a judged scene has settled about where the story goes, before the game master is asked: the way out taken, or
  * none. `held` is one that waits for the whole party first. `improvised` says how a solution nobody wrote took it.
- * `opens` is what the next scene opens on, as the world stands once the way is taken.
+ * `opens` is what the next scene opens on, as the world stands once the way is taken. `tells` is what the game tells
+ * the players itself, straight after the game master's words.
  */
-export type DecidedWay = { way?: string; held: boolean; improvised?: string; opens?: string }
+export type DecidedWay = { way?: string; held: boolean; improvised?: string; opens?: string; tells?: readonly string[] }
 
 // The round end's word on where a judged scene goes, in place of the options a game master weighs elsewhere.
-function decidedText({ graph, currentEncounter }: LlmGameplayContextPacket, { way: taken, held, improvised, opens }: DecidedWay): string {
+function decidedText({ graph, currentEncounter }: LlmGameplayContextPacket, { way: taken, held, improvised, opens, tells }: DecidedWay): string {
   const ways = [...graph.legalTransitions, ...(graph.heldTransitions ?? [])]
   const way = ways.find((each) => each.toEncounterId === taken)
   if (way && !held)
@@ -560,7 +561,11 @@ ${ways
   .filter((each) => each !== way)
   .map((each) => `- '${each.toEncounterId}': ${each.condition}`)
   .join("\n")}
-Tell none of these as done, and close none of them off.` : ""}`
+Tell none of these as done, and close none of them off.` : ""}${
+    tells?.length
+      ? `\nStraight after your words the game tells the players this, word for word: "${tells.join(" ")}"\nIt has not happened yet as you write. Do not tell it, hint at it or go past it, in any words, and have nobody it speaks of arrive, move, act or speak. Tell only what comes before it, in a sentence or two.`
+      : ""
+  }`
 }
 
 // With `quiet`, the round ends on a question waiting for a player's answer, and nothing it would tell is shown (see

@@ -69,6 +69,10 @@ Two scenes, `nightfall-at-the-pier` and `the-empty-pier`, on the pier's own two 
 
 **The night.** The first round is the heroes' own. The game walks the eight to the pier as it ends (`moves` in the judge block).
 
+- The heroes open the night where they chose to be by day (`heroesStay`).
+- The game casts the tug off after two rounds at the pier, or three for a crate hidden ashore (`byGame`). A blow struck that round, or a way the heroes found to hold it, keeps it there.
+- The eight look for nobody until something rouses them (`cargo.menRoused`): a hero seen or heard, a blow, or a trap laid by day (`cargo.trapLaid`).
+
 | What happens | Where it goes |
 | --- | --- |
 | The tug leaves with the crate, a hero ashore | The Empty Pier. One hidden aboard rides along, as in Overboard. |

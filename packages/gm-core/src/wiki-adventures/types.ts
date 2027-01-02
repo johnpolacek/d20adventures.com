@@ -247,6 +247,8 @@ export type RuntimeEncounter = {
   rest?: "short" | "long"
   /** Additional safe downtime before the party starts its rest. */
   preRestHours?: number
+  /** On the set the last scene played on, the heroes open where they stood, and not where they are staged. */
+  heroesStay?: true
   // A hero down but not dead comes to at 1 hit point as the encounter opens, as on entering the adventure's rescue.
   revive?: true
   // A milestone: the level the party is raised to as they come to the encounter the first time (../sheet/milestone).

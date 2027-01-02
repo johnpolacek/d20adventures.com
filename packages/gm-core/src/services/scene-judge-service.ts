@@ -92,6 +92,8 @@ export type SceneVerdict = {
   slain?: Slain[]
   /** What the game tells of where the heroes stand, once most have chosen a way or the party is split (../story/judged `mostDecided`), and with a flag it has just set (`tells`). */
   told?: string[]
+  /** Those of `told` that came with a flag, which the game master is to leave to the game. */
+  tells?: string[]
   /** The NPCs a flag it has just set walks somewhere. */
   moves?: { who: string; to: string }[]
   /** Heroes who chose another way than most, and do not go with them. */
@@ -325,6 +327,12 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     const heroes = heroesAsked(args.turn.characters)
     const picks = picksOf(judge.questions, heroes, args.turn.story)
     const now: Heard = kept?.story === story ? kept : { story, asked: new Set(), answers: agreed(judge.questions, heroes, { ...args.turn.judged, ...kept?.answers, ...picks }) }
+    // What the game answers by itself needs no asking, unless that waits on another question.
+    const timed = final ? judge.questions.filter((question) => question.byGame && !now.answers[question.id]) : []
+    const byGame = (closed: boolean) => {
+      for (const { id, byGame: when } of timed) if (when && sceneHolds(when, record, now.answers, closed)) now.answers = { ...now.answers, [id]: YES }
+    }
+    byGame(false)
     const turn: JudgeTurn = { ...args.turn, judged: now.answers }
 
     // One who can change their mind is asked again while the story goes on, so what they last said settles nothing yet.
@@ -339,7 +347,8 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
     // Whether one who rides apart has come back is settled as the round ends, since the game then puts them there.
     const riders = ridersAsked(args.turn.characters)
     const forRiders = final && riders.length ? judge.questions.filter((question) => question.eachRider).map((question) => question.id) : []
-    const waiting = new Set([...undecided, ...(undecided.length || final ? forFlags : []), ...forRiders].filter((id) => !now.asked.has(id)))
+    const forTimed = timed.flatMap(({ byGame: when }) => (when ? waitsOn(when, record, firm) : []))
+    const waiting = new Set([...undecided, ...forTimed, ...(undecided.length || final ? forFlags : []), ...forRiders].filter((id) => !now.asked.has(id)))
     // A round nobody has acted in yet has nothing to answer from.
     const acted = judgedBeats(turn.story).round.length > 0
     const asking = acted ? judge.questions.filter((question) => waiting.has(question.id)) : []
@@ -375,6 +384,7 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       }
       console.log(`[judge] ${encounter.id}: ${questions.map((question) => `${question.id}=${given[question.id] ?? NOT_YET}`).join(", ")}${now.improvised ? `, improvised ${now.improvised.destinationId}` : ""}`)
     }
+    byGame(true)
     if (key) {
       heard.delete(key)
       heard.set(key, now)
@@ -398,8 +408,9 @@ export function createSceneJudge(ports: Pick<GmPorts, "llm" | "content">) {
       console.warn(`[judge] Unbacked improvised way out of ${encounter.id}: ${improvised.reason}`)
     }
     const fired = holding.filter((effect) => unset.includes(effect))
-    const tells = [...told, ...fired.flatMap((effect) => effect.tells ?? [])]
+    const tells = fired.flatMap((effect) => effect.tells ?? [])
+    const all = [...told, ...tells]
     const moves = fired.flatMap((effect) => effect.moves ?? [])
-    return { judged: reopened(fired, answers), setFlags, ...(tells.length ? { told: tells } : {}), ...(moves.length ? { moves } : {}) }
+    return { judged: reopened(fired, answers), setFlags, ...(all.length ? { told: all } : {}), ...(tells.length ? { tells } : {}), ...(moves.length ? { moves } : {}) }
   }
 }

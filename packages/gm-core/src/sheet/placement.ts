@@ -1,4 +1,5 @@
 import { hasFled, isApart } from "../utils/turn-actors"
+import { sideOf } from "./sides"
 import { type Drift, driftWords, type Vessel } from "./drift"
 import type { HazardRuntimeState, SurfaceRegion } from "./hazards-state"
 import {
@@ -24,6 +25,9 @@ import { besideOne, standable, standSpot } from "./stand-spot"
 import { activeSurfaces, surfacePromptLines } from "./surface-reactions"
 import { traversalPromptLines } from "./traversal"
 import type { TraversalAnimation, TraversalCheckSpec, TraversalDynamicState, TraversalFailSpec, TraversalKind, TraversalLink, TraversalMethod, TraversalSize } from "./traversal-types"
+
+// How near a foe comes in, in feet, before a hero can no longer have been standing there unseen.
+const COMES_IN = 20
 
 /** A named place of the floor, which a character may walk to: "the gangway", "the cabin door". */
 export type Place = {
@@ -323,8 +327,11 @@ export const stagedFor = (cast: readonly Staged[], character: Pick<Placeable, "i
  * the scene goes on. One it stages elsewhere takes the new spot: the story has moved them. The heroes are moved
  * together: when any of them is staged elsewhere, all take their new spots, as a party that waited in line now stands
  * at the table.
+ *
+ * With `heroesStay` the heroes chose their places for what comes next, and keep them wherever they are staged. One who
+ * stood where a foe now comes in takes their staged spot all the same.
  */
-export function placeCharacters<T extends Placeable>(characters: readonly T[], floor: EncounterFloor, before?: { staged: ReadonlyMap<string, Point>; standing: ReadonlyMap<string, Point> }): T[] {
+export function placeCharacters<T extends Placeable>(characters: readonly T[], floor: EncounterFloor, before?: { staged: ReadonlyMap<string, Point>; standing: ReadonlyMap<string, Point>; heroesStay?: true }): T[] {
   const free = [...floor.party]
   const placed = new Map<string, Point>()
   const heroes = characters.filter((character) => character.type === "pc" && !character.dead)
@@ -358,7 +365,13 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
   // Raised perches (rooftops, balconies) stand above the ground solid they rest on.
   const invalid = (point: Point) => !standable(floor, point)
   // Whether this encounter stages someone more than a space from where the last one did.
+  const foesAt = before?.heroesStay ? characters.flatMap((character) => (character.type === "npc" && sideOf(character as Parameters<typeof sideOf>[0]) === "foe" ? (placed.get(character.id) ?? []) : [])) : []
+  const keepsPlace = (id: string) => {
+    const stood = before?.heroesStay && heroes.some((hero) => hero.id === id) ? before.standing.get(id) : undefined
+    return !!stood && foesAt.every((foe) => between(foe, stood) > COMES_IN)
+  }
   const restaged = (id: string) => {
+    if (keepsPlace(id)) return false
     const now = placed.get(id)
     const was = before?.staged.get(id)
     return !now || !was || between(now, was) > BASE_REACH
@@ -369,7 +382,7 @@ export function placeCharacters<T extends Placeable>(characters: readonly T[], f
     const was = before?.staged.get(id)
     return !!was && invalid(was)
   }
-  const partyMoved = heroes.some((hero) => restaged(hero.id) && !displaced(hero.id))
+  const partyMoved = !before?.heroesStay && heroes.some((hero) => restaged(hero.id) && !displaced(hero.id))
   // Open (non-obscured) dry named places on the new floor, used when a hero who had boarded a vanished structure
   // (such as the departing tug) needs to land ashore in the open rather than teleporting back to a Turn-1 hiding bush.
   const openShorePlaces = floor.places.filter((place) => !place.obscured && !invalid(place.at))

@@ -183,6 +183,8 @@ const commonFrontmatterSchema = z.object({
   // The party takes this rest as the encounter opens: the night before the ball, an hour at the inn.
   rest: z.enum(["short", "long"]).optional(),
   preRestHours: z.number().int().positive().optional(),
+  // On the set the last scene played on, the heroes open where they stood, unless a foe comes in there.
+  heroesStay: z.literal(true).optional(),
   // A hero down but not dead comes to at 1 hit point as the encounter opens: the cold river wakes one thrown in.
   revive: z.boolean().optional(),
   // A milestone: the level the party is raised to as they come here the first time, as BG3 levels a party mid-act.
@@ -408,6 +410,7 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
       ...(frontmatter.releaseTo ? { releaseTo: frontmatter.releaseTo } : {}),
       rest: frontmatter.rest,
       preRestHours: frontmatter.preRestHours,
+      ...(frontmatter.heroesStay ? { heroesStay: true as const } : {}),
       ...(frontmatter.revive ? { revive: true as const } : {}),
       ...(frontmatter.level ? { level: frontmatter.level } : {}),
       ...(frontmatter.loot?.length ? { loot: frontmatter.loot.flatMap((entry) => lootSchema.safeParse(entry).data ?? []) } : {}),

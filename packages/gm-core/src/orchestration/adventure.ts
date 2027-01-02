@@ -335,7 +335,11 @@ export function createAdventure(ports: GmPorts) {
           ]
         : []
     const told = stripActionForRuling ? [...story.filter((b) => b.kind !== "action"), ...movedShort] : primary.kind === "cast" ? withoutCastEffect(story, characterId) : story
-    const visibleStory = reading.short && !stripActionForRuling ? withShortWalk(told, characterPerformingAction, reading.short) : told
+    // The words are written beside the reading, and may pick another of several foes than the attack goes to.
+    const aimedAt = primary.kind === "roll" && primary.roll && "attack" in primary.roll ? primary.roll.attack?.target : undefined
+    const foe = (id?: string) => !!id && id !== aimedAt && turn.characters.some((c) => c.id === id && c.type === "npc")
+    const aimed = aimedAt ? told.map((beat) => (beat.kind === "action" && beat.actor === characterId && foe(beat.target) ? { ...beat, target: aimedAt } : beat)) : told
+    const visibleStory = reading.short && !stripActionForRuling ? withShortWalk(aimed, characterPerformingAction, reading.short) : aimed
     const by = { step: "reply" as const, character: characterId }
     // Preserve departure choices ("gate", "river", "row") and explicit "stay" even when the hero also casts a spell or
     // rolls a check; only refused actions drop roadAction, and paid card readings stay plain non-combat turns.
@@ -390,11 +394,12 @@ export function createAdventure(ports: GmPorts) {
           .reverse()
           .find((b): b is Extract<StoryBeat, { kind: "action" }> => b.kind === "action" && b.actor === characterId && !!b.ready)?.ready
         if (lastReady) {
+          // Only the weapon is written: `latest` was read before the reply, and has no roll owed on it.
           const hero = (latest.characters as TurnCharacter[]).find((c) => c.id === characterId)
           if (hero) {
             const readied = withReadyWeapon(hero, lastReady)
             if (readied.armedWeapon !== hero.armedWeapon) {
-              await ports.store.mergeTurn({ turnId, patchCharacters: [{ id: characterId, character: readied }], updatedAt: Date.now() })
+              await ports.store.mergeTurn({ turnId, patchCharacters: diffCharacters([hero], [readied]), updatedAt: Date.now() })
             }
           }
         }
