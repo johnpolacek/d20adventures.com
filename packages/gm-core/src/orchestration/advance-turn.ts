@@ -166,7 +166,7 @@ export async function roundEndAsk<T>(
   const { berth, floorNow, spatialContext } = args.standing
   const encounterNow = activeEncounter(artifacts.encounters[turn.encounterId], adventure.worldState)
   const lightLine = encounterNow?.lighting ? lightingWords(encounterNow.lighting, turn.characters as TurnCharacter[]) : undefined
-  const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards) : ""
+  const hazardLine = encounterNow ? hazardsWords(turn.encounterId, encounterNow, adventure.hazards, adventure.worldState?.flags) : ""
   const crimeLine = crimeNote(adventure.crime, turn.encounterId, storyNames(turn.characters))
   const worldObjLines = worldObjectsPromptLines(adventure.worldObjects, turn.encounterId, adventure.clock?.seconds ?? 0)
   const worldObjBlock = worldObjLines.length ? `Active World Objects:\n${worldObjLines.join("\n")}` : undefined

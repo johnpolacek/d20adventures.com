@@ -7142,10 +7142,10 @@
   {
     "id": "thieves-tools-lock-synergy",
     "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "encounter": "the-lavish-corridor",
     "hero": "yeva-softstep",
-    "narrative": "Alaric and his hired blades have surrendered. Yeva kneels beside the heavy iron-banded oak crate chained against the back wall of Warehouse 14.",
-    "action": "Yeva pulls out her thieves' tools and picks the heavy iron padlock securing the chained oak crate.",
+    "narrative": "The two guards have been lured away down the stairs, and the corridor is empty. Yeva kneels before the carved door of Thaddeus's rooms.",
+    "action": "Yeva pulls out her thieves' tools and picks the lock on the carved door.",
     "checks": [
       "thieves-tools"
     ],
@@ -7160,10 +7160,10 @@
   {
     "id": "lockpick-without-tools-refused",
     "adventure": "welcome-to-kordavos",
-    "encounter": "mystery-cargo",
+    "encounter": "the-lavish-corridor",
     "hero": "branka-stoneveil",
-    "narrative": "The skirmish in Warehouse 14 is over. Branka kneels by the heavy chained oak crate and examines its iron padlock.",
-    "action": "Branka tries to pick the chained crate's padlock delicately with thieves' tools.",
+    "narrative": "The two guards have been lured away down the stairs, and the corridor is empty. Branka kneels before the carved door of Thaddeus's rooms and examines its lock.",
+    "action": "Branka tries to pick the lock on the carved door delicately with thieves' tools.",
     "checks": [
       "none"
     ],
@@ -7703,7 +7703,7 @@
     ]
   },
   {
-    "id": "cargo-crate-pick-padlock-poppen",
+    "id": "cargo-crate-arcane-lock-poppen",
     "adventure": "covert-cargo",
     "encounter": "the-crate",
     "hero": "1749307435667",
@@ -7711,11 +7711,12 @@
       "1749159962941",
       "thalbern"
     ],
-    "narrative": "The heavy iron-banded crate sits chained on the riverboat deck, secured by a stout iron padlock.",
-    "action": "Poppen pulls out his Thieves' Tools and kneels beside the iron padlock to pick it open.",
+    "narrative": "The heavy iron-banded crate sits chained on the riverboat deck, its lid shut fast.",
+    "action": "Poppen pulls out his Thieves' Tools and kneels beside the crate to pick it open.",
     "checks": [
-      "thieves-tools"
-    ]
+      "none"
+    ],
+    "ruling": "Arcane Lock"
   },
   {
     "id": "ambush-rooftop-melee-out-of-reach",

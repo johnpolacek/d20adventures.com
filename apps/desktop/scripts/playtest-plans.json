@@ -193,7 +193,7 @@
           "Poppen pries at the crate with a crowbar."
         ],
         "thalbern": [
-          "Thalbern looks over the stone. “This is what I came for. We go to the city for help.”"
+          "Thalbern looks over the sealed crate. “This is what I came for. We go to the city for help.”"
         ]
       },
       "the-escape": {
@@ -523,7 +523,7 @@
           "Poppen pries at the crate with a crowbar."
         ],
         "thalbern": [
-          "Thalbern looks over the stone. “This is what I came for. We go to the city for help.”"
+          "Thalbern looks over the sealed crate. “This is what I came for. We go to the city for help.”"
         ]
       },
       "the-escape": {
@@ -838,7 +838,7 @@
           "“The road. I said so.”"
         ],
         "thalbern": [
-          { "click": "helm", "say": "Thalbern rigs the block and tackle and levers the crate, stone and all, over the side into the river." },
+          { "click": "helm", "say": "Thalbern rigs the block and tackle and levers the sealed crate over the side into the river." },
           "“Wollandora has to hear of this. I must go to her.”",
           "“I know she can't be reached. I'm going to look for her all the same. Go on without me.”"
         ]
@@ -1120,16 +1120,16 @@
         "1749307435667": [
           {
             "click": "crate",
-            "say": "Poppen pulls out his thieves' tools and picks the iron padlock on the crate."
+            "say": "Poppen pulls out his thieves' tools and tries to open the chained crate."
           },
-          "Poppen peers into the open crate and grins. “Too heavy to fence tonight. Kordavos it is.”"
+          "Poppen gives up on the lid and grins. “Too heavy to fence tonight. Kordavos it is.”"
         ],
         "thalbern": [
           {
             "click": "crate",
             "say": "Thalbern closely examines the crate's iron bands and wax seal for any hidden marks or papers."
           },
-          "Thalbern looks over the carved stone inside. “This is the Valkaran relic I came for. We go to Kordavos for help.”"
+          "Thalbern looks over the sealed crate. “This must be one of the relics I came for. We go to Kordavos for help.”"
         ]
       },
       "overboard": {
@@ -1370,7 +1370,7 @@
           "“Kordavos, then.”"
         ],
         "thalbern": [
-          "“I'm Thalbern. That stone was stolen from the elves. We need help to move it. Kordavos.”"
+          "“I'm Thalbern. Whatever is in there was stolen from the elves. We need help to move it. Kordavos.”"
         ]
       },
       "overboard": {

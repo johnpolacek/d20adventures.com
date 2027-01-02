@@ -567,7 +567,7 @@
         "check": "sleight-of-hand",
         "difficulty": "medium",
         "tool": "thieves-tools",
-        "hazardId": "chained-crate-padlock",
+        "hazardId": "study-door-lock",
         "hazardAction": "pick"
       }
     ],
@@ -575,7 +575,7 @@
       "check": "sleight-of-hand",
       "difficulty": "medium",
       "tool": "thieves-tools",
-      "hazardId": "chained-crate-padlock",
+      "hazardId": "study-door-lock",
       "hazardAction": "force"
     }
   },
@@ -584,14 +584,14 @@
       {
         "check": "sleight-of-hand",
         "tool": "thieves-tools",
-        "hazardId": "chained-crate-padlock",
+        "hazardId": "study-door-lock",
         "hazardAction": "pick"
       }
     ],
     "wrongLast": {
       "check": "sleight-of-hand",
       "tool": "thieves-tools",
-      "hazardId": "chained-crate-padlock",
+      "hazardId": "study-door-lock",
       "hazardAction": "force"
     }
   },

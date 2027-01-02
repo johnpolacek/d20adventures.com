@@ -12,6 +12,7 @@ location: "warehouse-14"
 landmark: "kordavos/warehouse-14"
 mode: "exploration"
 lighting: "dim"
+settableFlags: ["crate.password"]
 hotspots:
   - id: "lockbox"
     kind: "prop"
@@ -28,7 +29,7 @@ hotspots:
     kind: "prop"
     label: "Chained Oak Crate"
     prompt: "Examine the heavy iron-banded crate chained against the back wall"
-    note: "If delivered by river, holds the carved Oath Stone of the First Clans; if lost upriver, the back wall holds only an empty bay."
+    note: "If delivered by river, holds the carved Oath Stone of the First Clans, sealed by an Arcane Lock whose password is on the manifest; if lost upriver, the back wall holds only an empty bay."
     at: [-27.7, 9.1]
     radius: 1.8
     height: 1.8
@@ -112,11 +113,12 @@ npcs:
     behavior: "Alaric's three hired bruisers armed with heavy maces (acting as one tough unit). Fight at his signal and break if he falls or surrenders."
 locks:
   - id: "chained-crate-padlock"
-    label: "Chained Oak Crate Padlock"
+    label: "Chained Oak Crate"
     hotspotId: "chainedCrate"
     dc: 15
-    forceDc: 15
-    note: "Heavy iron padlock holding the chains around the Oath Stone crate; opens to Thieves' Tools DC 15 or Athletics DC 15."
+    arcaneLock: true
+    passwordFlag: "crate.password"
+    note: "The password is “Verodyn”, written beside the river crate on the manifest in the lockbox. Nobody at the shed knows it."
 pockets:
   - id: "alaric-blackthorn-silver"
     npcId: "scarface-alaric"
@@ -150,12 +152,12 @@ If Alaric is reduced to 5 hit points or fewer, he may try to flee or surrender i
 
 ### The Discovery
 
-Once the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. If the shipment arrived, the chained crate's padlock opens to thieves' tools at DC 15, or Athletics DC 15 breaks the chain.
+Once the thugs are dealt with, the players can search the warehouse. Among crates of elven wine and silk, they find a small, reinforced lockbox with its key left in the lock. Inside is a **Manifest and Map**. Any hero who searches the shed finds the lockbox, and it opens with that key, no roll. If the shipment arrived, an Arcane Lock holds the chained crate shut, and no pick, blade or strength opens it. The manifest gives the password.
 
-- **The Manifest:** Two entries under T.B. The river crate, the Oath Stone of the First Clans, was consigned directly to Warehouse 14. A separate shipment aboard the *Star of Faelendar* included the Key of Ilmarin. Its seal was cut on the quay and the Key is missing. A clerk has marked missing silk and goblets in the same column. The tally confirms the destination, never delivery by itself.
-- **Only if the shipment arrived.** If the crate is lost upriver, the bay is empty, there is no padlock or aura, and the following two details do not apply.
-- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift by hand. Its exterior shows wet river-rope scrapes, dark dock mud along the skids, and a broken wax shipping seal with the house crest scraped clean off — no name or destination is stamped on the wood. Inside is a great seat of carved stone. The manifest names it the Oath Stone of the First Clans, "brought by river, proven by an arcanist." A hero who saw it at the Mordava pier knows the crate on sight. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one. After the drake chaos clears, Blackthorn teamsters haul the crate under armed guard into a fortified loyalist river counting house along the lower quay; heroes who inspected it may report what they found to Sister Danica or Eamon later.
-- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.
+- **The Manifest:** Two entries under T.B. The river crate, the Oath Stone of the First Clans, was consigned directly to Warehouse 14. Beside it a clerk has written “sealed by the seller, opens to the word Verodyn”. Tell any hero who reads the manifest that word, and record `crate.password: true` in `flagChanges`. The word is the name of the lost northern capital of the Valkaran clans. Whoever then says it within 5 feet of the crate opens it, with no check. Alaric, Silas and Reinhard do not know it. A separate shipment aboard the *Star of Faelendar* included the Key of Ilmarin. Its seal was cut on the quay and the Key is missing. A clerk has marked missing silk and goblets in the same column. The tally confirms the destination, never delivery by itself.
+- **Only if the shipment arrived.** If the crate is lost upriver, the bay is empty, there is no lock or aura, and the following two details do not apply.
+- **The Chained Crate:** Against the back wall stands an iron-banded oak crate hung with chain, far too heavy to shift by hand. Its exterior shows wet river-rope scrapes, dark dock mud along the skids, and a broken wax shipping seal with the house crest scraped clean off — no name or destination is stamped on the wood. Inside is a great seat of carved stone. A hero who studies it (History or Arcana DC 15) finds six shallow round hollows cut into its base, sized for heavy clan signet seals. The manifest names it the Oath Stone of the First Clans, "brought by river, proven by an arcanist." A hero who saw it at the Mordava pier knows the crate on sight, and that it was sealed the same way there. Thalbern, if the story so far tells that Wollandora sent him, knows the stone seat as one of the relics taken from the elven vaults. If she named a key to him, he knows the missing Key as that one. Once the heroes have the word, give them a round to open the crate before the crash pulls them away. After the drake chaos clears, Blackthorn teamsters haul the crate under armed guard into a fortified loyalist river counting house along the lower quay; heroes who inspected it may report what they found to Sister Danica or Eamon later.
+- **The Oath Stone's aura:** Detect Magic shows a strong, old enchantment on the seat, a plain locking spell on the lid of its crate while that is shut, and nothing else in the warehouse. An Arcana check of DC 20, or 20 or higher on the spell's check, tells its purpose: binding promises, loyalty and solemn vows. It does nothing when touched or sat in. Detect Evil and Good finds it neither hallowed nor desecrated.
 - **The Map:** Shows a route through the Valkarr Forest with a mark on a ship currently docked at the far end of the harbor: *The Star of Faelendar*.
 
 **Reaching the lockbox mid-fight.** A hero who pushes past the blades to the lockbox while they still fight does so on Athletics or Acrobatics DC 15.
@@ -168,7 +170,7 @@ Once the thugs are dealt with, the players can search the warehouse. Among crate
 
 **After the crash.** Give the party a clear beat to react: they may snatch or open the lockbox, take a last look at the bay, or rush straight down the quay to the elven ship (`the-beast-escapes`). The cargo stacks immediately beside the shed doors still count as the warehouse yard, not leaving for the ship; however, once the crash has sounded and at least one hero is conscious, do not linger more than 2 rounds at the shed while screams rise from the berth. Never dictate a hero grabbing the lockbox or running out without their choice — if they leave the lockbox behind untouched, they do not carry it on the quay. As soon as any conscious hero heads down the quay toward the crash, elven ship, or screams, transition immediately to `the-beast-escapes` at the end of that round (do not hold the party at the shed for another round). Once the crash sounds, if no conscious hero is holding or questioning Alaric at the shed, or as soon as they head toward the elven ship, Alaric slips away into the panicked crowd and is gone; he does not linger to tend downed strangers.
 
-**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."* Silas answers *"the stone came from the Mordava pier"* and *"House Blackthorn paid"*. Reinhard answers *"Silas carried the Lady's orders."*
+**Speak with Dead.** If Alaric or one of his hired blades is killed and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers from what it knew in life: *"paid in Blackthorn silver to watch the shed"*, *"hooded freaks watched the dock last night"*, and *"the elf ship is the Star of Faelendar."* Silas answers *"the crate came from the Mordava pier"* and *"House Blackthorn paid"*. Reinhard answers *"Silas carried the Lady's orders."*
 
 **Avoiding a fight.** Persuading Alaric to stand down saves the crew. No one at the shed can prevent the separate sabotage aboard ship.
 

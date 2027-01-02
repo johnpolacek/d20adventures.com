@@ -276,10 +276,15 @@ export function awardHazardLoot<T extends HazardCharacter>(args: {
   return { characters, updatedHeroSheet: sheet, beats, facts }
 }
 
+type WorldFlags = Readonly<Record<string, unknown>>
+
+const knowsPassword = (lock: LockDef, flags: WorldFlags | undefined) => !!lock.passwordFlag && flags?.[lock.passwordFlag] === true
+
 /**
  * Deterministic pre-roll evaluation for a hero interacting with an authored lock, trap, or secret.
  * Enforces:
  * - Key auto-unlock (no roll)
+ * - Arcane Lock (only its password, Knock or Dispel Magic opens it)
  * - Trap-before-lock (picking/forcing a lock with an armed trap immediately springs the trap -> saving throw!)
  * - Tool ownership ("No Thieves' Tools")
  * - Metagaming guard ("Trap Not Detected" if disarming a still-hidden trap)
@@ -294,6 +299,7 @@ export function evaluateHazardAction(args: {
   action: HazardActionKind
   skillHint?: DetectSkill
   difficulty?: DifficultyMode
+  flags?: WorldFlags
 }): HazardEvaluation | undefined {
   const { encounterId, encounter, character, hazardId, action } = args
   const dcFor = (dc: number) => adjustHazardDcForDifficulty(dc, args.difficulty)
@@ -324,6 +330,22 @@ export function evaluateHazardAction(args: {
     }
     if (status !== "locked") {
       return { kind: "ruling", ruling: { name: "Already Open", text: `${lock.label} is already ${status}.` } }
+    }
+    if (lock.arcaneLock && !(ilmarin && (action === "unlock" || action === "open"))) {
+      if (!knowsPassword(lock, args.flags) || (action !== "unlock" && action !== "open")) {
+        return {
+          kind: "ruling",
+          ruling: { name: "Arcane Lock", text: `Magic holds it shut. No key, pick or strength will open it, only its password or stronger magic.` },
+        }
+      }
+      state.locks[hazardKey(encounterId, lock.id)] = "unlocked"
+      const fact = `${actorName} speaks the password, and the Arcane Lock lets go. ${lock.label} is open.`
+      return {
+        kind: "auto-unlock", lock, state, fact,
+        beat: { kind: "feature", by: { step: "reply", character: character.id }, character: character.id, name: lock.label, text: fact },
+        ...(lock.unlocksFlag ? { worldEffects: { setFlags: { [lock.unlocksFlag]: true } } } : {}),
+        loot: lock.loot ? [...lock.loot] : [],
+      }
     }
     // Check if hero carries a matching key (lock.keyItemId, lock.keyItemIds, or a stolen key pocket for this lock).
     const keyPocket = encounter.pockets?.find((p) => p.kind === "key" && p.keyForLockId === lock.id)
@@ -731,7 +753,7 @@ export function hazardsAfterRoll<T extends HazardCharacter>(args: {
 /**
  * Deterministic spell interactions with encounter hazards:
  * - `detect-magic`: reveals all `detectMagic: true` traps.
- * - `dispel-magic`: disarms `disarmSpell === "dispel-magic"` detected traps (or targeted trap).
+ * - `dispel-magic`: disarms `disarmSpell === "dispel-magic"` detected traps (or targeted trap), and ends an Arcane Lock unless cast on a creature.
  * - `knock`: unlocks a locked `LockDef` (and sets `alertGuard: true` for the 300-ft audible knock per SRD).
  */
 export function hazardsAfterSpell(args: {
@@ -741,6 +763,7 @@ export function hazardsAfterSpell(args: {
   casterName: string
   state?: Partial<HazardRuntimeState>
   targetHazardId?: string
+  onCreature?: boolean
 }): {
   state: HazardRuntimeState
   facts: string[]
@@ -774,6 +797,15 @@ export function hazardsAfterSpell(args: {
         facts.push(`${casterName}'s Dispel Magic unravels ${trap.label}; the ward is disarmed.`)
       }
     }
+    const sealed = args.onCreature
+      ? undefined
+      : encounter.locks?.find((l) => l.arcaneLock && lockStatusOf(state, encounterId, l.id) === "locked" && (!args.targetHazardId || l.id === args.targetHazardId))
+    if (sealed) {
+      state.locks[hazardKey(encounterId, sealed.id)] = "unlocked"
+      if (sealed.unlocksFlag) setFlags[sealed.unlocksFlag] = true
+      if (sealed.loot?.length) loot.push(...sealed.loot)
+      facts.push(`${casterName}'s Dispel Magic ends the Arcane Lock. ${sealed.label} is open.`)
+    }
   } else if (spellId === "knock") {
     const targetLock = args.targetHazardId
       ? encounter.locks?.find((l) => l.id === args.targetHazardId)
@@ -794,15 +826,20 @@ export function hazardsAfterSpell(args: {
  * Plain-English block describing active encounter locks, traps, and secrets for GM prompts.
  * Clearly distinguishes hidden mechanisms (not yet revealed to heroes) from spotted/disarmed/unlocked ones.
  */
-export function hazardsWords(encounterId: string, encounter: EncounterHazards | undefined, state?: Partial<HazardRuntimeState>): string {
+export function hazardsWords(encounterId: string, encounter: EncounterHazards | undefined, state?: Partial<HazardRuntimeState>, flags?: WorldFlags): string {
   if (!encounter) return ""
   const lines: string[] = []
   for (const lock of encounter.locks ?? []) {
     const status = lockStatusOf(state, encounterId, lock.id)
     const trap = lock.trapId ? encounter.traps?.find((t) => t.id === lock.trapId) : undefined
     const trapNote = trap ? ` [warded by trap "${trap.id}", status: ${trapStatusOf(state, encounterId, trap)}]` : ""
+    const opens = lock.arcaneLock && status !== "locked"
+      ? "Its Arcane Lock is gone."
+      : lock.arcaneLock
+      ? `Sealed by Arcane Lock. No key, pick, tool or strength opens or breaks it, so give no check for trying. Only its password, Knock or Dispel Magic does. ${knowsPassword(lock, flags) ? 'The heroes know the password: when one speaks it or opens the lock with it, set "hazardAction" to "unlock".' : 'The heroes do not know the password, so no word they guess works. For any try to open it, set "hazardAction" to what they attempt.'}`
+      : `Pick DC ${lock.dc} (Thieves' Tools)${lock.forceDc ? `, Force DC ${lock.forceDc} (Athletics)` : ", cannot be forced"}.`
     lines.push(
-      `- Lock "${lock.id}" (${lock.label}): ${status}. Pick DC ${lock.dc} (Thieves' Tools)${lock.forceDc ? `, Force DC ${lock.forceDc} (Athletics)` : ", cannot be forced"}.${trapNote}${lock.note ? ` ${lock.note}` : ""}`
+      `- Lock "${lock.id}" (${lock.label}): ${status}. ${opens}${trapNote}${lock.note ? ` ${lock.note}` : ""}`
     )
   }
   for (const trap of encounter.traps ?? []) {

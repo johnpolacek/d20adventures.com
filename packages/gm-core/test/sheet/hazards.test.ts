@@ -310,6 +310,35 @@ test("Detect Magic, Dispel Magic, and Knock interact deterministically with haza
   assert.match(hazardsWords("the-wine-cellar", wineCellarEncounter, knocked.state), /unlocked/)
 })
 
+test("an Arcane Lock opens only to its password, Knock or Dispel Magic", () => {
+  const encounter: EncounterHazards = {
+    locks: [{ id: "crate", label: "Chained Oak Crate", dc: 15, arcaneLock: true, passwordFlag: "crate.password" }],
+  }
+  const tried = (action: "pick" | "force" | "unlock" | "open", flags?: Record<string, unknown>) =>
+    evaluateHazardAction({ encounterId: "shed", encounter, character: halflingRogue(), hazardId: "crate", action, flags })
+  for (const action of ["pick", "force", "unlock", "open"] as const) {
+    const refused = tried(action)
+    assert.equal(refused?.kind === "ruling" && refused.ruling.name, "Arcane Lock")
+  }
+  const known = { "crate.password": true }
+  for (const action of ["pick", "force"] as const) assert.equal(tried(action, known)?.kind, "ruling")
+  const spoken = tried("unlock", known)
+  assert.equal(spoken?.kind, "auto-unlock")
+  assert.equal(lockStatusOf(spoken.state, "shed", "crate"), "unlocked")
+  assert.match(spoken.fact, /speaks the password/)
+
+  assert.match(hazardsWords("shed", encounter), /do not know the password/)
+  assert.doesNotMatch(hazardsWords("shed", encounter), /Pick DC|Force DC/)
+  assert.match(hazardsWords("shed", encounter, undefined, known), /The heroes know the password/)
+  assert.match(hazardsWords("shed", encounter, spoken.state), /Arcane Lock is gone/)
+
+  const cast = (spellId: string, onCreature = false) =>
+    lockStatusOf(hazardsAfterSpell({ encounterId: "shed", encounter, spellId, casterName: "Lyra", onCreature }).state, "shed", "crate")
+  assert.equal(cast("knock"), "unlocked")
+  assert.equal(cast("dispel-magic"), "unlocked")
+  assert.equal(cast("dispel-magic", true), "locked")
+})
+
 test("awardHazardLoot grants copper, pack entries, and magic items revealed by secrets or locks", () => {
   const hero = halflingRogue({ copper: 500 })
   const crateEncounter: EncounterHazards = {

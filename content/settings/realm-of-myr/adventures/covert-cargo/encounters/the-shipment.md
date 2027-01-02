@@ -174,7 +174,7 @@ tagOptions:
       class: ["wizard"]
       background: ["sage"]
     prompt: "Listen to the faint resonance behind the iron-banded crate and locate the source of the enchantment"
-    note: "A Wizard with the Sage background recognizes the resonance of an old Valkaran enchantment inside the ordinary, unwarded crate. This gives Advantage on Arcana or Investigation checks on the crate."
+    note: "A Wizard with the Sage background recognizes the resonance of an old Valkaran enchantment inside the crate, beneath the plain locking spell on its lid. This gives Advantage on Arcana or Investigation checks on the crate."
 variants:
   - when:
       flag: "cargo.caseStolen"
@@ -244,9 +244,9 @@ If Lyra asks questions or stalls in any way, Reinhard and Silas will be impatien
 
 Whatever Lyra says of the crate is her verdict, true or not. Inside the sealed crate is the relic, a large, heavy sitting stone of about 500 pounds, carved by the Valkarans. No one lifts it out or holds it up here: the crate stays shut. A nod to Silas is a verdict too: it is the signal he asked for, and it means the relic is genuine. No check stands between her words and the scene that follows: if she says it holds no magic, it is The Fake, and Silas weighs her word there.
 
-If Lyra casts Detect Magic on the crate, she automatically senses an ancient, potent enchantment on an object within the crate. The magical aura is visible to Lyra alone — no one else sees any glow from the crate. If she also studies the aura with an Intelligence (Arcana) check, on a total of 18 or higher she determines its purpose is bound to binding promises, loyalty, and solemn vows, and on a 20 or higher she names the item as the Verodynian Oath Stone of the First Clans. Once she has sensed the enchantment, confirming it to Reinhard or Silas (by words or a nod) is her verdict and requires no second check.
+If Lyra casts Detect Magic on the crate, she automatically senses an ancient, potent enchantment on an object within the crate. The magical aura is visible to Lyra alone — no one else sees any glow from the crate. If she also studies the aura with an Intelligence (Arcana) check, on a total of 18 or higher she determines its purpose is bound to binding promises, loyalty, and solemn vows. No total names the relic. She also senses a faint Abjuration spell on the lid itself, a plain Arcane Lock, laid by someone she cannot tell. Once she has sensed the enchantment, confirming it to Reinhard or Silas (by words or a nod) is her verdict and requires no second check.
 
-The crate sits inside the tug's lamplit main cabin, bound in heavy iron chains secured by a heavy iron padlock (neither Silas nor Reinhard carries a key). Its exterior, iron bands, and lid seams carry no traps, glyphs, or protective wards: if a hero checks the seams, lock, or lid for traps or wards (by magic or by hand), state plainly that the box itself is ordinary iron-bound timber locked with heavy chains and an iron padlock, with no traps or wards, and that all magic comes from the heavy object inside. Neither Mage Hand nor tugging at the latch can open the chained, padlocked lid here, and Aelar and Silas insist the crate stays shut until Lyra gives her word by magic alone.
+The crate sits inside the tug's lamplit main cabin, bound in heavy iron chains, and an Arcane Lock holds it shut. No one here can open it: not Silas, not Reinhard, not Aelar, who was never told how. It carries no traps or glyphs: if a hero checks the seams or lid for traps or wards (by magic or by hand), state plainly that the box is iron-bound timber with no trap on it, held shut by a plain locking spell, and that the far stronger magic comes from the heavy object inside. Neither Mage Hand nor tugging at the lid can open it here, and Aelar and Silas insist the crate stays shut until Lyra gives her word by magic alone.
 
 Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it, Silas puts her off until then.
 

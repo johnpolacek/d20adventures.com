@@ -166,7 +166,7 @@ The [milestone rules](../packages/gm-core/src/sheet/milestone.ts) use level 1 wh
 
 Thalbern may take Wollandora's charge or follow the rumor on his own. At the pier he and Poppen watch from different cover, each unaware of the other. Lyra has been hired to authenticate the artifact. She knows her escorts. The watchers have to learn names and motives in play.
 
-**Keep the direction of the trade.** Silas offers a waxed scrollcase containing the Drakovan signet. The Circle offers the Oath Stone. The case can fit in a pocket. The seat weighs about 500 pounds. Its six hollows and the tally for Warehouse 14 reward inspection. The players can change the fate of either object independently.
+**Keep the direction of the trade.** Silas offers a waxed scrollcase containing the Drakovan signet. The Circle offers the Oath Stone. The case can fit in a pocket. The seat weighs about 500 pounds. The crate is sealed by an Arcane Lock, so the tally for Warehouse 14 rewards inspection at the pier, and the seat with its six hollows is first seen in Kordavos. The players can change the fate of either object independently.
 
 **Proposed revision to The Crate.** Put rising daylight, witnesses and available tackle in view before the party decides. A boatman can see them loading a cart. A cut line can send a boat downstream. Give them the cost of the attempt and resolve their plan. A fourth round can bring a witness. It cannot decide where the party goes.
 
@@ -314,7 +314,7 @@ Use the evidence the heroes actually find. The table gives the earliest planned 
 
 | When | Public belief | What the GM knows | Evidence available in play |
 | --- | --- | --- | --- |
-| Standing Stones and pier | Elven relics are leaving the woods. | Bewitched sellers are moving two different prizes out of protection. | An oath-watcher recalls six clans. Aelar’s black stone is a planned clue. Lyra can identify the seat. The tally points to Warehouse 14. |
+| Standing Stones and pier | Elven relics are leaving the woods. | Bewitched sellers are moving two different prizes out of protection. | An oath-watcher recalls six clans. Aelar’s black stone is a planned clue. Lyra can read its purpose, not its name. The tally points to Warehouse 14. |
 | Road and first Kordavos visit | A noble house is missing a shipment. The Key can reach the payroll. | The elders know nothing of the scheme. Wollandora suspects some of her kin and knows no more. Thaddeus believes in the trade. Wrenna knows only of the missing relics. | The manifest separates the two ships. Thaddeus's ledger can name the payment. Mikhail wrote “Six seals. Six promises. One door.” He never learned the danger's name. Keep the royal archives closed this chapter. |
 | Faelendar | The elves are at peace and keep to themselves. | Ithrandel, whom they cast out, moves them through black stones, the keeper of their vaults first. A prisoner he does not know for what it is taught him how. | The freed remember a voice and a black hill. The vault records name the keeper who was cast out. Nobody can name the voice. |
 | Kingsgrave, set aside | Thalor saved Valkara. | The clans authorized the raising. Kostrava died to lead their dead. | Carvings show who carried the staff. The Kalev bloodline and the signet tie the tale to living people. |

@@ -150,7 +150,10 @@ export const lockDefSchema = z.object({
   forceDc: z.number().int().min(5).max(30).optional(),
   keyItemId: z.string().min(1).optional(),
   keyItemIds: z.array(z.string().min(1)).min(1).optional(),
+  // SRD Arcane Lock: no key, pick or strength opens it, only its password, Knock or Dispel Magic.
   arcaneLock: z.boolean().optional(),
+  // The world flag that says the heroes have found its password.
+  passwordFlag: z.string().min(1).optional(),
   trapId: z.string().min(1).optional(),
   unlocksFlag: z.string().min(1).optional(),
   loot: z.array(hazardLootEntrySchema).optional(),

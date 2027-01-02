@@ -371,8 +371,8 @@ function deedTag(hero: EpilogueHero, ctx: EndingContext): string {
     if (hero.id === THALBERN) {
       const custody = flags["oathStone.custody"]
       if (custody === "taken-upriver" && !ctx.parted) return " He keeps a steady hand on the river pole as the captured tug glides upstream."
-      if (custody === "hidden-sunk") return " He marks the quiet bend where the Oath Stone lies hidden beneath the silt."
-      if (custody === "returned-wollandora") return " He heads upriver with the Oath Stone bound back for Wollandora's keeping."
+      if (custody === "hidden-sunk") return " He marks the quiet bend where the sealed crate lies hidden beneath the silt."
+      if (custody === "returned-wollandora") return " He heads upriver with the sealed crate bound back for Wollandora's keeping."
       if (custody === "left-at-pier" || (!custody && flags["oathStone.reachedKordavos"] === false)) return " He marks the way back to the moored boat."
       if (rodeTheTug(ctx)) return " He marks the quay where Blackthorn’s men make their tug fast."
       if (custody === "blackthorn-tug" || (!custody && flags["oathStone.reachedKordavos"] === true)) return " He watches the tug disappear around the bend below."

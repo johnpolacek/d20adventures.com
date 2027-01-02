@@ -16,9 +16,9 @@ export function pierMemory(id: string, flags: WorldState["flags"] = {}) {
     return ""
   }
   if (id !== "1749307435667" && id !== "thalbern") return ""
-  if (custody === "taken-upriver") return "You took the riverboat and the Oath Stone upriver out of Blackthorn reach."
-  if (custody === "hidden-sunk") return "You hid the Oath Stone beneath the Mordava before leaving the pier."
-  if (custody === "returned-wollandora") return "You turned the Oath Stone upriver toward Wollandora's keeping."
+  if (custody === "taken-upriver") return "You took the riverboat and its sealed crate upriver out of Blackthorn reach."
+  if (custody === "hidden-sunk") return "You hid the sealed crate beneath the Mordava before leaving the pier."
+  if (custody === "returned-wollandora") return "You turned the sealed crate upriver toward Wollandora's keeping."
   if (custody === "left-at-pier") return "The heavy crate stayed behind at the hidden pier."
   if (custody === "blackthorn-tug") return "The tug took the crate downriver to Kordavos."
   return stone === false ? "The heavy crate stayed behind at the hidden pier." : stone === true ? "The tug took the crate downriver to Kordavos." : ""

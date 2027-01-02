@@ -1074,7 +1074,7 @@ ${leapers.length ? `   - ${leapers.join(" and ")} ${leapers.length > 1 ? "telepo
     if (carriesIlmarin(character)) {
       blocks.push('The hero holds the Key of Ilmarin. If they choose to touch and open or seal a door, lock or ward with it, no roll is needed. For a listed door or chest use its prop id. Otherwise use the listed lock id. Set hazardAction to "unlock" or "lock". Separate traps remain armed. Only witnesses can report its use.')
     }
-    const hw = hazardsWords(encId, options.encounter, options.hazards)
+    const hw = hazardsWords(encId, options.encounter, options.hazards, options.worldState?.flags)
     if (hw) {
       const hasPuzzles = Boolean(options.encounter.puzzles?.length)
       const hasProps = Boolean(options.encounter.props?.length)
@@ -2562,6 +2562,7 @@ Action: "${action}"
           hazardId: pickedHazardId,
           action: pickedHazardAction,
           skillHint,
+          flags: options.worldState?.flags,
         })
         if (evalResult?.kind === "ruling") {
           also.ruling = evalResult.ruling

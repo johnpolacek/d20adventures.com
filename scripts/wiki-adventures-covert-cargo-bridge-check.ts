@@ -170,13 +170,13 @@ async function main() {
   const search = {
     encounter: crate, encounterId: crate.id, characters, rollerId: "1749307435667", d20: () => 10, roll: () => 1,
   }
-  for (const action of ["pick", "force"]) {
-    const hazard = { kind: "lock" as const, id: "crate-iron-lock", action }
-    const miss = hazardsAfterRoll({ ...search, hazard, result: { success: false, total: 14 } })
-    assert.ok(!miss.state.locks["the-crate:crate-iron-lock"] || miss.state.locks["the-crate:crate-iron-lock"] === "locked")
-    const opened = hazardsAfterRoll({ ...search, hazard, state: miss.state, result: { success: true, total: 15 } })
-    assert.equal(opened.state.locks["the-crate:crate-iron-lock"], action === "pick" ? "unlocked" : "broken")
-    assert.equal(opened.state.secrets["the-crate:crate-shipping-tally"], undefined)
+  // The crate stays shut at the pier, whatever they have learned.
+  for (const action of ["pick", "force", "open", "unlock"] as const) {
+    const tried = evaluateHazardAction({
+      encounter: crate, encounterId: crate.id, hazardId: "crate-iron-lock", action, flags: { "crate.password": true },
+      character: characters.find(c => c.id === search.rollerId)!,
+    })
+    assert.equal(tried?.kind === "ruling" && tried.ruling.name, "Arcane Lock")
   }
   const tally = { kind: "secret" as const, id: "crate-shipping-tally", action: "detect" as const }
   const found = hazardsAfterRoll({ ...search, hazard: tally, result: { success: true, total: 14 } })

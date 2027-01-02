@@ -14,10 +14,10 @@ lighting: "sunlight"
 variants:
   - when:
       flag: { id: "oathStone.custody", equals: "taken-upriver" }
-    intro: "With the mooring line cast off, the riverboat glides upstream beneath overhanging willows, carrying the Oath Stone far beyond House Blackthorn's reach."
+    intro: "With the mooring line cast off, the riverboat glides upstream beneath overhanging willows, carrying the sealed crate far beyond House Blackthorn's reach."
   - when:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
-    intro: "The ripples fade over the deep channel where the Oath Stone lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."
+    intro: "The ripples fade over the deep channel where the sealed crate lies buried in river silt. Neither Blackthorn nor the Circle will pull it up without knowing where to look."
   - when:
       flag: { id: "oathStone.custody", equals: "left-at-pier" }
     intro: "The boat remains tied to the hidden pier behind them. Someone will have to tell the Blackthorns why their shipment never came."

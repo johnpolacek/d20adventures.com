@@ -14,10 +14,10 @@ lighting: "sunlight"
 variants:
   - when:
       flag: { id: "oathStone.custody", equals: "taken-upriver" }
-    intro: "Far upstream beneath the willows, the captured tug lies tucked out of sight with the Oath Stone aboard."
+    intro: "Far upstream beneath the willows, the captured tug lies tucked out of sight with the sealed crate aboard."
   - when:
       flag: { id: "oathStone.custody", equals: "hidden-sunk" }
-    intro: "Beneath the dark current of the Mordava, the Oath Stone rests hidden in the silt where no Blackthorn crew will find it easily."
+    intro: "Beneath the dark current of the Mordava, the sealed crate rests hidden in the silt where no Blackthorn crew will find it easily."
   - when:
       flag: { id: "oathStone.custody", equals: "left-at-pier" }
     intro: "The boat is still tied to the hidden pier. Someone will have to tell the Blackthorns why their shipment never came."

@@ -943,6 +943,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
         spellId: required.cast.spell,
         casterName: args.character.name,
         state: nextHazards,
+        onCreature: !!required.cast.targets?.length,
       })
       if (spellHaz.facts.length) {
         nextHazards = spellHaz.state

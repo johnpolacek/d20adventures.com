@@ -212,7 +212,7 @@ Silas and Reinhard stay at the pier and wait on the trade. They do not cast off 
 
 **If Lyra runs.** Once she is clean away into the trees, a witness is loose and Silas will not wait. He gambles on the crate, pays Aelar and casts off. If the case is gone, the elves leave unpaid and he sails all the same. Tell that in The Escape, not here. If another hero is still aboard when she gets away, tell it here in a line or two, until the elves have left, and go to Battle on the Boat.
 
-If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows; on a 20 or higher, she names it as the Verodynian Oath Stone of the First Clans. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
+If Lyra casts Detect Magic on the crate here, she automatically senses an ancient, potent enchantment on an object inside — visible to Lyra alone, with no glow shown to anyone else. On an Intelligence (Arcana) check to study the aura (total 18 or higher), she determines its purpose is bound to binding promises, loyalty, and solemn vows. No total names the relic. If she has already sensed the magic and tells Reinhard or Silas she confirms it is genuine, treat that as her verbal verdict with no second check needed.
 
 Once anyone attacks in earnest, or a hero is struck, it is a fight: move on to Battle on the Boat.
 

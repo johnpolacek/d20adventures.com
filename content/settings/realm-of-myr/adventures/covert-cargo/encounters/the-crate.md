@@ -2,7 +2,7 @@
 moduleOrder: 7
 sceneTitle: "Quiet Pier at Dawn"
 sectionTitle: "Section One"
-objective: "Open the abandoned crate and decide what to do with the Oath Stone and the riverboat."
+objective: "Decide what to do with the sealed crate and the riverboat."
 id: "the-crate"
 type: "encounter"
 title: "The Crate"
@@ -54,7 +54,7 @@ judge:
       ask: "Has anyone told the heroes, or has the story told them, that Blackthorn's armed men wait at the docks of Kordavos for this very boat? That the boat is Blackthorn's is not enough by itself."
       from: "Blackthorn's armed men wait on their own quay for this very boat"
     - id: "stone"
-      ask: "What have the heroes done with the carved stone in the crate? A plan is not yet done, and while the boat still floats at the pier with the stone aboard nothing is."
+      ask: "What have the heroes done with the sealed crate? A plan is not yet done, and while the boat still floats at the pier with the crate aboard nothing is."
       from: "honor whatever plausible custody plan the party executes"
       canChange: true
       choices:
@@ -114,7 +114,7 @@ judge:
           - flag: "cargo.dockWarned"
       setFlags:
         cargo.sailedIn: true
-    # The stone goes back to Blackthorn with the boat, unless it is off it already.
+    # The crate goes back to Blackthorn with the boat, unless it is off it already.
     - when:
         all:
           - judged: { id: "wayOn", equals: "sail" }
@@ -177,11 +177,11 @@ variants:
     gmNotes: "**They have been warned.** The heroes know that Blackthorn's armed men wait at Kordavos for this boat. Do not warn them again or argue against it. If they still mean to sail it in, they cast off."
 locks:
   - id: "crate-iron-lock"
-    label: "Iron-Banded Crate Padlock"
+    label: "Sealed Crate"
     hotspotId: "crate"
     dc: 15
-    forceDc: 15
-    note: "A heavy iron padlock securing the chains around the Oath Stone crate; opens to Thieves' Tools DC 15 or Athletics DC 15."
+    arcaneLock: true
+    note: "The spell holds lid, chains and boards alike. Nothing in this adventure tells its password or who cast it."
 secrets:
   - id: "crate-shipping-tally"
     label: "Blackthorn Shipping Tally Under the Wax Seal"
@@ -197,8 +197,8 @@ hotspots:
   - id: "crate"
     kind: "prop"
     label: "Iron-Chained Crate"
-    prompt: "Inspect the iron-banded crate, its heavy padlock, and the black wax seal"
-    note: "Bound in heavy iron chains with a padlock (Thieves' Tools DC 15 or Athletics DC 15); hides a Blackthorn shipping tally beneath the wax seal and holds the 500-pound Valkaran oath stone."
+    prompt: "Inspect the iron-banded crate, its chains, and the black wax seal"
+    note: "Bound in heavy iron chains and sealed by an Arcane Lock that no pick, blade or crowbar will shift. Hides a Blackthorn shipping tally beneath the wax seal. Weighs about 500 pounds."
     at: [5.2, -1.3]
     radius: 1.4
     height: 1.3
@@ -206,7 +206,7 @@ hotspots:
     kind: "prop"
     label: "Cabin Lockers, Helm & Mooring Line"
     prompt: "Check the helm, deck gear, crowbars, poles, and mooring line to pilot or scuttle the riverboat"
-    note: "Intact river tug with tiller, long river poles, coiled rope, block-and-tackle, and crowbars — enough to cast off upriver, scuttle the boat, or lever the heavy stone overboard."
+    note: "Intact river tug with tiller, long river poles, coiled rope, block-and-tackle, and crowbars — enough to cast off upriver, scuttle the boat, or lever the heavy crate overboard."
     at: [6.2, 1.15]
     radius: 1.3
     height: 1.5
@@ -246,23 +246,25 @@ hotspots:
 
 If the mooring line was cut, before the fight or during it, the heroes have poled the tug back and tied it up with spare rope from the lockers. It lies at the pier as this scene opens.
 
-The crate is bound in heavy iron chains secured by an iron padlock (Thieves' Tools DC 15 to pick, or Athletics DC 15 to force). Searching Silas's or Reinhard's bodies turns up their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 (plus the Blackthorn sealed scrollcase if Silas never paid Aelar — see the active variant above). **Neither man carries a key** to the crate padlock, which was locked before loading. Once the padlock is picked or forced open, the chains fall away and the lid lifts off — or heroes can pry the boards with crowbars from the cabin lockers. Inside sits the carved Valkaran Oath Stone, weighing roughly **500 pounds** — too heavy for three people to lift and carry overland by hand, though deck crowbars, ropes, poles, and block-and-tackle are aboard. Thalbern recognizes a Valkaran relic matching Wollandora's warning. Any hero who has not yet met the others meets them here as strangers with no names until they give them.
+**The crate stays shut.** It is bound in heavy iron chains and sealed by an Arcane Lock. Picks slide off it, crowbars slip, and blades leave no mark on lid, chains or boards. The first time a hero tries to open it, show plainly that magic holds it, so nobody spends a second turn on it. Detect Magic shows a plain locking spell on the lid (Abjuration) over the strong, old enchantment within, and an Intelligence (Arcana) check of 18 or higher ties that one to promises, loyalty and solemn vows. Nobody here knows the password or who cast the spell, and no corpse, tally or bird can tell them. Never describe, name or hint at the shape of what is inside. What it holds is for Kordavos to show. Only if a hero casts Knock or Dispel Magic on it does it open: then show a great seat of old carved stone, and give it no name.
 
-If the watchers struck a deal, the lock tests it. Did the bowman ask the thief to leave the crate alone? Did the thief bargain for a cut? Bring back their actual words to those who heard them. Leave it to the heroes to hold each other to those terms or offer new ones. The lock and anything hidden on the crate still need to be dealt with.
+Searching Silas's or Reinhard's bodies turns up their weapons, a few silver coins, and a Blackthorn dock pass for Warehouse 14 (plus the Blackthorn sealed scrollcase if Silas never paid Aelar — see the active variant above). **Neither man carries a key** or anything else that opens the crate. It weighs roughly **500 pounds**, too heavy for three people to lift and carry overland by hand, though deck crowbars, ropes, poles, and block-and-tackle are aboard. If the story so far tells that Wollandora sent Thalbern, he may well take it for one of the relics she spoke of, but nothing here proves it. Any hero who has not yet met the others meets them here as strangers with no names until they give them.
 
-**Real situation, real choices, and `oathStone.custody`.** The riverboat is intact, afloat, and moored to the pier. Put rising daylight, witnesses, and available tackle in plain view and honor whatever plausible custody plan the party executes — never claim the stone cannot leave the boat, and never force an exit on a timer:
+If the watchers struck a deal, the crate tests it. Did the bowman ask the thief to leave the crate alone? Did the thief bargain for a cut? Bring back their actual words to those who heard them. Leave it to the heroes to hold each other to those terms or offer new ones. The boat and anything hidden on the crate still need to be dealt with.
+
+**Real situation, real choices, and `oathStone.custody`.** The riverboat is intact, afloat, and moored to the pier. Put rising daylight, witnesses, and available tackle in plain view and honor whatever plausible custody plan the party executes — never claim the crate cannot leave the boat, and never force an exit on a timer:
 - **Rising daylight & witnesses (external pressure, not auto-eviction):** Morning light is brightening over the Mordava. If the party lingers past the fourth round, a passing river barge or fisherboat drifts into view across the fork, giving them a real witness to deal with or avoid without ending the scene for them.
 - **Take the tug upriver (`oathStone.custody: "taken-upriver"`):** Heroes can untie or cut the mooring line and pole/steer the tug upriver into hidden Valkarr reed bends (Athletics, Survival, or Water Vehicles DC 12 against the mild morning current). Resolve the attempt fairly and record `oathStone.custody: "taken-upriver"`.
-- **Bringing the Stone to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the elves who sold the Stone would see a tug coming up to Faelendar. If Thalbern means to go to her, or take it to her, remind him of that before they cast off, in words only he reads if the others have not heard of her. They can still hide it, here or upriver. If he goes looking for her all the same, he does not find her.
-- **Hide or sink the Stone (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound stone overboard into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
-- **Leave the Stone at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.
+- **Bringing the crate to Wollandora:** Wollandora cannot be reached. She asked Thalbern to send her no word, since her own kin may be watching her and must not learn what she suspects. She is not at the Standing Stones, or anywhere he knows to look, and the elves who sold it would see a tug coming up to Faelendar. If Thalbern means to go to her, or take it to her, remind him of that before they cast off, in words only he reads if the others have not heard of her. They can still hide it, here or upriver. If he goes looking for her all the same, he does not find her.
+- **Hide or sink the crate (`oathStone.custody: "hidden-sunk"`):** Using deck crowbars, rollers, or tackle to lever the 500-pound crate overboard, whole and still sealed, into the deep river silt — or scuttling the tug in the reeds — takes an Athletics check (DC 14, Advantage if using the tackle/crowbars or working together). Resolve it honestly and record `oathStone.custody: "hidden-sunk"`.
+- **Leave the crate at the pier (`oathStone.custody: "left-at-pier"`):** Leaving the boat tied fast (or securing/concealing the crate aboard) keeps `oathStone.custody: "left-at-pier"`.
 - **Sail the tug into Kordavos (`oathStone.custody: "blackthorn-tug"`):** Kordavos's river docks lie three miles downstream, and the current does the work, with no check. But this tug flies House Blackthorn's black-tree pennant and hull marks, and Blackthorn's armed men wait on their own quay for this very boat, and look for Silas and Reinhard on it. The first time the party settles on sailing it there, the game tells them so, and that sailing in hands back the boat and whatever is on it. The tug stays tied up that round, and each of them chooses afresh. Tell no casting off before then, and leave the warning to the game, unless a hero asks what waits downriver. If they still mean to sail, they cast off, and the scene ends as the pier falls behind. Do not tell the tug coming in to Kordavos: the game tells it.
 - **Hiding the tug on the way down:** This quiet fork is the last hiding place above Kordavos. Below it the Mordava runs wide between open banks, with barges in sight all the way to the harbor, and a boat under Blackthorn's pennant is seen wherever it ties up. If a hero means to stop short and hide it, tell them so before they cast off, as anyone can see it looking downstream. The tug stays tied up, and they can still hide it here or upriver.
-- **Heading for Kordavos without the tug:** Once they secure, hide, or leave the Stone here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the Stone or commit to Kordavos unless they choose to set out.
+- **Heading for Kordavos without the tug:** Once they secure, hide, or leave the crate here, they have two clear ways into Kordavos: climb west up the ridge trail to the **Marquis Road** (`return-to-the-city`, approaching the South Gate openly with the festival crowd), or follow the reed-lined **Mordava bank trail** downstream to hail an unmarked river barge (`down-the-mordava`, slipping onto Kordavos's Eastern Quay with no gate toll and no names in the Watch ledger). Fetching a cart or help alone does not force them to abandon the crate or commit to Kordavos unless they choose to set out.
 
-**Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."* Examining the carved stone seat itself (History or Arcana DC 15) reveals six shallow circular hollows cut into its base, sized for heavy clan signet seals.
+**Secret.** A hero who examines the crate's iron bands and chains closely (Investigation DC 14) discovers a folded Blackthorn shipping tally wedged beneath the wax seal: *"Warehouse 14, Kordavos Quay — Account of T.B. Do not open."*
 
-**Sitting on the Stone.** Once the lid is off, anyone may sit on it, with no check. A small hero climbs over the side of the crate first. Tell it done as soon as they try: the seat is cold, broad and far too big for a halfling, and nothing stirs in it. While the crate is shut, say that the lid and chains are in the way.
+**Sitting on the crate.** Anyone may sit or stand on the shut lid, with no check, and nothing happens. Tell it done as soon as they try.
 
 **Following the elves.** Any elf who got away took the bank trail north, toward Faelendar. Tracking them takes a Wisdom (Survival) check, DC 14. On a success, show light boot prints in the soft ground that run north and go into a cold stream, with no sign of where they came out. Set `cargo.elvesTracked` to true. On a failure the trail is lost before that. Turning back costs nothing. Nobody here knows why the elves sell relics.
 
@@ -272,10 +274,10 @@ If the watchers struck a deal, the lock tests it. Did the bowman ask the thief t
 
 **Speak with Dead.** If Silas or Reinhard lies dead aboard from the fight and a hero casts *Speak with Dead*, the corpse gives up to five terse, hollow answers: Silas names *"Warehouse 14 on Kordavos quay"* and *"House Blackthorn"*; Reinhard confirms *"Silas carried the Lady's orders — no loose ends."*
 
-**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to pole the tug upriver, sink/hide the Stone, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues or pole the tug into the upriver reeds (Stealth DC 12) before river traffic spots them. **Fight:** Silas and Reinhard are already dealt with; wrecking the heavy iron-bound crate breaks the wood and iron normally, while the thick carved Valkaran seat resists ordinary blades and only risks alerting river traffic.
+**Approaches (Talk / Sneak / Fight):** **Talk:** Debate openly with the other heroes on deck whether to pole the tug upriver, sink/hide the crate, or head west toward Kordavos. **Sneak:** Slip ashore quietly with the crate's clues or pole the tug into the upriver reeds (Stealth DC 12) before river traffic spots them. **Fight:** Silas and Reinhard are already dealt with; hacking at the crate does nothing to it, and only risks alerting river traffic.
 
 ## Transitions
 
-- To [[encounter:return-to-the-city]] when the party has resolved what to do with the Stone (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate.
-- To [[encounter:down-the-mordava]] when the party has resolved what to do with the Stone and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay, or when they sail the captured tug down to Kordavos after hearing that Blackthorn's armed men wait there for it.
-- To [[encounter:the-end]] when the party takes the tug upriver with the Stone, hides/sinks the Stone and departs into the Valkarr woods, or chooses to walk away from Kordavos altogether.
+- To [[encounter:return-to-the-city]] when the party has resolved what to do with the crate (leaving it moored, hiding/sinking it, or securing it first) and chooses to head west up the ridge trail onto the Marquis Road toward Kordavos's South Gate.
+- To [[encounter:down-the-mordava]] when the party has resolved what to do with the crate and chooses to slip downstream along the Mordava bank trail and enter Kordavos quietly by unmarked river barge at the Eastern Quay, or when they sail the captured tug down to Kordavos after hearing that Blackthorn's armed men wait there for it.
+- To [[encounter:the-end]] when the party takes the tug upriver with the crate, hides/sinks the crate and departs into the Valkarr woods, or chooses to walk away from Kordavos altogether.

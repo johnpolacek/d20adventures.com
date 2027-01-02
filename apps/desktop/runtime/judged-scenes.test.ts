@@ -7,6 +7,7 @@ import type { Llm } from "@d20/gm-core"
 import { isJudged } from "@d20/gm-core/services/scene-judge-service"
 import { heroEpiloguesOf } from "@d20/gm-core/story/epilogue"
 import { type JudgedAnswers, needsBoat, sceneConditionRefs, type SceneRecord, wayTaken } from "@d20/gm-core/story/judged"
+import { evaluateHazardAction } from "@d20/gm-core/sheet/hazards"
 import { activeVariants, evaluateCondition } from "@d20/gm-core/story/world-state"
 import { encounterFloor } from "./floor"
 import { commandSchema, game, offersIn, type Packs, transitionsOf } from "./game"
@@ -33,6 +34,19 @@ test("Covert Cargo's eight scenes with a choice to judge are judged, and no othe
     judged.map((encounter) => `${encounter.adventureId}/${encounter.id}`).sort(),
     ["battle-on-the-boat", "overboard", "the-crate", "the-disturbance", "the-escape", "the-fake", "the-shipment", "the-transaction"].map((id) => `covert-cargo/${id}`)
   )
+})
+
+test("the sealed crate stays shut at the pier, and opens in Kordavos to the word on the manifest", () => {
+  const open = (adventure: string, encounterId: string, hazardId: string, password: boolean) => {
+    const encounter = Object.values(packs).map((pack) => pack.artifacts.encounters[encounterId]).find((found) => found?.adventureId === adventure)!
+    const tried = (["pick", "force", "unlock"] as const).map((action) =>
+      evaluateHazardAction({ encounterId, encounter, hazardId, action, character: { id: "hero", name: "Hero" }, flags: { "crate.password": password } }))
+    return tried.map((result) => (result?.kind === "ruling" ? result.ruling.name : result?.kind))
+  }
+  const shut = ["Arcane Lock", "Arcane Lock", "Arcane Lock"]
+  for (const password of [false, true]) assert.deepEqual(open("covert-cargo", "the-crate", "crate-iron-lock", password), shut)
+  assert.deepEqual(open("welcome-to-kordavos", "mystery-cargo", "chained-crate-padlock", false), shut)
+  assert.deepEqual(open("welcome-to-kordavos", "mystery-cargo", "chained-crate-padlock", true), ["Arcane Lock", "Arcane Lock", "auto-unlock"])
 })
 
 const LYRA = "1749159962941"

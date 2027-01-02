@@ -111,9 +111,9 @@ worldFlags:
     carryToNext: true
     journal:
       blackthorn-tug: "House Blackthorn's riverboat carried the sealed crate downstream toward Kordavos."
-      left-at-pier: "You secured the riverboat and left the Oath Stone crate moored at the hidden pier."
-      taken-upriver: "You untied the riverboat and took the Oath Stone upriver out of Blackthorn reach."
-      hidden-sunk: "You hid or sank the Oath Stone in the Mordava so House Blackthorn could not claim it."
+      left-at-pier: "You secured the riverboat and left the sealed crate moored at the hidden pier."
+      taken-upriver: "You untied the riverboat and took its sealed crate upriver out of Blackthorn reach."
+      hidden-sunk: "You hid or sank the sealed crate in the Mordava so House Blackthorn could not claim it."
   cargo.path:
     type: "enum"
     values: ["kordavos-road", "woods-hiding"]
