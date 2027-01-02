@@ -19,7 +19,7 @@ settableFlags: ["cargo.lyraWet", "cargo.adrift"]
 drift:
   flag: "cargo.adrift"
   feet: 10
-  out: [6, 2]
+  out: [6, 4, 3]
 transitionRules:
   - to: "the-crate"
     takenWhen:
@@ -168,7 +168,7 @@ judge:
       ask: "Lyra is down. Has Silas or Reinhard put her over the side, over the rail or out through a window? Lifting her or carrying her toward it is not that yet."
       from: "If Lyra is unconscious or incapacitated, Reinhard or Silas can carry her out and heave her over the rail or through an open window into the river with no saving throw."
     - id: "tugHeld"
-      ask: "Has a hero brought the loose tug back to the pier and stopped it there? It counts once it lies against the pier or is made fast to it. Setting out to do it, a pole in the water, or a rope thrown and not yet holding is not that yet."
+      ask: "Has a hero stopped the loose tug or brought it in, to the pier or to the bank? It counts once a hero aboard has poled it toward the shore, or once a line from it is made fast to anything ashore. The deed is enough, before any result of it is told, unless a roll made for it failed. Only talking of it, calling on someone else to do it, or a line that nobody has made fast ashore is not that."
       from: "The tug comes back only if a hero brings it back."
     - id: "foundSlip"
       ask: "Has a hero aboard the tug read the slip tucked under the wax seal of the crate, which names Warehouse 14? Looking the crate over and finding nothing is not that."
@@ -210,7 +210,7 @@ judge:
           - not: { judged: "tugHeld" }
       setFlags:
         cargo.tugLast: true
-      tells: "The pier is almost lost in the mist. This is the last chance to bring the tug in. After this the river carries it down to Kordavos, crate and all."
+      tells: "The pier is almost lost in the mist. This is the last chance to bring the tug in. After this the river carries it down to Kordavos, and the crate is lost."
     - when:
         all:
           - flag: "cargo.adrift"
@@ -452,6 +452,12 @@ npcs:
         all:
           - adriftFor: 2
           - hiddenAboard: "heroes"
+locks:
+  - id: "crate-iron-lock"
+    label: "Sealed Crate"
+    dc: 15
+    arcaneLock: true
+    note: "The spell holds lid, chains and boards alike. Nothing in this adventure tells its password or who cast it."
 pockets:
   - id: "silas-scrollcase"
     sharedFrom: "the-shipment"
@@ -528,10 +534,13 @@ Silas and Reinhard want no witness and no body on their boat. They mean to overp
 
 **Adrift.** Set `cargo.adrift` true the moment the mooring line is cut, whoever cuts it, and never before. The game then moves the tug as each round ends, first out from the pier and then downstream, and tells you how much open water lies between. Tell the player that the tug is moving and how wide the water is, and never put it farther off than the game does. It cannot be tied up again while either man fights on. Never take a conscious hero off the boat by narration. Each hero aboard chooses to jump or to stay. A jump to the pier or bank follows the rules for a jump over the water there is by then, and one that falls short only means a cold swim ashore. A hero on the pier or bank may leap aboard on the same terms. Both men try to throw off any hero who stays, with the same Shove, and heave an unconscious one over within easy reach of the bank.
 
-**Nobody at the pole.** With both men dead, gone or off the tug and the line cut, the fight is won and the tug is not. The tug comes back only if a hero brings it back. Never tell it poled back, tied up or stopped by itself, between rounds, or by a hero who has not said so. It keeps drifting each round, and the game warns the heroes twice, a round apart. After that the river has it. In every telling until then, show how much water has opened and that it is growing, so that nobody takes the tug for safe. Long poles and spare rope lie on deck.
-- **Bringing it in:** it takes one hero one action, and the tug lies against the pier, tied with the spare rope, by the end of that turn. Poling it back or throwing a line to someone on the pier both work, and so does anything else that plausibly would. It takes no check at first, in the mild current. Once the game has given the last warning, it takes a Strength (Athletics) check, DC 12, with Advantage if another hero helps.
+**Nobody at the pole.** With both men dead, gone or off the tug and the line cut, the fight is won and the tug is not. The tug comes back only if a hero brings it back. Never tell it poled back, tied up or stopped by itself, between rounds, or by a hero who has not said so. It keeps drifting each round, and the game warns the heroes twice, a round apart. After that the river has it. The game gives both warnings in its own words as the round ends, so do not word one yourself, and do not name the poles and rope there. In what you tell of a hero's turn, show the pier falling behind and the water growing. Never call the gap small, a mere foot or an easy leap: what is being lost is the pier, and a tug past the pier is past saving.
+- **Bringing it in:** it takes one hero one action, and the tug lies against the pier, tied with the spare rope, by the end of that turn. Poling it in works, and so does a line made fast to the pier, a tree or anything else ashore, and so does anything else that plausibly would. Once it is held, it stays held: never tell it torn loose again. It takes no check at first, in the mild current. Once the game has given the last warning, it takes a Strength (Athletics) check, DC 12, with Advantage if another hero helps.
 - **From ashore:** a hero on the bank can leap or swim to it on the same terms as in the fight, or catch a line.
+- **Nobody is moved by it:** a hero on the bank stays on the bank as the tug comes in, until they say they board. Tell nobody coming aboard or going ashore unasked.
 - **Letting it go:** a hero may jump for the bank, or stay aboard and ride. Do not tell the tug coming in to Kordavos: the game tells it.
+
+**The crate stays shut.** An Arcane Lock holds lid, chains and boards alike. Picks slide off it, crowbars slip, and blades leave no mark. Tell that plainly the first time a hero tries, with no roll, and never show a seal broken, a band loosened or a lid lifting. Never hint at what is inside.
 
 **Left behind.** Silas does not wait for Reinhard. If Reinhard is still ashore when the line is cut, held there or only too slow, the tug goes without him, and Silas never comes back for him. Show Reinhard seeing it go. The fight goes on ashore until he is dead or has got away. He is done with Lyra and has nothing left to win, so he fights only to get clear. He leaps for the tug if the water is still narrow enough, and otherwise makes for the trees (`flee`). Held or blocked, he fights to the death to break free.
 

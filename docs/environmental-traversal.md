@@ -165,7 +165,7 @@ settableFlags:
 drift:
   flag: cargo.adrift
   feet: 10
-  out: [6, 2]
+  out: [6, 4, 3]
 ```
 
 - The GM sets the flag at the end of a round, when the story casts the boat off. The flag is a boolean in `adventure.md`. GM Notes say what sets it.
