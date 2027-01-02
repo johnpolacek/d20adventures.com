@@ -184,7 +184,7 @@ Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it,
 
 A hero who goes into the woods after the elves has not gone far when trouble breaks out at the boat behind them. Say so, and that the tracks will still be there when it is over.
 
-**The spearman.** He is still here as the scene opens, wherever the last one left him, and he is the last of the elves to go. A watcher he was facing is still facing him, and gets to speak to him or act on him before he leaves. Never tell him already gone, or leaving with Aelar, before his own turn does it. If a fight breaks out at the boat first, he takes no side in it: tell in a line that he falls back up the trail after Aelar, before moving on to [[encounter:battle-on-the-boat]].
+**The spearman.** He is still here as the scene opens, wherever the last one left him, and he is the last of the elves to go. A watcher he was facing is still facing him, and gets to speak to him or act on him before he leaves. While Aelar is still in sight, never tell him gone or leaving before his own turn does it. Once Aelar has vanished into the trees, or if a fight breaks out at the boat first, he takes no side in what follows: if he is still here as the round ends, tell in a line that he falls back up the trail after Aelar, before moving on to [[encounter:battle-on-the-boat]].
 
 As the spearman leaves, show the watchers the clear gangway. If either promised a share of the payment, the elf is walking away with it. Leave the choice to keep the bargain, change it or break it to them. Do not delay the betrayal once Aelar is gone or dealt with.
 
