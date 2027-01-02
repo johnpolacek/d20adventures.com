@@ -51,7 +51,7 @@ The sheet IDs in `packages/stage/src/figures/armory.ts` select the model and mov
 - `weapons` is what it is seen fighting with. `own` names a piece it was modelled with, to draw it, sheathe it or leave it out. `hung` hangs another at the belt. `holds` is a staff. `as` tells apart several people who share a figure, by cast id.
 - Find a place on the belt with `pipeline/hang.ts`. `worn.ts` builds the sheath or the loop.
 - The Asset Library shows the figure as it was made. See a kit on the stage.
-- A weapon leaves the belt as it is drawn. An extra’s is a piece of its own (`gear-<name>`). A Hi3D figure is one skin, so its weapon is cut free first: say where it lies in `characters/<id>/gear.json` and run `pipeline/part-gear.ts <id>`. It costs nothing and keeps the picture. `pilot.ts` cuts it again after a rebuild.
+- A weapon leaves the belt as it is drawn. An extra’s is a piece of its own (`gear-<name>`). A Hi3D figure is one skin, so its weapon is cut free first: say where it lies in `characters/<id>/gear.json` and run `pipeline/part-gear.ts <id>`. It costs nothing and keeps the picture. `pilot.ts` cuts it again after a rebuild. The models as they were lie in `uncut/` beside it. To change a cut, copy them back first.
 
 ## Equipment
 

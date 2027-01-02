@@ -3,6 +3,7 @@ characters/*/*.glb
 characters/*/*.png
 characters/*/*.jpg
 characters/*/pilot/
+characters/*/uncut/
 # Clip libraries from elsewhere (pipeline/retarget.ts): each is fetched from its maker, as the pilot's header says.
 moves/
 
