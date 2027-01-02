@@ -540,8 +540,8 @@ test("the fight is written to end with Lyra in the river, on a pier the tug has 
         return stub.generateObject(args)
       },
     })
-    const asked = prompts.find((p) => p.includes("overpower Lyra")) ?? ""
-    assert.match(asked, /throw her over the side into the river, and cast off with the crate for Kordavos/)
+    const asked = prompts.find((p) => p.includes("throw Lyra into the river")) ?? ""
+    assert.match(asked, /throw Lyra into the river and cast off with the crate for Kordavos/)
     assert.equal(store.current().encounterId, "overboard")
     assert.equal(store.state!.adventure.worldState?.flags["cargo.lyraWet"], true)
     assert.equal(store.state!.adventure.worldState?.flags["cargo.outcome"], "overboard")
