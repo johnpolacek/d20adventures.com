@@ -120,7 +120,10 @@
         "back": "/stage/fixtures/covert-cargo/elf-fighter-back.webp",
         "portrait": "/stage/fixtures/covert-cargo/elf-fighter-portrait.jpg"
       },
-      "at": "pierEnd",
+      "at": [
+        -1.9,
+        5.2
+      ],
       "facing": "cabinDoor"
     }
   ],
@@ -162,7 +165,7 @@
   "walks": [
     {
       "cast": "npcs-1749184389465",
-      "when": "step off the boat",
+      "when": "steps off the boat",
       "from": [
         3.6,
         0
@@ -194,7 +197,6 @@
     {
       "cast": "npcs-1749243869357",
       "via": [
-        "pier",
         [
           -1.4,
           10
@@ -208,8 +210,8 @@
           15.5
         ]
       ],
-      "when": "step off the boat",
-      "to": "trail"
+      "to": "trail",
+      "pace": "walk"
     }
   ]
 }

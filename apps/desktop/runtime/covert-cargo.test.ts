@@ -494,7 +494,7 @@ test("hosted: the worker waits on an offer, a guest's answer plays the turn on, 
   }, choosing)
 })
 
-test("the stage walks Aelar onto the bank trail when paid, leaves his exit to the engine, sends his spearman off, and lays out the fight's losers", () => {
+test("the stage walks Aelar onto the bank trail when paid, leaves both elves' exits to the engine, and lays out the fight's losers", () => {
   type Staging = {
     walks?: { cast: string; when: string; via?: unknown[] }[]
     exits?: { cast: string; when?: string; to?: string; via?: unknown[]; lands?: unknown; shot?: string }[]
@@ -513,9 +513,9 @@ test("the stage walks Aelar onto the bank trail when paid, leaves his exit to th
   assert.equal(aelarExit.to, "trail")
   assert.ok(aelarExit.via?.length, "Aelar exits along the bank trail")
   const fighterExit = paid.find((e) => e.cast === "npcs-1749243869357")!
-  assert.ok(fighterExit.when && intro.includes(fighterExit.when), "the spearman's exit cue is a line of the intro")
+  assert.equal(fighterExit.when, undefined, "the spearman stays on stage until the engine marks him fled/left")
   assert.equal(fighterExit.to, "trail")
-  assert.ok(fighterExit.via?.length, "by the gangway, not through the hull")
+  assert.ok(fighterExit.via?.length, "up the bank trail")
   assert.deepEqual(
     exits("battle-on-the-boat").map((e) => [e.cast, e.when, e.to]),
     [
@@ -727,10 +727,38 @@ test("Covert Cargo regression: Aelar leaves in the-transaction intro, overboard 
       walks?: Array<{ cast: string; when: string }>
       exits?: Array<{ cast: string; when?: string; to?: string }>
     }
-    assert.ok(txStaging.walks?.some((w) => w.cast === aelar.id && w.when === "step off the boat"), "Aelar walks out of the cabin onto the bank trail during the intro")
+    assert.ok(txStaging.walks?.some((w) => w.cast === aelar.id && w.when === "steps off the boat"), "Aelar walks out of the cabin onto the bank trail during the intro")
     const aelarExit = txStaging.exits?.find((e) => e.cast === aelar.id)
     assert.ok(aelarExit && !aelarExit.when && aelarExit.to === "trail", "Aelar only exits off-stage when the engine marks him fled/left")
     assert.equal(typeof tx.updatedAt, "number")
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("the spearman facing Thalbern is still there, and can answer him, once Silas has paid", async () => {
+  const SPEARMAN = "npcs-1749243869357"
+  const dir = mkdtempSync(join(tmpdir(), "d20-cargo-spear-"))
+  const store = new LocalStore(join(dir, "save.sqlite"), transitionsOf(packs))
+  const goTo = async (next: string) => {
+    for (const c of store.current().characters) c.hasReplied = c.isComplete = true
+    store.save()
+    await game(store, packs, leadingTo(store, next, stubLlm(() => ({ nextEncounterId: next, beats: [], adventurePatch: {} }))))({ kind: "continue", turnId: store.current()._id })
+    assert.equal(store.current().encounterId, next)
+  }
+  const spearman = () => store.current().characters.find((c) => c.id === SPEARMAN)
+  try {
+    await game(store, packs, { generateText: unused, generateObject: unused })({ kind: "start", provider: "claude", adventure: "covert-cargo" })
+    await goTo("the-disturbance")
+    // Where the playthrough of January 1 had him, five feet from Thalbern below the stern.
+    const facing = { x: -3.44, y: -6.07 }
+    spearman()!.position = facing
+    await goTo("the-transaction")
+    const after = spearman()
+    assert.ok(after && after.type === "npc" && !after.fled, "he is in the scene")
+    assert.deepEqual(after.position, facing, "he stands where he stood, not back at the gangway")
+    assert.equal(after.proactive, true, "he takes his own turn, so he is seen to go")
   } finally {
     store.close()
     rmSync(dir, { recursive: true, force: true })

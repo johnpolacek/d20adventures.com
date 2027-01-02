@@ -27,6 +27,7 @@ const WAYS: Record<string, Record<string, Way>> = {
     "the-fake": { answers: { lyraVerdict: "fake" } },
     "the-disturbance": { answers: { watcherNoticed: "yes" } },
   },
+  "the-disturbance": { "the-transaction": { answers: { lyraVerdict: "magic" } } },
   "the-fake": { "battle-on-the-boat": { answers: { silasDecides: "refuse" } }, "the-transaction": { answers: { silasDecides: "pay" } } },
   "battle-on-the-boat": {
     "the-crate": {

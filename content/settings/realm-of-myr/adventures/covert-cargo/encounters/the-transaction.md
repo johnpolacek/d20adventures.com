@@ -112,6 +112,11 @@ npcs:
     side: "none"
     proactive: true
     initialInitiative: 0
+  - id: "npcs-1749243869357"
+    behavior: "Aelar's rear guard. He holds where he stands, spear ready, while Aelar goes up the trail. If he has already faced a watcher, he keeps his eyes on him and answers what the watcher says or does: a few clipped words, a warning to go, nothing about the trade. He can be talked to, bluffed, bargained with or blocked by normal rules. He strikes only if struck, or if someone goes for Aelar. On his first turn he does not leave. On his next turn, with Aelar well up the trail and no one fighting him, he backs off up the bank trail with his spear still up and goes into the woods after him (actionType: leave)."
+    side: "none"
+    proactive: true
+    initialInitiative: 0
 pockets:
   - id: "aelar-scrollcase"
     stolenFlag: "cargo.caseStolen"
@@ -156,7 +161,9 @@ image: "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/cover
 
 {speaker: Aelar Moonglimmer, to: Silas, delivery: quiet and controlled} The Circle is appreciative. They trust this partnership will prove fruitful for all involved.
 
-Aelar and his guard step off the boat onto the pier, making for the bank trail past the treeline bushes.
+Aelar steps off the boat onto the pier, making for the bank trail past the treeline bushes.
+
+{actor: Elven Fighter} His spearman stays behind to guard his back.
 
 ## GM Notes
 
@@ -176,6 +183,8 @@ Lyra's fee is to be paid in Kordavos once the job is done. If she asks after it,
 **On the bank.** If Poppen or Thalbern searches the bank or woods or traces a noise, finding the other in hiding takes a Perception check, DC 15, or a search against his Stealth total once he has hidden. Within 10 feet of each other in clear sight the game has them notice each other, with no check. Failure reveals nothing new. On success use a private action for the observer alone, with no target. Show only what he can see or hear from there, a patchwork waistcoat, a longbow or a footfall. No name, motive or answering glance. Anyone in earshot hears a shout. Anyone in sight sees a watcher shoot or step into the open. Keep earlier sightings, introductions and bargains. A signal seen only by the two stays private. Leave the answer to its recipient.
 
 A hero who goes into the woods after the elves has not gone far when trouble breaks out at the boat behind them. Say so, and that the tracks will still be there when it is over.
+
+**The spearman.** He is still here as the scene opens, wherever the last one left him, and he is the last of the elves to go. A watcher he was facing is still facing him, and gets to speak to him or act on him before he leaves. Never tell him already gone, or leaving with Aelar, before his own turn does it. If a fight breaks out at the boat first, he takes no side in it: tell in a line that he falls back up the trail after Aelar, before moving on to [[encounter:battle-on-the-boat]].
 
 As the spearman leaves, show the watchers the clear gangway. If either promised a share of the payment, the elf is walking away with it. Leave the choice to keep the bargain, change it or break it to them. Do not delay the betrayal once Aelar is gone or dealt with.
 
