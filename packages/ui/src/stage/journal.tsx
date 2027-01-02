@@ -354,7 +354,7 @@ export function Journal({
           </div>
         </div>
       </div>
-      <Swap id={tab} className="flex min-h-0 flex-1 flex-col">
+      <Swap id={tab} className="flex min-h-0 flex-1 flex-col select-text">
         {tab === "lore" && lore ? (
           // LoreBook fills this, scrolls itself and opens into two columns by container query.
           <div className="min-h-0 flex-1 [container-type:size]">

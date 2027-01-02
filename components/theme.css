@@ -347,6 +347,19 @@
   animation: none;
 }
 
+/* During gameplay on the stage, keep HUD chrome, labels and dialogue from highlighting on drag or double-tap.
+   Text fields and alert banners remain selectable, and reading panels (such as the Journal) opt in with `select-text`. */
+@layer base {
+  [data-stage-motion] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [data-stage-motion] :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [role="alert"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
 /* Stageview portrait plates slide in from their side. */
 @keyframes plate-in {
   from {
