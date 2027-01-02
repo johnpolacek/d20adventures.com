@@ -1,0 +1,79 @@
+{
+  "id": "captain-toma-kral",
+  "name": "Captain Toma Kral",
+  "role": "Captain of the Kordavos watch",
+  "cast": [
+    "captain-toma-kral"
+  ],
+  "party": false,
+  "height": 1.78,
+  "front": "front.webp",
+  "thumb": "thumb.webp",
+  "source": {
+    "generator": "Shaped, painted and rigged by Claude Opus 5.6 from Codex pictures",
+    "triangles": 71000,
+    "cost": 0,
+    "made": "2027-01-01",
+    "built": "2027-01-01"
+  },
+  "rig": {
+    "bones": 56,
+    "weights": "authored"
+  },
+  "clips": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Run",
+    "Hit",
+    "Fall",
+    "Sword Idle",
+    "Swing",
+    "Block",
+    "Seated",
+    "Sidestep"
+  ],
+  "motion": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "hit": "Hit",
+    "fall": "Fall",
+    "gaits": {
+      "walk": {
+        "clip": "Walk",
+        "speed": 0.97
+      },
+      "run": {
+        "clip": "Run",
+        "speed": 5.18
+      }
+    },
+    "moves": {
+      "melee": "Swing",
+      "dodge": "Sidestep"
+    },
+    "lands": {
+      "Swing": 0.45
+    }
+  },
+  "lods": [
+    {
+      "file": "lod0.glb",
+      "triangles": 71000,
+      "megabytes": 3.39,
+      "texture": 4096
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 25600,
+      "megabytes": 1.73,
+      "texture": 2048
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 7490,
+      "megabytes": 0.61,
+      "texture": 512
+    }
+  ]
+}

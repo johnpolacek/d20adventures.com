@@ -384,6 +384,8 @@ if REAL:  # the loft is left to be hair: over the skull where there is hair, and
     if "tone" in HD:
         tone[0] = tone[0][tone[0][:, 0] > np.median(tone[0][:, 0])]
     tone = [np.median(k, 0) for k in tone]
+    if "tones" in HD:  # a bald crown over grey hair at the sides: what is read there is half of each, so bare skin and hair are said, each [L, a, b]
+        tone = [np.array(k, float) for k in HD["tones"]]
     gap = tone[1] - tone[0]
     print("skin", tone[0].round(), "hair", tone[1].round())
     num, den = np.zeros(q.r.shape), np.full(q.r.shape, 1e-6)

@@ -38,7 +38,7 @@ Bystanders
 
 - [x] Varchk: heavy mace.
 - [x] City watch in Clan Conflict: cudgels.
-- [x] Captain Toma Kral: cudgel and longsword, still in Garlan’s figure.
+- [x] Captain Toma Kral: cudgel and longsword, both at his belt.
 - [x] Sister Mira: mace and wooden shield.
 - [x] Blackthorn Guard: halberd.
 - [x] Door Guard: sword.
@@ -59,7 +59,7 @@ Heroes
 Left for John to decide
 
 - [x] Six crossbow guards in the auction scenes, in the Raskov guard’s figure. They hold loaded light crossbows, with a club at the belt.
-- [ ] A figure of his own for Captain Kral.
+- [x] A figure of his own for Captain Kral, made by the free extras method: bald, with a big grey moustache and a sheepskin collar.
 - [ ] The painted cards of Silas and Reinhard, which show old weapons.
 
 ## Faults in the engine
@@ -109,7 +109,7 @@ These are bystanders in every scene. They take no part in a fight, so the wrong 
 | Alaric | hand goes to his weapon | sword already drawn |
 | Astrid | sheathes her blade in The Aftermath | sword always drawn, no scabbard |
 | City watch | cudgels in Clan Conflict | nothing |
-| Captain Toma Kral | cudgel and longsword, dented breastplate, blue-grey cloak | longsword only, in Garlan's figure and armour |
+| Captain Toma Kral | cudgel and longsword, dented breastplate, blue-grey cloak | longsword only, in Garlan's figure and armour until 2027-01-01 |
 | Milos | walking staff | nothing, and no `holds` in his brief |
 | Sister Mira | mace and wooden shield | staff |
 | Branka | warhammer and round shield | warhammer and a sword she does not own, no shield |

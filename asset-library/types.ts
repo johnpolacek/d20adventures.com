@@ -57,7 +57,7 @@ export interface Character {
   encounters?: { adventure: string; id: string; title: string; order: number }[]
   // Other cast ids this same character goes by: Lyra is `lyra` in one adventure and a number in the next.
   aliases?: string[]
-  // Their figure is another character's, lent to them: Captain Toma Kral stands as Garlan.
+  // Their figure is another character's, lent to them: Captain Toma Kral stood as Garlan until he had his own.
   standIn?: true
   front: string
   back: string | null

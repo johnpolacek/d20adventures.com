@@ -75,9 +75,9 @@
       "height": 1.44,
       "seated": true,
       "art": {
-        "front": "/stage/fixtures/welcome-to-kordavos/garlan-front.webp",
-        "back": "/stage/fixtures/welcome-to-kordavos/garlan-back.webp",
-        "portrait": "/stage/fixtures/welcome-to-kordavos/garlan-portrait.jpg"
+        "front": "/stage/fixtures/welcome-to-kordavos/kral-front.webp",
+        "back": "/stage/fixtures/welcome-to-kordavos/kral-back.webp",
+        "portrait": "/stage/fixtures/welcome-to-kordavos/kral-portrait.jpg"
       },
       "at": [
         0.83,

@@ -14,9 +14,7 @@ test("a figure's kit is found by its id, by its model and by who wears it", () =
   assert.deepEqual(kitOf(model("aldith"))?.weapons, ["mace"])
   assert.equal(kitOf("thalbern-hand-sculpt"), undefined)
   assert.equal(kitOf(undefined), undefined)
-  // Garlan is a hero of his own, and lends his figure to a captain with a cudgel.
-  assert.equal(kitOf(model("garlan-hi3d"), "garlan"), undefined)
-  assert.deepEqual(kitOf(model("garlan-hi3d"), "captain-toma-kral")?.weapons, ["longsword", "club"])
+  assert.deepEqual(kitOf(model("captain-toma-kral"), "captain-toma-kral")?.weapons, ["longsword", "club"])
   assert.equal(kitOf(model("guard"), "gate-guard-west"), undefined)
   assert.deepEqual(kitOf(model("guard"), "clan-watch-b")?.weapons, ["club"])
 })

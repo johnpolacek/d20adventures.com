@@ -110,7 +110,15 @@ def picture(name):
 
 
 def slopes(name):
-    return np.load(W + name + "-n.npy").astype(np.float32) if os.path.exists(W + name + "-n.npy") else None
+    if not os.path.exists(W + name + "-n.npy"):
+        return None
+    n = np.load(W + name + "-n.npy").astype(np.float32)
+    for x, y, rx, ry, share in C["views"].get(name, {}).get("ease", []):  # a dent read so deep that it breaks the outline
+        far = np.hypot((np.arange(n.shape[1])[None] - x) / rx, (np.arange(n.shape[0])[:, None] - y) / ry)
+        k = (share * (1 - st(far, 0.8, 1.3)))[..., None].astype(np.float32)
+        n = n * (1 - k) + cv2.GaussianBlur(n, (0, 0), 0.6 * max(rx, ry)) * k
+        n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    return n
 
 
 def place(view, big, whole):

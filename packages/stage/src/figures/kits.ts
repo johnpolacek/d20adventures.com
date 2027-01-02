@@ -119,11 +119,8 @@ const KITS: Record<string, Kit & { as?: Record<string, Kit> }> = {
       ["clan-watch-a", "clan-watch-b", "clan-watch-c"].map((id) => [id, { weapons: ["club"], hung: [{ weapon: "club", at: [0.236, 0.116, 0.008], points: [-0.04, 0.989, 0.139] }] } satisfies Kit])
     ),
   },
-  "garlan-hi3d": {
-    as: {
-      "captain-toma-kral": { weapons: ["longsword", "club"], hung: [{ weapon: "club", at: [-0.256, 0.193, 0.048], points: [0.187, 0.979, 0.086] }] },
-    },
-  },
+  // Both are at his belt, each a piece of its own.
+  "captain-toma-kral": { weapons: ["longsword", "club"] },
   "raskov-guard": {
     // The six who watch the auction's walls. The club at their belt is the one they were modelled with.
     as: Object.fromEntries(["a", "b", "c", "d", "e", "f"].map((k) => [`auction-guard-${k}`, { weapons: ["light-crossbow", "club"] } satisfies Kit])),

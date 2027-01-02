@@ -91,6 +91,7 @@ ${=PY/measure.py/draft.py} $R person.json hints.json drawn.png
 | `views.*.fill` | Areas that are the person where the outline leaks at a grey edge |
 | `views.*.over` | `[column, row, radius, "back"]` paints a round place over with what another picture has there. For a disc that is then made as `gear` |
 | `views.*.slant` | A line drawn at another height than in the front picture, such as the ridge of a breastplate: `[top, foot, [[column, row, row wanted], ...]]` |
+| `views.*.ease` | `[[column, row, half width, half height, 0 to 1], ...]`. How much of the depth read from the paint is taken away there. For a dent in a breastplate that comes out as a crater and breaks the outline. Its paint stays |
 | `views.*.near` | How far something may stand in front of a place, in mm, before the picture is taken not to see it. 9 unless told. More where a plate curves away steeply |
 | `head.real` | `true` lays a real head under the paint instead of a tube. **Use it for anyone new with a human face.** It needs the front, left and back close-ups, and `heads.right` if the sides differ |
 | `head.seen`, `head.both` | Face features found in both close-ups. `pairs` turns the first into the second |
@@ -141,6 +142,7 @@ ${=PY/measure.py/draft.py} $R person.json hints.json drawn.png
 | `head.give` | How far `head.both` may push the skin in, in mm |
 | `head.front`, `head.sides` | Where the face picture gives way to the side ones, by how far the skin turns, and down to where the side close-ups are used |
 | `head.short` | Short hair all round: how wide a pale lock may be and still be hair, in mm. It then stands out behind the ears and is painted down to the nape |
+| `head.tones` | The tone of the skin and of the hair, `[[L, a, b], [L, a, b]]`, for a bald crown over grey hair at the sides. What is read there is half of each, so the two come out alike and the hair is laid flat. `captain-toma-kral` has it |
 | `head.long` | Loose hair to the shoulders. `pale` is how wide a pale lock may be and still be hair, in mm. Past `from`, a turn from straight ahead in radians, there is nothing but hair. `over` moves the seam behind the ear back by this many mm |
 | `head.flat` | Where hair starts to lie flat over the ears and where it is flat, in mm above the ear’s top. `[34, -14]` unless told. Less for hair swept over the ears |
 | `head.whorl` | The crown of a bare head, which no picture sees. The back close-up is laid flat on it: `at` is the whorl in that picture, `z` where it lies on the head, and `reach` is `[half width, back, front]` in mm |
@@ -243,6 +245,7 @@ Other names mend other places, each with a shared prompt of its own:
 | `neck-left`, `neck-right` | The jaw, the underside of a beard, the neck and the collar from beside them. With a hood, its rim too. Give these to everyone |
 | `chin` | The chin and the throat of someone with no beard, from ahead and a little below. The shade painted under a chin otherwise lands on it and looks like stubble. For every woman and child. If it leaves specks or a change of tone at the side of the neck, give it `"r": [30, 48]` |
 | `crown` | The top of the hair from above, which no picture sees. For everyone with bare hair, never for a hat, a hood or a bald head |
+| `pate` | A bald crown, which comes out as a flat grey patch. `{ "name": "pate", "at": [0, 1768, -22], "up": 78, "wide": 330, "r": [72, 104], "head": true }` with `at` at the top of the head. Say in `prompts/touch-pate.txt` that it is bare skin and where the hair starts |
 | `nape` | Long hair behind the neck, from behind: a band under a hat’s brim, a grey patch by a ponytail |
 | `skirt-front`, `skirt-back`, `skirt-left`, `skirt-right` | A long gown or robe from the waist down, painted again as real cloth in place of streaks. Say its colour in `prompts/touch-skirt-front.txt` and the other three |
 | the same four with `at`, `wide` and `all` | The torn hem of a short shirt and the trousers under it, together |

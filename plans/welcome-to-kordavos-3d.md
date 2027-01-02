@@ -414,4 +414,5 @@ Track scores and unfinished visual details in the [environment review](../asset-
 ### 51. Kordavos Watchhouse Cell
 
 - [x] Played look for `kordavos-watchhouse-cell`, Opus 5.6. Looped 30 December, 7.2 to 8.1 ([review](../asset-library/scorecards/kordavos-watchhouse-cell-opus-5.6.md#scored-again-29-december-2026))
+- [x] Figure: Captain Toma Kral `captain-toma-kral` ([made for nothing](../asset-library/characters/captain-toma-kral/build/README.md))
 - [x] Checked in `/dev/stage?staging=welcome-to-kordavos/kordavos-watchhouse-cell&look=play`

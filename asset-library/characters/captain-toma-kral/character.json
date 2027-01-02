@@ -1,0 +1,15 @@
+{
+  "id": "captain-toma-kral",
+  "name": "Captain Toma Kral",
+  "role": "Captain of the Kordavos watch",
+  "cast": [
+    "captain-toma-kral"
+  ],
+  "party": false,
+  "height": 1.78,
+  "customBuild": "build/README.md",
+  "card": {
+    "front": "/asset-library/characters/captain-toma-kral/front.webp",
+    "back": "/asset-library/characters/captain-toma-kral/back.webp"
+  }
+}
