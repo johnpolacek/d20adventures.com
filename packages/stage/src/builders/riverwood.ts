@@ -35,7 +35,8 @@ export type Lie = {
   // 0 in the hollows between the mounds of moss, 1 on their tops.
   mound: (x: number, zed: number) => number
   offWalk: (x: number, zed: number) => number
-  slope: (x: number, zed: number) => P3
+  // `h` is the height there, for whoever has it already.
+  slope: (x: number, zed: number, h?: number) => P3
 }
 const shore = (pts: P2[]) => {
   // A table of the line every half metre, so that asking it is cheap.
@@ -110,7 +111,7 @@ export function lieOf(l: Land): Lie {
     const heap = (swells(x, zed) - 0.62) * lerp(0.28, 0.44, open) * (0.24 + 0.76 * c) + (hump(x, zed) - 0.3) * lerp(0.17, 0.22, open) * (0.16 + 0.84 * c)
     return lerp(l.water, -0.015 + swell * lip + Math.min(1.7, Math.max(0, rise)) + foot + heap * lip, lip)
   }
-  const slope = (x: number, zed: number) => unit([height(x - 0.06, zed) - height(x + 0.06, zed), 0.12, height(x, zed - 0.06) - height(x, zed + 0.06)])
+  const slope = (x: number, zed: number, h = height(x, zed)) => unit([h - height(x + 0.06, zed), 0.06, h - height(x, zed + 0.06)])
   const made = { height, inland, mound, offWalk, slope }
   if (lies.size > 8) lies.clear()
   lies.set(key, made)
@@ -148,12 +149,12 @@ export const riverFloor = defineBuilder(
     const [X, Z] = [lines(x0, a0, a1, x1, p.fine), lines(z0, b0, b1, z1, p.fine)]
     const roots = p.oak ? feetOf((x, zed) => l.height(x + p.oak![0], zed + p.oak![1])).flatMap((f) => f.way.map((q, i): P3 => [q[0] + p.oak![0], f.R[i], q[2] + p.oak![1]])).filter((_, i) => i % 2 === 0) : []
     const shade = (x: number, zed: number) => { if (!p.oak || Math.hypot(x - p.oak[0], zed - p.oak[1]) > 7) return 1; let d = 9; for (const q of roots) d = Math.min(d, Math.hypot(q[0] - x, q[2] - zed) - q[1]); return lerp(0.58, 1, ss(-0.05, 0.45, d)) }
-    const mossAt = (x: number, zed: number): P3 => {
+    const mossAt = (x: number, zed: number, mound: number): P3 => {
       const hue = n(x * 0.33, 31, zed * 0.33) * 0.65 + n(x * 1.1, 33, zed * 1.1) * 0.35
-      const k = lerp(0.58, 1.16, ss(0.08, 0.66, l.mound(x, zed))) * lerp(0.86, 1.14, n(x * 0.5, 41, zed * 0.5)) * shade(x, zed)
+      const k = lerp(0.58, 1.16, ss(0.08, 0.66, mound)) * lerp(0.86, 1.14, n(x * 0.5, 41, zed * 0.5)) * shade(x, zed)
       return [k * lerp(0.86, 1.22, hue), k * lerp(0.95, 1.08, hue), k * lerp(1.08, 0.82, hue)]
     }
-    type Spot = { p: P3; n: P3; t: P2; c: P3; d: number; tall: number; lit: P3 }
+    type Spot = { p: P3; n: P3; t: P2; c: P3; d: number; tall: number; lit: P3; mound: number }
     const spots: Spot[] = []
     for (const zed of Z) for (const x of X) {
       const d = l.inland(x, zed)
@@ -163,11 +164,23 @@ export const riverFloor = defineBuilder(
       const bare = Math.max(1 - ss(0.25, 1.1, d + (n(x * 1.3, 4, zed * 1.3) - 0.5) * 0.9), ss(0.6, 0.72, n(x * 0.42, 11, zed * 0.42) * 0.7 + n(x * 1.5, 13, zed * 1.5) * 0.3) * ss(1.6, 3, l.offWalk(x, zed)))
       const tall = ss(0, 1.4, inside) * (1 - bare) * (0.72 + 0.56 * n(x * 0.8, 21, zed * 0.8))
       // Each mound is lighter and yellower on its crown, and the hollows between are dark and damp.
-      const moss = mossAt(x, zed)
+      const mound = l.mound(x, zed)
+      const moss = mossAt(x, zed, mound)
       const mud: P3 = mul([0.62, 0.44, 0.52], lerp(0.55, 1, n(x * 2.1, 51, zed * 2.1)) * lerp(0.45, 1, ss(-0.2, 0.8, d)))
-      spots.push({ p: [x, h, zed], n: l.slope(x, zed), t: [(x + 0.3 * Math.sin(zed * 0.61)) / TILE + 32, (zed + 0.3 * Math.sin(x * 0.53)) / TILE], c: mul(lerp3(moss, mud, bare), lerp(1, 0.42, clamp01(tall * 1.4))), d, tall, lit: moss })
+      spots.push({ p: [x, h, zed], n: l.slope(x, zed, h), t: [(x + 0.3 * Math.sin(zed * 0.61)) / TILE + 32, (zed + 0.3 * Math.sin(x * 0.53)) / TILE], c: mul(lerp3(moss, mud, bare), lerp(1, 0.42, clamp01(tall * 1.4))), d, tall, lit: moss, mound })
     }
     const W = X.length
+    // What the floor is at a place where the moss is deep, out of the four spots about it.
+    const [i0, j0, wide, long] = [X.indexOf(a0), Z.indexOf(b0), (a1 - a0) / Math.round((a1 - a0) / p.fine), (b1 - b0) / Math.round((b1 - b0) / p.fine)]
+    const floorAt = (x: number, zed: number) => {
+      const [u, v] = [(x - a0) / wide, (zed - b0) / long]
+      const [i, j] = [Math.floor(u), Math.floor(v)]
+      const k = (j + j0) * W + i + i0
+      const [a, b, c, e] = [spots[k], spots[k + 1], spots[k + W], spots[k + W + 1]]
+      const mix = (of: (q: Spot) => number) => lerp(lerp(of(a), of(b), u - i), lerp(of(c), of(e), u - i), v - j)
+      const mix3 = (of: (q: Spot) => P3) => lerp3(lerp3(of(a), of(b), u - i), lerp3(of(c), of(e), u - i), v - j)
+      return { h: mix((q) => q.p[1]), d: mix((q) => q.d), mound: mix((q) => q.mound), n: mix3((q) => q.n), lit: mix3((q) => q.lit) }
+    }
     const floor = y.of("riverFloor")
     const put = (s: Soup, q: Spot, up: number, lay: number) => s.vertex(up ? add(q.p, q.n, up) : q.p, q.n, [q.t[0] + lay * STACK, q.t[1]], lay ? q.lit : q.c)
     const cells: [Spot[], number][] = []
@@ -203,11 +216,11 @@ export const riverFloor = defineBuilder(
       for (const [a, b] of p.eyes.slice(2)) if (Math.hypot(x - a, zed - b) < 6) want = Math.max(want, 0.16)
       if (roll > want) continue
       const at: P2 = [x + g(-0.5, 0.5) * p.stems, zed + g(-0.5, 0.5) * p.stems]
-      const inland = l.inland(...at)
-      if (inland < 0.5 || (inland < 1.4 && g() > inland - 0.4)) continue
-      const high = ss(0.1, 0.8, l.mound(...at))
+      const here = floorAt(...at)
+      if (here.d < 0.5 || (here.d < 1.4 && g() > here.d - 0.4)) continue
+      const high = ss(0.1, 0.8, here.mound)
       const k = lerp(0.86, 1.9, ss(4, 13, d)) * g(0.8, 1.2)
-      clump(stems, g, [at[0], l.height(...at) - 0.006, at[1]], l.slope(...at), 0.08 * k, 0.066 * k * lerp(0.5, 1.15, high), mul(mossAt(...at), g(1.15, 1.6) * lerp(0.74, 1.24, high)), high > 0.5 && g() < 0.16 * ss(0.5, 0.66, n(at[0] * 0.9, 81, at[1] * 0.9)))
+      clump(stems, g, [at[0], here.h - 0.006, at[1]], here.n, 0.08 * k, 0.066 * k * lerp(0.5, 1.15, high), mul(here.lit, g(1.15, 1.6) * lerp(0.74, 1.24, high)), high > 0.5 && g() < 0.16 * ss(0.5, 0.66, n(at[0] * 0.9, 81, at[1] * 0.9)))
     }
     y.pour()
     soft.pour()

@@ -132,10 +132,10 @@
     ]
   },
   "the-end": {
-    "set": "realm-of-myr/old-forest-path",
+    "set": "realm-of-myr/valkarr-riverside",
     "staging": "the-end",
-    "location": "The old forest",
-    "where": "A mossy path winds between huge old trees in green-gold light.",
+    "location": "The Valkarr by the River",
+    "where": "First light on the bank of the Mordava, where the Valkarr forest comes down to the water. Deep moss lies under great old oaks, with no path through it. Mist stands between the trunks, and willows and reeds line the river.",
     "party": [
       "lyra",
       "poppen",

@@ -1136,7 +1136,7 @@ const PREVIOUS_LOOKS: Record<string, Look> = {
     params: { paint: "0", isobox: "-14,-14,14,14", isowhole: "1", isohaze: "1", bloom: "on" },
     shots: { wide: { iso: "20,25,40,30" } },
   },
-  // Where the same adventure ends by the river. No scene opens on it yet.
+  // Where the same adventure ends by the river, since 2027-01-01.
   "realm-of-myr/valkarr-riverside": RIVERSIDE_LOOK,
   // The Marquis Road of The Road to Kordavos, played as the sets already build them: their own sun, sky and haze,
   // with the cast standing as figures.

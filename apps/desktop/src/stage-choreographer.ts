@@ -440,6 +440,9 @@ export function wayOff(stage: ChoreographerStage, id: string, heroes: string[]):
 }
 
 /** The shot for an aim, framed on where everyone stands now. */
+// Several who stroll off together would each pull the camera along, and it would pass them all. So it holds its ground.
+const strollTogether = (walks: readonly WalkCue[]) => walks.some((w, i) => walks.some((o, j) => j < i && o.at === w.at && o.s === w.s))
+
 export function shotFor(stage: ChoreographerStage, aim: Aim, heroes: string[]): StagingShot | string | null {
   const on = (id: string, shot: { distance: number; angle: number; height: number; lookHeight: number; fov: number }) => {
     const c = stage.cast.find((m) => m.id === id)
@@ -1532,7 +1535,7 @@ export class StageChoreographer {
       isPreview: boolean,
       follow: string[] = take?.follow ?? [],
       minDuration = 0,
-      planted = take?.planted
+      planted = take?.planted || strollTogether(current.walks)
     ) => {
       if (isPreview) {
         this.stage.shot(take ? which : alive(which, current.paragraph), { instant: true })
@@ -1609,7 +1612,7 @@ export class StageChoreographer {
       const fallbackWide = !wideOpening && party.length ? compose({ moment: { kind: "establish", party }, side: snap.plan?.side ?? 1, variant: 0 }, composeCtx()) : null
       const startShot = wideOpening ?? fallbackWide?.shot
       if (startShot) {
-        this.stage.shot(startShot, { instant: true })
+        this.stage.shot(startShot, { instant: true, ...(strollTogether(snap.walks) ? { planted: true } : {}) })
         if (preview) {
           this.cameraPhase = { phase: "preview" }
           return

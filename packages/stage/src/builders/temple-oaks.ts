@@ -66,29 +66,59 @@ export const skin = (l: Limb, R: number, a: number, g: number) => healed(l, R, a
 
 type Hit = { d: number; g: number; a: number }
 const hit: Hit = { d: 0, g: 0, a: 0 }
-// The distance from a point to one limb, with where along and round it the point lies. Segments `i0` to `i1` only.
-function reach(l: Limb, x: number, y: number, z: number, i0: number, i1: number): Hit {
+// Each limb's segments laid end to end as numbers, [from, along, its length squared], since a net asks for them millions
+// of times.
+const SEG = 7
+const lines = new WeakMap<Limb, { line: Float64Array; most: number }>()
+function lineOf(l: Limb) {
+  const had = lines.get(l)
+  if (had) return had
+  const line = new Float64Array((l.way.length - 1) * SEG)
+  for (let i = 0; i < l.way.length - 1; i++) { const [p, q] = [l.way[i], l.way[i + 1]]; const [dx, dy, dz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; line.set([p[0], p[1], p[2], dx, dy, dz, dx * dx + dy * dy + dz * dz], i * SEG) }
+  // The most its healed wounds could stand out.
+  const made = { line, most: l.scars.reduce((t, [, , w]) => t + 0.62 * w, 0) + 1e-6 }
+  lines.set(l, made)
+  return made
+}
+// The nearest place on a limb to a point: which segment, how far along it, and how far off. Segments `i0` to `i1` only.
+let [bi, bt, off] = [0, 0, 0]
+function nearest(line: Float64Array, x: number, y: number, z: number, i0: number, i1: number) {
   let best = 1e9
-  let [bi, bt] = [i0, 0]
-  for (let i = i0; i < i1; i++) {
-    const [p, q] = [l.way[i], l.way[i + 1]]
-    const [dx, dy, dz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]
-    let t = ((x - p[0]) * dx + (y - p[1]) * dy + (z - p[2]) * dz) / (dx * dx + dy * dy + dz * dz)
+  bi = i0
+  bt = 0
+  for (let i = i0, k = i0 * SEG; i < i1; i++, k += SEG) {
+    const [ax, ay, az, dx, dy, dz] = [x - line[k], y - line[k + 1], z - line[k + 2], line[k + 3], line[k + 4], line[k + 5]]
+    let t = (ax * dx + ay * dy + az * dz) / line[k + 6]
     t = t < 0 ? 0 : t > 1 ? 1 : t
-    const [ex, ey, ez] = [x - p[0] - dx * t, y - p[1] - dy * t, z - p[2] - dz * t]
+    const [ex, ey, ez] = [ax - dx * t, ay - dy * t, az - dz * t]
     const e = ex * ex + ey * ey + ez * ez
     if (e < best) { best = e; bi = i; bt = t }
   }
+  off = Math.sqrt(best)
+}
+// Where along and round the limb that place is.
+function around(l: Limb, x: number, y: number, z: number): Hit {
   const [p, q, X0, X1, Y0, Y1] = [l.way[bi], l.way[bi + 1], l.X[bi], l.X[bi + 1], l.Y[bi], l.Y[bi + 1]]
   const [vx, vy, vz] = [x - lerp(p[0], q[0], bt), y - lerp(p[1], q[1], bt), z - lerp(p[2], q[2], bt)]
   const cx = vx * lerp(X0[0], X1[0], bt) + vy * lerp(X0[1], X1[1], bt) + vz * lerp(X0[2], X1[2], bt)
   const cy = vx * lerp(Y0[0], Y1[0], bt) + vy * lerp(Y0[1], Y1[1], bt) + vz * lerp(Y0[2], Y1[2], bt)
   hit.a = Math.atan2(cy, cx)
   hit.g = lerp(l.far[bi], l.far[bi + 1], bt)
+  return hit
+}
+const onLimb = (l: Limb, x: number, y: number, z: number, i0: number, i1: number): Hit => { nearest(lineOf(l).line, x, y, z, i0, i1); return around(l, x, y, z) }
+// The distance from a point to one limb, with where along and round it the point lies. One that is sure to be farther off
+// than `past` is not worked out: its distance is then only known to be more than that.
+function reach(l: Limb, x: number, y: number, z: number, i0: number, i1: number, past: number): Hit {
+  const { line, most } = lineOf(l)
+  nearest(line, x, y, z, i0, i1)
+  const thick = lerp(l.R[bi], l.R[bi + 1], bt)
+  const least = off - thick * 1.07 - most
+  if (least > past) { hit.d = least; return hit }
+  around(l, x, y, z)
   // Past its cut it draws in under the tube that takes it on, and ends.
   const over = hit.g - l.cut
-  const R = lerp(l.R[bi], l.R[bi + 1], bt) - 0.008 * clamp01((over + 0.2) / 0.4) * (l.cut < l.L ? 1 : 0)
-  const off = Math.sqrt(best)
+  const R = thick - 0.008 * clamp01((over + 0.2) / 0.4) * (l.cut < l.L ? 1 : 0)
   // Well clear of the bark its furrows make no odds.
   hit.d = off - (l.quick && Math.abs(off - R) > 0.25 + 0.35 * R ? R * (1 - 0.5 * l.deep) : skin(l, R, hit.a, hit.g))
   if (over > 0.3) { const e = over - 0.3; hit.d = Math.max(hit.d, e) }
@@ -170,7 +200,7 @@ export function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number
     let raw = 1e9
     for (let q = 0; q < list.length; q += 3) {
       const l = all[list[q]]
-      const e = reach(l, x, y, z, list[q + 1], list[q + 2]).d
+      const e = reach(l, x, y, z, list[q + 1], list[q + 2], Math.max(raw, d + l.blend)).d
       raw = Math.min(raw, e)
       const h = Math.max(0, l.blend - Math.abs(d - e)) / l.blend
       d = Math.min(d, e) - h * h * h * l.blend / 6
@@ -178,15 +208,37 @@ export function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number
     filled = raw - d
     return d
   }
-  // How deep in a furrow a point lies, of the limb it is on.
-  const worn = (p: P3, list: number[] | undefined): P2 => { let [best, next, deep, on] = [1e9, 1e9, 0, -1]; if (list) for (let q = 0; q < list.length; q += 3) { const l = all[list[q]]; const e = reach(l, p[0], p[1], p[2], list[q + 1], list[q + 2]); const d = e.d - (list[q] ? 0 : hold(p[1])); if (d < best) { if (on !== list[q]) next = best; best = d; on = list[q]; deep = furrow(l, e.a, e.g) } else if (d < next && on !== list[q]) next = d } return [deep, step(cleft, 0, next - best)] }
-  const V = new Float32Array(nx * ny * nz).fill(1)
-  for (const [key, list] of near) {
-    const [a, b, c] = [key % bx, Math.floor(key / bx) % by, Math.floor(key / (bx * by))]
-    const mid = field(x0 + (a + 0.5) * size, y0 + (b + 0.5) * size, z0 + (c + 0.5) * size, list)
-    if (Math.abs(mid) > size) { if (mid < 0) for (let k = c * B; k < Math.min(nz, c * B + B); k++) for (let j = b * B; j < Math.min(ny, b * B + B); j++) for (let i = a * B; i < Math.min(nx, a * B + B); i++) V[id(i, j, k)] = -1; continue }
-    for (let k = c * B; k < Math.min(nz, c * B + B); k++) for (let j = b * B; j < Math.min(ny, b * B + B); j++) for (let i = a * B; i < Math.min(nx, a * B + B); i++) V[id(i, j, k)] = field(x0 + i * H, y0 + j * H, z0 + k * H, list)
+  // The few stretches of limb that have a say within a cell of a point, out of all that come near its block.
+  const closeTo = (x: number, y: number, z: number, list: number[] | undefined) => {
+    if (!list) return list
+    const to = Math.abs(field(x, y, z, list)) + H * 4
+    const out: number[] = []
+    for (let q = 0; q < list.length; q += 3) {
+      const l = all[list[q]]
+      const { line, most } = lineOf(l)
+      const [i0, i1] = [list[q + 1], list[q + 2]]
+      nearest(line, x, y, z, i0, i1)
+      if (off - lerp(l.R[bi], l.R[bi + 1], bt) * 1.07 - most - l.blend > to + l.deep * l.R[bi]) continue
+      // Of its segments, those nearly as close as the closest.
+      const reachOf = off + H * 3
+      let [a, b] = [bi, bi + 1]
+      for (let i = i0; i < i1; i++) { const k = i * SEG; const [dx, dy, dz] = [line[k + 3], line[k + 4], line[k + 5]]; const half = Math.sqrt(line[k + 6]) / 2; if (Math.hypot(x - line[k] - dx / 2, y - line[k + 1] - dy / 2, z - line[k + 2] - dz / 2) - half < reachOf) { a = Math.min(a, i); b = Math.max(b, i + 1) } }
+      out.push(list[q], a, b)
+    }
+    return out
   }
+  // How deep in a furrow a point lies, of the limb it is on.
+  const worn = (p: P3, list: number[] | undefined): P2 => { let [best, next, deep, on] = [1e9, 1e9, 0, -1]; if (list) for (let q = 0; q < list.length; q += 3) { const l = all[list[q]]; const held = list[q] ? 0 : hold(p[1]); const e = reach(l, p[0], p[1], p[2], list[q + 1], list[q + 2], best + cleft + held); const d = e.d - held; if (d < best) { if (on !== list[q]) next = best; best = d; on = list[q]; deep = furrow(l, e.a, e.g) } else if (d < next && on !== list[q]) next = d } return [deep, step(cleft, 0, next - best)] }
+  const V = new Float32Array(nx * ny * nz).fill(1)
+  // A block that the bark does not pass through is all in or all out, and so is half a block, and half of that. `rough` is
+  // how deep its furrows could be.
+  const fill = (i0: number, j0: number, k0: number, n: number, list: number[], rough: number) => {
+    const mid = field(x0 + (i0 + n / 2) * H, y0 + (j0 + n / 2) * H, z0 + (k0 + n / 2) * H, list)
+    if (Math.abs(mid) > (n === B ? size : (0.87 * n + 1.2) * H + rough)) { if (mid < 0) for (let k = k0; k < Math.min(nz, k0 + n); k++) for (let j = j0; j < Math.min(ny, j0 + n); j++) for (let i = i0; i < Math.min(nx, i0 + n); i++) V[id(i, j, k)] = -1; return }
+    if (n > 2) { const h = n / 2; for (let q = 0; q < 8; q++) { const [i, j, k] = [i0 + (q & 1) * h, j0 + ((q >> 1) & 1) * h, k0 + (q >> 2) * h]; if (i < nx && j < ny && k < nz) fill(i, j, k, h, list, rough) } return }
+    for (let k = k0; k < Math.min(nz, k0 + n); k++) for (let j = j0; j < Math.min(ny, j0 + n); j++) for (let i = i0; i < Math.min(nx, i0 + n); i++) V[id(i, j, k)] = field(x0 + i * H, y0 + j * H, z0 + k * H, list)
+  }
+  for (const [key, list] of near) fill((key % bx) * B, (Math.floor(key / bx) % by) * B, Math.floor(key / (bx * by)) * B, B, list, list.reduce((t, q, i) => (i % 3 ? t : Math.max(t, all[q].deep * Math.max(...all[q].R))), 0))
   const spots: Spot[] = []
   const dark: number[] = []
   const at = new Map<number, number>()
@@ -198,7 +250,7 @@ export function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number
     const c = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => V[id(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))])
     for (const [a, b] of EDGES) if (c[a] < 0 !== c[b] < 0) { const t = c[a] / (c[a] - c[b]); sx += lerp(a & 1, b & 1, t); sy += lerp((a >> 1) & 1, (b >> 1) & 1, t); sz += lerp(a >> 2, b >> 2, t); n++ }
     let p: P3 = [x0 + (i + sx / n) * H, y0 + (j + sy / n) * H, z0 + (k + sz / n) * H]
-    const list = listAt(p[0], p[1], p[2])
+    const list = closeTo(p[0], p[1], p[2], listAt(p[0], p[1], p[2]))
     const slope = (q: P3): P3 => { const e = H * 0.16; return unit([field(q[0] + e, q[1], q[2], list) - field(q[0] - e, q[1], q[2], list), field(q[0], q[1] + e, q[2], list) - field(q[0], q[1] - e, q[2], list), field(q[0], q[1], q[2] + e, list) - field(q[0], q[1], q[2] - e, list)]) }
     let g = slope(p)
     // Drawn onto the true surface, but never out of its own cell.
@@ -220,9 +272,9 @@ export function netOf(all: Limb[], [x0, y0, z0]: P3, [x1, y1, z1]: P3, H: number
     const m = mul(v.reduce((t, q) => add(t, spots[q].p), [0, 0, 0] as P3), 0.25)
     const list = listAt(m[0], m[1], m[2]) ?? []
     let [on, best, mid] = [0, 1e9, 0]
-    for (let q = 0; q < list.length; q += 3) { const e = reach(all[list[q]], m[0], m[1], m[2], list[q + 1], list[q + 2]); const d = e.d - (list[q] ? 0 : hold(m[1])); if (d < best) { best = d; on = q; mid = e.a } }
+    for (let q = 0; q < list.length; q += 3) { const held = list[q] ? 0 : hold(m[1]); const e = reach(all[list[q]], m[0], m[1], m[2], list[q + 1], list[q + 2], best + held); const d = e.d - held; if (d < best) { best = d; on = q; mid = e.a } }
     const l = all[list[on]]
-    const t = v.map((q): P2 => { const [x, y, z] = spots[q].p; const e = reach(l, x, y, z, Math.max(0, list[on + 1] - 1), Math.min(l.way.length - 1, list[on + 2] + 1)); let turn = e.a - mid; turn -= Math.round(turn / TAU) * TAU; return [((mid + turn) / TAU) * l.tiles * 1.1 + l.k, along(l, e.g)] }) as [P2, P2, P2, P2]
+    const t = v.map((q): P2 => { const [x, y, z] = spots[q].p; const e = onLimb(l, x, y, z, Math.max(0, list[on + 1] - 1), Math.min(l.way.length - 1, list[on + 2] + 1)); let turn = e.a - mid; turn -= Math.round(turn / TAU) * TAU; return [((mid + turn) / TAU) * l.tiles * 1.1 + l.k, along(l, e.g)] }) as [P2, P2, P2, P2]
     quads.push({ v, t, m })
   }
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {

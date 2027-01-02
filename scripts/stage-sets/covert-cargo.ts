@@ -1,5 +1,6 @@
 // Writes Covert Cargo's Stageview sets and stagings from the adventure's art:
 // the Mordava pier before dawn, the riverboat's cabin, the Kordavos riverfront and the old forest path.
+// The adventure's end left that path for the riverside on 2027-01-01, which scripts/stage-sets/valkarr-riverside.ts writes.
 //
 //   pnpm exec tsx scripts/stage-sets/covert-cargo.ts --stagings-only && pnpm stage:check
 //
@@ -1189,22 +1190,10 @@ function forestSet() {
     },
     life: { dust: { count: 220, box: [-5, 0.4, -30, 5, 6, 10] } },
   })
-  staging(
-    "the-end",
-    "old-forest-path",
-    [on("lyra", [-0.25, 4.6], [0.6, -16]), on("poppen", [0.8, 5.4], [0.6, -16]), on("thalbern", [-1.2, 5.7], [0.6, -16])],
-    {
-      pair: { subjects: [CAST.lyra.id, CAST.poppen.id, CAST.thalbern.id], offset: [-1.6, 1.4, -4.6], target: [0, 1.1, 0], fov: 50, label: "The three" },
-      lyra: close("lyra"),
-      poppen: close("poppen", 2.6, 20, 0.9, 0.85),
-      thalbern: close("thalbern"),
-    },
-    "path"
-  )
 }
 
 mkdirSync(STAGINGS, { recursive: true })
 pierSet()
 riverfrontSet()
 forestSet()
-console.log(stagingsOnly ? "Wrote 10 stagings for Covert Cargo." : "Wrote 4 sets and 10 stagings for Covert Cargo.")
+console.log(stagingsOnly ? "Wrote 9 stagings for Covert Cargo." : "Wrote 4 sets and 9 stagings for Covert Cargo.")

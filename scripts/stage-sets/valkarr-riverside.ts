@@ -1,4 +1,4 @@
-// Writes the Valkarr riverside, where Covert Cargo ends at first light, and the staging it is tried with.
+// Writes the Valkarr riverside, where Covert Cargo ends at first light, and its staging.
 //
 //   pnpm exec tsx scripts/stage-sets/valkarr-riverside.ts && pnpm stage:plans && pnpm stage:check --set=realm-of-myr/valkarr-riverside
 //
@@ -28,7 +28,7 @@ const objects: Obj[] = [
   ...ROCKS.map(([x, z, size, lie], i) => ({ type: "rock", id: `stone-${i}`, at: [x, z], size, flat: lie })),
 ]
 save(SET, {
-  format: "d20.stage.set", version: 1, id: "valkarr-riverside", settingId: "realm-of-myr", locationId: "valkarr-riverside", title: "The Valkarr by the river",
+  format: "d20.stage.set", version: 1, id: "valkarr-riverside", settingId: "realm-of-myr", locationId: "valkarr-riverside", title: "The Valkarr by the River",
   seed: 5150,
   ambience: ["river", "wind"],
   atmosphere: {
@@ -67,8 +67,21 @@ save(SET, {
   },
 })
 
-// The three of them, as the adventure's end has them, on their way in under the trees.
-const end = JSON.parse(readFileSync(`${STAGINGS}/the-end.json`, "utf8")) as { cast: { id: string; at: P2; facing: P2 }[]; shots: Record<string, Obj> }
-const at: Record<string, P2> = { lyra: [-0.35, 3], poppen: [0.4, 4.4], thalbern: [-1.5, 4.2] }
-save(`${STAGINGS}/the-end-riverside.json`, { ...end, id: "covert-cargo/the-end-riverside", set: "realm-of-myr/valkarr-riverside", cast: end.cast.map((c) => ({ ...c, at: at[c.id] ?? c.at, facing: [1.7, -16] })), shot: "onward" })
+// The three of them look in under the trees as the scene opens, and walk in as it tells of their tracks. They end where
+// the rules have them, so `from` is only where the walk begins.
+const WHEN = "their tracks vanish into the moss"
+const went: Record<string, { from: P2; at: P2 }> = {
+  lyra: { from: [-0.35, 3], at: [0.3, -6.2] },
+  poppen: { from: [0.4, 4.4], at: [1.1, -4.9] },
+  thalbern: { from: [-1.5, 4.2], at: [-0.5, -4.7] },
+}
+const end = JSON.parse(readFileSync(`${STAGINGS}/the-end.json`, "utf8")) as { cast: { id: string }[] }
+save(`${STAGINGS}/the-end.json`, {
+  ...end,
+  set: "realm-of-myr/valkarr-riverside",
+  cast: end.cast.map((c) => ({ ...c, at: went[c.id].at, facing: [1.7, -16] })),
+  shot: "onward",
+  opening: { from: "onward", to: "onward", hold: 2500 },
+  walks: end.cast.map((c) => ({ cast: c.id, when: WHEN, from: went[c.id].from, pace: "stroll" })),
+})
 console.log("Wrote the Valkarr riverside and its staging.")

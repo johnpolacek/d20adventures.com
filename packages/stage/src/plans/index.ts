@@ -38,13 +38,13 @@ const SET_PLANS: Record<string, () => Promise<unknown>> = {
   "realm-of-myr/marquis-road-fortune": () => import("./sets/realm-of-myr-marquis-road-fortune.json").then((m) => m.default),
   "realm-of-myr/mordava-river-pier": () => import("./sets/realm-of-myr-mordava-river-pier.json").then((m) => m.default),
   "realm-of-myr/mordava-river-pier-empty": () => import("./sets/realm-of-myr-mordava-river-pier-empty.json").then((m) => m.default),
-  "realm-of-myr/old-forest-path": () => import("./sets/realm-of-myr-old-forest-path.json").then((m) => m.default),
   "realm-of-myr/old-grand-library": () => import("./sets/realm-of-myr-old-grand-library.json").then((m) => m.default),
   "realm-of-myr/old-standing-stones": () => import("./sets/realm-of-myr-old-standing-stones.json").then((m) => m.default),
   "realm-of-myr/silver-serpent-tavern": () => import("./sets/realm-of-myr-silver-serpent-tavern.json").then((m) => m.default),
   "realm-of-myr/silverhand-hideout": () => import("./sets/realm-of-myr-silverhand-hideout.json").then((m) => m.default),
   "realm-of-myr/thalberns-forest-home": () => import("./sets/realm-of-myr-thalberns-forest-home.json").then((m) => m.default),
   "realm-of-myr/valkarr-forest-trail": () => import("./sets/realm-of-myr-valkarr-forest-trail.json").then((m) => m.default),
+  "realm-of-myr/valkarr-riverside": () => import("./sets/realm-of-myr-valkarr-riverside.json").then((m) => m.default),
 }
 
 const ENCOUNTER_PLANS: Record<string, () => Promise<unknown>> = {

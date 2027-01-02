@@ -1,6 +1,6 @@
 # Opus 5.6's old forest path
 
-2026-12-24. A fresh build of the path where Covert Cargo ends, among the oldest trees in the Valkarr. It stands beside the current version in the Asset Library. The game still plays the current one until John picks.
+2026-12-24. A fresh build of the path where Covert Cargo ends, among the oldest trees in the Valkarr. It stands beside the current version in the Asset Library. Since 2027-01-01 the adventure ends at [the riverside](valkarr-riverside-opus-5.6.md) instead, so the game plays neither.
 
 ## What it is
 

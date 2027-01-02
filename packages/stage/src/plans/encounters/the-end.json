@@ -1,14 +1,14 @@
 {
   "encounterId": "the-end",
-  "set": "realm-of-myr/old-forest-path",
-  "location": "The old forest",
-  "where": "A mossy path winds between huge old trees in green-gold light.",
+  "set": "realm-of-myr/valkarr-riverside",
+  "location": "The Valkarr by the River",
+  "where": "First light on the bank of the Mordava, where the Valkarr forest comes down to the water. Deep moss lies under great old oaks, with no path through it. Mist stands between the trunks, and willows and reeds line the river.",
   "cast": [
-    { "id": "lyra", "name": "Lyra Silvanus", "x": -0.25, "z": 4.6 },
-    { "id": "poppen", "name": "Poppen Quickfoot", "x": 0.8, "z": 5.4 },
-    { "id": "thalbern", "name": "Thalbern", "x": -1.2, "z": 5.7 }
+    { "id": "lyra", "name": "Lyra Silvanus", "x": 0.3, "z": -6.2 },
+    { "id": "poppen", "name": "Poppen Quickfoot", "x": 1.1, "z": -4.9 },
+    { "id": "thalbern", "name": "Thalbern", "x": -0.5, "z": -4.7 }
   ],
-  "party": [{ "id": "lyra", "x": -0.25, "z": 4.6 }, { "id": "poppen", "x": 0.8, "z": 5.4 }, { "id": "thalbern", "x": -1.2, "z": 5.7 }],
+  "party": [{ "id": "lyra", "x": 0.3, "z": -6.2 }, { "id": "poppen", "x": 1.1, "z": -4.9 }, { "id": "thalbern", "x": -0.5, "z": -4.7 }],
   "spare": [],
   "lighting": "sunlight"
 }

@@ -856,6 +856,24 @@ test("authored opening pauses on wide shot while reading begins, then slowly tra
   }
 })
 
+test("the camera holds its ground while a party strolls off together, and goes along with one alone", async () => {
+  const walk = (cast: string) => ({ cast, when: "walk in", from: [0, 0] as [number, number], at: 1, s: 0, speed: 0.6, sneak: false })
+  for (const [walks, planted] of [[[walk("branka"), walk("owlbear")], true], [[walk("branka")], undefined]] as const) {
+    const { stage, shotsCalled } = mockStage()
+    const c = new StageChoreographer(stage, { onProwlingChange() {}, onHandedOver() {}, onActiveShotChange() {}, onError() {} }, { timers: { establishMs: 20, revealMs: 10, fallMs: 10, fxSettleMs: 10 } })
+    try {
+      const before = shotsCalled.length
+      c.sync(baseSnapshot({ heard: 0, openingAt: 0, walks: [...walks] }))
+      await new Promise((r) => setTimeout(r, 35))
+      const shots = shotsCalled.slice(before)
+      assert.equal(shots.length, 2)
+      for (const { opts } of shots) assert.equal((opts as { planted?: boolean }).planted || undefined, planted)
+    } finally {
+      c.dispose()
+    }
+  }
+})
+
 test("standard encounters open and pause on their wide staging shot before slowly moving into the establishing view", async () => {
   const { stage, shotsCalled } = mockStage()
   const c = new StageChoreographer(

@@ -2,7 +2,7 @@
   "format": "d20.stage.staging",
   "version": 1,
   "id": "covert-cargo/the-end",
-  "set": "realm-of-myr/old-forest-path",
+  "set": "realm-of-myr/valkarr-riverside",
   "cast": [
     {
       "id": "lyra",
@@ -15,11 +15,11 @@
         "portrait": "/stage/fixtures/covert-cargo/lyra-portrait.jpg"
       },
       "at": [
-        -0.25,
-        4.6
+        0.3,
+        -6.2
       ],
       "facing": [
-        0.6,
+        1.7,
         -16
       ]
     },
@@ -34,11 +34,11 @@
         "portrait": "/stage/fixtures/covert-cargo/poppen-portrait.jpg"
       },
       "at": [
-        0.8,
-        5.4
+        1.1,
+        -4.9
       ],
       "facing": [
-        0.6,
+        1.7,
         -16
       ]
     },
@@ -53,11 +53,11 @@
         "portrait": "/stage/fixtures/the-midnight-summons/thalbern-portrait.jpg"
       },
       "at": [
-        -1.2,
-        5.7
+        -0.5,
+        -4.7
       ],
       "facing": [
-        0.6,
+        1.7,
         -16
       ]
     }
@@ -110,5 +110,39 @@
       "label": "Thalbern"
     }
   },
-  "shot": "path"
+  "shot": "onward",
+  "opening": {
+    "from": "onward",
+    "to": "onward",
+    "hold": 2500
+  },
+  "walks": [
+    {
+      "cast": "lyra",
+      "when": "their tracks vanish into the moss",
+      "from": [
+        -0.35,
+        3
+      ],
+      "pace": "stroll"
+    },
+    {
+      "cast": "poppen",
+      "when": "their tracks vanish into the moss",
+      "from": [
+        0.4,
+        4.4
+      ],
+      "pace": "stroll"
+    },
+    {
+      "cast": "thalbern",
+      "when": "their tracks vanish into the moss",
+      "from": [
+        -1.5,
+        4.2
+      ],
+      "pace": "stroll"
+    }
+  ]
 }
