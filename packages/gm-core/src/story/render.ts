@@ -5,6 +5,9 @@ export type StoryNames = Record<string, string | undefined>
 export const nameOf = (names: StoryNames, id: string) => names[id] ?? id.replace(/(^|[-_\s])(\w)/g, (_, gap: string, c: string) => `${gap ? " " : ""}${c.toUpperCase()}`)
 export const storyNames = (characters: readonly { id: string; name: string }[]): StoryNames => Object.fromEntries(characters.map((c) => [c.id, c.name]))
 
+/** The ruling that an earlier Stealth roll still hides someone, by name (../services/roll-requirement-service). */
+export const STILL_HIDDEN = "Still Hidden"
+
 const sameBy = (a: StoryBy, b: StoryBy) => a.step === b.step && a.character === b.character
 const who = (beat: StoryBeat) => (beat.kind === "action" ? beat.actor : beat.kind === "line" ? beat.speaker : undefined)
 const sameLineRecipients = (a: { to?: string; alsoTo?: readonly string[] }, b: { to?: string; alsoTo?: readonly string[] }) => {
@@ -112,7 +115,7 @@ const SWAYED: Record<string, (won: boolean, listener: string, hero: string) => s
  */
 export function npcStory(story: readonly StoryBeat[], id: string, names: StoryNames): StoryBeat[] {
   // How well another hid is not the NPC's to read: one who noticed them is told so by a beat of its own (../sheet/hiding).
-  const heard = characterStory(story, id).filter((beat) => !(beat.kind === "roll" && beat.check === "Hide (Stealth)" && beat.character !== id))
+  const heard = characterStory(story, id).filter((beat) => !((beat.kind === "roll" && beat.check === "Hide (Stealth)") || (beat.kind === "feature" && beat.name === STILL_HIDDEN)) || beat.character === id)
   return heard.map((beat, i) => {
     if (beat.kind !== "roll" || beat.by.step !== "roll") return beat
     // A check at something the scene names is saved as "Persuasion — The Ley-Line Seal".

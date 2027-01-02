@@ -10,7 +10,9 @@ import { deriveSheet } from "./derive"
 import type { ConditionChange } from "./harm"
 import { itemPerceptionDisadvantageAgainst } from "./item-effects"
 import { areEnemies, sideOf } from "./sides"
-import { type Lighting, sightCheckModes } from "./sight"
+import type { EncounterFloor } from "./placement"
+import { canSee, type Lighting, sightCheckModes } from "./sight"
+import { coverBetween, feetBetween, placedOf } from "./space"
 
 /**
  * Finding one who hides, as the rules have it (SRD 5.2.1: the Hide action, the Search action, Passive Perception).
@@ -27,6 +29,8 @@ import { type Lighting, sightCheckModes } from "./sight"
  * A Hide that fails is heard or seen by whoever's Passive Perception meets its total. Where no one's does, a hero who
  * was already out of sight stays so: the scene opened with them hidden (`startsHidden`), before any roll. The low total
  * is then what finds them.
+ *
+ * Either way a watcher on the floor must see where the hider is, or be near enough to hear them (`HEARS_FEET`).
  *
  * Found by one, a hider is hidden from no one: the condition is one thing, borne or not. An attack roll and a spell
  * cast end it too (./actions `afterRoll`), and a sound louder than a whisper, which the read of a turn hears.
@@ -86,10 +90,23 @@ export function found<T extends Hider>(character: T): T {
   return (conditions.length ? { ...rest, conditions } : rest) as T
 }
 
+/** How near one hears another who moves quietly, in feet, whatever stands between them. */
+export const HEARS_FEET = 30
+
+// Whether a watcher could notice a hider where they both stand: nothing solid wholly between them and light enough to see
+// by, or close enough to hear. The Hide's own Invisible is what is being seen past. With no place known, it could.
+function couldNotice<T extends Hider>(watcher: T, hider: T, everyone: readonly T[], floor?: EncounterFloor, lighting?: Lighting): boolean {
+  const from = placedOf(watcher)
+  const to = placedOf(hider)
+  if (!from || !to || (feetBetween(watcher, hider) ?? 0) <= HEARS_FEET) return true
+  if (floor && coverBetween(floor.solids, from, to, [], "space", floor.levels) === "total") return false
+  return canSee(watcher, found(hider), everyone, lighting)
+}
+
 // The watcher whose Passive Perception meets a hider's total, the sharpest of them, or none.
-function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: Lighting, total = hideTotal(hider)): Noticed | undefined {
+function noticer<T extends Hider>(hider: T, everyone: readonly T[], lighting?: Lighting, floor?: EncounterFloor, total = hideTotal(hider)): Noticed | undefined {
   return everyone
-    .filter((other) => other.id !== hider.id && watchesFor(other, hider) && alert(other))
+    .filter((other) => other.id !== hider.id && watchesFor(other, hider) && alert(other) && couldNotice(other, hider, everyone, floor, lighting))
     .map((other) => ({ by: other.id, of: hider.id, passive: passivePerception(other, everyone, lighting, hider), total }))
     .filter((seen) => seen.passive >= total)
     .sort((a, b) => b.passive - a.passive)[0]
@@ -160,6 +177,8 @@ export function hidingAfterRoll<T extends Hider>(args: {
   conditions?: readonly ConditionChange[]
   facts?: readonly string[]
   lighting?: Lighting
+  /** Where they all stand. Without it, every watcher here could notice. */
+  floor?: EncounterFloor
   strangers?: readonly string[]
   /** Whom a Search can come upon, where it covers only a part of the scene: a boat, and not the bank. Everyone when left out. */
   among?: readonly string[]
@@ -171,7 +190,7 @@ export function hidingAfterRoll<T extends Hider>(args: {
   if (args.roll.rollType === HIDE_ROLL) {
     if (!args.result.success) {
       const was = isHidden(roller)
-      const seen = noticer(roller, args.characters, args.lighting, args.result.total)
+      const seen = noticer(roller, args.characters, args.lighting, args.floor, args.result.total)
       if (seen) {
         return {
           characters: put([found(roller)]),
@@ -185,7 +204,7 @@ export function hidingAfterRoll<T extends Hider>(args: {
     }
     if (!isHidden(roller)) return same
     const hider = withTotal(roller, args.result.total)
-    const seen = noticer(hider, args.characters, args.lighting)
+    const seen = noticer(hider, args.characters, args.lighting, args.floor)
     if (!seen) return { ...same, characters: put([hider]) }
     return {
       characters: put([found(hider)]),
@@ -224,21 +243,22 @@ export function hidingAfterRoll<T extends Hider>(args: {
 }
 
 /**
- * One who is hidden and makes a sound louder than a whisper stops being hidden. Everyone after it, with the line that
+ * One who is hidden and makes a sound louder than a whisper, or steps into plain view (`shown`), stops being hidden. Everyone after it, with the line that
  * tells it, or no line when they were not hidden.
  */
-export function heard<T extends Hider>(everyone: readonly T[], id: string): { characters: T[]; text?: string } {
+export function heard<T extends Hider>(everyone: readonly T[], id: string, shown = false): { characters: T[]; text?: string } {
   const loud = everyone.find((character) => character.id === id)
   if (!loud || !isHidden(loud)) return { characters: [...everyone] }
-  return { characters: everyone.map((character) => (character.id === id ? found(character) : character)), text: `${loud.name} makes a sound louder than a whisper and is hidden no more.` }
+  return { characters: everyone.map((character) => (character.id === id ? found(character) : character)), text: `${loud.name} ${shown ? "comes out into plain view" : "makes a sound louder than a whisper"} and is hidden no more.` }
 }
 
 /**
  * Everyone as a scene opens round those already hidden: an enemy whose Passive Perception meets a hider's Stealth
- * total notices them as it comes in, and they are hidden no more. With each notice made.
+ * total notices them as it comes in, and they are hidden no more. With each notice made. One the scene itself opens on
+ * as hidden has made no roll, and is unseen until they move.
  */
-export function noticedOnArrival<T extends Hider>(everyone: readonly T[], lighting?: Lighting): { characters: T[]; noticed: Noticed[] } {
-  const noticed = everyone.flatMap((character) => (isHidden(character) && !isDown(character) && !hasFled(character) ? (noticer(character, everyone, lighting) ?? []) : []))
+export function noticedOnArrival<T extends Hider>(everyone: readonly T[], lighting?: Lighting, floor?: EncounterFloor): { characters: T[]; noticed: Noticed[] } {
+  const noticed = everyone.flatMap((character) => (isHidden(character) && hideRolled(character) && !isDown(character) && !hasFled(character) ? (noticer(character, everyone, lighting, floor) ?? []) : []))
   const seen = new Set(noticed.map((notice) => notice.of))
   return { characters: everyone.map((character) => (seen.has(character.id) ? found(character) : character)), noticed }
 }

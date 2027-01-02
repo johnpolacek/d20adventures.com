@@ -27,6 +27,7 @@ const STANDARD_FIELDS = new Set([
   "moveSpot",
   "cover",
   "loud",
+  "shows",
   "item",
   "calls",
   "gives",

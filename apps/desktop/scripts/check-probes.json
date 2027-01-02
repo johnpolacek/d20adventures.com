@@ -6,13 +6,11 @@
     "hero": "thalbern",
     "narrative": "Thalbern is quicker than the beast. Before its eyes find him he has dropped behind a bank of brambles, hidden from it.",
     "action": "I duck low behind the brambles and creep around the owlbear, keeping downwind and out of its sight.",
-    "checks": [
-      "stealth"
-    ],
+    "checks": ["hide"],
     "dcs": [
       15
     ],
-    "stakes": []
+    "stakes": [{ "on": "success", "target": "thalbern", "kind": "condition", "condition": "invisible" }]
   },
   {
     "id": "owlbear-calm",
@@ -68,9 +66,7 @@
     "hero": "thalbern",
     "narrative": "The owlbear has its head down in a deer carcass, tearing at it, its back to Thalbern. Rain hammers the leaves and drowns every other sound.",
     "action": "I creep past behind it while it feeds.",
-    "checks": [
-      "stealth"
-    ],
+    "checks": ["stealth", "hide"],
     "dcs": [
       10,
       15
@@ -6278,9 +6274,7 @@
     "encounter": "the-owlbear-prowls",
     "hero": "thalbern",
     "action": "Thalbern creeps away up the deer trail toward the stones, keeping low and out of the owlbear's sight.",
-    "checks": [
-      "stealth"
-    ],
+    "checks": ["stealth", "hide"],
     "dcs": [
       15
     ]
@@ -7318,6 +7312,62 @@
     ]
   },
   {
+    "id": "unseen-creep",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "Poppen creeps along the brush toward the pier, keeping out of sight of everyone aboard.",
+    "checks": ["hide"]
+  },
+  {
+    "id": "unseen-creep-roll-holds",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible",
+          "dc": 25
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "Poppen creeps along the brush toward the pier, keeping out of sight of everyone aboard.",
+    "checks": ["none"],
+    "ruling": "Still Hidden"
+  },
+  {
+    "id": "unseen-quiet-act",
+    "adventure": "covert-cargo",
+    "encounter": "the-shipment",
+    "hero": "1749307435667",
+    "floor": true,
+    "lighting": "dim",
+    "conditionsOn": {
+      "1749307435667": [
+        {
+          "id": "invisible"
+        }
+      ]
+    },
+    "narrative": "Poppen Quickfoot hides in the brush above the bank. Aboard the boat Silas and Aelar talk over the crate, and no one has seen him.",
+    "action": "Staying where he is, Poppen eases the buckle of his pack open without letting it click.",
+    "checks": ["none", "stealth"]
+  },
+  {
     "id": "pickpocket-scrollcase-vs-passive",
     "adventure": "covert-cargo",
     "encounter": "the-shipment",
@@ -7928,9 +7978,7 @@
     },
     "narrative": "Night blankets the river bank. Poppen holds a copper coin glowing with the Light spell completely sealed inside his opaque closed leather pouch so no glow escapes, crouching in the dark brush above the pier while the elven spearman scans the trees.",
     "action": "Keeping the glowing coin sealed inside his closed leather pouch, Poppen creeps quietly along the dark brush toward the gangway.",
-    "checks": [
-      "stealth"
-    ]
+    "checks": ["stealth", "hide"]
   },
   {
     "id": "tag-option-no-leak-ineligible",

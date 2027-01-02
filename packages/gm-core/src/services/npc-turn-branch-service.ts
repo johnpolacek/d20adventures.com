@@ -280,7 +280,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       })
       const staked = applyStakes({ characters: updatedCharacters, stakes: next.stakes, outcome: thrown.success ? "success" : "failure", roll: dice.roll, rules: args.rules })
       // A Hide keeps its total, and a hero whose Passive Perception meets it notices at once (../sheet/hiding).
-      const settled = { ...staked, ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: next, result: thrown, conditions: staked.conditions, facts: staked.facts, lighting }) }
+      const settled = { ...staked, ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: next, result: thrown, conditions: staked.conditions, facts: staked.facts, lighting, floor }) }
       updatedCharacters = settled.characters
       return {
         beats: [rollBeat(npcStep(args.npc), args.npc, next.rollType, thrown, settled.harm, settled.conditions), ...noticeBeats(npcStep(args.npc), settled.noticed, updatedCharacters)],
@@ -530,7 +530,7 @@ export function createNpcTurnBranchService(ports: GmPorts) {
       // A Hide keeps its total and may be noticed at once, and a Search finds who its total meets (../sheet/hiding).
       const settled = {
         ...staked,
-        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts, lighting, among: args.among }),
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.npc.id, roll: rollRequirement, result: rolled, conditions: staked.conditions, facts: staked.facts, lighting, floor, among: args.among }),
       }
       const stayed = settleConcentration({
         before: args.turn.characters,

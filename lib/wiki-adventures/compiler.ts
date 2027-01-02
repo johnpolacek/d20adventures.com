@@ -9,6 +9,7 @@ import { lightingSchema } from "@d20/gm-core/sheet/sight"
 import { landsSchema, stowawaysSchema } from "@d20/gm-core/sheet/stowaways"
 import { encounterTraversalRuleSchema } from "@d20/gm-core/sheet/traversal-types"
 import { isStatBlock } from "@d20/gm-core/sheet/stat-block"
+import { authoredStory } from "@d20/gm-core/story/authored"
 import { castOffRuleSchema, sceneConditionRefs, searchRuleSchema, throwRuleSchema } from "@d20/gm-core/story/judged"
 import { relationshipDeclSchema } from "@d20/gm-core/story/relationships"
 import {
@@ -202,7 +203,8 @@ const commonFrontmatterSchema = z.object({
   shoveOver: z.string().min(1).optional(),
   // The set's boat casts off once a world flag is set, and drifts a little farther as each round ends.
   drift: driftRuleSchema.optional(),
-  // Heroes the scene opens on already out of sight, by id.
+  // Heroes the scene opens on already out of sight, by id. An intro that tells a hero hiding must have it, and an empty
+  // list says their hiding is what they rolled for before.
   startsHidden: z.array(z.string().min(1)).optional(),
   // A hero who stayed hidden aboard the boat as it left: how they play on, and how they leave it where the ride is over.
   stowaways: stowawaysSchema.optional(),
@@ -437,6 +439,8 @@ export function compileAdventureSourceTree(files: SourceFile[], options: Compile
     }
   }
   validateGuidedAgencyGuardrails(adventure, adventureFile, runtimeEncounters, moduleOrderById, findings)
+
+  validateStartsHidden(adventure?.premadeCharacters ?? [], runtimeEncounters, encounters, options.mode, findings)
 
   // Validate tagOptions and releaseTo transition targets so misauthored ids are caught at compile time.
   for (const encounter of Object.values(runtimeEncounters)) {
@@ -1184,6 +1188,23 @@ function collectDeadNpcRefs(condition: WorldCondition | undefined, out: Set<stri
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+const TOLD_HIDING = /\b(hides|hiding|hidden|unseen)\b/i
+
+// An intro that hides a hero must say so to the rules as well (`startsHidden`). Covert Cargo told Poppen hiding in the
+// brush while the game had him in plain view of everyone.
+function validateStartsHidden(premades: readonly string[], runtime: Record<string, RuntimeEncounter>, files: readonly ParsedMarkdownFile[], mode: ValidationMode, findings: ValidationFinding[]) {
+  const heroes = new Set(premades.map((id) => id.split("/").pop()!.replace(/\.json$/, "")))
+  for (const encounter of Object.values(runtime)) {
+    const report = (message: string) =>
+      findings.push({ code: "encounter.startsHidden", severity: modeSeverity(mode, "error", "warning"), sourcePath: encounter.sourcePath, sourceId: encounter.id, sourceType: "encounter", message, aiFixable: true })
+    for (const id of encounter.startsHidden ?? []) if (heroes.size && !heroes.has(id)) report(`startsHidden names "${id}", who is no hero of this adventure.`)
+    if (files.find((file) => file.frontmatter.id === encounter.id)?.frontmatter.startsHidden !== undefined) continue
+    const intros = [encounter.sections.intro, ...(encounter.variants ?? []).map((variant) => variant.intro)]
+    const told = new Set(intros.flatMap((intro) => authoredStory(intro ?? "").flatMap((beat) => (beat.who && heroes.has(beat.who) && TOLD_HIDING.test(beat.text) ? [beat.who] : []))))
+    if (told.size) report(`The intro tells ${[...told].join(" and ")} hiding. Add startsHidden with their ids, or an empty list if they are hidden only by an earlier roll.`)
+  }
 }
 
 function validateGuidedAgencyGuardrails(

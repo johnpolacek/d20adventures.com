@@ -580,7 +580,7 @@ export function createAdventureRollResultService(ports: GmPorts) {
       const strangers = args.strangers ? hiddenStrangers(args.characterId, { characters: staked.characters, turns: [...(args.sceneTurns ?? []), args.turn], knowledge: args.knowledge }) : []
       const settled = {
         ...staked,
-        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting, strangers }),
+        ...hidingAfterRoll({ characters: staked.characters, rollerId: args.characterId, roll: required, result, conditions: staked.conditions, facts: staked.facts, lighting: args.lighting, floor, strangers }),
       }
       turnCharacters = settled.characters
       stakeFacts = [

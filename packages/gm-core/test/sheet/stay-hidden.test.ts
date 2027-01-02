@@ -40,4 +40,29 @@ test("an NPC does not read how well a hero hid", () => {
   const beat = { kind: "roll", by: { step: "reply", character: "poppen" }, character: "poppen", name: "Poppen", check: "Hide (Stealth)", natural: 4, total: 11, dc: 15, success: false } as StoryBeat
   assert.deepEqual(npcStory([beat], "silas", {}), [])
   assert.equal(npcStory([beat], "poppen", {}).length, 1)
+  const still = { kind: "feature", by: { step: "reply", character: "poppen" }, character: "poppen", name: "Still Hidden", text: "Poppen goes on unseen: the Stealth roll of 17 still holds." } as StoryBeat
+  assert.deepEqual([npcStory([still], "silas", {}).length, npcStory([still], "poppen", {}).length], [0, 1])
+})
+
+test("going unseen is the Hide at the scene's own difficulty, and one quiet act is a Stealth check alone", async () => {
+  const sneak = (await reads({ check: "stealth", unseen: true, difficulty: "easy" }, poppen([]))).roll as { rollType: string; difficulty: number; stakes?: { kind: string; condition?: string; on?: string }[] }
+  assert.deepEqual([sneak.rollType, sneak.difficulty], ["Hide (Stealth)", 10])
+  assert.ok(sneak.stakes?.some((stake) => stake.kind === "condition" && stake.condition === "invisible"), JSON.stringify(sneak.stakes))
+  const act = (await reads({ check: "stealth", unseen: false, difficulty: "easy" }, poppen([]))).roll as { rollType: string; stakes?: unknown[] }
+  assert.notEqual(act.rollType, "Hide (Stealth)")
+  assert.ok(!JSON.stringify(act.stakes ?? []).includes("invisible"))
+})
+
+test("a Stealth roll that holds is not rolled again until a harder place asks for more", async () => {
+  const sneaks = (difficulty: string, dc?: number) => reads({ check: "stealth", unseen: true, difficulty }, poppen([dc ? { id: "invisible", dc } : { id: "invisible" }]))
+  const held = await sneaks("medium", 17)
+  assert.deepEqual([held.roll, held.ruling?.name, held.ruling?.text], [null, "Still Hidden", "Poppen goes on unseen: the Stealth roll of 17 still holds."])
+  assert.equal((await sneaks("hard", 17)).roll?.difficulty, 20)
+  // One the scene opened on as hidden has rolled nothing yet.
+  assert.equal((await sneaks("medium")).roll?.rollType, "Hide (Stealth)")
+})
+
+test("coming out of hiding is read, and only from one who is hidden", async () => {
+  assert.equal((await reads({ check: "none", shows: true }, poppen([{ id: "invisible", dc: 17 }]))).shown, true)
+  assert.equal((await reads({ check: "none", shows: true }, poppen([]))).shown, undefined)
 })

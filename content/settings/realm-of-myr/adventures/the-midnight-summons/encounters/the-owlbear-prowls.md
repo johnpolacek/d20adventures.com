@@ -12,6 +12,8 @@ adventureId: "the-midnight-summons"
 landmark: "valkarr-woods/tree-line"
 mode: "exploration"
 lighting: "dim"
+# He comes here hidden by his own roll in the scene before, or not at all.
+startsHidden: []
 npcs:
   - id: "owlbear"
     proactive: true

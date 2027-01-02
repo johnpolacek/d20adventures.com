@@ -567,7 +567,7 @@ export function createAiPcTurnService(ports: GmPorts) {
         return
       }
       const { beats, reading, primary } = decided
-      const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
+      const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open", "Still Hidden"])
       const refused = primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name)
       const visibleBeats = refused ? beats.filter((b) => b.kind !== "action") : reading.short ? withShortWalk(beats, actor, reading.short) : beats
       const rollRequirement =

@@ -42,6 +42,7 @@ export const validationFindingCodes = [
   "loot.invalid",
   "merchant.invalid",
   "level.invalid",
+  "encounter.startsHidden",
   "worldState.invalid",
   "hazard.invalid",
   "pocket.invalid",

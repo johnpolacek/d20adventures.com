@@ -316,7 +316,7 @@ export function createAdventure(ports: GmPorts) {
     // record a brief factual move beat so their movement is visible in the story.
     // Keep writeReply action prose on informational hazard notices (where the hero genuinely inspected/approached an
     // already-spotted trap, secret, or unlocked door) while stripping contradicted action prose on refused strikes/casts.
-    const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open"])
+    const keepActionRulings = new Set(["Trap Already Spotted", "Trap Already Inert", "Secret Already Found", "Already Unlocked", "Already Open", "Still Hidden"])
     // A turn a spell rules (Fear's flight) is never the one the player wrote: Vesper, Frightened, was told as loosing an
     // arrow and then as fleeing.
     const stripActionForRuling = reading.ruledTurn || (primary.kind === "ruling" && !keepActionRulings.has(primary.ruling.name))

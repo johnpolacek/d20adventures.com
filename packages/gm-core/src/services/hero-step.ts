@@ -43,7 +43,7 @@ function thrown(hero: TurnCharacter, check: Check, dc: number, present: readonly
 }
 
 // The Hide action as they go quietly: a Stealth check, and any enemy sharp enough notices at once (../sheet/hiding).
-function hide(characters: TurnCharacter[], heroId: string, quiet: Quiet, by: StoryBy, lighting?: Lighting): Taken {
+function hide(characters: TurnCharacter[], heroId: string, quiet: Quiet, by: StoryBy, floor: EncounterFloor, lighting?: Lighting): Taken {
   const paid = quiet.bonus ? useBonusAction({ characters, actorId: heroId, feature: quiet.bonus, roll: rollDie }) : undefined
   const spent = (paid?.characters ?? characters).map((character) =>
     character.id === heroId ? { ...character, ...(quiet.spends === "action" ? { actionUsed: true } : {}), ...(quiet.spends === "bonus" ? { bonusActionUsed: true } : {}) } : character
@@ -53,7 +53,7 @@ function hide(characters: TurnCharacter[], heroId: string, quiet: Quiet, by: Sto
   const roll = hideRoll(hero)
   const result = thrown(hero, roll.check, roll.difficulty, spent, lighting)
   const staked = applyStakes({ characters: spent, stakes: roll.stakes, outcome: result.success ? "success" : "failure", roll: rollDie })
-  const settled = hidingAfterRoll({ characters: staked.characters, rollerId: heroId, roll, result, conditions: staked.conditions, facts: staked.facts, lighting })
+  const settled = hidingAfterRoll({ characters: staked.characters, rollerId: heroId, roll, result, conditions: staked.conditions, facts: staked.facts, lighting, floor })
   return {
     characters: settled.characters,
     beats: [
@@ -88,7 +88,7 @@ export function takeStep(args: {
   const beats: StoryBeat[] = []
   const hides = (): void => {
     if (!quiet) return
-    const hid = hide(characters, heroId, quiet, by, lighting)
+    const hid = hide(characters, heroId, quiet, by, floor, lighting)
     characters = hid.characters
     beats.push(...hid.beats)
   }

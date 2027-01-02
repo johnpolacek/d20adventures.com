@@ -18,7 +18,8 @@ import { type ActiveHotspot, castHotspots, type EncounterMode, type ReplyTarget 
 import { aidPotions } from "../sheet/item-use"
 import { bonusActionsOf, bonusDisengages, bonusRuleFor, usable } from "../sheet/features"
 import { OUT_OF_FIGHT_FEET } from "../sheet/step"
-import { found, type Hider, hiddenFrom, searchRoll } from "../sheet/hiding"
+import { STILL_HIDDEN } from "../story/render"
+import { found, type Hider, hiddenFrom, hideTotal, searchRoll } from "../sheet/hiding"
 import { chargedFeet, escapeFrom, strengthAndProficiency } from "../sheet/hit-riders"
 import { itemCastingWords, menuId } from "../sheet/item-use"
 import { itemBonusParts, itemName, itemWords } from "../sheet/items"
@@ -161,6 +162,7 @@ const rollPickSchema = z.object({
     .describe("For a Bonus Action spell that takes several creatures: the id of each one it is cast on, from Who Is Here or the character's own id"),
   moveTo: z.string().max(80).optional().describe("Where the character goes before they act: the id of a place, of an opening or of someone here, from Where Things Are"),
   moveAway: z.string().max(80).optional().describe("Instead of moveTo: the id of someone here they back straight away from"),
+  unseen: z.boolean().optional().catch(undefined).describe('For "stealth": true when the character themselves means to go unseen or unheard by others here: creeping, slipping past, keeping to the shadows. False when they only do some one thing quietly, or hide something else'),
   staysPut: z.boolean().optional().catch(undefined).describe("True when the words keep them where they are: they stay in their seat, hold still, or look at something from where they stand"),
   moveSpot: z
     .enum(ROOM_SPOTS)
@@ -323,6 +325,8 @@ export type TurnReading = {
   freedomEscape?: true
   /** One who is hidden made a sound louder than a whisper this turn, which gives them away (../sheet/hiding `heard`). */
   loud?: true
+  /** One who was hidden gave it up: they came out where others here see them. */
+  shown?: true
   /** The caster explicitly drops or lets go of Concentration on their held spell this turn (free, no action). */
   dropConcentration?: true
   /**
@@ -953,7 +957,7 @@ ${MENU("ability")}
    Saving throws, when the character resists something done to them (a poison, a trap, a spell, a fall, a shove) rather than attempting something:
 ${MENU("save")}
 
-   - stealth is for actively avoiding being seen or heard while moving or acting, not for passive observation.
+   - stealth is for actively avoiding being seen or heard while moving or acting, not for passive observation. Set "unseen" with it: true when the character themselves goes unseen or unheard by others here, as in creeping past a guard, which hides them. False when they only do one thing quietly, such as easing a latch open, or hide something else, such as a boat.
    - sleight-of-hand ONLY when the player's text explicitly attempts theft, pickpocketing, palming or planting an item, a covert handoff, or concealed manipulation of an object against an observer. Do not infer theft intent from flourish, style, or glances.
    - acrobatics ONLY for agility and precision stunts (balancing across a narrow beam, leaping a gap, vaulting obstacles, slipping bonds). Not for normal movement like walking, jogging, or threading through an ordinary crowd.
    - Getting past a foe who stands in the way is no check. A creature may pass through the space of an ally, of one that is Incapacitated or Tiny, or of one two sizes larger or smaller, and never through any other foe's (a Halfling's Nimbleness also lets them through one a size larger). To get by a foe who bars a doorway or narrow way, slipping, ducking or pushing past it is a Shove that pushes it aside ("unarmed-shove-push" when it is on their menu), and nothing else gets them past.
@@ -1014,7 +1018,7 @@ ${
     : ""
 }${lightPromptBlock}   - ACTIONS OF A FIGHT, only while a fight is on and only when it is the whole of what the character does this turn:
      "hide": they get out of sight to strike or slip away unseen, in a fight or out of one: a player who says they hide is "hide". The game rolls stealth for it and sets its difficulty, so give none.
-${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. Staying hidden, keeping still, waiting, watching or doing nothing is "none", with no stealth check. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
+${hiders.length ? `     "search": someone hides from the character now: ${hiders.map((other) => `${other.id} (${other.name})`).join(", ")}. When the character looks, listens, sniffs or hunts about for them, or for whatever they heard, "check" is "search". It is then never "none" or "perception": looking for one who hides is no passive watching, and point 4 does not apply. The game rolls Perception against the hider's Stealth and sets its difficulty, so give none.\n` : ""}${isHidden(character) ? `     The character is hidden now. Staying hidden, keeping still, waiting, watching or doing nothing is "none", with no stealth check. "loud" is true when this turn they speak above a whisper, call out, shout or make a noise others here would hear, which gives them away. Whispering, signalling by hand, keeping still and moving quietly are not loud. "shows" is true when they come out of hiding on purpose, such as standing up in the open or walking up to someone to be seen. Creeping closer, peering out and slipping past are not.\n` : ""}${lostSenses.length ? `     The character is ${lostSenses.map((sense) => (sense === "sight" ? "Blinded (cannot see)" : "Deafened (cannot hear)")).join(" and ")}. When their move is an ability check that requires ${lostSenses.join(" or ")}, set "requires" to ${lostSenses.map((sense) => `"${sense}"`).join(" or ")}: the game automatically fails it. Leave "requires" out for saving throws or checks that rely on other senses.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "heavily" ? `     The character is in darkness or heavy obscurement they cannot see through. When their move is an ability check that relies on sight (and they are not illuminating the area with a lit lantern, torch, or light spell), set "requires" to "sight": the game automatically fails it. Leave "requires" out for saving throws, checks using a lit light source, or checks relying on hearing or touch.\n` : ""}${!lostSenses.includes("sight") && sightLevel === "lightly" ? `     The character sees this area as Dim Light (Lightly Obscured). When their move is a Wisdom (Perception) check that relies on sight, set "requires" to "sight": the game applies Disadvantage automatically. Leave "requires" out for checks that rely on hearing or other senses. Dim Light does NOT grant Advantage on Stealth checks (it only penalizes sight-based Perception).\n` : ""}${character.concentration?.spell ? `     The character is currently concentrating on ${spellById.get(character.concentration.spell)?.name ?? character.concentration.spell}. Set "dropConcentration" to true when they explicitly let go of, stop, or drop concentration on that spell (even if they also cast a non-concentration spell or take another action).\n` : ""}     "dodge": they give the turn to avoiding blows. "dash": they give it to covering ground. "disengage": they give it to backing out of reach safely without provoking Opportunity Attacks (including backing away while guarding or protecting themselves with a weapon or staff). "ready": they hold an attack, Action spell, or move until a trigger ("approaches", "attacks", "casts", "acts"), setting "readyKind" and "readyTrigger" (plus "weapon" or "spell" and optional "target"). None of these is rolled.
      "help": they give the turn to aiding an ally, in a fight or out of one, and nothing is rolled. To aid an ally's next attack, "target" is the id of the enemy. To aid an ally's next check, "target" is the ally's id and "helps" is the skill's id.
 ${holdOptions.map((id) => `     "${id}": ${HOLD_LINES[id]}.\n`).join("")}${holdOptions.length ? `     Grabbing hold of someone or shoving them is one of these, in a fight or out of one, never a strength check or an attack. It is the whole action, and the game rolls the saving throw against it. "target" is the id of who, from Who Is Here. A friendly touch, such as a hand on a shoulder or a handshake, is not.\n` : ""}${freeable.length ? `     "escape": they give the turn to pulling off a creature attached to them or to an ally beside them, and nothing is rolled. "target" is the id of who is freed: ${freeable.map((other) => other.id).join(" or ")}.\n` : ""}${givable.length ? `     "give": they give the turn to handing one of their magic items to a hero beside them to keep, in a fight or out of one, and nothing is rolled. "target" is the id of who takes it: ${takers.map((other) => other.id).join(" or ")}. "gives" is the item's id: ${givable.map((item) => `${item.id} (${item.name})`).join(", ")}. A potion given for an ally to drink now is its Bonus Action, not "give".\n` : ""}     Sneaking past or after someone is "stealth", not "hide". Avoiding one hazard is a save, not "dodge". Running somewhere outside a fight is "none".
 ${bonusActionsBlock}
@@ -1224,6 +1228,7 @@ Action: "${action}"
           .optional()
           .describe('For "pickpocket": the id of the listed carried pocket item being lifted')
       }
+      if (isHidden(character)) chosen.shows = z.boolean().optional().describe("True when this turn they give up hiding and come out where others here plainly see them")
       if (isHidden(character)) chosen.loud = z.boolean().optional().describe("True when this turn they speak above a whisper, call out or make a noise others here would hear")
       if (askRequires.length)
         chosen.requires = z
@@ -1401,6 +1406,7 @@ Action: "${action}"
         | "ruling"
         | "choices"
         | "loud"
+        | "shown"
         | "propAttempt"
         | "dropConcentration"
         | "fight"
@@ -1427,8 +1433,12 @@ Action: "${action}"
         const choice = ROAD_ACTIONS.find(action => action === pick.roadAction)
         also.roadAction = exit === "roadAhead" ? "gate" : choice ?? "stay"
       }
+      // A Stealth check to go unseen is the Hide, by whichever name the model gave it: what it leaves is one thing. Words
+      // that ride on a lock, a trap or a tool keep that check.
+      const sneaks = pick.check === "stealth" && pick.unseen === true && !pick.hazardId && !pick.tool
       // One who is hidden and makes a sound louder than a whisper gives themselves away.
       if (pick.loud === true && isHidden(character)) also.loud = true
+      else if (pick.shows === true && isHidden(character) && pick.check !== "hide" && !sneaks) also.shown = true
       // A caster may drop Concentration on their held spell freely at any time (SRD 5.2.1).
       if (pick.dropConcentration === true && character.concentration?.spell) also.dropConcentration = true
       // A name no spell answers to is still a spell the words cast: "Ball of Fire" is refused by that name, where it
@@ -1555,11 +1565,15 @@ Action: "${action}"
             }
       // One already hidden who says they hide, and goes nowhere, only stays as they are: nothing is rolled. Nor is it for
       // one who goes on hidden after a Stealth roll that still holds (../sheet/hiding).
-      if (pick.check === "hide" && isHidden(character)) {
+      // A Stealth roll that holds answers a scene's own difficulty too: 17 kept slips past a DC 13 with no new roll, and a
+      // harder place asks for one.
+      if ((pick.check === "hide" || sneaks) && isHidden(character)) {
         const bound = ask.at ?? (ask.to && floor ? placeAsked(floor, ask, activeMover?.position)?.at : undefined)
         const there = !!bound && !!activeMover?.position && between(activeMover.position, bound) <= 5
-        const goes = !pick.staysPut && !there && !!(ask.at || ask.to || ask.away || ask.spot || ask.feet || ask.jump)
-        if (!goes || hideRolled(character)) pick.check = "none"
+        const goes = !pick.staysPut && !there && !!(sneaks || ask.at || ask.to || ask.away || ask.spot || ask.feet || ask.jump)
+        const holds = hideRolled(character) && (!sneaks || hideTotal(character) >= ((pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty]) || HIDE_DC))
+        if (goes && holds) also.ruling = { name: STILL_HIDDEN, text: `${character.name ?? "They"} goes on unseen: the Stealth roll of ${hideTotal(character)} still holds.` }
+        if (!goes || holds || (pick.check === "hide" && hideRolled(character))) pick.check = "none"
         if (!goes) for (const key of ["at", "to", "away", "spot", "feet", "stance", "other"] as const) delete ask[key]
       }
       if (outOfFight && extras.some((e) => e.id === ask.to)) also.approached = ask.to
@@ -2671,7 +2685,9 @@ Action: "${action}"
       }
 
       // Hide is a Stealth check the rules set: its target and what a success gives are the engine's.
-      const hiding = !hazardCheck && pick.check === "hide" && self ? hideRoll({ ...character, id: self }) : undefined
+      // So is one made to go unseen, at the scene's own difficulty where it gives one.
+      const goingUnseen = sneaks && pick.check === "stealth"
+      const hiding = !hazardCheck && (pick.check === "hide" || goingUnseen) && self ? hideRoll({ ...character, id: self }) : undefined
       // Search is a Perception check against the Stealth total of whoever hides from the roller, and finds everyone
       // whose total it meets (../sheet/hiding). With no one hidden from them it is a plain Perception check.
       const seeking = !hazardCheck && pick.check === "search" && seeker ? searchRoll(seeker, others as Hider[], lighting, options?.strangers) : undefined
@@ -2713,7 +2729,7 @@ Action: "${action}"
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, refused: `${senseless.name.toLowerCase()} check` })
         return { roll: null, ...also }
       }
-      let difficulty: number | undefined = hazardDifficulty ?? (hiding ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])
+      let difficulty: number | undefined = hazardDifficulty ?? (hiding && !(goingUnseen && pick.difficulty) ? HIDE_DC : seeking ? seeking.difficulty : pick.difficulty && DIFFICULTY_CLASSES[pick.difficulty])
       // A search with no one hidden and no difficulty given finds what is there to see: nothing is rolled.
       if (!difficulty && pick.check === "search") {
         console.log("[LLM] Roll requirement decision:", { character: character.name, requiresRoll: false, ...also })
@@ -2754,7 +2770,7 @@ Action: "${action}"
           },
         ]
       })
-      let stakes = hazardStakes ?? hiding?.stakes ?? (seeking ? [] : picks)
+      let stakes = hazardStakes ?? (hiding ? [...(hiding.stakes ?? []), ...(goingUnseen ? picks : [])] : undefined) ?? (seeking ? [] : picks)
       // SRD 5.2.1 (Stabilizing a Creature): a Wisdom (Medicine) check targeting a dying creature stabilizes it on DC 10
       // success, even if the model omitted the explicit `harm: [{ kind: "stabilize" }]` stake.
       if (check.kind === "skill" && check.skill === "medicine" && !stakes.some((s) => s.kind === "stabilize")) {

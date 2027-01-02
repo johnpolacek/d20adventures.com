@@ -5,7 +5,7 @@ import { hideRoll } from "../../src/sheet/actions"
 import type { ConditionEntry } from "../../src/sheet/condition-entry"
 import { isHidden } from "../../src/sheet/conditions"
 import { applyStakes } from "../../src/sheet/harm"
-import { hiddenFrom, hideTotal, hidingAfterRoll, noticedOnArrival, noticeText, passivePerception, SEARCH_ROLL, searchRoll } from "../../src/sheet/hiding"
+import { heard, hiddenFrom, hideTotal, hidingAfterRoll, noticedOnArrival, noticeText, passivePerception, SEARCH_ROLL, searchRoll } from "../../src/sheet/hiding"
 import type { Sheet } from "../../src/sheet/sheet"
 import type { Side } from "../../src/sheet/sides"
 import type { TurnEffect } from "../../src/sheet/turn-effect"
@@ -164,4 +164,25 @@ test("one Search finds everyone whose total it meets, and a spell's Invisible is
   // A roll that is neither a Hide nor a Search changes nothing.
   const other = hidingAfterRoll({ characters: scene, rollerId: "owlbear", roll: { ...roll, rollType: "Perception" }, result: { total: 30, success: true } })
   assert.deepEqual(other.characters, scene)
+})
+
+test("a watcher with no clear view notices only what is near enough to hear", () => {
+  const wall = { solids: [{ kind: "rect" as const, x: 20, y: 0, halfWidth: 1, halfDepth: 50, turn: 0 }], doors: [], places: [], cast: [], party: [], spare: [] }
+  const open = { ...wall, solids: [] }
+  // A 15 meets the Owlbear's 15, so only what stands between them decides it.
+  const notices = (feet: number, floor: typeof wall, lighting: "bright" | "dark" = "bright") => {
+    const hider = { ...thalbern({ id: "invisible", dc: 15 }), position: { x: 0, y: 0 } }
+    const watcher = { ...owlbear(), position: { x: feet, y: 0 } }
+    return noticedOnArrival([hider, watcher], lighting, floor).noticed.length === 1
+  }
+  assert.deepEqual([notices(60, open), notices(60, wall), notices(25, wall)], [true, false, true])
+  // The Owlbear's Darkvision ends at 60 feet.
+  assert.deepEqual([notices(100, open), notices(100, open, "dark")], [true, false])
+})
+
+test("one the scene opens on as hidden is not noticed as it opens, and coming into view ends the hiding", () => {
+  const opened = [thalbern({ id: "invisible" }), owlbear()]
+  assert.deepEqual(noticedOnArrival(opened).noticed, [])
+  const out = heard(opened, "thalbern", true)
+  assert.deepEqual([isHidden(out.characters[0]), out.text], [false, "Thalbern comes out into plain view and is hidden no more."])
 })

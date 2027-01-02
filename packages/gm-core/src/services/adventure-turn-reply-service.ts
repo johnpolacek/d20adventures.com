@@ -233,6 +233,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       rest,
       choices,
       loud,
+      shown,
       dropConcentration,
       autoUnlock,
       puzzleAttempt,
@@ -253,6 +254,7 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
       !rest &&
       !choices &&
       !loud &&
+      !shown &&
       !dropConcentration &&
       !autoUnlock &&
       !puzzleAttempt &&
@@ -274,11 +276,11 @@ export function createAdventureTurnReplyService(ports: GmPorts) {
     // A class's choices taken with the turn are applied as it is taken: Action Surge's use is spent, and the attack the
     // reading asked for already counts its action.
     const chose: StoryBeat[] = []
-    // A hidden hero who spoke above a whisper is hidden no more (../sheet/hiding).
-    const noise = loud ? heard(characters, args.characterId) : undefined
+    // A hidden hero who spoke above a whisper or came out into view is hidden no more (../sheet/hiding).
+    const noise = loud || shown ? heard(characters, args.characterId, !loud) : undefined
     if (noise?.text) {
       characters = noise.characters
-      chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: "Heard", text: noise.text })
+      chose.push({ kind: "feature", by: { step: "reply", character: args.characterId }, character: args.characterId, name: loud ? "Heard" : "In the Open", text: noise.text })
     }
     // Voluntarily dropping Concentration ends the held spell and its effects immediately (SRD 5.2.1).
     const droppedConc = dropConcentration ? endConcentration(characters, args.characterId) : undefined

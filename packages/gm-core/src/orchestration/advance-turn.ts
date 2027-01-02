@@ -747,7 +747,7 @@ export function createAdvanceTurn(ports: GmPorts) {
           : entering.partyPack
       // One who hid in the scene before is still hidden on the same set. Whoever the new encounter brings notices them
       // as it opens, where its Passive Perception meets their Stealth total (../sheet/hiding), told after the intro.
-      const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting) : { characters: entering.characters, noticed: [] }
+      const arrived = isTransition ? noticedOnArrival(entering.characters, nextEncounter.lighting, floor) : { characters: entering.characters, noticed: [] }
       let characters = arrived.characters
       const noticed = arrived.noticed.flatMap((seen) => noticeBeats({ step: "intro", character: seen.by }, seen, characters))
       // Passive Perception scan for hidden secrets and traps when entering an encounter (honoring ambient lighting).
