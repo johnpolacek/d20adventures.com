@@ -1,7 +1,7 @@
-// Environment spike, painted track: GPT Image 2 repaints a clean plate of a shot, in a named style, keeping every edge in
+// Environment spike, painted track: GPT Image repaints a clean plate of a shot, in a named style, keeping every edge in
 // place. The lab projects the result from that shot's camera (?project=<plate>-<style>).
 //
-//   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/repaint.ts <plate> painterly|photoreal|target [size]
+//   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/repaint.ts <plate> painterly|photoreal|target
 //   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/repaint.ts pano <name> painterly|photoreal
 //
 // `pano` repaints the 360 colour panorama raw/captures/<name>-rgb.png (capture.ts --pano) into raw/<name>-<style>-pano-in.jpg,
@@ -109,11 +109,16 @@ const SHARPEN = `This image is an enlargement of a finished photograph of this p
 
 const PANO = `This picture is a full 360 degree equirectangular panorama, twice as wide as it is tall. Keep that projection exactly: the horizon stays a level line at mid height, straight lines stay curved the way they are, and the left edge must join the right edge without a seam. The rope-and-post barriers on the road stay where they are.`
 
-async function pano(name: string, style: keyof typeof STYLES) {
+async function pano(name: string, style: keyof typeof STYLES, api: boolean) {
   const s = STYLES[style]
   const src = `${RAW}/captures/${name}-rgb.png`
   const images = [await jpeg(src, 3840), ...(s.art ? [await jpeg(ART, 1600)] : [])]
-  const png = await gptEdit(`repaint pano ${name} ${style}`, "gpt-image-2", `${worded(s.prompt, [])}\n\n${PANO}`, images, "3840x1920")
+  const label = `repaint pano ${name} ${style}`
+  const prompt = `${worded(s.prompt, [])}\n\n${PANO}`
+  const made = api ? await gptEdit(label, "gpt-image-2", prompt, images, "3840x1920") : await paintImage(label, prompt, images, "landscape 2:1")
+  // Exactly twice as wide as tall, as the projection needs. A subscription painter picks its own size, smaller than the API's.
+  const { width = 0 } = await sharp(made).metadata()
+  const png = await sharp(made).resize(width, Math.round(width / 2), { fit: "fill" }).png().toBuffer()
   await sharp(png).jpeg({ quality: 94 }).toFile(`${RAW}/${name}-${style}-pano-in.jpg`)
   await sharp(png).jpeg({ quality: 92 }).toFile(`${DESKTOP}/${name}-${style}-pano-gpt.jpg`)
   const m = await sharp(png).metadata()
@@ -146,29 +151,32 @@ async function main() {
     console.log(`interior [${r.from}..${r.to}]: meanAbsDiff=${score} (${r.cellsCompared}/${r.totalBandCells} shared cells, grid=${r.grid})`)
     return
   }
-  if (argv[0] === "pano" && argv[1] && (argv[2] ?? "painterly") in STYLES) return pano(argv[1], (argv[2] ?? "painterly") as keyof typeof STYLES)
-  // --cli paints through the active asset painter (default: gemini-api / gemini-nano-banana-3 on GEMINI_IMAGE_API_KEY;
-  // pass --painter=codex or ASSET_PAINTER=codex to switch back to the Codex CLI), rather than gpt-image-2. --as=<name>
-  // names the result. --fill tells the painter that parts of the plate are already finished and must stay as they are.
-  // --sharpen tells it the plate is a soft enlargement of a finished painting. --clear tells it the loose cloth has been
-  // taken down and must stay down.
   const flags = argv.filter((a) => a.startsWith("--"))
   const painterFlag = flags.find((f) => f.startsWith("--painter="))?.slice(10)
   if (painterFlag) process.env.ASSET_PAINTER = painterFlag
-  const [plate, style = "painterly", size = "2880x1920"] = argv.filter((a) => !a.startsWith("--"))
-  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [size] [--cli] [--painter=nano|codex] [--fill] [--sharpen] [--clear] [--as=name] [--time=, for target]")
+  // Codex's image tool paints, on a ChatGPT subscription (--painter=nano for the Gemini API, which is billed). --api calls
+  // gpt-image-2 directly on OPENAI_API_KEY instead, which is billed too and is the only way to choose [size]. --cli is the
+  // old name for the default and changes nothing.
+  const api = flags.includes("--api")
+  if (api && painterFlag) throw new Error("choose --api or --painter, not both")
+  const named = argv.filter((a) => !a.startsWith("--"))
+  if (named[0] === "pano" && named[1] && (named[2] ?? "painterly") in STYLES) return pano(named[1], (named[2] ?? "painterly") as keyof typeof STYLES, api)
+  // --as=<name> names the result. --fill tells the painter that parts of the plate are already finished and must stay as
+  // they are. --sharpen tells it the plate is a soft enlargement of a finished painting. --clear tells it the loose cloth
+  // has been taken down and must stay down.
+  const [plate, style = "painterly", size = "2880x1920"] = named
+  if (!plate || !(style in STYLES)) return console.log("usage: repaint.ts <plate> painterly|photoreal|target|retouch [--painter=codex|nano] [--api [size]] [--fill] [--sharpen] [--clear] [--as=name] [--time=, for target]")
   const s = STYLES[style as keyof typeof STYLES]
-  const cli = flags.includes("--cli") || Boolean(painterFlag)
   const words = style === "target" ? targetWords(s.prompt, flags) : worded(s.prompt, flags)
   const prompt = `${words}${flags.includes("--fill") ? `\n\n${FILL}` : ""}${flags.includes("--sharpen") ? `\n\n${SHARPEN}` : ""}${flags.includes("--clear") ? `\n\n${CLEAR}` : ""}`
   await dirs()
   const src = captureFile(plate)
   const { width = 0, height = 0 } = await sharp(src).metadata()
-  const images = [await jpeg(src, cli ? 2048 : 2880), ...(s.art ? [await jpeg(ART, 1600)] : [])]
+  const images = [await jpeg(src, api ? 2880 : 2048), ...(s.art ? [await jpeg(ART, 1600)] : [])]
   const ratio = width / Math.max(1, height)
   const shape = ratio >= 1.65 ? "landscape 16:9" : ratio <= 0.8 ? "portrait 2:3" : ratio <= 1.15 ? "square 1:1" : "landscape 3:2"
-  const png = cli ? await paintImage(`repaint ${plate} ${style}`, prompt, images, shape) : await gptEdit(`repaint ${plate} ${style}`, "gpt-image-2", prompt, images, size)
-  const name = flags.find((f) => f.startsWith("--as="))?.slice(5) ?? `${plate}-${style}${cli ? "-cli" : ""}`
+  const png = api ? await gptEdit(`repaint ${plate} ${style}`, "gpt-image-2", prompt, images, size) : await paintImage(`repaint ${plate} ${style}`, prompt, images, shape)
+  const name = flags.find((f) => f.startsWith("--as="))?.slice(5) ?? `${plate}-${style}${api ? "" : "-cli"}`
   const out = `${PUB}/${name}`
   // Exactly the plate's shape: the projector maps the painting's corners to the camera's frustum. A plate smaller than
   // the painting, such as a balanced-tier capture, does not shrink it.

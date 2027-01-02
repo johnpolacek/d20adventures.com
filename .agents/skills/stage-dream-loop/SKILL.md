@@ -24,7 +24,7 @@ John does not need to write a brief. Take the place from the request and start. 
 
 When inventing a brand-new environment that has no existing set, encounter art, or reference brief (such as a standalone arena or a creator's own adventure location), **do not jump straight into 3D blockouts**:
 
-1. **Generate 3–4 distinct concepts with Nano Banana (`image-generator`).** Vary the architecture, biome, lighting hour, and tactical layout (cover, sightlines, elevation) while staying grounded in D20 Adventures' illustrated 5E / Baldur's Gate 3 fantasy tone. Frame each from an elevated tactical three-quarter gameplay camera so both the arena floor and landmarks read clearly.
+1. **Generate 3–4 distinct concepts with GPT Image (`pnpm exec tsx scripts/paint.ts <out.png> 3:2 "<prompt>" [reference...]`).** It paints through Codex on a ChatGPT subscription. Save them to a named folder on the Desktop. Vary the architecture, biome, lighting hour, and tactical layout (cover, sightlines, elevation) while staying grounded in D20 Adventures' illustrated 5E / Baldur's Gate 3 fantasy tone. Frame each from an elevated tactical three-quarter gameplay camera so both the arena floor and landmarks read clearly.
 2. **Present the concepts side by side and let the user choose.** Name each direction plainly (place, mood, tactical features) and stop for the user's pick (or combination) before writing any 3D geometry or staging.
 3. **Carry the chosen concept into round 0.** Use the winning concept as the set's reference art to design the layout, cover, and lighting, build round 0 with the cast in place, paint the camera-matched target plate from round 0, and run the dream loop below until every shot reaches 8+/10.
 
@@ -37,7 +37,7 @@ When inventing a brand-new environment that has no existing set, encounter art, 
 5. Check the story hotspots and close camera views for props that need custom work. Reuse existing assets first. For new or revised props, apply the [hero prop workflow](../../../asset-library/props/README.md#choosing-the-source) automatically. Finish local Blender work before starting the capture server and browser. Check the baked swaps in every affected shot.
 6. For a live interior, follow [Lighting an interior](../../../asset-library/README.md#lighting-an-interior) before round 0. Name the light source and the surface it reaches in each target. Include the pool, cast shadows and room reflections in the critical features. Use the interior check for the relevant shots.
 
-Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Targets painted with Nano Banana 3 need no asking, since John approved them on 2026-12-28. Ask before any other paid service or external generation credits. Continue work that needs no credits while waiting.
+Work on `main`. Leave other sessions' edits alone. Report blocked repository access immediately. Follow the repo's Patch and Blender instructions. Targets painted through Codex, the default, need no asking, since the ChatGPT subscription covers them. If Codex is out of usage, a target painted with Nano Banana 3 needs no asking either, since John approved those on 2026-12-28. Ask before any other paid service or external generation credits. Continue work that needs no credits while waiting.
 
 ## What outranks the target
 
@@ -82,10 +82,10 @@ NAME="${SET##*/}-$BUILD"
 one-chrome run --cdp -- node --import tsx lab/stage-art/capture.ts --name="$NAME-r0" --page=stage --tier=high --heroes --fps "--q=$S&alternative=$BUILD" "--expect-build=$BUILD"
 ```
 
-Choose a painter before running the next step. Even `--cli` defaults to `gemini-api` on `GEMINI_IMAGE_API_KEY`, which can spend credits. `--painter=codex` selects Codex CLI. Without `--cli` or a painter flag it calls `gpt-image-2` directly. A Nano Banana 3 target is already approved. Run any other paid command only after approval.
+The next step paints with GPT Image through the Codex CLI on a ChatGPT subscription, at no charge per picture. `--painter=nano` paints with Nano Banana 3 on `GEMINI_IMAGE_API_KEY`, and `--api` calls `gpt-image-2` on `OPENAI_API_KEY`. Both are billed. Use `--painter=nano` only when Codex is out of usage, and `--api` only after approval.
 
 ```sh
-node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --cli --as="$NAME-target-$SHOT" "--time=<the hour, the main light and its color>" "--place=<what the shot shows>" "--detail=<its materials>"
+node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx lab/stage-art/repaint.ts "$NAME-r0-$SHOT" target --as="$NAME-target-$SHOT" "--time=<the hour, the main light and its color>" "--place=<what the shot shows>" "--detail=<its materials>"
 node --import tsx lab/stage-art/repaint.ts drift "$NAME-r0-$SHOT" "$NAME-target-$SHOT"
 ```
 

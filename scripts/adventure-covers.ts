@@ -6,16 +6,16 @@
 //   node --env-file=.env.local --import tsx scripts/adventure-covers.ts make covert-cargo    # publish the latest
 //   node --env-file=.env.local --import tsx scripts/adventure-covers.ts all                  # every adventure
 //
-// Raw paintings go to COVER_RAW (default: the OS temp dir). Review each before `make`. The API key is read from
-// GOOGLE_GENERATIVE_AI_API_KEY and is never printed.
+// Raw paintings go to COVER_RAW (default: the OS temp dir). Review each before `make`. Codex paints, on a ChatGPT
+// subscription. ASSET_PAINTER=nano paints with Gemini instead, which is billed.
 
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
-import { renderGeminiImage } from "./gemini-image"
+import { paintedBy, renderImage } from "./render-image"
 
-const MODEL = "gemini-3.1-flash-image"
+const GEMINI_MODEL = "gemini-3.1-flash-image"
 const RAW = process.env.COVER_RAW ?? join(tmpdir(), "d20-covers")
 const OUT = "public/stage/covers"
 const CF = "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr"
@@ -81,7 +81,7 @@ const jpeg = async (ref: string) => {
 }
 
 const render = (label: string, text: string, images: Buffer[]) =>
-  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio: "3:4", imageSize: "2K" })
+  renderImage({ label, geminiModel: GEMINI_MODEL, prompt: text, images, aspectRatio: "3:4", imageSize: "2K" })
 
 async function latest(id: string) {
   const files = (await readdir(RAW)).filter((f) => f.startsWith(`${id}-`) && /^\d+\.png$/.test(f.slice(id.length + 1)))
@@ -94,7 +94,7 @@ async function paint(id: string) {
   const png = await render(id, PROMPT(c), await Promise.all(c.refs.map(jpeg)))
   const { n } = await latest(id)
   await writeFile(join(RAW, `${id}-${n + 1}.png`), png)
-  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${MODEL}\n`)
+  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${paintedBy(GEMINI_MODEL)}\n`)
   console.log(`${id} #${n + 1}`)
 }
 

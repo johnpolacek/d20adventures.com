@@ -12,7 +12,8 @@
 //
 // Raw paintings, sketches and drift checks go to CITY_MAP_RAW (default: the OS temp dir). Review each before
 // `publish`: a drift check draws the map file's coast, river, wall and key places in red over the painting. Painting
-// skips a raw painting that exists unless --force. The API key is read from GOOGLE_GENERATIVE_AI_API_KEY.
+// skips a raw painting that exists unless --force. Codex paints, on a
+// ChatGPT subscription. ASSET_PAINTER=nano paints with Gemini instead, which is billed.
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -20,9 +21,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
 import type { Box, CityMap, MapDistrict, Point } from "@/lib/citymap"
-import { renderGeminiImage } from "./gemini-image"
+import { renderImage } from "./render-image"
 
-const MODEL = "gemini-3-pro-image"
+const GEMINI_MODEL = "gemini-3-pro-image"
 const RAW = process.env.CITY_MAP_RAW ?? join(tmpdir(), "d20-city-map")
 const ART_INDEX = "lib/citymap/art.json"
 // The outer painting is square, wider than the frame so the land runs on past the edges.
@@ -162,7 +163,7 @@ async function publish() {
 
 async function paint(label: string, text: string, images: string[]) {
   const parts = await Promise.all(images.map((path) => sharp(path).png().toBuffer()))
-  return renderGeminiImage({ label, model: MODEL, prompt: text, images: parts, aspectRatio: "1:1", imageSize: "4K" })
+  return renderImage({ label, geminiModel: GEMINI_MODEL, prompt: text, images: parts, aspectRatio: "1:1", imageSize: "4K" })
 }
 
 // The map file's coast, river, wall and key places in red over a painting of the given box.

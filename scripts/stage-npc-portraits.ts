@@ -6,15 +6,16 @@
 //   node --env-file=.env.local --import tsx scripts/stage-npc-portraits.ts publish [id,id...]   # crop the latest raw
 //
 // Without ids, every NPC sheet with the stock avatar. Raw paintings go to PORTRAIT_RAW (default: the OS temp dir).
-// Review each before publishing. The API key is read from GOOGLE_GENERATIVE_AI_API_KEY and is never printed.
+// Review each before publishing. Codex paints, on a ChatGPT subscription. ASSET_PAINTER=nano paints with Gemini instead, which is
+// billed.
 
 import { appendFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
-import { renderGeminiImage } from "./gemini-image"
+import { paintedBy, renderImage } from "./render-image"
 
-const MODEL = "gemini-3-pro-image"
+const GEMINI_MODEL = "gemini-3-pro-image"
 const RAW = process.env.PORTRAIT_RAW ?? join(tmpdir(), "d20-portraits")
 const NPCS = "content/settings/realm-of-myr/npcs"
 const OUT = "public/stage/portraits"
@@ -24,6 +25,7 @@ const STYLE = ["bram", "garlan-ironfist"]
 
 // A figure to paint the portrait from, when the cutout came first and the portrait must match it.
 const FIGURE: Record<string, string> = {
+  "captain-toma-kral": "public/stage/fixtures/welcome-to-kordavos/kral-front.webp",
   "covenant-cultist": "public/stage/fixtures/welcome-to-kordavos/covenant-torchbearer-front.webp",
   "covenant-rogue": "public/stage/fixtures/welcome-to-kordavos/covenant-rogue-front.webp",
   "npcs-1749163978757": "asset-library/characters/reinhard-jerkin/apose-front.png",
@@ -33,6 +35,8 @@ const FIGURE: Record<string, string> = {
 const NOTES: Record<string, string> = {
   "npcs-1749163978757":
     "Reinhard, a burly enforcer of the Blackthorn family, forties, short black hair, a heavy brow, a scarred face, a hard scowl. A sleeveless jerkin of dark green-black leather set with small iron studs, closed down the chest by leather straps with iron buckles, over a rust-brown long-sleeved wool tunic with a narrow band of dull gold and red embroidery at the round neck. No coat, no collar flaps, no lapels. A dim dockside warehouse softly behind.",
+  "captain-toma-kral":
+    "Captain Kral of the city watch, fifties, a thickset veteran, bald on top with short grey hair at the sides, a big drooping iron-grey moustache, no beard, a broken-veined weathered face, tired level eyes. A curly grey-brown sheepskin collar closed by a round brass brooch of a tower under a rising sun, over a dented steel breastplate and mail. A lantern-lit watchhouse of rough stone and iron bars softly behind.",
   "astrid-blackthorn":
     "Lady Astrid Blackthorn, early thirties, heir of the richest noble house in Kordavos and a hunter at heart. A long, weathered face with high cheekbones, grey-green eyes, a thin pale scar through her left eyebrow, wind-burned skin. A noblewoman's bearing in a ranger's fitted dark leather armour with fine tooled details and a dark green cloak clasped with a silver brooch of a black tree twisted into a circle.",
   "thaddeus-blackthorn":
@@ -123,7 +127,7 @@ Match the reference portraits exactly in finish: a richly detailed digital oil p
 }
 
 const render = (label: string, text: string, images: Buffer[]) =>
-  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio: "1:1", imageSize: "1K" })
+  renderImage({ label, geminiModel: GEMINI_MODEL, prompt: text, images, aspectRatio: "1:1", imageSize: "1K" })
 
 async function latest(id: string) {
   const files = (await readdir(RAW)).filter((f) => f.startsWith(`${id}-`) && /^\d+\.png$/.test(f.slice(id.length + 1)))
@@ -154,7 +158,7 @@ async function main() {
           const { n } = await latest(id)
           const path = join(RAW, `${id}-${n + 1}.png`)
           await writeFile(path, png)
-          await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${MODEL}\n`)
+          await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${paintedBy(GEMINI_MODEL)}\n`)
           console.log(`painted  ${path}`)
         })
       )

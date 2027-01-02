@@ -34,7 +34,7 @@ Creates one daily `/updates` build log (`content/updates/update-MM-DD-YYYY.md`) 
 
 ## Step 2: Generate the Custom Header Engraving (`2172x724`)
 
-- Launch the `image-generator` subagent using two existing header engravings as style references (for example `update-11-27-2026.webp` and `hosting.webp`, downloaded to the scratchpad from `https://d1dkwd3w4hheqw.cloudfront.net/images/updates/`).
+- Paint it with GPT Image through Codex, `pnpm exec tsx scripts/paint.ts <out.png> 3:1 "<prompt>" <reference> <reference>`, using two existing header engravings as style references (for example `update-11-27-2026.webp` and `hosting.webp`, downloaded to the scratchpad from `https://d1dkwd3w4hheqw.cloudfront.net/images/updates/`).
 - Prompt requirements:
   - Fine monochrome sepia-brown pen-and-ink woodcut/line engraving on warm off-white paper (`#f7f4ee`). No color, no text, no letters, no borders.
   - Depict the day's two biggest themes on the **left** and **right** edges, keeping the **center** open, pale, and lightly sketched so centered title typography reads cleanly.

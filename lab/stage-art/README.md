@@ -81,7 +81,7 @@ Painting on the ChatGPT subscription, and covering a play area with several pain
 node --import tsx lab/stage-art/repaint.ts gate-plate-gate photoreal --cli
 # A second view: its plate with the first painting already projected, then filled in around it.
 node --import tsx lab/stage-art/capture.ts --name=cov1 --tier=ultra --camera "--q=$S&cast=off&paint=0&project=gate-plate-checkpoint-photoreal" --shots=twoshot
-node --import tsx lab/stage-art/repaint.ts cov1-twoshot photoreal --cli --fill --as=cov-two
+node --import tsx lab/stage-art/repaint.ts cov1-twoshot photoreal --fill --as=cov-two
 open "http://localhost:3057/dev/stage-lab?$S&tier=ultra&paint=0&project=gate-plate-checkpoint-photoreal,cov-two&shadows=0.55"
 ```
 
@@ -149,7 +149,7 @@ Painting a set:
 
 Cards: `cards.ts paint <ids>` repaints cast cards as photographs, and `cards.ts publish <ids>` copies them to a `photoreal` folder beside the painted card and lists them in `public/stage/photoreal.json`. On a painted set the engine shows the photograph of any listed card. Twenty so far: the gate's six and all fourteen stock heroes, so a hero made with a stock figure matches a painted set. Art painted on a player's machine is still a painting. Check each back against its front: one half-orc's back came out with human skin and was painted again.
 
-Image models: `--cli` and `cards.ts` use the Codex CLI's own image tool on the owner's ChatGPT subscription, which names no model. The paid path (`repaint.ts` without `--cli`, `paintover.ts`) names `gpt-image-2`, which OpenAI shuts off on 2027-02-10.
+Image models: every painting script uses the Codex CLI's own image tool on the owner's ChatGPT subscription unless told otherwise. It names no model and picks its own size: a 21:9 backdrop came back 1914x822, and it paints nothing narrower than 1:3. `--painter=nano` or `ASSET_PAINTER=nano` paints through the Gemini API, which is billed and goes up to 4K. `repaint.ts --api` is billed too and names `gpt-image-2`, which OpenAI shuts off on 2027-02-10.
 
 The gate has twelve points and fifteen paintings: `gate` (with a cloth-free twin), `checkpoint` (wide, zoom, close), `party` (two ways), `table`, `queue`, `ramparts`, `through`, `huddle`, `arch`, `road`, `arrive` and `front`. Both stagings on it are fully on the paint.
 

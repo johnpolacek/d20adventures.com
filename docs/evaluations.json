@@ -11148,11 +11148,11 @@
       "cost": "Covered by Google AI Pro/Ultra monthly API credits or per-image billing (GEMINI_IMAGE_API_KEY)",
       "status": "adopted",
       "firstEvaluated": "2026-12-05",
-      "lastEvaluated": "2026-12-27",
+      "lastEvaluated": "2027-01-01",
       "summary": "Google's image generation and editing model invoked via the `gemini-api` CLI (`v0.7.0+`).",
-      "verdict": "Adopted on Dec 9, 2026 as the default painter in D20 Adventures' asset pipeline (replacing Codex, with --painter=codex kept as fallback) on a separate GEMINI_IMAGE_API_KEY so image batches never charge the site GM key. Migrated on Dec 17 to gemini-api v0.7.0 image subcommand. On Dec 27 a public art-overhaul prompt shared on X was tried against our target prompt on three hero frames and won on light and materials. It is now the Dream Loop target prompt, with locks on time of day, scenery and faces.",
+      "verdict": "Default painter in D20 Adventures' asset pipeline from Dec 9, 2026 until Jan 1, 2027, when John moved the default back to GPT Image through Codex on a ChatGPT subscription. Kept as --painter=nano, for when Codex is out of usage or a picture needs 4K, on a separate GEMINI_IMAGE_API_KEY so image batches never charge the site GM key. Migrated on Dec 17 to gemini-api v0.7.0 image subcommand. On Dec 27 a public art-overhaul prompt shared on X was tried against our target prompt on three hero frames and won on light and materials. It is now the Dream Loop target prompt, with locks on time of day, scenery and faces.",
       "adoptedParts": [
-        "Default asset painter ('nano' / gemini-nano-banana-3) in lab/stage-art/gen.ts",
+        "Optional asset painter (--painter=nano / ASSET_PAINTER=nano, gemini-nano-banana-3) in lab/stage-art/gen.ts",
         "Isolated GEMINI_IMAGE_API_KEY billing boundary across pipeline and 7 standalone image scripts",
         "Migrated to gemini-api image --output-format json on v0.7.0",
         "character card, A-pose sheet, and close-up face painting",
@@ -11275,9 +11275,9 @@
       "cost": "Paid OpenAI API",
       "status": "superseded",
       "firstEvaluated": "2026-10-17",
-      "lastEvaluated": "2026-12-12",
+      "lastEvaluated": "2027-01-01",
       "summary": "OpenAI's image generation and editing model (scheduled for retirement on 2027-02-10).",
-      "verdict": "Used earlier via Codex CLI / OpenAI image tooling for character pose sheets and art, then superseded as the default pipeline painter on 2026-12-09 by Nano Banana 3 via gemini-api (kept available via --painter=codex fallback).",
+      "verdict": "Used earlier via Codex CLI / OpenAI image tooling for character pose sheets and art, then superseded on 2026-12-09 by Nano Banana 3. Since 2027-01-01 the default painter is GPT Image through the Codex CLI on a ChatGPT subscription, and this paid API model is used only by repaint.ts --api.",
       "adoptedParts": [
         "Paid API image generation path in asset-library pipeline",
         "paid paint-over & panorama repaint path",
@@ -11752,7 +11752,7 @@
       "firstEvaluated": "2026-12-09",
       "lastEvaluated": "2026-12-17",
       "summary": "Official Google AI Studio command-line interface (gemini-api) for image generation, multimodal/video analysis, TTS, music, and background agents with JSON output and typed exit codes.",
-      "verdict": "Adopted and upgraded from v0.2.1 to pinned v0.7.0 on Dec 17, 2026. Drives Nano Banana 3 image generation in lab/stage-art/gen.ts and all 7 standalone image scripts via scripts/gemini-image.ts, plus gemini-api analyze for gameplay video drafting in scripts/content-video.ts; skipped for desktop player runtime and web/Convex backend.",
+      "verdict": "Adopted and upgraded from v0.2.1 to pinned v0.7.0 on Dec 17, 2026. Drives Nano Banana 3 in lab/stage-art/gen.ts and the 7 standalone image scripts when ASSET_PAINTER=nano (Codex is the default since 2027-01-01), plus gemini-api analyze for gameplay video drafting in scripts/content-video.ts; skipped for desktop player runtime and web/Convex backend.",
       "adoptedParts": [
         "Pinned v0.7.0 binary at ~/.local/bin/gemini-api",
         "gemini-api image with --out, --output-format json, --no-interactive, and typed exit-code retries",
@@ -11875,18 +11875,18 @@
       "cost": "$0 extra on ChatGPT sign-in (429 rate-limited after 5-6 images)",
       "status": "adopted",
       "firstEvaluated": "2026-11-10",
-      "lastEvaluated": "2026-12-19",
+      "lastEvaluated": "2027-01-01",
       "summary": "OpenAI's coding agent CLI and macOS app supporting GPT-6.1/6.2 Sol and GPT-6 Luna with sandboxed execution and cmux hooks.",
-      "verdict": "Adopted as parallel coding implementer, independent cross-model reviewer for Claude Code PRs, and desktop GM CLI provider (with cmux hooks). Its built-in image generation tool originally painted character pose sheets before being superseded as default on 2026-12-09 by Nano Banana 3 via gemini-api (retained as --painter=codex fallback).",
+      "verdict": "Adopted as parallel coding implementer, independent cross-model reviewer for Claude Code PRs, and desktop GM CLI provider (with cmux hooks). Its built-in image tool (GPT Image) is the default painter for the asset pipeline, the Dream Loop and the standalone image scripts since 2027-01-01, after Nano Banana 3 held that place from 2026-12-09. It picks its own size, about 1900 px across at 21:9, and paints nothing narrower than 1:3.",
       "adoptedParts": [
         "Headless codex exec single-shot image generation wrapper for character pose sheets",
         "Parallel coding implementation and independent cross-model review",
         "cmux hooks codex install integration",
         "Desktop app GM CLI provider",
-        "Fallback asset painter (--painter=codex / ASSET_PAINTER=codex)",
+        "Default asset painter (painter() in lab/stage-art/gen.ts, scripts/render-image.ts)",
         "parallel coding & cross-model code review",
         "desktop host GM CLI provider",
-        "subscription image generation (--painter=codex, --cli)"
+        "subscription image generation"
       ],
       "whereUsed": [
         "apps/desktop/runtime/image-cli.mjs",

@@ -83,7 +83,7 @@ const SET_LANES: Lane[] = [
     note: "One Painting",
     steps: [
       ["Photograph", "The first pass, in the game"],
-      ["Paint Over It", <Ext to="nanoBanana3">Nano Banana 3</Ext>],
+      ["Paint Over It", <>GPT Image via <Ext to="codex">Codex CLI</Ext></>],
       ["Must Hold Up", "Two to four features"],
     ],
   },
@@ -635,7 +635,7 @@ export function VersionTwo() {
           ]}
         >
           <p>
-            Each round is judged against a picture of where the place should end up. We photograph the first pass in the game, and Nano Banana 3 paints over that frame with better art and light. Some places
+            Each round is judged against a picture of where the place should end up. We photograph the first pass in the game, and GPT Image paints over that frame with better art and light. Some places
             use the art the adventure already has. The target doesn’t change once we start.
           </p>
           <p>

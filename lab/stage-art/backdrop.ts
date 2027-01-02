@@ -1,12 +1,12 @@
 // Spike (a): a painted panorama of the far scenery, on magenta, keyed to alpha. The lab hangs it on a far cylinder in place
 // of the set's mountain cones; our sky, moon and stars show through the keyed sky.
 //
-//   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/backdrop.ts paint [model]   # raw/stones-backdrop-<n>.png
+//   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/backdrop.ts paint [gemini-model]   # raw/stones-backdrop-<n>.png
 //   node --env-file=.env --env-file=.env.local --import tsx lab/stage-art/backdrop.ts key [n]         # public/stage-lab/stones-backdrop.webp
 
 import { readdir, writeFile } from "node:fs/promises"
 import sharp from "sharp"
-import { ART, dirs, gemini, jpeg, PUB, RAW, smooth } from "./gen"
+import { ART, dirs, gemini, jpeg, paintImage, painter, PUB, RAW, smooth } from "./gen"
 
 const PROMPT = `A very wide panoramic matte painting, to be used as the far backdrop of a 3D game scene. Paint it in the exact style, palette and moonlit night light of the reference painting.
 
@@ -24,12 +24,14 @@ async function latest() {
   return Math.max(0, ...files.map((f) => Number(f.slice(16, -4))))
 }
 
-async function paint(model: string) {
-  const png = await gemini("stones backdrop", model, PROMPT, [await jpeg(ART.stones)], "21:9", "4K")
+async function paint(model?: string) {
+  // Codex paints, on a ChatGPT subscription, unless a Gemini model is named, which is billed.
+  const images = [await jpeg(ART.stones)]
+  const png = model ? await gemini("stones backdrop", model, PROMPT, images, "21:9", "4K") : await paintImage("stones backdrop", PROMPT, images, "landscape 21:9")
   const n = (await latest()) + 1
   await writeFile(`${RAW}/stones-backdrop-${n}.png`, png)
   const m = await sharp(png).metadata()
-  console.log(`stones-backdrop-${n}.png ${m.width}x${m.height} (${model})`)
+  console.log(`stones-backdrop-${n}.png ${m.width}x${m.height} (${model ?? painter()})`)
 }
 
 // Unmixes magenta: each pixel is read as the painted colour blended toward magenta by how far red and blue rise above
@@ -57,8 +59,8 @@ async function key(n: number) {
 async function main() {
   const [cmd, opt] = process.argv.slice(2)
   await dirs()
-  if (cmd === "paint") await paint(opt ?? "gemini-3.1-flash-image")
+  if (cmd === "paint") await paint(opt)
   else if (cmd === "key") await key(opt ? Number(opt) : await latest())
-  else console.log("usage: backdrop.ts paint [model] | key [n]")
+  else console.log("usage: backdrop.ts paint [gemini-model] | key [n]")
 }
 void main()

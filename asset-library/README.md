@@ -256,7 +256,7 @@ pnpm assets thalbern --pay        # and the model, then the rig and the shelf
 pnpm assets thalbern --redo=rig   # a step again: sheet, joints, model, rig
 ```
 
-- By default the card, sheet and face are painted with Nano Banana 3 (`gemini-nano-banana-3`) through the `gemini-api` CLI on `GEMINI_IMAGE_API_KEY` (covered by Google AI Pro/Ultra monthly API credits, or billed per image). `--painter=codex` (or `ASSET_PAINTER=codex`) switches back to Codex's image tool on a ChatGPT subscription. `--painter=grok` uses Grok's image tool, which takes no pictures in, so it paints only a card (`paintImage` in `lab/stage-art/gen.ts`).
+- By default the card, sheet and face are painted with GPT Image, through Codex's own image tool on a ChatGPT subscription, at no charge per picture. `--painter=nano` (or `ASSET_PAINTER=nano`) paints with Nano Banana 3 through the `gemini-api` CLI on `GEMINI_IMAGE_API_KEY`, which is billed, for when Codex is out of usage. `--painter=grok` uses Grok's image tool, which takes no pictures in, so it paints only a card (`paintImage` in `lab/stage-art/gen.ts`).
 - A brief whose card is not on disk has one painted from its `who`, front and back, as a hero's standee is, and kept where `card` says. `--redo=card` paints it again.
 - Close faces use Google's Apache-2.0 GNM GLR `edge_xxs` TFLite model (`google/glr-v4`, ~33 MB, downloaded on first run into `~/.cache/gnm/prediction/`) via `ai-edge-litert` and `opencv-python-headless`. Full-body joints (`joints.py`) still use MediaPipe 0.10.14, which is gone from PyPI; its wheel, repacked from uv's cache, sits in `~/.cache/d20-wheels` on this Mac, and `build.ts` points uv at it.
 
@@ -269,7 +269,7 @@ This is the first route, Tripo's, and what `pnpm assets <id> --pay` still runs. 
 | Step | Tool | Time | Cost | Makes |
 |---|---|---|---|---|
 | 0. Brief | by hand | 2 min | free | `character.json` |
-| 1. Pose sheet | `gemini-api` (Nano Banana 3) or Codex CLI | 1 min | API credits / free | `sheet.png`, `apose-front.png`, `apose-back.png` |
+| 1. Pose sheet | Codex CLI (GPT Image) | 1 min | free | `sheet.png`, `apose-front.png`, `apose-back.png` |
 | 2. Joints | a pose model | 10 sec | free | `joints.json`, `joints.jpg` |
 | 3. Model | Tripo H3.1 on fal | 3 min | $0.60 | `tripo.json`, `source.glb` |
 | 4. Rig and detail levels | headless Blender | 8 sec | free | `rig.json`, `lod0.glb`, `lod1.glb`, `lod2.glb` |
@@ -340,7 +340,7 @@ What goes wrong, and what to do:
 - Blender 5.3 at `/Applications/Blender.app`. `BLENDER` names another.
 - `uv`, which fetches the pose model's Python on its first run.
 - `FAL_KEY` in `.env` or `.env.local`, with balance on the fal account.
-- `gemini-api` CLI (`v0.7.0+`, e.g. `GEMINI_VERSION=v0.7.0`) with `GEMINI_IMAGE_API_KEY` in `.env.local`, for the pose sheet and close face (or the Codex CLI signed in to ChatGPT with `--painter=codex`).
+- The Codex CLI signed in to ChatGPT, for the pose sheet and close face. For `--painter=nano`, the `gemini-api` CLI (`v0.7.0+`, e.g. `GEMINI_VERSION=v0.7.0`) with `GEMINI_IMAGE_API_KEY` in `.env.local`.
 - A dev server: `pnpm exec next dev -p 3057`. The dev pages need no Convex.
 - For captures, a Chrome with remote debugging. `one-chrome run --cdp -- <command>` gives the command its own. See the top of `scripts/stage-verify.ts`.
 

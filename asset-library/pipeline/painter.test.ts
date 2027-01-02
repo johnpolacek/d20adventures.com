@@ -7,6 +7,7 @@ import { test } from "node:test"
 import { imageApiKey, locateGeminiApi, NANO_MODEL, nanoArgs, painter, parseNanoOutput } from "../../lab/stage-art/gen"
 import { analyzeArgs } from "../../scripts/content-video"
 import { geminiImageArgs } from "../../scripts/gemini-image"
+import { paintedBy, shapeOf } from "../../scripts/render-image"
 
 function withEnv<T>(patch: Record<string, string | undefined>, fn: () => T): T {
   const saved: Record<string, string | undefined> = {}
@@ -25,20 +26,28 @@ function withEnv<T>(patch: Record<string, string | undefined>, fn: () => T): T {
   }
 }
 
-test("painter defaults to nano (gemini-nano-banana-3) and switches back to codex or grok", () => {
+test("painter defaults to codex and switches to nano (gemini-nano-banana-3) or grok", () => {
   assert.equal(NANO_MODEL, "gemini-nano-banana-3")
   withEnv({ ASSET_PAINTER: undefined }, () => {
-    assert.equal(painter(), "nano")
-  })
-  withEnv({ ASSET_PAINTER: "codex" }, () => {
     assert.equal(painter(), "codex")
+  })
+  withEnv({ ASSET_PAINTER: "nano" }, () => {
+    assert.equal(painter(), "nano")
+    assert.equal(paintedBy("gemini-3-pro-image"), process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-3-pro-image")
   })
   withEnv({ ASSET_PAINTER: "grok" }, () => {
     assert.equal(painter(), "grok")
   })
   withEnv({ ASSET_PAINTER: "unknown" }, () => {
-    assert.throws(() => painter(), /choose nano, codex, grok/)
+    assert.throws(() => painter(), /choose codex, nano, grok/)
   })
+})
+
+test("scripts ask Codex for a shape that ends with its ratio", () => {
+  withEnv({ ASSET_PAINTER: undefined }, () => assert.equal(paintedBy("gemini-3-pro-image"), "codex image tool"))
+  assert.equal(shapeOf("21:9"), "landscape 21:9")
+  assert.equal(shapeOf("1:1"), "square 1:1")
+  assert.equal(shapeOf("9:16"), "portrait 9:16")
 })
 
 test("imageApiKey isolates image billing from GOOGLE_GENERATIVE_AI_API_KEY unless fallback is allowed", () => {

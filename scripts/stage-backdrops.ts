@@ -5,15 +5,16 @@
 //   node --env-file=.env.local --import tsx scripts/stage-backdrops.ts key stones-valley [raw.png]    # key and publish
 //
 // Raw paintings go to TEXTURE_RAW (default: the OS temp dir). Review each before `key`, which takes the latest unless
-// given one. The API key is read from GOOGLE_GENERATIVE_AI_API_KEY and is never printed.
+// given one. Codex paints, on a ChatGPT subscription. ASSET_PAINTER=nano paints with Gemini instead, which is
+// billed.
 
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp from "sharp"
-import { renderGeminiImage } from "./gemini-image"
+import { paintedBy, renderImage } from "./render-image"
 
-const MODEL = "gemini-3-pro-image"
+const GEMINI_MODEL = "gemini-3-pro-image"
 const RAW = process.env.TEXTURE_RAW ?? join(tmpdir(), "d20-textures")
 const OUT = "public/stage/textures"
 // 4096 px across: about one texel per screen pixel at DPR 2, and within every GPU's texture limit.
@@ -134,12 +135,12 @@ async function paint(id: string) {
     .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 90 })
     .toBuffer()
-  const png = await renderGeminiImage({ label: id, model: MODEL, prompt: prompt(b), images: [ref], aspectRatio: "21:9", imageSize: "4K" })
+  const png = await renderImage({ label: id, geminiModel: GEMINI_MODEL, prompt: prompt(b), images: [ref], aspectRatio: "21:9", imageSize: "4K" })
   await mkdir(RAW, { recursive: true })
   const n = (await latest(id)) + 1
   const file = join(RAW, `${id}-backdrop-${n}.png`)
   await writeFile(file, png)
-  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} backdrop ${MODEL}\n`)
+  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} backdrop ${paintedBy(GEMINI_MODEL)}\n`)
   console.log(file)
 }
 

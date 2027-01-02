@@ -11,7 +11,7 @@ const FIGURE_LANES: Lane[] = [
     note: "Free (Subscription)",
     steps: [
       ["Brief", "By hand"],
-      ["Pose Sheet", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api</>],
+      ["Pose Sheet", <>GPT Image via <Ext to="codex">Codex CLI</Ext></>],
       ["Joints", <><Ext to="mediapipe">MediaPipe</Ext> Pose</>],
       ["Close Face", <><Ext to="gnm">GNM</Ext> GLR</>],
     ],
@@ -89,7 +89,7 @@ const SET_LANES: Lane[] = [
     paid: true,
     steps: [
       ["Capture Round 0", "The build as it stands"],
-      ["Paint the Target", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api</>],
+      ["Paint the Target", <>GPT Image via <Ext to="codex">Codex CLI</Ext></>],
       ["Build Toward It", "Code"],
       ["Blind Judge", "A fresh agent"],
     ],
@@ -212,9 +212,9 @@ export function VersionOne() {
           title="The Pose Sheet"
           cost="Free (Subscription)"
           stamps={[
-            ["Tool", <><Ext to="nanoBanana3">Nano Banana 3</Ext> via gemini-api (GEMINI_IMAGE_API_KEY), or <Ext to="codex">Codex CLI</Ext> on a ChatGPT subscription</>],
+            ["Tool", <>GPT Image via <Ext to="codex">Codex CLI</Ext> on a ChatGPT subscription</>],
             ["Command", "pnpm assets <id>"],
-            ["Other Painter", "pnpm assets <id> --painter=codex"],
+            ["Other Painter", <><Ext to="nanoBanana3">Nano Banana 3</Ext>, with --painter=nano</>],
             ["Writes", "sheet.png, apose-front.png, apose-back.png"],
             ["Paint Again", "pnpm assets <id> --redo=sheet,joints,face"],
           ]}

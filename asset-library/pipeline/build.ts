@@ -91,7 +91,7 @@ const args = process.argv.slice(2)
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const [id] = args.filter((a) => !a.startsWith("--"))
 const redo = (flag("redo") ?? "").split(",")
-// Who paints the card, sheet and face: nano (the default, gemini-api + gemini-nano-banana-3), codex or grok. See painter() in lab/stage-art/gen.ts.
+// Who paints the card, sheet and face: codex (the default, GPT Image on a ChatGPT subscription), nano (gemini-api, billed) or grok. See painter() in lab/stage-art/gen.ts.
 if (flag("painter")) process.env.ASSET_PAINTER = flag("painter")
 const made = (dir: string, file: string, step: string) => existsSync(`${dir}/${file}`) && !redo.includes(step)
 

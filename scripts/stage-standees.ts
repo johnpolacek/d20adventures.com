@@ -6,17 +6,18 @@
 //   node --env-file=.env.local --import tsx scripts/stage-standees.ts key human-a            # cutouts and portrait
 //   node --env-file=.env.local --import tsx scripts/stage-standees.ts all                    # every figure, all three steps
 //
-// Raw renders go to STANDEE_RAW (default: the OS temp dir). The API key is read from GOOGLE_GENERATIVE_AI_API_KEY and is
-// never printed. Review every front against its description before keying: a pose or costume can come back wrong.
+// Raw renders go to STANDEE_RAW (default: the OS temp dir). Codex paints, on a ChatGPT subscription.
+// ASSET_PAINTER=nano paints with Gemini instead, which is billed. Review every front against its description before
+// keying: a pose or costume can come back wrong.
 
 import { existsSync } from "node:fs"
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp, { type Sharp } from "sharp"
-import { renderGeminiImage } from "./gemini-image"
+import { paintedBy, renderImage } from "./render-image"
 
-const MODEL = "gemini-3.1-flash-image"
+const GEMINI_MODEL = "gemini-3.1-flash-image"
 const RAW = process.env.STANDEE_RAW ?? join(tmpdir(), "d20-standees")
 const STAGE = "public/stage"
 const STYLE = "design/stage/styleref.jpg"
@@ -975,7 +976,7 @@ const onKey = (f: Figure, text: string) =>
     : text
 const jpeg = async (input: Buffer | string, bg: string) => sharp(input).flatten({ background: bg }).jpeg({ quality: 90 }).toBuffer()
 const render = (label: string, text: string, images: Buffer[]) =>
-  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio: "9:16", imageSize: "2K" })
+  renderImage({ label, geminiModel: GEMINI_MODEL, prompt: text, images, aspectRatio: "9:16", imageSize: "2K" })
 
 async function latest(kind: "front" | "back", id: string) {
   // Numbered files only: `barok` must not count `barok-bruiser`'s renders.
@@ -987,7 +988,7 @@ async function keep(kind: "front" | "back", id: string, png: Buffer) {
   const { n } = await latest(kind, id)
   const path = join(RAW, `${kind}-${id}-${n + 1}.png`)
   await writeFile(path, png)
-  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${kind} ${id} #${n + 1} ${MODEL}\n`)
+  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${kind} ${id} #${n + 1} ${paintedBy(GEMINI_MODEL)}\n`)
   console.log(`${kind} ${id} #${n + 1}`)
 }
 

@@ -40,7 +40,7 @@ export function imageApiKey(fallback = false) {
     throw new Error(
       fallback
         ? "GEMINI_IMAGE_API_KEY, GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY is not set"
-        : "GEMINI_IMAGE_API_KEY (or GEMINI_API_KEY) is not set. Add your image-generation Gemini API key to .env.local, or switch back to Codex with --painter=codex."
+        : "GEMINI_IMAGE_API_KEY (or GEMINI_API_KEY) is not set. Add your image-generation Gemini API key to .env.local, or paint with Codex, the default."
     )
   return key
 }
@@ -154,14 +154,15 @@ export const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-// Who paints the pipeline's pictures, named by ASSET_PAINTER or `--painter=`: Nano Banana 3 through the `gemini-api`
-// CLI on GEMINI_IMAGE_API_KEY (the default), Codex's image tool on a ChatGPT subscription (`--painter=codex`), or
-// Grok's image tool on a SuperGrok subscription (`--painter=grok`, words only: a card, never a sheet or a face).
-export const PAINTERS = ["nano", "codex", "grok"] as const
+// Who paints the pipeline's pictures, named by ASSET_PAINTER or `--painter=`: GPT Image through Codex's image tool on a
+// ChatGPT subscription (the default), Nano Banana 3 through the `gemini-api` CLI on GEMINI_IMAGE_API_KEY, which is billed
+// (`--painter=nano`), or Grok's image tool on a SuperGrok subscription (`--painter=grok`, words only: a card, never a
+// sheet or a face).
+export const PAINTERS = ["codex", "nano", "grok"] as const
 export type Painter = (typeof PAINTERS)[number]
 export const NANO_MODEL = process.env.NANO_MODEL?.trim() || "gemini-nano-banana-3"
 export function painter(): Painter {
-  const name = process.env.ASSET_PAINTER?.trim() || "nano"
+  const name = process.env.ASSET_PAINTER?.trim() || "codex"
   if (!(PAINTERS as readonly string[]).includes(name)) throw new Error(`ASSET_PAINTER is ${name}: choose ${PAINTERS.join(", ")}`)
   return name as Painter
 }
@@ -182,7 +183,7 @@ export function locateGeminiApi() {
       return realpathSync(candidate)
     } catch {}
   }
-  throw new Error("gemini-api CLI not found. Install gemini-api (or set GEMINI_API_BIN), or switch back to Codex with --painter=codex.")
+  throw new Error("gemini-api CLI not found. Install gemini-api (or set GEMINI_API_BIN), or paint with Codex, the default.")
 }
 
 const imageExt = (b: Buffer) =>
@@ -290,7 +291,7 @@ export async function nanoPaint(label: string, text: string, images: Buffer[], s
 export async function paintImage(label: string, text: string, images: Buffer[], shape = "landscape 3:2", by: Painter = painter()) {
   if (by === "nano") return nanoPaint(label, text, images, shape)
   if (by === "codex") return codexPaint(label, text, images, shape)
-  if (images.length) throw new Error(`${label}: Grok's image tool takes no pictures in. Paint this step with --painter=nano or --painter=codex.`)
+  if (images.length) throw new Error(`${label}: Grok's image tool takes no pictures in. Paint this step with --painter=codex or --painter=nano.`)
   return cliPaint("grok", label, `Use only your image_gen tool exactly once to generate one ${shape} image. Do not use any other tools. Then stop.\n\n${text}`)
 }
 
@@ -331,11 +332,12 @@ export async function codexPaint(label: string, text: string, images: Buffer[], 
   const cwd = await mkdtemp(join(tmpdir(), "stage-art-"))
   const files = await Promise.all(
     images.map(async (b, i) => {
-      await writeFile(join(cwd, `image-${i + 1}.jpg`), b)
-      return join(cwd, `image-${i + 1}.jpg`)
+      const file = join(cwd, `image-${i + 1}.${imageExt(b)}`)
+      await writeFile(file, b)
+      return file
     })
   )
-  const prompt = `Use only your built-in image generation tool exactly once to generate one ${shape} image at the largest size it offers, working from the attached image${files.length > 1 ? "s" : ""}. Do not use any other tools or write files yourself. Then stop.\n\n${text}`
+  const prompt = `Use only your built-in image generation tool exactly once to generate one ${shape} image at the largest size it offers${files.length ? `, working from the attached image${files.length > 1 ? "s" : ""}` : ""}. Do not use any other tools or write files yourself. Then stop.\n\n${text}`
   const command = imageCommand("codex", cwd, prompt)
   // Attachments go straight after `exec`, ahead of its other flags, so the list of files ends there.
   const at = command.args.indexOf("exec") + 1

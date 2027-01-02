@@ -6,16 +6,16 @@
 //   node --env-file=.env.local --import tsx scripts/stage-textures.ts make boards-weathered               # tile and publish
 //   node --env-file=.env.local --import tsx scripts/stage-textures.ts all                                # every texture
 //
-// Raw paintings go to TEXTURE_RAW (default: the OS temp dir). Review each before `make`. The API key is read from
-// GOOGLE_GENERATIVE_AI_API_KEY and is never printed.
+// Raw paintings go to TEXTURE_RAW (default: the OS temp dir). Review each before `make`. Codex paints, on a ChatGPT
+// subscription. ASSET_PAINTER=nano paints with Gemini instead, which is billed.
 
 import { appendFile, mkdir, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import sharp, { type Sharp } from "sharp"
-import { type GeminiImageAspect, renderGeminiImage } from "./gemini-image"
+import { type ImageAspect, paintedBy, renderImage } from "./render-image"
 
-const MODEL = "gemini-3.1-flash-image"
+const GEMINI_MODEL = "gemini-3.1-flash-image"
 const RAW = process.env.TEXTURE_RAW ?? join(tmpdir(), "d20-textures")
 const OUT = "public/stage/textures"
 const ART = "https://d1dkwd3w4hheqw.cloudfront.net/images/settings/realm-of-myr/covert-cargo/encounters"
@@ -37,7 +37,7 @@ type Texture = {
   key?: "green" | "magenta"
   size?: number
   whole?: boolean
-  aspect?: GeminiImageAspect
+  aspect?: ImageAspect
   out?: [number, number]
   tileX?: boolean
   // A `whole` painting is cropped this share in from each edge before it is published.
@@ -350,8 +350,8 @@ async function reference(t: Texture) {
   return img.extract(region).jpeg({ quality: 90 }).toBuffer()
 }
 
-const render = (label: string, text: string, images: Buffer[], aspectRatio: GeminiImageAspect = "1:1") =>
-  renderGeminiImage({ label, model: MODEL, prompt: text, images, aspectRatio, imageSize: "2K" })
+const render = (label: string, text: string, images: Buffer[], aspectRatio: ImageAspect = "1:1") =>
+  renderImage({ label, geminiModel: GEMINI_MODEL, prompt: text, images, aspectRatio, imageSize: "2K" })
 
 async function latest(id: string) {
   const files = (await readdir(RAW)).filter((f) => f.startsWith(`${id}-`) && /^\d+\.png$/.test(f.slice(id.length + 1)))
@@ -364,7 +364,7 @@ async function paint(id: string) {
   const png = await render(id, t.cutout ? CUT(t) : t.whole ? WHOLE(t) : TILE(t), [await reference(t)], t.aspect)
   const { n } = await latest(id)
   await writeFile(join(RAW, `${id}-${n + 1}.png`), png)
-  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${MODEL}\n`)
+  await appendFile(join(RAW, "generations.log"), `${new Date().toISOString()} ${id} #${n + 1} ${paintedBy(GEMINI_MODEL)}\n`)
   console.log(`${id} #${n + 1}`)
 }
 
